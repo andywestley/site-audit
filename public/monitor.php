@@ -130,7 +130,7 @@
                             <h5 class="card-title blink">Processing...</h5>
                             <p class="card-text">
                                 <strong>Site:</strong> ${data.current_job.site_name}<br>
-                                <strong>URL:</strong> <a href="${data.current_job.url}" target="_blank" class="text-white">${data.current_job.url}</a>
+                                <strong>URL:</strong> <a href="page_history.php?id=${data.current_job.page_id}" class="text-white">${data.current_job.url}</a>
                             </p>
                         `;
                     } else {
@@ -149,7 +149,7 @@
                             <tr>
                                 <td>
                                     <small class="d-block text-muted">${job.site_name}</small>
-                                    <a href="page.php?id=${job.page_id}" class="text-truncate d-block fw-bold">${job.url}</a>
+                                    <a href="page_history.php?id=${job.page_id}" class="text-truncate d-block fw-bold">${job.url}</a>
                                 </td>
                                 <td>
                                     ${job.success == 1 ? 

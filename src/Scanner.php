@@ -70,12 +70,20 @@ class Scanner {
 
 
         } catch (\GuzzleHttp\Exception\RequestException $e) {
-            $message = "Network Error: " . $e->getMessage();
+            $statusCode = 0;
+            $shortMsg = $e->getMessage();
+
             if ($e->hasResponse()) {
                 $statusCode = $e->getResponse()->getStatusCode();
+                $reason = $e->getResponse()->getReasonPhrase();
+                // Use a concise message to avoid logging full HTML response bodies
+                $shortMsg = "HTTP $statusCode $reason";
             }
-            // Log detailed error to file
-            $this->logger->error("Network error scanning $url: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            
+            $message = "Network Error: " . $shortMsg;
+
+            // Log concise error to file
+            $this->logger->error("Network error scanning $url: $shortMsg");
             
             $stmt = $this->db->getPdo()->prepare("UPDATE pages SET status = 'error' WHERE id = ?");
             $stmt->execute([$pageId]);
