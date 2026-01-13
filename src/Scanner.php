@@ -181,9 +181,22 @@ class Scanner {
             
             // Color Contrast
             'LOW_CONTRAST' => '1.4.3 Contrast (Minimum)',
+            'INVALID_COLOR' => '4.1.1 Parsing (CSS Syntax)',
+            'INVALID_SIZE' => '4.1.1 Parsing (CSS Syntax)',
             
-            // Link Accessibility
+            // Link Accessibility - Text
             'EMPTY_LINK' => '2.4.4 Link Purpose (In Context)',
+            'POOR_LINK_TEXT' => '2.4.4 Link Purpose (In Context)',
+            'URL_LINK_TEXT' => '2.4.4 Link Purpose (In Context)',
+            
+            // Link Accessibility - Quality/Best Practice
+            'DEAD' => 'Best Practice (Broken Link)',
+            'SLOW_CONNECTION' => 'Best Practice (Performance)',
+            'REDIRECT' => 'Best Practice (SEO)',
+            'DOMAIN_OVERLAP' => 'Best Practice (SEO)',
+            'BAD_TEXT_LENGTH' => 'Best Practice (Usability)',
+            'UNCLEAR_PDF_LINK' => '3.2.4 Consistent Identification',
+            'UNCLEAR_DOWNLOAD_LINK' => '3.2.4 Consistent Identification',
             
             // Heading Structure
             'HEADING_SKIPPED' => '1.3.1 Info and Relationships',
@@ -196,6 +209,6 @@ class Scanner {
             'BP.ARIA.REDUNDANTROLE' => '4.1.1 Parsing'
         ];
 
-        return $mapping[$code] ?? null;
+        return $mapping[$code] ?? 'Best Practice / Other';
     }
 }
