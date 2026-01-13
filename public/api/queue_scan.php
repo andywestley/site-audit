@@ -16,7 +16,20 @@ if (!$site_id) {
     exit;
 }
 
+
 try {
+    // Check if site is enabled
+    $stmt = $pdo->prepare("SELECT enabled FROM sites WHERE id = ?");
+    $stmt->execute([$site_id]);
+    $site = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$site) {
+        throw new Exception("Site not found");
+    }
+    if (isset($site['enabled']) && !$site['enabled']) {
+        throw new Exception("Site is disabled. Enable it in Settings to scan.");
+    }
+
     // Reset all pages to 'queued'
     $stmt = $pdo->prepare("UPDATE pages SET status = 'queued' WHERE site_id = ?");
     $stmt->execute([$site_id]);

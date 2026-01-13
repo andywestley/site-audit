@@ -65,12 +65,23 @@ $sites = $pdo->query("SELECT * FROM sites")->fetchAll(PDO::FETCH_ASSOC);
                             <tbody>
                                 <?php foreach ($sites as $site): ?>
                                 <tr>
-                                    <td><?= htmlspecialchars($site['name']) ?></td>
+                                    <td>
+                                        <h5 class="mb-0">
+                                            <a href="site.php?id=<?= $site['id'] ?>" class="text-decoration-none">
+                                                <?= htmlspecialchars($site['name']) ?>
+                                            </a>
+                                            <?php if (isset($site['enabled']) && !$site['enabled']): ?>
+                                                <span class="badge bg-secondary ms-2" style="font-size: 0.6em;">Disabled</span>
+                                            <?php endif; ?>
+                                        </h5>
+                                        <small class="text-muted"><?= htmlspecialchars($site['base_url']) ?></small>
+                                    </td>
                                     <td><a href="<?= htmlspecialchars($site['base_url']) ?>" target="_blank"><?= htmlspecialchars($site['base_url']) ?></a></td>
                                     <td><?= $site['last_scan_date'] ? htmlspecialchars($site['last_scan_date']) : 'Never' ?></td>
                                     <td>
                                         <a href="scan.php?site_id=<?= $site['id'] ?>" class="btn btn-sm btn-outline-success">Scan</a>
                                         <a href="report.php?site_id=<?= $site['id'] ?>" class="btn btn-sm btn-outline-primary">Report</a>
+                                        <a href="edit_site.php?id=<?= $site['id'] ?>" class="btn btn-sm btn-outline-secondary">Settings</a>
                                     </td>
                                 </tr>
                                 <?php endforeach; ?>
