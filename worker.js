@@ -81,7 +81,7 @@ function getJob(callback) {
     // Priority: processing (stuck?) > new > queued
     // For now, let's just pick 'new' or 'queued'.
     // We assume the PHP scheduler marks them 'queued' based on frequency.
-    const sql = `SELECT * FROM pages WHERE status IN ('new', 'queued') ORDER BY last_scanned ASC LIMIT 1`;
+    const sql = `SELECT * FROM pages WHERE status IN ('new', 'queued') ORDER BY last_checked ASC LIMIT 1`;
     db.get(sql, [], (err, row) => {
         if (err) return console.error(err.message);
         callback(row);
