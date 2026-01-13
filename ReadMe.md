@@ -1,116 +1,91 @@
 # Accessibility Analyser
 
-A lightweight, self-hosted PHP tool to monitor website accessibility compliance. It uses XML sitemaps to discover pages and performs server-side WCAG audits on the static HTML.
+A hybrid PHP/Node.js self-hosted tool to monitor website accessibility compliance. It uses **Axe-core** (industry standard) for high-accuracy auditing and a lightweight PHP frontend for reporting and management.
 
 ## Features
 
+- **Hybrid Architecture**:
+  - **Frontend (PHP)**: Dashboard, Reporting, Site Management.
+  - **Scanning Engine (Node.js)**: Runs **Axe-core** via JSDOM for superior accuracy.
 - **Automated Scheduling**: Configure sites to be scanned Hourly, Nightly, Weekly, or Continuously.
-- **Background Worker**: A robust PHP worker process handles scans in the background.
 - **Immediate Import**: Sitemaps are parsed and pages imported immediately upon site addition.
-- **Best Practice & ARIA Checks**: Goes beyond WCAG to check for:
-  - Broken ARIA references.
-  - Redundant ARIA roles.
-  - Suspicious link text.
-  - "Skip to Content" link presence.
-- **Accessibility Engine**: Uses `p1ho/accessibility-checker` to test against WCAG standards.
+- **Axe-core Powered**: Checks for:
+  - WCAG 2.0, 2.1, 2.2 violations.
+  - Best Practices.
+  - Detailed issue reporting with official WCAG tags (e.g., `wcag2aa`, `wcag1.1.1`).
 - **Reporting & Exports**:
   - **Criteria Report (CSV/Markdown)**: Breakdown of issues.
   - **Accessibility Statement**: Auto-generates a Markdown statement.
 - **Scan History**: Keeps a log of previous scan attempts.
-- **Tiered Logging**: Comprehensive server-side and client-side logging.
 - **Bootstrap UI**: Simple, responsive dashboard with dark mode support.
 
 ## Requirements
 
-- PHP 7.4 or 8.x
-- Composer
-- `pdo_sqlite` PHP extension enabled
-- `json` PHP extension enabled
+- **PHP 7.4 or 8.x** (with `pdo_sqlite` and `json` extensions).
+- **Node.js 16+** (on the same server).
+- **Composer** (optional, vendor files included).
+- **Write Access** to `db/` folder.
 
 ## Installation
 
-1.  **Clone the repository**
+### 1. File Setup
+1.  **Clone/Upload** the repository to your web server (e.g., `public_html` or `httpdocs`).
+2.  Ensure the `db/` directory and `db/database.sqlite` file are **writable** by both the web server user (PHP) and the Node.js user.
+
+### 2. Node.js Worker Setup (Critical)
+The application relies on `worker.js` for all scanning and scheduling.
+1.  **Install Dependencies**:
     ```bash
-    git clone https://github.com/andywestley/accessibility-analyser.git
-    cd accessibility-analyser
+    npm install
+    # Installs axe-core, jsdom, axios, sqlite3
     ```
+    *(On Plesk: Go to **Websites & Domains** -> **Node.js** -> **NPM Install**)*.
 
+2.  **Test the Worker**:
+    ```bash
+    node worker.js
     ```
+    It should connect to the database and look for jobs.
 
-2.  **Install Dependencies**
-    *   Dependencies are already included in the `vendor/` directory, so you do **not** need to run `composer install` on the server.
-    *   (Optional) If you are developing locally, you can run `composer install` to ensure everything is fresh.
+### 3. Database Initialization
+*   The `db/database.sqlite` is included.
+*   To reset: `php init_db.php`.
+*   To update schema (migrating from older versions): Run the highest numbered `update_db_vX.php` script.
 
-3.  **Database**
-    *   The `db/database.sqlite` file is included in the repository.
-    *   **Permission Check**: Ensure the web server (e.g., `www-data`) has **write access** to:
-        *   The `db/` directory.
-        *   The `db/database.sqlite` file.
-    *   If you need to reset the database, run: `php init_db.php`
-    *   **Updates**: 
-        *   Run `php update_db_v2.php` for scan history.
-        *   Run `php update_db_v3.php` for compliance metrics (error/warning counts).
-        *   Run `php update_db_v4.php` for settings table.
+## Background Scheduling (Cron)
 
+To enable automated scanning, you must run `worker.js` periodically.
 
-4.  **Web Server Setup**
-    *   **Apache**: The project includes `.htaccess` files to automatically route requests to the `public/` directory. Ensure `mod_rewrite` is enabled.
-    *   **Nginx/Other**: Point your web server document root to the `public/` directory.
-    *   **Security Note**: Ensure the `/db` directory is **not** publicly accessible, but allow the web server user write access to `db/` and `db/database.sqlite`.
+**Recommended: Run Every Minute**
+The worker handles frequency logic (Hourly/Daily check) internally.
+
+**Linux / Crontab**:
+```bash
+* * * * * /usr/bin/node /path/to/project/worker.js >> /dev/null 2>&1
+```
+
+**Plesk Scheduled Tasks**:
+1.  Go to **Websites & Domains** > **Scheduled Tasks**.
+2.  **Add Task** -> **Run a command**.
+3.  **Command**: `/opt/plesk/node/20/bin/node /var/www/vhosts/YOUR_DOMAIN/httpdocs/worker.js`
+    *(Check your actual Node binary path via the Node.js dashboard)*.
+4.  **Run**: `* * * * *` (Cron style).
+5.  **Description**: "Accessibility Worker (Node)".
 
 ## Usage
 
-1.  Open the application in your browser (e.g., `http://localhost/`).
-2.  Click **Add New Site**.
-3.  Enter a name for the project and the **full URL** to the sitemap (e.g., `https://example.com/sitemap.xml`).
-4.  The system will parse the sitemap and import all URLs.
-5.  On the Site Report page, click **Start Scan** to begin checking pages.
+1.  Open the web interface.
+2.  **Add New Site**: Enter Name, Sitemap URL, and **Scan Frequency**.
+3.  **Status**:
+    - **New/Queued**: Waiting for the Node worker.
+    - **Processing**: Currently being analyzed by Axe-core.
+    - **Scanned**: Results available.
 
-## Technical Architecture
+## Troubleshooting
 
-- **Backend**: PHP 8+ (Vanilla, no heavy frameworks).
-- **Frontend**: Bootstrap 5, shared header/footer includes.
-- **Database**: SQLite (`db/database.sqlite`).
-- **Scanning Engine**: Custom `Scanner` class using `p1ho/accessibility-checker`.
-- **Worker**: CLI-based `worker.php` with built-in scheduler and heartbeat monitoring.
-- **Logging**: `src/Logger.php` for server logs (`logs/worker.log`, `logs/app.log`).
-
-## Usage
-
-1.  Open the application in your browser.
-2.  Click **Add New Site**, enter the Name, Sitemap URL, and select a **Scan Frequency**.
-3.  The system will parse the sitemap and queue all pages immediately.
-4.  Run the **Background Worker** (`php worker.php`) to process the queue.
-
-## Background Scanning & Scheduling
-To scan large sites and respect the schedule, you must run the worker script.
-
-**Manual Run**:
-`php worker.php`
-
-**Cron Job (Recommended)**:
-Run the worker every minute. The script checks the schedule and processes any due scans.
-`* * * * * /usr/bin/php /path/to/accessibility-analyser/worker.php >> /dev/null 2>&1`
-
-## Background Scanning
-To scan large sites without keeping your browser open, use the "Queue Background Scan" button. You must run the worker script on your server to process the queue.
-
-**Manual Run**:
-`php worker.php`
-
-**Cron Job (Recommended)**:
-Run the worker every minute to process pages in the background.
-`* * * * * /usr/bin/php /path/to/accessibility-analyser/worker.php >> /dev/null 2>&1`
-
-### Plesk Scheduled Tasks
-If you are using Plesk, you can schedule the worker via the UI:
-1.  Go to **Websites & Domains** > **Scheduled Tasks** (on the right sidebar).
-2.  Click **Add Task**.
-3.  **Task type**: Select **Run a PHP script**.
-4.  **Script path**: Browse and select `worker.php` in your site root (e.g. `httpdocs/worker.php`).
-5.  **With arguments**: Leave empty.
-6.  **Use PHP version**: Select your site's PHP version (e.g. 8.0+).
-7.  **Run**: Select **Cron style** and enter `* * * * *` (run every minute).
-8.  **Description**: "Accessibility Worker".
-9.  Click **Run Now** to test, then **OK** to save.
-
+- **"Worker Status: Offline" in Monitor**:
+  - Ensure the cron job is actually running `worker.js`.
+  - Check `db/database.sqlite` permissions (Node must be able to write to it).
+- **"No queued jobs found"**:
+  - Check the site's frequency setting.
+  - Use **Re-scan Site** to force pages back to the queue.
