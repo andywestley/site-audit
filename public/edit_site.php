@@ -18,9 +18,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'update') {
         $name = $_POST['name'] ?? '';
         $enabled = isset($_POST['enabled']) ? 1 : 0;
+        $frequency = $_POST['frequency'] ?? 'hourly';
         
-        $stmt = $pdo->prepare("UPDATE sites SET name = ?, enabled = ? WHERE id = ?");
-        $stmt->execute([$name, $enabled, $id]);
+        $stmt = $pdo->prepare("UPDATE sites SET name = ?, enabled = ?, frequency = ? WHERE id = ?");
+        $stmt->execute([$name, $enabled, $frequency, $id]);
         
         $message = "Site updated successfully.";
     } elseif ($action === 'delete') {
@@ -75,6 +76,16 @@ if (!$site) {
                 <div class="mb-3">
                     <label for="base_url" class="form-label">Base URL (Read-only)</label>
                     <input type="text" class="form-control" id="base_url" value="<?= htmlspecialchars($site['base_url']) ?>" readonly disabled>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Scan Frequency</label>
+                    <select name="frequency" class="form-select">
+                        <option value="hourly" <?= ($site['frequency'] ?? '') === 'hourly' ? 'selected' : '' ?>>Hourly</option>
+                        <option value="daily" <?= ($site['frequency'] ?? '') === 'daily' ? 'selected' : '' ?>>Nightly (Daily)</option>
+                        <option value="weekly" <?= ($site['frequency'] ?? '') === 'weekly' ? 'selected' : '' ?>>Weekly</option>
+                        <option value="cron" <?= ($site['frequency'] ?? '') === 'cron' ? 'selected' : '' ?>>Continuous (Every CRON)</option>
+                    </select>
                 </div>
 
                 <div class="mb-3 form-check">

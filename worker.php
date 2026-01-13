@@ -19,7 +19,48 @@ $db = new Database($dbFile);
 $logger = new Logger('worker.log');
 $scanner = new Scanner($db, $logger);
 
-echo "Worker started. Checking for queued pages...\n";
+echo "Worker started. Checking schedule...\n";
+
+// --- Scheduler Logic ---
+$sites = $db->getPdo()->query("SELECT * FROM sites WHERE enabled = 1")->fetchAll(PDO::FETCH_ASSOC);
+foreach ($sites as $site) {
+    $shouldScan = false;
+    $lastScan = $site['last_scan_date'] ? strtotime($site['last_scan_date']) : 0;
+    $freq = $site['frequency'] ?? 'hourly';
+    $now = time();
+    $diff = $now - $lastScan;
+
+    if ($freq === 'cron') {
+        // Continuous: Scan if we haven't scanned in the last 5 minutes (to prevent rapid looping)
+        // or just scan always if the queue is empty? 
+        // Let's say if last scan was > 5 mins ago.
+        if ($diff > 300) $shouldScan = true; 
+    } elseif ($freq === 'hourly') {
+        if ($diff > 3600) $shouldScan = true;
+    } elseif ($freq === 'daily') {
+        if ($diff > 86400) $shouldScan = true;
+    } elseif ($freq === 'weekly') {
+        if ($diff > 604800) $shouldScan = true;
+    }
+
+    if ($shouldScan) {
+        // Check if already queued to avoid duplicate queueing
+        // Actually, we want to reset ALL pages to 'queued' if they are 'scanned'
+        echo "Scheduling scan for site: {$site['name']} ($freq)\n";
+        
+        // Reset pages that are not currently queued or processing
+        $stmt = $db->getPdo()->prepare("UPDATE pages SET status = 'queued' WHERE site_id = ? AND status != 'queued' AND status != 'processing'");
+        $stmt->execute([$site['id']]);
+        
+        // Update last_scan_date to now
+        // This marks when we *started* queueing the new batch
+        $stmt = $db->getPdo()->prepare("UPDATE sites SET last_scan_date = DATETIME('now') WHERE id = ?");
+        $stmt->execute([$site['id']]);
+    }
+}
+// -----------------------
+
+echo "Checking for queued pages...\n";
 
 // Limit processing to prevent memory leaks or timeout issues
 // Fetch settings

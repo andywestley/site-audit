@@ -9,12 +9,27 @@ $pdo = $db->getPdo();
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add_site') {
     $name = $_POST['name'];
     $url = $_POST['url'];
+    $frequency = $_POST['frequency'] ?? 'hourly';
+
     if ($name && $url) {
-        $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, last_scan_date) VALUES (?, ?, DATETIME('now'))");
-        $stmt->execute([$name, $url]);
+        // Insert Site
+        $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, last_scan_date, enabled) VALUES (?, ?, ?, NULL, 1)");
+        $stmt->execute([$name, $url, $frequency]);
+        $site_id = $pdo->lastInsertId();
         
-        // Initial parse
-        // ideally queued in background, but for MVP doing inline or redirecting to scan
+        // Import Pages Immediately
+        $parser = new \App\SitemapParser();
+        try {
+            $urls = $parser->parse($url);
+            $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, 'new')");
+            foreach ($urls as $pageUrl) {
+                $stmt->execute([$site_id, $pageUrl]);
+            }
+        } catch (Exception $e) {
+            // Log error but continue
+            // $e->getMessage();
+        }
+
         header("Location: /"); // Restart to show
         exit;
     }
@@ -96,10 +111,20 @@ $sites = $pdo->query("SELECT * FROM sites")->fetchAll(PDO::FETCH_ASSOC);
                             <label class="form-label">Sitemap URL</label>
                             <input type="url" name="url" class="form-control" placeholder="https://example.com/sitemap.xml" required>
                         </div>
+                        <div class="mb-3">
+                            <label class="form-label">Scan Frequency</label>
+                            <select name="frequency" class="form-select">
+                                <option value="hourly">Hourly</option>
+                                <option value="daily">Nightly (Daily)</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="cron">Continuous (Every CRON)</option>
+                            </select>
+                            <div class="form-text">Pages will be queued automatically based on this schedule.</div>
+                        </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                        <button type="submit" class="btn btn-primary">Add Site</button>
+                        <button type="submit" class="btn btn-primary">Add Site & Import Pages</button>
                     </div>
                 </form>
             </div>
