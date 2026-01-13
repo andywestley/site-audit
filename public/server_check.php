@@ -1,7 +1,7 @@
 <?php
 header('Content-Type: text/plain');
 
-echo "Server Capability Check for Axe-core Integration (Plesk Enhanced)\n";
+echo "Server Capability Check for Axe-core Integration (Dynamic Search)\n";
 echo "=================================================\n\n";
 
 // 1. Check if exec() is enabled
@@ -14,110 +14,78 @@ if (function_exists('exec')) {
 }
 echo "\n";
 
-// 2. Check Node.js (Standard + Plesk Paths)
-echo "2. Node.js Environment:\n";
+// 2. Dynamic Search for Node.js
+echo "2. Node.js Environment (Searching...):\n";
 $nodePath = null;
-$pleskPaths = [
-    'node', // Global
-    '/opt/plesk/node/22/bin/node',
-    '/opt/plesk/node/20/bin/node',
-    '/opt/plesk/node/18/bin/node',
-    '/opt/plesk/node/16/bin/node',
+
+// Standard candidates
+$candidates = [
+    'node', 
     '/usr/bin/node',
     '/usr/local/bin/node'
 ];
 
-foreach ($pleskPaths as $path) {
+// Add dynamic Plesk paths
+$pleskDirs = glob('/opt/plesk/node/*/bin/node');
+if ($pleskDirs) {
+    $candidates = array_merge($candidates, $pleskDirs);
+}
+
+// Add user local bin if exists
+if (file_exists($_SERVER['HOME'] . '/bin/node')) {
+    $candidates[] = $_SERVER['HOME'] . '/bin/node';
+}
+
+echo "   Checking paths: \n";
+foreach ($candidates as $path) {
+    echo "   - $path ... ";
+    
+    $output = [];
+    $return_var = 1;
+    
+    // Use 'which' for simple command, file_exists for absolute paths
     if ($path === 'node') {
         exec('node -v 2>&1', $output, $return_var);
-        if ($return_var === 0) {
-            $nodePath = 'node';
-            echo "   [PASS] Found in PATH: " . implode(" ", $output) . "\n";
-            break;
-        }
+    } elseif (file_exists($path)) {
+        exec("$path -v 2>&1", $output, $return_var);
     } else {
-        if (file_exists($path)) {
-            $output = [];
-            exec("$path -v 2>&1", $output, $return_var);
-            if ($return_var === 0) {
-                $nodePath = $path;
-                echo "   [PASS] Found at $path: " . implode(" ", $output) . "\n";
-                break;
-            }
-        }
+        echo "not found.\n";
+        continue;
+    }
+
+    if ($return_var === 0) {
+        $nodePath = $path;
+        echo "[FOUND] " . implode(" ", $output) . "\n";
+        break; 
+    } else {
+        echo "failed execution.\n";
     }
 }
 
 if (!$nodePath) {
-    echo "   [FAIL] Node.js not found in standard or Plesk paths.\n";
+    echo "\n   [FAIL] Node.js not found despite deep search.\n";
+    echo "   Debug Info: " . print_r(glob('/opt/plesk/node/*'), true) . "\n";
 }
 
 echo "\n";
 
-// 3. Check NPM
-echo "3. NPM (Node Package Manager):\n";
-$npmPath = null;
-if ($nodePath) {
-    // Guess npm path based on node path
-    $guessNpm = ($nodePath === 'node') ? 'npm' : str_replace('node', 'npm', $nodePath);
-    
-    $output = [];
-    exec("$guessNpm -v 2>&1", $output, $return_var);
-    if ($return_var === 0) { 
-        $npmPath = $guessNpm;
-        echo "   [PASS] Found NPM at $guessNpm: " . implode(" ", $output) . "\n";
+// 3. Check for Puppeteer/Chrome existence locally
+echo "3. Local Packages (node_modules):\n";
+if (file_exists(__DIR__ . '/node_modules')) {
+    echo "   [PASS] node_modules folder exists.\n";
+    if (file_exists(__DIR__ . '/node_modules/puppeteer')) {
+        echo "   [PASS] 'puppeteer' package found.\n";
     } else {
-        echo "   [WARN] NPM binary not found at checked location ($guessNpm).\n";
+         echo "   [INFO] 'puppeteer' package NOT found.\n";
+    }
+    
+    if (file_exists(__DIR__ . '/node_modules/axe-core')) {
+        echo "   [PASS] 'axe-core' package found.\n";
+    } else {
+         echo "   [INFO] 'axe-core' package NOT found.\n";
     }
 } else {
-    echo "   [SKIP] Node not found, skipping NPM check.\n";
-}
-
-echo "\n";
-
-// 4. Check for Headless Browser (Chrome/Chromium)
-echo "4. Headless Browser (Chrome/Chromium):\n";
-$browsers = [
-    'google-chrome', 
-    'chromium', 
-    'chromium-browser', 
-    '/usr/bin/google-chrome',
-    '/usr/bin/chromium-browser',
-    'chrome',
-    // Check local node_modules if puppeteer was installed
-    './node_modules/puppeteer/.local-chromium/*/chrome-linux/chrome',
-    './node_modules/puppeteer/.local-chromium/*/chrome-linux/chrome_sandbox'
-];
-$browserFound = false;
-
-foreach ($browsers as $browser) {
-    // Wildcard expansion for local paths
-    if (strpos($browser, '*') !== false) {
-        $files = glob($browser);
-        if ($files) $browser = $files[0];
-        else continue;
-    }
-
-    $output = [];
-    $return_var = 0;
-    // Simple version check
-    exec("$browser --version 2>&1", $output, $return_var);
-    if ($return_var === 0 && !empty($output)) {
-        echo "   [PASS] Found '$browser': " . implode(" ", $output) . "\n";
-        $browserFound = true;
-        break; 
-    }
-}
-
-if (!$browserFound && $npmPath) {
-    echo "   [INFO] No global Chrome found. Checking if we can install Puppeteer locally...\n";
-    // Check if node_modules exists in current dir
-    if (is_dir(__DIR__ . '/node_modules')) {
-         echo "   [INFO] node_modules exists. Checking for local puppeteer chrome...\n";
-         // Recursive search for chrome binary in node_modules could go here but kept simple above
-    } else {
-         echo "   [INFO] node_modules NOT found. run `npm install puppeteer` to get a local Chrome.\n";
-    }
+    echo "   [INFO] node_modules folder does not exist in " . __DIR__ . "\n";
 }
 
 echo "\n";
@@ -125,15 +93,8 @@ echo "=================================================\n";
 echo "Summary:\n";
 
 if ($nodePath) {
-    echo "SUCCESS (Partial): Node.js is available at '$nodePath'.\n";
-    if ($browserFound) {
-        echo "PERFECT: Node and Chrome are both ready. We can switch to Axe-core.\n";
-    } else {
-        echo "NEXT STEP: Node is ready, but Chrome is missing.\n";
-        echo "Recommended: Install 'puppeteer' in this folder via Plesk 'Run Script' or SSH:\n";
-        echo "Command: $npmPath install puppeteer\n";
-        echo "puppeteer will download a local Chrome binary that we can use.\n";
-    }
+    echo "SUCCESS: Node.js is available at '$nodePath'.\n";
+    echo "We can configure the scanner to use this path.\n";
 } else {
-    echo "FAILURE: Node.js still not found. Please check 'Websites & Domains' -> 'Node.js' and ensure it's ACTIVE.\n";
+    echo "FAILURE: Cannot find Node.js binary.\n";
 }
