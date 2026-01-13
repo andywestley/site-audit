@@ -70,7 +70,7 @@ class Scanner {
 
 
         } catch (\GuzzleHttp\Exception\RequestException $e) {
-            $message = $e->getMessage();
+            $message = "Network Error: " . $e->getMessage();
             if ($e->hasResponse()) {
                 $statusCode = $e->getResponse()->getStatusCode();
             }
@@ -79,11 +79,11 @@ class Scanner {
             
             $stmt = $this->db->getPdo()->prepare("UPDATE pages SET status = 'error' WHERE id = ?");
             $stmt->execute([$pageId]);
-        } catch (\Exception $e) {
-            $message = $e->getMessage();
+        } catch (\Throwable $e) {
+            $message = "System Error: " . $e->getMessage();
             
             // Log detailed error to file
-            $this->logger->error("General error scanning $url: $message", ['trace' => $e->getTraceAsString()]);
+            $this->logger->error("Critical error scanning $url: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
 
             $stmt = $this->db->getPdo()->prepare("UPDATE pages SET status = 'error' WHERE id = ?");
             $stmt->execute([$pageId]);

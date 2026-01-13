@@ -22,6 +22,7 @@ $pages = $pages->fetchAll(PDO::FETCH_ASSOC);
         <h1><?= htmlspecialchars($site['name']) ?></h1>
         
         <div>
+            <a href="edit_site.php?id=<?= $site_id ?>" class="btn btn-outline-secondary me-1">Settings</a>
             <a href="scan.php?site_id=<?= $site_id ?>" class="btn btn-outline-info me-1" title="Find new pages from Sitemap">Refresh Pages</a>
             <button id="queueScan" class="btn btn-warning">Re-scan Site</button>
             <div class="btn-group ms-2">

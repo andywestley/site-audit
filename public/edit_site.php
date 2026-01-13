@@ -25,14 +25,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         $message = "Site updated successfully.";
     } elseif ($action === 'delete') {
-        // Delete site (cascade will delete pages and issues if DB supports it, 
-        // but we should manually cleanup just in case or rely on FKs if enabled)
-        // SQLite FKs are enabled in Database.php so cascade should work if defined.
-        // schema.sql defines ON DELETE CASCADE.
-        
         $stmt = $pdo->prepare("DELETE FROM sites WHERE id = ?");
         $stmt->execute([$id]);
-        
         header('Location: index.php');
         exit;
     }
@@ -56,52 +50,64 @@ if (!$site) {
         </ol>
     </nav>
 
-    <div class="card">
-        <div class="card-header bg-primary text-white">
-            <h4 class="mb-0">Edit Site Settings</h4>
-        </div>
-        <div class="card-body">
-            <?php if (isset($message)): ?>
-                <div class="alert alert-success"><?= htmlspecialchars($message) ?></div>
-            <?php endif; ?>
-
-            <form method="post" action="edit_site.php?id=<?= $id ?>">
-                <input type="hidden" name="action" value="update">
-                
-                <div class="mb-3">
-                    <label for="name" class="form-label">Site Name</label>
-                    <input type="text" class="form-control" id="name" name="name" value="<?= htmlspecialchars($site['name']) ?>" required>
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Edit Site Settings</h4>
                 </div>
-                
-                <div class="mb-3">
-                    <label for="base_url" class="form-label">Base URL (Read-only)</label>
-                    <input type="text" class="form-control" id="base_url" value="<?= htmlspecialchars($site['base_url']) ?>" readonly disabled>
-                </div>
+                <div class="card-body">
+                    <?php if (isset($message)): ?>
+                        <div class="alert alert-success"><?= htmlspecialchars($message) ?></div>
+                    <?php endif; ?>
 
-                <div class="mb-3">
-                    <label class="form-label">Scan Frequency</label>
-                    <select name="frequency" class="form-select">
-                        <option value="hourly" <?= ($site['frequency'] ?? '') === 'hourly' ? 'selected' : '' ?>>Hourly</option>
-                        <option value="daily" <?= ($site['frequency'] ?? '') === 'daily' ? 'selected' : '' ?>>Nightly (Daily)</option>
-                        <option value="weekly" <?= ($site['frequency'] ?? '') === 'weekly' ? 'selected' : '' ?>>Weekly</option>
-                        <option value="cron" <?= ($site['frequency'] ?? '') === 'cron' ? 'selected' : '' ?>>Continuous (Every CRON)</option>
-                    </select>
-                </div>
+                    <form method="post" action="edit_site.php?id=<?= $id ?>">
+                        <input type="hidden" name="action" value="update">
+                        
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Site Name</label>
+                            <input type="text" class="form-control" id="name" name="name" value="<?= htmlspecialchars($site['name']) ?>" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="base_url" class="form-label">Base URL (Read-only)</label>
+                            <input type="text" class="form-control" id="base_url" value="<?= htmlspecialchars($site['base_url']) ?>" readonly disabled>
+                        </div>
 
-                <div class="mb-3 form-check">
-                    <input type="checkbox" class="form-check-input" id="enabled" name="enabled" <?= $site['enabled'] ? 'checked' : '' ?>>
-                    <label class="form-check-label" for="enabled">Enable Scanning</label>
-                    <div class="form-text">Disable to prevent this site from being scanned by the background worker.</div>
-                </div>
+                        <div class="mb-3">
+                            <label class="form-label">Scan Frequency</label>
+                            <select name="frequency" class="form-select">
+                                <option value="hourly" <?= ($site['frequency'] ?? '') === 'hourly' ? 'selected' : '' ?>>Hourly</option>
+                                <option value="daily" <?= ($site['frequency'] ?? '') === 'daily' ? 'selected' : '' ?>>Nightly (Daily)</option>
+                                <option value="weekly" <?= ($site['frequency'] ?? '') === 'weekly' ? 'selected' : '' ?>>Weekly</option>
+                                <option value="cron" <?= ($site['frequency'] ?? '') === 'cron' ? 'selected' : '' ?>>Continuous (Every CRON)</option>
+                            </select>
+                        </div>
 
-                <div class="d-flex justify-content-between align-items-center mt-4">
-                    <button type="submit" class="btn btn-success">Save Changes</button>
-                    
-                    <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="enabled" name="enabled" <?= $site['enabled'] ? 'checked' : '' ?>>
+                            <label class="form-check-label" for="enabled">Enable Scanning</label>
+                            <div class="form-text">Disable to prevent this site from being scanned by the background worker.</div>
+                        </div>
+
+                        <div class="d-flex justify-content-end">
+                            <button type="submit" class="btn btn-success">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">Danger Zone</h5>
+                </div>
+                <div class="card-body">
+                    <p>Deleting this site will remove all pages, scan history, and accessibility issues associated with it. This action cannot be undone.</p>
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
                         Delete Site
                     </button>
                 </div>
-            </form>
+            </div>
         </div>
     </div>
 
