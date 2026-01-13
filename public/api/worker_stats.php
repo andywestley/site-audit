@@ -24,10 +24,21 @@ if ($processing > 0) {
 $stmt = $pdo->query("SELECT value FROM settings WHERE key = 'worker_last_run'");
 $lastRun = $stmt->fetchColumn();
 
+// 2.6 Queued List
+$queuedList = $pdo->query("
+    SELECT p.id, p.url, s.name as site_name 
+    FROM pages p 
+    JOIN sites s ON p.site_id = s.id 
+    WHERE p.status = 'queued' 
+    ORDER BY p.id ASC 
+    LIMIT 50
+")->fetchAll(PDO::FETCH_ASSOC);
+
+
 
 // 3. Recently Finished (from scan_history)
 $recentJobs = $pdo->query("
-    SELECT sh.status_code, sh.success, sh.duration_ms, sh.created_at, p.url, s.name as site_name 
+    SELECT sh.status_code, sh.success, sh.duration_ms, sh.created_at, sh.message, p.id as page_id, p.url, s.name as site_name 
     FROM scan_history sh 
     JOIN pages p ON sh.page_id = p.id 
     JOIN sites s ON p.site_id = s.id 
@@ -40,5 +51,6 @@ echo json_encode([
     'processing_count' => $processing,
     'current_job' => $currentJob,
     'recent_jobs' => $recentJobs,
-    'worker_last_run' => $lastRun
+    'worker_last_run' => $lastRun,
+    'queued_list' => $queuedList
 ]);

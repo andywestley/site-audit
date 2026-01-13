@@ -57,24 +57,43 @@
             </div>
         </div>
 
-        <div class="card">
-            <div class="card-header">Recently Completed Jobs</div>
-            <div class="card-body">
-                <table class="table table-striped">
-                    <thead>
-                        <tr>
-                            <th>Time</th>
-                            <th>Site</th>
-                            <th>URL</th>
-                            <th>Status.</th>
-                            <th>Result</th>
-                            <th>Duration</th>
-                        </tr>
-                    </thead>
-                    <tbody id="recentJobsTable">
-                        <tr><td colspan="6" class="text-center">Loading...</td></tr>
-                    </tbody>
-                </table>
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header">Queued Pages (Next 50)</div>
+                    <div class="card-body">
+                         <table class="table table-sm table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Site</th>
+                                    <th>URL</th>
+                                </tr>
+                            </thead>
+                            <tbody id="queuedJobsTable">
+                                <tr><td colspan="2" class="text-center">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header">Recently Completed Jobs</div>
+                    <div class="card-body">
+                        <table class="table table-sm table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Site/URL</th>
+                                    <th>Result</th>
+                                    <th>Time</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentJobsTable">
+                                <tr><td colspan="3" class="text-center">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -112,6 +131,19 @@
                     // Queue Count
                     document.getElementById('queueCount').innerText = data.queued;
 
+                    // Queued Pages List
+                    const queuedTableBody = document.getElementById('queuedJobsTable');
+                    if (data.queued_list.length === 0) {
+                         queuedTableBody.innerHTML = '<tr><td colspan="2" class="text-center">Queue empty.</td></tr>';
+                    } else {
+                        queuedTableBody.innerHTML = data.queued_list.map(job => `
+                            <tr>
+                                <td><small>${job.site_name}</small></td>
+                                <td class="text-truncate" style="max-width: 250px;"><a href="${job.url}" target="_blank" title="${job.url}">${job.url}</a></td>
+                            </tr>
+                        `).join('');
+                    }
+
                     // Active Job
                     const activeContainer = document.getElementById('activeJobContent');
                     if (data.current_job) {
@@ -119,7 +151,7 @@
                             <h5 class="card-title blink">Processing...</h5>
                             <p class="card-text">
                                 <strong>Site:</strong> ${data.current_job.site_name}<br>
-                                <strong>URL:</strong> ${data.current_job.url}
+                                <strong>URL:</strong> <a href="${data.current_job.url}" target="_blank" class="text-white">${data.current_job.url}</a>
                             </p>
                         `;
                     } else {
@@ -132,16 +164,22 @@
                     // Recent Jobs
                     const tableBody = document.getElementById('recentJobsTable');
                     if (data.recent_jobs.length === 0) {
-                        tableBody.innerHTML = '<tr><td colspan="6" class="text-center">No recent activity.</td></tr>';
+                        tableBody.innerHTML = '<tr><td colspan="3" class="text-center">No recent activity.</td></tr>';
                     } else {
                         tableBody.innerHTML = data.recent_jobs.map(job => `
                             <tr>
-                                <td>${job.created_at}</td>
-                                <td>${job.site_name}</td>
-                                <td><a href="${job.url}" target="_blank">${job.url}</a></td>
-                                <td>${job.status_code}</td>
-                                <td>${job.success == 1 ? '<span class="text-success">Success</span>' : '<span class="text-danger">Failed</span>'}</td>
-                                <td>${job.duration_ms} ms</td>
+                                <td>
+                                    <small class="d-block text-muted">${job.site_name}</small>
+                                    <a href="page.php?id=${job.page_id}" class="text-truncate d-block fw-bold" style="max-width: 200px;">${job.url}</a>
+                                </td>
+                                <td>
+                                    ${job.success == 1 ? 
+                                        '<span class="badge bg-success">Scanned</span>' : 
+                                        '<span class="badge bg-danger">Failed</span>'
+                                    }
+                                    <small class="d-block text-muted">${job.duration_ms}ms</small>
+                                </td>
+                                <td><small>${job.created_at.split(' ')[1]}</small></td>
                             </tr>
                         `).join('');
                     }
