@@ -33,6 +33,8 @@ A lightweight, self-hosted PHP tool to monitor website accessibility compliance.
     cd accessibility-analyser
     ```
 
+    ```
+
 2.  **Install Dependencies**
     *   Dependencies are already included in the `vendor/` directory, so you do **not** need to run `composer install` on the server.
     *   (Optional) If you are developing locally, you can run `composer install` to ensure everything is fresh.
@@ -66,3 +68,26 @@ A lightweight, self-hosted PHP tool to monitor website accessibility compliance.
 
 *   **Scanning Engine**: This tool runs a **Static Analysis** on the HTML returned by the server. It does **not** execute JavaScript. Issues present only in dynamic client-side content (like Single Page Apps) will not be detected.
 *   **Performance**: Scanning is handled via client-side requests to the API (`api/scan_page.php`) to distribute the load and provide real-time progress updates.
+
+## Background Scanning
+To scan large sites without keeping your browser open, use the "Queue Background Scan" button. You must run the worker script on your server to process the queue.
+
+**Manual Run**:
+`php worker.php`
+
+**Cron Job (Recommended)**:
+Run the worker every minute to process pages in the background.
+`* * * * * /usr/bin/php /path/to/accessibility-analyser/worker.php >> /dev/null 2>&1`
+
+### Plesk Scheduled Tasks
+If you are using Plesk, you can schedule the worker via the UI:
+1.  Go to **Websites & Domains** > **Scheduled Tasks** (on the right sidebar).
+2.  Click **Add Task**.
+3.  **Task type**: Select **Run a PHP script**.
+4.  **Script path**: Browse and select `worker.php` in your site root (e.g. `httpdocs/worker.php`).
+5.  **With arguments**: Leave empty.
+6.  **Use PHP version**: Select your site's PHP version (e.g. 8.0+).
+7.  **Run**: Select **Cron style** and enter `* * * * *` (run every minute).
+8.  **Description**: "Accessibility Worker".
+9.  Click **Run Now** to test, then **OK** to save.
+

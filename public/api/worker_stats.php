@@ -20,6 +20,11 @@ if ($processing > 0) {
     $currentJob = $stmt->fetch(PDO::FETCH_ASSOC);
 }
 
+// 2.5 Heartbeat
+$stmt = $pdo->query("SELECT value FROM settings WHERE key = 'worker_last_run'");
+$lastRun = $stmt->fetchColumn();
+
+
 // 3. Recently Finished (from scan_history)
 $recentJobs = $pdo->query("
     SELECT sh.status_code, sh.success, sh.duration_ms, sh.created_at, p.url, s.name as site_name 
@@ -34,5 +39,6 @@ echo json_encode([
     'queued' => $queued,
     'processing_count' => $processing,
     'current_job' => $currentJob,
-    'recent_jobs' => $recentJobs
+    'recent_jobs' => $recentJobs,
+    'worker_last_run' => $lastRun
 ]);

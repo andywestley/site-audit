@@ -3,7 +3,7 @@
 namespace App;
 
 use GuzzleHttp\Client;
-use P1ho\AccessibilityChecker\Handler;
+
 
 class Scanner {
     private $db;
@@ -12,7 +12,6 @@ class Scanner {
 
     public function __construct(Database $db) {
         $this->db = $db;
-        $this->checker = new Handler();
         $this->client = new Client(['timeout' => 10]);
     }
 
@@ -30,29 +29,22 @@ class Scanner {
             $statusCode = $response->getStatusCode();
             $html = (string)$response->getBody();
 
-            // Run Audit (Standard WCAG)
-            $results = $this->checker->check($html);
+            // Run Audit (Standard WCAG via p1ho)
+            $results = $this->runP1hoCheck($html, $url);
             
             // Run Best Practice Audit
             $bpEvaluator = new BestPracticeEvaluator();
             $bpIssues = $bpEvaluator->evaluate($html);
 
-            // Merge Results
-            // Map BP issues to matching structure if needed
-            // BP Evaluator already returns compatible structure
-            // We need to clarify if 'notice' type is handled. 
-            // The DB schema allows arbitrary strings for 'type' but UI might need update.
-            
             $allErrors = $results['errors'];
             $allWarnings = $results['warnings'];
             
             foreach ($bpIssues as $bp) {
-                if ($bp['type'] === 'warning' || $bp['type'] === 'error') {
-                    $allWarnings[] = $bp; // Treat BP warnings as warnings
-                } else {
-                    // map notices to warnings for now, or ignore?
-                    // Let's add them as warnings with specific code
+                if ($bp['type'] === 'warning') {
                     $allWarnings[] = $bp;
+                } else {
+                    $allWarnings[] = $bp; // Default to warning or error based on type?
+                    // BestPracticeEvaluator currently mimics p1ho structure
                 }
             }
 
@@ -90,6 +82,41 @@ class Scanner {
         }
     }
 
+    private function runP1hoCheck($html, $url) {
+        $dom = new \DOMDocument();
+        libxml_use_internal_errors(true);
+        @$dom->loadHTML($html);
+
+        $colorChecker = new \P1ho\AccessibilityChecker\ColorContrast\Checker();
+        $headingChecker = new \P1ho\AccessibilityChecker\HeadingStructure\Checker();
+        $imgChecker = new \P1ho\AccessibilityChecker\ImageAccessibility\Checker();
+        $linkChecker = new \P1ho\AccessibilityChecker\LinkAccessibility\Checker();
+
+        $res1 = $colorChecker->evaluate($dom);
+        $res2 = $headingChecker->evaluate($dom);
+        $res3 = $imgChecker->evaluate($dom);
+        $res4 = $linkChecker->evaluate($dom, $url);
+
+        // Merge results (assuming they return arrays of errors/warnings or similar structure)
+        // p1ho returns: ['passed' => bool, 'errors' => [], 'warnings' => []]
+        
+        $errors = array_merge(
+            $res1['errors'] ?? [],
+            $res2['errors'] ?? [],
+            $res3['errors'] ?? [],
+            $res4['errors'] ?? []
+        );
+
+        $warnings = array_merge(
+            $res1['warnings'] ?? [],
+            $res2['warnings'] ?? [],
+            $res3['warnings'] ?? [],
+            $res4['warnings'] ?? []
+        );
+
+        return ['errors' => $errors, 'warnings' => $warnings];
+    }
+
     private function logHistory($pageId, $statusCode, $success, $message, $duration, $errorCount, $warningCount) {
         $stmt = $this->db->getPdo()->prepare("INSERT INTO scan_history (page_id, status_code, success, message, duration_ms, error_count, warning_count) VALUES (?, ?, ?, ?, ?, ?, ?)");
         $stmt->execute([$pageId, $statusCode, $success ? 1 : 0, $message, $duration, $errorCount, $warningCount]);
@@ -99,14 +126,23 @@ class Scanner {
         $stmt = $this->db->getPdo()->prepare("INSERT INTO issues (page_id, code, message, selector, context, type) VALUES (?, ?, ?, ?, ?, ?)");
 
         foreach ($issues as $issue) {
-            // p1ho structure might vary, adjusting for generic
-            // Looking at generic structure: code, message, selector, context
-            $code = $issue['code'] ?? 'UNKNOWN';
-            $message = $issue['message'] ?? 'No description';
-            $selector = $issue['selector'] ?? '';
-            $context = $issue['context'] ?? '';
+            // Mapping p1ho structure to our DB generic structure
+            // P1ho errors have 'type', 'html', 'recommendation', 'tag', 'text' etc.
+            // We use: code, message, selector, context
 
-            $stmt->execute([$pageId, $code, $message, $selector, $context, $type]);
+            // Construct a "code" from the issue type to help with grouping
+            $code = isset($issue['type']) ? str_replace(' ', '_', strtoupper($issue['type'])) : 'UNKNOWN';
+            
+            // Construct a message from recommendation or type
+            $msg = $issue['recommendation'] ?? ($issue['message'] ?? 'Accessibility Issue');
+
+            // Selector is not provided by p1ho directly as CSS selector, but we have 'html' or 'tag'
+            $selector = $issue['tag'] ?? '';
+            
+            // Context is the HTML snippet or text
+            $context = $issue['html'] ?? ($issue['text'] ?? '');
+
+            $stmt->execute([$pageId, $code, $msg, $selector, $context, $type]);
         }
     }
 }

@@ -69,3 +69,7 @@ while ($count < $limit) {
 }
 
 echo "Worker finished. Processed $count pages.\n";
+
+// Update Heartbeat
+$db->getPdo()->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_last_run', ?)")->execute([time()]);
+

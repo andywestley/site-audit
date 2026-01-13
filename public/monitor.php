@@ -26,7 +26,16 @@
         <h2 class="mb-4">Background Worker Monitor</h2>
         
         <div class="row mb-4">
-            <div class="col-md-6">
+            <div class="col-md-4">
+                <div class="card text-white bg-info mb-3">
+                    <div class="card-header">Worker Status</div>
+                    <div class="card-body">
+                        <h1 class="card-title" id="workerStatus">-</h1>
+                        <p class="card-text" id="workerLastRun">Last seen: Never</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
                 <div class="card text-white bg-primary mb-3">
                     <div class="card-header">Queued Jobs</div>
                     <div class="card-body">
@@ -35,7 +44,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <div class="card text-white bg-success mb-3">
                     <div class="card-header">Active Job</div>
                     <div class="card-body">
@@ -75,6 +84,31 @@
             fetch('api/worker_stats.php')
                 .then(response => response.json())
                 .then(data => {
+                    // Worker Status
+                    const now = Math.floor(Date.now() / 1000);
+                    const lastRun = data.worker_last_run ? parseInt(data.worker_last_run) : 0;
+                    const diff = now - lastRun;
+                    
+                    const statusEl = document.getElementById('workerStatus');
+                    const lastRunEl = document.getElementById('workerLastRun');
+                    
+                    if (lastRun === 0) {
+                        statusEl.innerText = 'Unknown';
+                        statusEl.parentElement.parentElement.classList.remove('bg-success', 'bg-danger', 'bg-info');
+                        statusEl.parentElement.parentElement.classList.add('bg-secondary');
+                        lastRunEl.innerText = 'Run worker.php to start.';
+                    } else if (diff < 90) { // Active within last 90s
+                        statusEl.innerText = 'Online';
+                        statusEl.parentElement.parentElement.classList.remove('bg-secondary', 'bg-danger', 'bg-info');
+                        statusEl.parentElement.parentElement.classList.add('bg-success');
+                        lastRunEl.innerText = 'Last seen: ' + diff + 's ago';
+                    } else {
+                        statusEl.innerText = 'Offline';
+                        statusEl.parentElement.parentElement.classList.remove('bg-secondary', 'bg-success', 'bg-info');
+                        statusEl.parentElement.parentElement.classList.add('bg-danger');
+                        lastRunEl.innerText = 'Last seen: ' + diff + 's ago';
+                    }
+
                     // Queue Count
                     document.getElementById('queueCount').innerText = data.queued;
 
