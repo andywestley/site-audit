@@ -46,59 +46,51 @@ if (!$site) {
     die("Site not found");
 }
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Edit Site - <?= htmlspecialchars($site['name']) ?></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-    <div class="container mt-5">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="index.php">Dashboard</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Edit Site</li>
-            </ol>
-        </nav>
+<?php require_once __DIR__ . '/includes/header.php'; ?>
 
-        <div class="card">
-            <div class="card-header bg-primary text-white">
-                <h4 class="mb-0">Edit Site Settings</h4>
-            </div>
-            <div class="card-body">
-                <?php if (isset($message)): ?>
-                    <div class="alert alert-success"><?= htmlspecialchars($message) ?></div>
-                <?php endif; ?>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="index.php">Dashboard</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Edit Site</li>
+        </ol>
+    </nav>
 
-                <form method="post" action="edit_site.php?id=<?= $id ?>">
-                    <input type="hidden" name="action" value="update">
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">Edit Site Settings</h4>
+        </div>
+        <div class="card-body">
+            <?php if (isset($message)): ?>
+                <div class="alert alert-success"><?= htmlspecialchars($message) ?></div>
+            <?php endif; ?>
+
+            <form method="post" action="edit_site.php?id=<?= $id ?>">
+                <input type="hidden" name="action" value="update">
+                
+                <div class="mb-3">
+                    <label for="name" class="form-label">Site Name</label>
+                    <input type="text" class="form-control" id="name" name="name" value="<?= htmlspecialchars($site['name']) ?>" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="base_url" class="form-label">Base URL (Read-only)</label>
+                    <input type="text" class="form-control" id="base_url" value="<?= htmlspecialchars($site['base_url']) ?>" readonly disabled>
+                </div>
+
+                <div class="mb-3 form-check">
+                    <input type="checkbox" class="form-check-input" id="enabled" name="enabled" <?= $site['enabled'] ? 'checked' : '' ?>>
+                    <label class="form-check-label" for="enabled">Enable Scanning</label>
+                    <div class="form-text">Disable to prevent this site from being scanned by the background worker.</div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-4">
+                    <button type="submit" class="btn btn-success">Save Changes</button>
                     
-                    <div class="mb-3">
-                        <label for="name" class="form-label">Site Name</label>
-                        <input type="text" class="form-control" id="name" name="name" value="<?= htmlspecialchars($site['name']) ?>" required>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label for="base_url" class="form-label">Base URL (Read-only)</label>
-                        <input type="text" class="form-control" id="base_url" value="<?= htmlspecialchars($site['base_url']) ?>" readonly disabled>
-                    </div>
-
-                    <div class="mb-3 form-check">
-                        <input type="checkbox" class="form-check-input" id="enabled" name="enabled" <?= $site['enabled'] ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="enabled">Enable Scanning</label>
-                        <div class="form-text">Disable to prevent this site from being scanned by the background worker.</div>
-                    </div>
-
-                    <div class="d-flex justify-content-between align-items-center mt-4">
-                        <button type="submit" class="btn btn-success">Save Changes</button>
-                        
-                        <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
-                            Delete Site
-                        </button>
-                    </div>
-                </form>
-            </div>
+                    <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                        Delete Site
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -125,6 +117,4 @@ if (!$site) {
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+<?php require_once __DIR__ . '/includes/footer.php'; ?>
