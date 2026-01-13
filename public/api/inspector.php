@@ -18,17 +18,24 @@ $action = $_GET['action'] ?? '';
 
 try {
     if ($action === 'schema') {
-        // Check table columns to verify migration
         $stmt = $pdo->query("PRAGMA table_info(issues)");
         echo json_encode(['columns' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
     } elseif ($action === 'issues') {
-        // Check actual issue data
         $pageId = $_GET['page_id'] ?? 0;
         $stmt = $pdo->prepare("SELECT id, code, type, wcag_criteria, message FROM issues WHERE page_id = ?");
         $stmt->execute([$pageId]);
         echo json_encode(['issues' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
+    } elseif ($action === 'sql') {
+        // DANGEROUS: For debugging only. Remove immediately after use.
+        $sql = $_GET['query'] ?? '';
+        if (stripos($sql, 'SELECT') === 0) {
+            $stmt = $pdo->query($sql);
+            echo json_encode(['results' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
+        } else {
+            echo json_encode(['error' => 'Only SELECT queries allowed']);
+        }
     } else {
-        echo json_encode(['error' => 'Invalid action. Use action=schema or action=issues&page_id=X']);
+        echo json_encode(['error' => 'Invalid action']);
     }
 } catch (Exception $e) {
     echo json_encode(['error' => $e->getMessage()]);
