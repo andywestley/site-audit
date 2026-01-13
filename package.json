@@ -5,6 +5,7 @@
   "main": "worker.js",
   "dependencies": {
     "axe-core": "^4.8.0",
+    "axios": "^1.6.0",
     "jsdom": "^24.0.0",
     "sqlite3": "^5.1.7"
   },
