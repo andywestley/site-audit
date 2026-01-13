@@ -4,19 +4,21 @@ A lightweight, self-hosted PHP tool to monitor website accessibility compliance.
 
 ## Features
 
-- **Sitemap Parser**: Automatically discovers all pages on your site from an XML sitemap.
+- **Automated Scheduling**: Configure sites to be scanned Hourly, Nightly, Weekly, or Continuously.
+- **Background Worker**: A robust PHP worker process handles scans in the background.
+- **Immediate Import**: Sitemaps are parsed and pages imported immediately upon site addition.
 - **Best Practice & ARIA Checks**: Goes beyond WCAG to check for:
-  - Broken ARIA references (e.g., `aria-labelledby` pointing to non-existent IDs).
-  - Redundant ARIA roles (e.g., `<nav role="navigation">`).
-  - Suspicious link text ("click here").
+  - Broken ARIA references.
+  - Redundant ARIA roles.
+  - Suspicious link text.
   - "Skip to Content" link presence.
-- **Accessibility Engine**: Uses `p1ho/accessibility-checker` to test against WCAG 2.0/2.1 standards.
-- **Sequential Scanning**: Uses a smart AJAX queue to scan pages one-by-one, preventing server timeouts on large sites.
+- **Accessibility Engine**: Uses `p1ho/accessibility-checker` to test against WCAG standards.
 - **Reporting & Exports**:
-  - **Criteria Report (CSV)**: A breakdown of every unique pass/fail criteria and how many pages are affected.
-  - **Accessibility Statement**: Auto-generates a [GDS-compliant](https://www.gov.uk/guidance/model-accessibility-statement-for-public-sector-bodies) markdown statement based on your scan results.
-- **SQLite Database**: Zero-configuration handling of data.
-- **Bootstrap UI**: Simple, responsive dashboard.
+  - **Criteria Report (CSV/Markdown)**: Breakdown of issues.
+  - **Accessibility Statement**: Auto-generates a Markdown statement.
+- **Scan History**: Keeps a log of previous scan attempts.
+- **Tiered Logging**: Comprehensive server-side and client-side logging.
+- **Bootstrap UI**: Simple, responsive dashboard with dark mode support.
 
 ## Requirements
 
@@ -64,10 +66,31 @@ A lightweight, self-hosted PHP tool to monitor website accessibility compliance.
 4.  The system will parse the sitemap and import all URLs.
 5.  On the Site Report page, click **Start Scan** to begin checking pages.
 
-## Technical Notes
+## Technical Architecture
 
-*   **Scanning Engine**: This tool runs a **Static Analysis** on the HTML returned by the server. It does **not** execute JavaScript. Issues present only in dynamic client-side content (like Single Page Apps) will not be detected.
-*   **Performance**: Scanning is handled via client-side requests to the API (`api/scan_page.php`) to distribute the load and provide real-time progress updates.
+- **Backend**: PHP 8+ (Vanilla, no heavy frameworks).
+- **Frontend**: Bootstrap 5, shared header/footer includes.
+- **Database**: SQLite (`db/database.sqlite`).
+- **Scanning Engine**: Custom `Scanner` class using `p1ho/accessibility-checker`.
+- **Worker**: CLI-based `worker.php` with built-in scheduler and heartbeat monitoring.
+- **Logging**: `src/Logger.php` for server logs (`logs/worker.log`, `logs/app.log`).
+
+## Usage
+
+1.  Open the application in your browser.
+2.  Click **Add New Site**, enter the Name, Sitemap URL, and select a **Scan Frequency**.
+3.  The system will parse the sitemap and queue all pages immediately.
+4.  Run the **Background Worker** (`php worker.php`) to process the queue.
+
+## Background Scanning & Scheduling
+To scan large sites and respect the schedule, you must run the worker script.
+
+**Manual Run**:
+`php worker.php`
+
+**Cron Job (Recommended)**:
+Run the worker every minute. The script checks the schedule and processes any due scans.
+`* * * * * /usr/bin/php /path/to/accessibility-analyser/worker.php >> /dev/null 2>&1`
 
 ## Background Scanning
 To scan large sites without keeping your browser open, use the "Queue Background Scan" button. You must run the worker script on your server to process the queue.

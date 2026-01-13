@@ -104,11 +104,14 @@ class Scanner {
         $imgChecker = new \P1ho\AccessibilityChecker\ImageAccessibility\Checker();
         $linkChecker = new \P1ho\AccessibilityChecker\LinkAccessibility\Checker();
 
-        $res1 = $colorChecker->evaluate($dom);
-        $res2 = $headingChecker->evaluate($dom);
-        $res3 = $imgChecker->evaluate($dom);
-        $res4 = $linkChecker->evaluate($dom, $url);
+        $res1 = (array) $colorChecker->evaluate($dom);
+        $res2 = (array) $headingChecker->evaluate($dom);
+        $res3 = (array) $imgChecker->evaluate($dom);
+        $res4 = (array) $linkChecker->evaluate($dom, $url);
 
+        // Debug logging for result types
+        // $this->logger->info("Res1 type: " . gettype($res1));
+        
         // Merge results (assuming they return arrays of errors/warnings or similar structure)
         // p1ho returns: ['passed' => bool, 'errors' => [], 'warnings' => []]
         
