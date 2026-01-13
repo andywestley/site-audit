@@ -149,6 +149,9 @@ class Scanner {
         $stmt = $this->db->getPdo()->prepare("INSERT INTO issues (page_id, code, message, selector, context, type) VALUES (?, ?, ?, ?, ?, ?)");
 
         foreach ($issues as $issue) {
+            // Cast to array to handle stdClass objects
+            $issue = (array) $issue;
+
             // Mapping p1ho structure to our DB generic structure
             // P1ho errors have 'type', 'html', 'recommendation', 'tag', 'text' etc.
             // We use: code, message, selector, context
