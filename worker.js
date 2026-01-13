@@ -29,6 +29,7 @@ const db = new sqlite3.Database(DB_PATH, (err) => {
 
 async function run() {
     console.log("Worker started...");
+    updateHeartbeat();
 
     // 1. Run Scheduler (Ported from worker.php)
     await checkSchedule();
@@ -199,6 +200,14 @@ async function checkSchedule() {
             }
             resolve();
         });
+    });
+}
+
+// --- Heartbeat Logic ---
+function updateHeartbeat() {
+    const NOW = Math.floor(Date.now() / 1000);
+    db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_last_run', ?)", [NOW], (err) => {
+        if (err) console.error("Heartbeat Error:", err.message);
     });
 }
 
