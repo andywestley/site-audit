@@ -1,0 +1,15 @@
+{
+  "name": "accessibility-analyser-worker",
+  "version": "1.0.0",
+  "description": "Node.js worker for Accessibility Analyser using Axe-core",
+  "main": "worker.js",
+  "dependencies": {
+    "axe-core": "^4.8.0",
+    "puppeteer": "^21.0.0",
+    "sqlite3": "^5.1.7"
+  },
+  "scripts": {
+    "test": "node test_axe.js",
+    "worker": "node worker.js"
+  }
+}
