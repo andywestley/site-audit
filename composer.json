@@ -1,0 +1,15 @@
+{
+    "name": "andywestley/accessibility-analyser",
+    "description": "A simple, self-hosted web accessibility monitor.",
+    "type": "project",
+    "require": {
+        "php": "^7.4 || ^8.0",
+        "guzzlehttp/guzzle": "^7.0",
+        "p1ho/accessibility-checker": "^0.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    }
+}

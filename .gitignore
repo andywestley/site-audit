@@ -1,0 +1,6 @@
+# Ignore system files
+.DS_Store
+Thumbs.db
+
+# Do NOT ignore vendor/ as per user request to include dependencies
+# Do NOT ignore db/database.sqlite as per user request to pre-configure DB

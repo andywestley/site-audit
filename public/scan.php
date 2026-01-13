@@ -1,0 +1,41 @@
+<?php
+require_once __DIR__ . '/../vendor/autoload.php';
+use App\Database;
+use App\SitemapParser;
+
+$db = new Database(__DIR__ . '/../db/database.sqlite');
+$pdo = $db->getPdo();
+
+$site_id = $_GET['site_id'] ?? null;
+
+if (!$site_id) {
+    die("Site ID required");
+}
+
+// Fetch Site URL
+$stmt = $pdo->prepare("SELECT * FROM sites WHERE id = ?");
+$stmt->execute([$site_id]);
+$site = $stmt->fetch(PDO::FETCH_ASSOC);
+
+if (!$site) {
+    die("Site not found");
+}
+
+// Parse Sitemap
+$parser = new SitemapParser();
+try {
+    $urls = $parser->parse($site['base_url']); // Assuming base_url is the sitemap URL
+    
+    // Insert Pages
+    $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url) VALUES (?, ?)");
+    foreach ($urls as $url) {
+        $stmt->execute([$site_id, $url]);
+    }
+
+    // Redirect to site report
+    header("Location: site.php?id=" . $site_id);
+    exit;
+
+} catch (Exception $e) {
+    die("Error parsing sitemap: " . $e->getMessage());
+}

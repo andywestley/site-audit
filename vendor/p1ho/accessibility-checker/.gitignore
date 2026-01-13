@@ -1,0 +1,8 @@
+/cache/
+/vendor/
+/build/
+composer.lock
+.DS_Store
+php-cs-fixer
+.php_cs.cache
+.coveralls.yml
