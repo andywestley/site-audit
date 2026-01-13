@@ -30,8 +30,8 @@ const db = new sqlite3.Database(DB_PATH, (err) => {
 async function run() {
     console.log("Worker started...");
 
-    // 1. Fetch Settings (Optional, for future refinement)
-    // const settings = await getSettings(); 
+    // 1. Run Scheduler (Ported from worker.php)
+    await checkSchedule();
 
     // 2. Get Next Job
     getJob(async (page) => {
@@ -155,6 +155,50 @@ function saveResults(pageId, issues, callback) {
         });
 
         stmt.finalize(callback);
+    });
+}
+
+// --- Scheduler Logic ---
+async function checkSchedule() {
+    return new Promise((resolve, reject) => {
+        db.all("SELECT * FROM sites WHERE enabled = 1", [], async (err, sites) => {
+            if (err) {
+                console.error("Scheduler Error:", err.message);
+                return resolve();
+            }
+
+            for (const site of sites) {
+                let shouldScan = false;
+                // Parse date or default to 0
+                const lastScan = site.last_scan_date ? Math.floor(new Date(site.last_scan_date).getTime() / 1000) : 0;
+                const freq = site.frequency || 'hourly';
+                const now = Math.floor(Date.now() / 1000);
+                const diff = now - lastScan;
+
+                if (freq === 'cron') {
+                    if (diff > 300) shouldScan = true; // 5 mins
+                } else if (freq === 'hourly') {
+                    if (diff > 3600) shouldScan = true;
+                } else if (freq === 'daily') {
+                    if (diff > 86400) shouldScan = true;
+                } else if (freq === 'weekly') {
+                    if (diff > 604800) shouldScan = true;
+                }
+
+                if (shouldScan) {
+                    console.log(`Scheduling scan for site: ${site.name} (${freq})`);
+
+                    // Reset pages to queued
+                    const updatePages = `UPDATE pages SET status = 'queued' WHERE site_id = ? AND status != 'queued' AND status != 'processing'`;
+                    await new Promise(r => db.run(updatePages, [site.id], r));
+
+                    // Update site last_scan_date
+                    const updateSite = `UPDATE sites SET last_scan_date = datetime('now') WHERE id = ?`;
+                    await new Promise(r => db.run(updateSite, [site.id], r));
+                }
+            }
+            resolve();
+        });
     });
 }
 
