@@ -65,7 +65,12 @@ $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         <?php 
                         $badgeClass = ($issue['type'] === 'error') ? 'bg-danger' : 'bg-warning text-dark';
                         ?>
-                        <small class="badge <?= $badgeClass ?>"><?= htmlspecialchars($issue['code']) ?></small>
+                        <div>
+                            <?php if (!empty($issue['wcag_criteria'])): ?>
+                                <span class="badge bg-secondary me-1" title="WCAG Criteria"><?= htmlspecialchars($issue['wcag_criteria']) ?></span>
+                            <?php endif; ?>
+                            <small class="badge <?= $badgeClass ?>"><?= htmlspecialchars($issue['code']) ?></small>
+                        </div>
                     </div>
                     <?php if ($issue['context']): ?>
                         <p class="mb-1 font-monospace small bg-light p-2 border rounded text-wrap" style="max-height: 150px; overflow-y: auto;">

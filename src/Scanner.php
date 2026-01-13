@@ -146,7 +146,7 @@ class Scanner {
     }
 
     private function saveResults($pageId, $issues, $type) {
-        $stmt = $this->db->getPdo()->prepare("INSERT INTO issues (page_id, code, message, selector, context, type) VALUES (?, ?, ?, ?, ?, ?)");
+        $stmt = $this->db->getPdo()->prepare("INSERT INTO issues (page_id, code, message, selector, context, type, wcag_criteria) VALUES (?, ?, ?, ?, ?, ?, ?)");
 
         foreach ($issues as $issue) {
             // Cast to array to handle stdClass objects
@@ -168,7 +168,34 @@ class Scanner {
             // Context is the HTML snippet or text
             $context = $issue['html'] ?? ($issue['text'] ?? '');
 
-            $stmt->execute([$pageId, $code, $msg, $selector, $context, $type]);
+            $stmt->execute([$pageId, $code, $msg, $selector, $context, $type, $this->getWcagCriteria($code)]);
         }
+    }
+
+    private function getWcagCriteria($code) {
+        $mapping = [
+            // Image Accessibility
+            'NO_ALT' => '1.1.1 Non-text Content',
+            'EMPTY_ALT' => '1.1.1 Non-text Content',
+            'FILENAME_ALT' => '1.1.1 Non-text Content',
+            
+            // Color Contrast
+            'LOW_CONTRAST' => '1.4.3 Contrast (Minimum)',
+            
+            // Link Accessibility
+            'EMPTY_LINK' => '2.4.4 Link Purpose (In Context)',
+            
+            // Heading Structure
+            'HEADING_SKIPPED' => '1.3.1 Info and Relationships',
+            'NO_HEADING' => '1.3.1 Info and Relationships',
+
+            // Best Practices (Custom codes)
+            'BP.ARIA.BROKENREF' => '1.3.1 Info and Relationships',
+            'BP.LINK.SUSPICIOUSTEXT' => '2.4.4 Link Purpose (In Context)',
+            'BP.NAV.NOSKIPLINK' => '2.4.1 Bypass Blocks',
+            'BP.ARIA.REDUNDANTROLE' => '4.1.1 Parsing'
+        ];
+
+        return $mapping[$code] ?? null;
     }
 }
