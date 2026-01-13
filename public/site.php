@@ -31,7 +31,8 @@ $pages = $pages->fetchAll(PDO::FETCH_ASSOC);
                 <a href="/" class="btn btn-secondary">Back to Dashboard</a>
             </div>
             <div>
-                <button id="startScan" class="btn btn-primary">Start Scan (Unchecked)</button>
+                <button id="startScan" class="btn btn-primary">Start Browser Scan</button>
+                <button id="queueScan" class="btn btn-warning text-dark ms-1">Queue Background Scan</button>
                 <div class="btn-group ms-2">
                     <button type="button" class="btn btn-outline-dark dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                         Export
@@ -120,6 +121,36 @@ $pages = $pages->fetchAll(PDO::FETCH_ASSOC);
             e.target.innerText = 'Scan';
         });
     });
+        // Queue Background Scan
+        document.getElementById('queueScan').addEventListener('click', function() {
+            if (!confirm('This will set all pages to "queued". Ensure worker.php is running on the server.')) return;
+
+            this.disabled = true;
+            this.textContent = 'Queuing...';
+
+            fetch('api/queue_scan.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ site_id: <?= $site_id ?> })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Scan queued! Pages will be processed by the background worker.');
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.error);
+                    this.disabled = false;
+                    this.textContent = 'Queue Background Scan';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred.');
+                this.disabled = false;
+                this.textContent = 'Queue Background Scan';
+            });
+        });
     </script>
 </body>
 </html>

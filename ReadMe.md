@@ -46,6 +46,7 @@ A lightweight, self-hosted PHP tool to monitor website accessibility compliance.
     *   **Updates**: 
         *   Run `php update_db_v2.php` for scan history.
         *   Run `php update_db_v3.php` for compliance metrics (error/warning counts).
+        *   Run `php update_db_v4.php` for settings table.
 
 
 4.  **Web Server Setup**

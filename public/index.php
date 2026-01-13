@@ -36,6 +36,10 @@ $sites = $pdo->query("SELECT * FROM sites")->fetchAll(PDO::FETCH_ASSOC);
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
         <div class="container">
             <a class="navbar-brand" href="/">Accessibility Analyser</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="monitor.php">Monitor</a>
+                <a class="nav-link" href="settings.php">Settings</a>
+            </div>
         </div>
     </nav>
 
