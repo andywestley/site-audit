@@ -2,11 +2,13 @@
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
 use App\Scanner;
+use App\Logger;
 
 header('Content-Type: application/json');
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
-$scanner = new Scanner($db);
+$logger = new Logger('app.log');
+$scanner = new Scanner($db, $logger);
 
 $page_id = $_GET['id'] ?? null;
 if (!$page_id) {

@@ -98,6 +98,8 @@
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/logger.js"></script>
     <script>
         function updateStats() {
             fetch('api/worker_stats.php')
@@ -184,7 +186,10 @@
                         `).join('');
                     }
                 })
-                .catch(err => console.error('Failed to poll status', err));
+                .catch(err => {
+                    console.error('Failed to poll status', err);
+                    if (window.Logger) window.Logger.error('Failed to poll status', {error: err.toString()});
+                });
         }
 
         // Initial call and poll every 2 seconds

@@ -6,6 +6,7 @@ if (php_sapi_name() !== 'cli') {
 require_once __DIR__ . '/vendor/autoload.php';
 use App\Database;
 use App\Scanner;
+use App\Logger;
 
 $dbFile = __DIR__ . '/db/database.sqlite';
 if (!file_exists($dbFile)) {
@@ -15,7 +16,8 @@ if (!file_exists($dbFile)) {
     // Let's verify location.
 }
 $db = new Database($dbFile);
-$scanner = new Scanner($db);
+$logger = new Logger('worker.log');
+$scanner = new Scanner($db, $logger);
 
 echo "Worker started. Checking for queued pages...\n";
 

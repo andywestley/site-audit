@@ -3,15 +3,18 @@
 namespace App;
 
 use GuzzleHttp\Client;
+use App\Logger;
 
 
 class Scanner {
     private $db;
     private $checker;
     private $client;
+    private $logger;
 
-    public function __construct(Database $db) {
+    public function __construct(Database $db, Logger $logger) {
         $this->db = $db;
+        $this->logger = $logger;
         $this->client = new Client(['timeout' => 10]);
     }
 
@@ -65,20 +68,29 @@ class Scanner {
             $success = true;
             $message = 'Scan successful';
 
+
         } catch (\GuzzleHttp\Exception\RequestException $e) {
             $message = $e->getMessage();
             if ($e->hasResponse()) {
                 $statusCode = $e->getResponse()->getStatusCode();
             }
+            // Log detailed error to file
+            $this->logger->error("Network error scanning $url: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            
             $stmt = $this->db->getPdo()->prepare("UPDATE pages SET status = 'error' WHERE id = ?");
             $stmt->execute([$pageId]);
         } catch (\Exception $e) {
             $message = $e->getMessage();
+            
+            // Log detailed error to file
+            $this->logger->error("General error scanning $url: $message", ['trace' => $e->getTraceAsString()]);
+
             $stmt = $this->db->getPdo()->prepare("UPDATE pages SET status = 'error' WHERE id = ?");
             $stmt->execute([$pageId]);
         } finally {
             $duration = round((microtime(true) - $startTime) * 1000);
             $this->logHistory($pageId, $statusCode, $success, $message, $duration, $errorCount, $warningCount);
+            $this->logger->info("Scan complete for $url", ['success' => $success, 'duration' => $duration]);
         }
     }
 
