@@ -94,7 +94,7 @@ function updatePageStatus(id, status, callback = null) {
     let params = [status, id];
 
     if (status === 'scanned') {
-        sql = `UPDATE pages SET status = ?, last_scanned = ? WHERE id = ?`;
+        sql = `UPDATE pages SET status = ?, last_checked = ? WHERE id = ?`;
         params = [status, NOW, id];
     }
 
