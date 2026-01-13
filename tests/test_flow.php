@@ -6,7 +6,7 @@ use App\Scanner;
 echo "Starting Integration Test...\n";
 
 // 1. Setup DB
-$dbPath = __DIR__ . '/db/database.sqlite';
+$dbPath = __DIR__ . '/../db/database.sqlite';
 if (!file_exists($dbPath)) {
     die("Database not found at $dbPath. Run init_db.php first.\n");
 }

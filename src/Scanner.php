@@ -21,23 +21,51 @@ class Scanner {
         $statusCode = 0;
         $success = false;
         $message = '';
+        $errorCount = 0;
+        $warningCount = 0;
 
         try {
-            // Updated status to processing (optional, but good for UI)
-            
             // Fetch content
             $response = $this->client->get($url);
             $statusCode = $response->getStatusCode();
             $html = (string)$response->getBody();
 
-            // Run Audit
+            // Run Audit (Standard WCAG)
             $results = $this->checker->check($html);
-            // $results is likely an array of errors/warnings
+            
+            // Run Best Practice Audit
+            $bpEvaluator = new BestPracticeEvaluator();
+            $bpIssues = $bpEvaluator->evaluate($html);
+
+            // Merge Results
+            // Map BP issues to matching structure if needed
+            // BP Evaluator already returns compatible structure
+            // We need to clarify if 'notice' type is handled. 
+            // The DB schema allows arbitrary strings for 'type' but UI might need update.
+            
+            $allErrors = $results['errors'];
+            $allWarnings = $results['warnings'];
+            
+            foreach ($bpIssues as $bp) {
+                if ($bp['type'] === 'warning' || $bp['type'] === 'error') {
+                    $allWarnings[] = $bp; // Treat BP warnings as warnings
+                } else {
+                    // map notices to warnings for now, or ignore?
+                    // Let's add them as warnings with specific code
+                    $allWarnings[] = $bp;
+                }
+            }
+
+            // Clear previous issues for this page to avoid duplicates
+            $this->db->getPdo()->prepare("DELETE FROM issues WHERE page_id = ?")->execute([$pageId]);
 
             // Save results
-            $this->saveResults($pageId, $results['errors'], 'error');
-            $this->saveResults($pageId, $results['warnings'], 'warning');
+            $this->saveResults($pageId, $allErrors, 'error');
+            $this->saveResults($pageId, $allWarnings, 'warning');
             
+            $errorCount = count($allErrors);
+            $warningCount = count($allWarnings);
+
             // Update page status
             $stmt = $this->db->getPdo()->prepare("UPDATE pages SET status = 'scanned', last_checked = DATETIME('now') WHERE id = ?");
             $stmt->execute([$pageId]);
@@ -58,13 +86,13 @@ class Scanner {
             $stmt->execute([$pageId]);
         } finally {
             $duration = round((microtime(true) - $startTime) * 1000);
-            $this->logHistory($pageId, $statusCode, $success, $message, $duration);
+            $this->logHistory($pageId, $statusCode, $success, $message, $duration, $errorCount, $warningCount);
         }
     }
 
-    private function logHistory($pageId, $statusCode, $success, $message, $duration) {
-        $stmt = $this->db->getPdo()->prepare("INSERT INTO scan_history (page_id, status_code, success, message, duration_ms) VALUES (?, ?, ?, ?, ?)");
-        $stmt->execute([$pageId, $statusCode, $success ? 1 : 0, $message, $duration]);
+    private function logHistory($pageId, $statusCode, $success, $message, $duration, $errorCount, $warningCount) {
+        $stmt = $this->db->getPdo()->prepare("INSERT INTO scan_history (page_id, status_code, success, message, duration_ms, error_count, warning_count) VALUES (?, ?, ?, ?, ?, ?, ?)");
+        $stmt->execute([$pageId, $statusCode, $success ? 1 : 0, $message, $duration, $errorCount, $warningCount]);
     }
 
     private function saveResults($pageId, $issues, $type) {

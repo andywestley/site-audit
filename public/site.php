@@ -26,8 +26,23 @@ $pages = $pages->fetchAll(PDO::FETCH_ASSOC);
 <body class="bg-light">
     <div class="container mt-4">
         <h1><?= htmlspecialchars($site['name']) ?></h1>
-        <a href="/" class="btn btn-secondary mb-3">Back to Dashboard</a>
-        <button id="startScan" class="btn btn-primary mb-3">Start Scan (Unchecked)</button>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <a href="/" class="btn btn-secondary">Back to Dashboard</a>
+            </div>
+            <div>
+                <button id="startScan" class="btn btn-primary">Start Scan (Unchecked)</button>
+                <div class="btn-group ms-2">
+                    <button type="button" class="btn btn-outline-dark dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        Export
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-menu-item dropdown-item" href="api/export_report.php?id=<?= $site_id ?>">Export Criteria Report (Markdown)</a></li>
+                        <li><a class="dropdown-menu-item dropdown-item" href="api/export_statement.php?id=<?= $site_id ?>">Generated Statement (Markdown)</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
 
         <div class="progress mb-3" style="height: 25px;">
             <div id="scanProgress" class="progress-bar" role="progressbar" style="width: 0%;">0%</div>

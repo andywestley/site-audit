@@ -66,6 +66,8 @@ $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                     <th>Time</th>
                                     <th>Status Code</th>
                                     <th>Result</th>
+                                    <th>Errors</th>
+                                    <th>Warnings</th>
                                     <th>Duration</th>
                                     <th>Message</th>
                                 </tr>
@@ -90,6 +92,8 @@ $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                             <span class="text-danger">Failed</span>
                                         <?php endif; ?>
                                     </td>
+                                    <td><span class="badge bg-danger"><?= $log['error_count'] ?? 0 ?></span></td>
+                                    <td><span class="badge bg-warning text-dark"><?= $log['warning_count'] ?? 0 ?></span></td>
                                     <td><?= $log['duration_ms'] ?> ms</td>
                                     <td><?= htmlspecialchars($log['message']) ?></td>
                                 </tr>

@@ -5,8 +5,16 @@ A lightweight, self-hosted PHP tool to monitor website accessibility compliance.
 ## Features
 
 - **Sitemap Parser**: Automatically discovers all pages on your site from an XML sitemap.
+- **Best Practice & ARIA Checks**: Goes beyond WCAG to check for:
+  - Broken ARIA references (e.g., `aria-labelledby` pointing to non-existent IDs).
+  - Redundant ARIA roles (e.g., `<nav role="navigation">`).
+  - Suspicious link text ("click here").
+  - "Skip to Content" link presence.
 - **Accessibility Engine**: Uses `p1ho/accessibility-checker` to test against WCAG 2.0/2.1 standards.
 - **Sequential Scanning**: Uses a smart AJAX queue to scan pages one-by-one, preventing server timeouts on large sites.
+- **Reporting & Exports**:
+  - **Criteria Report (CSV)**: A breakdown of every unique pass/fail criteria and how many pages are affected.
+  - **Accessibility Statement**: Auto-generates a [GDS-compliant](https://www.gov.uk/guidance/model-accessibility-statement-for-public-sector-bodies) markdown statement based on your scan results.
 - **SQLite Database**: Zero-configuration handling of data.
 - **Bootstrap UI**: Simple, responsive dashboard.
 
@@ -35,7 +43,9 @@ A lightweight, self-hosted PHP tool to monitor website accessibility compliance.
         *   The `db/` directory.
         *   The `db/database.sqlite` file.
     *   If you need to reset the database, run: `php init_db.php`
-    *   **Updates**: If you are upgrading from an older version, run `php update_db_v2.php` to apply schema changes (like the new crawl history).
+    *   **Updates**: 
+        *   Run `php update_db_v2.php` for scan history.
+        *   Run `php update_db_v3.php` for compliance metrics (error/warning counts).
 
 
 4.  **Web Server Setup**
