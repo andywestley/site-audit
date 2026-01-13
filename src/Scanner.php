@@ -32,22 +32,30 @@ class Scanner {
             $statusCode = $response->getStatusCode();
             $html = (string)$response->getBody();
 
-            // Run Audit (Standard WCAG via p1ho)
-            $results = $this->runP1hoCheck($html, $url);
-            
-            // Run Best Practice Audit
-            $bpEvaluator = new BestPracticeEvaluator();
-            $bpIssues = $bpEvaluator->evaluate($html);
+            // Fetch settings
+            $stmt = $this->db->getPdo()->query("SELECT * FROM settings");
+            $settings = array_merge(
+                ['wcag_level' => 'AA', 'include_best_practices' => 1], 
+                $stmt->fetchAll(\PDO::FETCH_KEY_PAIR)
+            );
 
+            // Run Audit (Standard WCAG via p1ho)
+            $results = $this->runP1hoCheck($html, $url, $settings['wcag_level']);
+            
             $allErrors = $results['errors'];
             $allWarnings = $results['warnings'];
-            
-            foreach ($bpIssues as $bp) {
-                if ($bp['type'] === 'warning') {
-                    $allWarnings[] = $bp;
-                } else {
-                    $allWarnings[] = $bp; // Default to warning or error based on type?
-                    // BestPracticeEvaluator currently mimics p1ho structure
+
+            // Run Best Practice Audit (Conditional)
+            if ($settings['include_best_practices'] == 1) {
+                $bpEvaluator = new BestPracticeEvaluator();
+                $bpIssues = $bpEvaluator->evaluate($html);
+                
+                foreach ($bpIssues as $bp) {
+                    if ($bp['type'] === 'warning') {
+                        $allWarnings[] = $bp;
+                    } else {
+                        $allWarnings[] = $bp; 
+                    }
                 }
             }
 
@@ -102,12 +110,12 @@ class Scanner {
         }
     }
 
-    private function runP1hoCheck($html, $url) {
+    private function runP1hoCheck($html, $url, $wcagLevel = 'AA') {
         $dom = new \DOMDocument();
         libxml_use_internal_errors(true);
         @$dom->loadHTML($html);
 
-        $colorChecker = new \P1ho\AccessibilityChecker\ColorContrast\Checker();
+        $colorChecker = new \P1ho\AccessibilityChecker\ColorContrast\Checker($wcagLevel);
         $headingChecker = new \P1ho\AccessibilityChecker\HeadingStructure\Checker();
         $imgChecker = new \P1ho\AccessibilityChecker\ImageAccessibility\Checker();
         $linkChecker = new \P1ho\AccessibilityChecker\LinkAccessibility\Checker();
