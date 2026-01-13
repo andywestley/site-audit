@@ -49,7 +49,8 @@ A lightweight, self-hosted PHP tool to monitor website accessibility compliance.
 
 
 4.  **Web Server Setup**
-    Point your web server (Apache, Nginx, etc.) document root to the `public/` directory.
+    *   **Apache**: The project includes `.htaccess` files to automatically route requests to the `public/` directory. Ensure `mod_rewrite` is enabled.
+    *   **Nginx/Other**: Point your web server document root to the `public/` directory.
     *   **Security Note**: Ensure the `/db` directory is **not** publicly accessible, but allow the web server user write access to `db/` and `db/database.sqlite`.
 
 ## Usage
