@@ -1,0 +1,60 @@
+<?php
+namespace App;
+
+class Auth {
+    private $pdo;
+
+    public function __construct(Database $db) {
+        $this->pdo = $db->getPdo();
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+    }
+
+    public function login(string $username, string $password): bool {
+        $stmt = $this->pdo->prepare("SELECT * FROM users WHERE username = ?");
+        $stmt->execute([$username]);
+        $user = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if ($user && password_verify($password, $user['password'])) {
+            $_SESSION['user_id'] = $user['id'];
+            $_SESSION['username'] = $user['username'];
+            return true;
+        }
+
+        return false;
+    }
+
+    public function logout(): void {
+        $_SESSION = [];
+        session_destroy();
+    }
+
+    public function isLoggedIn(): bool {
+        return isset($_SESSION['user_id']);
+    }
+
+    public function requireLogin(): void {
+        if (!$this->isLoggedIn()) {
+            header('Location: login.php');
+            exit;
+        }
+    }
+
+    // Helper to create a user (for initial setup)
+    public function createUser(string $username, string $password): void {
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        $stmt = $this->pdo->prepare("INSERT INTO users (username, password) VALUES (?, ?)");
+        try {
+            $stmt->execute([$username, $hash]);
+        } catch (\PDOException $e) {
+            // Likely duplicate username
+        }
+    }
+
+    public function changePassword(string $username, string $newPassword): bool {
+        $hash = password_hash($newPassword, PASSWORD_DEFAULT);
+        $stmt = $this->pdo->prepare("UPDATE users SET password = ? WHERE username = ?");
+        return $stmt->execute([$hash, $username]);
+    }
+}

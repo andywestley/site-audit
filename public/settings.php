@@ -35,7 +35,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('wcag_level', ?)")->execute([$wcagLevel]);
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('include_best_practices', ?)")->execute([$bestPractices]);
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('excluded_extensions', ?)")->execute([$exclusionString]);
-    $success = true;
+    
+    // Password Update
+    $pw = $_POST['new_password'] ?? '';
+    $cpw = $_POST['confirm_password'] ?? '';
+    if (!empty($pw)) {
+        if ($pw === $cpw) {
+            $auth = new \App\Auth($db); // Re-instantiate or assume autoloaded
+            // We assume session is active and username is set
+            $username = $_SESSION['username'] ?? 'admin';
+            if ($auth->changePassword($username, $pw)) {
+                $success = "Settings and password saved successfully.";
+            } else {
+                $error = "Failed to update password.";
+            }
+        } else {
+            $error = "Passwords do not match. Settings saved (except password).";
+        }
+    } else {
+        $success = "Settings saved successfully.";
+    }
 }
 
 // Fetch current
@@ -53,8 +72,11 @@ $settings = array_merge(['worker_limit' => 10, 'scan_delay' => 1, 'wcag_level' =
                     <h5>Worker Configuration</h5>
                 </div>
                 <div class="card-body">
-                    <?php if ($success): ?>
-                        <div class="alert alert-success">Settings saved successfully.</div>
+                    <?php if (isset($success) && $success): ?>
+                        <div class="alert alert-success"><?= is_string($success) ? htmlspecialchars($success) : 'Settings saved successfully.' ?></div>
+                    <?php endif; ?>
+                    <?php if (isset($error)): ?>
+                        <div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
                     <?php endif; ?>
                     
                     <form method="post">
@@ -128,6 +150,18 @@ $settings = array_merge(['worker_limit' => 10, 'scan_delay' => 1, 'wcag_level' =
                             <label class="form-check-label" for="bpCheck">Include Best Practice Checks</label>
                             <div class="form-text">Checks for common usability and SEO issues that aren't strict WCAG failures (e.g., broken links, suspicious link text).</div>
                         </div>
+
+                        <hr>
+                        <h5>Admin Security</h5>
+                        <div class="mb-3">
+                            <label class="form-label">New Password</label>
+                            <input type="password" name="new_password" class="form-control" autocomplete="new-password">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Confirm Password</label>
+                            <input type="password" name="confirm_password" class="form-control" autocomplete="new-password">
+                        </div>
+
                         <button type="submit" class="btn btn-primary">Save Settings</button>
                         <a href="/" class="btn btn-link">Cancel</a>
                     </form>
