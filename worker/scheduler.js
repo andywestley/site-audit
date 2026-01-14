@@ -67,6 +67,14 @@ class Scheduler {
         if (shouldScan) {
             logger.info(`Scheduling scan for site: ${site.name} (${freq})`);
 
+            // Capture snapshot of previous state before resetting
+            try {
+                await db.captureSnapshot(site.id);
+                logger.debug(`Snapshot captured for site ${site.id}`);
+            } catch (e) {
+                logger.error(`Failed to capture snapshot for site ${site.id}`, { error: e.message });
+            }
+
             // Queue pages
             await db.resetQueuedPages(site.id);
             // Update last scan

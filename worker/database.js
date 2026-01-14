@@ -87,6 +87,54 @@ class Database {
         });
     }
 
+    async captureSnapshot(siteId) {
+        return new Promise((resolve, reject) => {
+            // 1. Calculate Totals & Breakdown
+            // We fetch all issue criteria for scanned pages
+            const sql = `
+                SELECT i.wcag_criteria 
+                FROM pages p 
+                JOIN issues i ON p.id = i.page_id 
+                WHERE p.site_id = ? AND p.status = 'scanned'
+            `;
+
+            this.db.all(sql, [siteId], (err, rows) => {
+                if (err) return reject(err);
+
+                let totalIssues = 0;
+                let tagCounts = {};
+
+                rows.forEach(row => {
+                    totalIssues++;
+                    if (row.wcag_criteria) {
+                        const tags = row.wcag_criteria.split(',');
+                        tags.forEach(tag => {
+                            const t = tag.trim();
+                            if (t) {
+                                tagCounts[t] = (tagCounts[t] || 0) + 1;
+                            }
+                        });
+                    }
+                });
+
+                // Get page count separately
+                this.db.get("SELECT COUNT(DISTINCT id) as cnt FROM pages WHERE site_id = ? AND status = 'scanned'", [siteId], (err, row) => {
+                    if (err) return reject(err);
+                    const totalPages = row ? row.cnt : 0;
+
+                    // 2. Insert Snapshot
+                    const breakdownJson = JSON.stringify(tagCounts);
+                    const insertSql = `INSERT INTO site_stats_history (site_id, total_issues, total_pages, issue_breakdown) VALUES (?, ?, ?, ?)`;
+
+                    this.db.run(insertSql, [siteId, totalIssues, totalPages, breakdownJson], (err) => {
+                        if (err) reject(err);
+                        else resolve();
+                    });
+                });
+            });
+        });
+    }
+
     resetQueuedPages(siteId) {
         return new Promise((resolve, reject) => {
             const updatePages = `UPDATE pages SET status = 'queued' WHERE site_id = ? AND status != 'queued' AND status != 'processing'`;

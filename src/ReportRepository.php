@@ -175,4 +175,45 @@ class ReportRepository {
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row['message'] ?? $code;
     }
+
+    // --- History & Trends ---
+
+    public function getSiteHistory(int $siteId, int $limit = 30): array {
+        $stmt = $this->pdo->prepare("
+            SELECT * FROM site_stats_history 
+            WHERE site_id = ? 
+            ORDER BY recorded_at ASC 
+            LIMIT ?
+        ");
+        $stmt->execute([$siteId, $limit]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function hasSnapshotToday(int $siteId): bool {
+        $stmt = $this->pdo->prepare("
+            SELECT COUNT(*) FROM site_stats_history 
+            WHERE site_id = ? AND date(recorded_at) = date('now')
+        ");
+        $stmt->execute([$siteId]);
+        return $stmt->fetchColumn() > 0;
+    }
+
+    public function captureSiteSnapshot(int $siteId): void {
+        // 1. Calculate Totals
+        $stmt = $this->pdo->prepare("
+            SELECT COUNT(i.id) as total_issues, COUNT(DISTINCT p.id) as total_pages 
+            FROM pages p 
+            LEFT JOIN issues i ON p.id = i.page_id 
+            WHERE p.site_id = ? AND p.status = 'scanned'
+        ");
+        $stmt->execute([$siteId]);
+        $stats = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        $issues = $stats['total_issues'] ?? 0;
+        $pages = $stats['total_pages'] ?? 0;
+
+        // 2. Insert Snapshot
+        $stmt = $this->pdo->prepare("INSERT INTO site_stats_history (site_id, total_issues, total_pages) VALUES (?, ?, ?)");
+        $stmt->execute([$siteId, $issues, $pages]);
+    }
 }

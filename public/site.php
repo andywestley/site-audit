@@ -26,6 +26,25 @@ $pages = [];
 if ($view === 'pages') {
     $pages = $repo->getSitePages($site_id, $filter);
 }
+
+// Fetch History for Chart
+$historyData = $repo->getSiteHistory($site_id);
+// Prepare data array for Google Charts
+// Structure: [Date, Total, A, AA, BestPractice]
+$chartRows = [];
+foreach ($historyData as $h) {
+    $bd = json_decode($h['issue_breakdown'] ?? '{}', true);
+    $dateStr = "new Date('" . date('Y-m-d\TH:i:s', strtotime($h['recorded_at'])) . "')";
+    
+    // Extract specific counts
+    $countA = $bd['wcag2a'] ?? 0;
+    $countAA = $bd['wcag2aa'] ?? 0;
+    $countBP = $bd['best-practice'] ?? 0; // Common axe tag
+    
+    // Add all derived series to the row
+    // JavaScript will pick which one to show
+    $chartRows[] = "[{$dateStr}, {$h['total_issues']}, {$countA}, {$countAA}, {$countBP}]";
+}
 ?>
 <?php require_once __DIR__ . '/includes/header.php'; ?>
 
@@ -50,6 +69,21 @@ if ($view === 'pages') {
     </div>
 
     <div class="card mb-4">
+        <?php if ($view === 'issues' && count($historyData) > 1): ?>
+        <div class="card-header bg-white border-bottom-0 pb-0 d-flex justify-content-between align-items-center">
+             <h5 class="mb-0 text-muted">Compliance Trend</h5>
+             <select id="chartMetricSelector" class="form-select form-select-sm" style="width: auto;">
+                <option value="1">Total Violations</option>
+                <option value="2">Level A Issues</option>
+                <option value="3">Level AA Issues</option>
+                <option value="4">Best Practice</option>
+             </select>
+        </div>
+        <div class="card-body pt-0 ps-0">
+             <div id="trend_chart_div" style="width: 100%; height: 200px;"></div>
+        </div>
+        <?php endif; ?>
+
         <div class="card-header">
             <ul class="nav nav-tabs card-header-tabs">
                 <li class="nav-item">
@@ -209,7 +243,61 @@ if ($view === 'pages') {
         <?php endif; ?>
     </div>
 
-    <script>
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    <script type="text/javascript">
+        <?php if ($view === 'issues' && count($historyData) > 1): ?>
+        google.charts.load('current', {'packages':['corechart']});
+        google.charts.setOnLoadCallback(drawChart);
+
+        function drawChart() {
+            var data = new google.visualization.DataTable();
+            data.addColumn('date', 'Date');
+            data.addColumn('number', 'Total');
+            data.addColumn('number', 'Level A');
+            data.addColumn('number', 'Level AA');
+            data.addColumn('number', 'Best Practice');
+
+            const rawData = [
+                <?php echo implode(",\n", $chartRows); ?>
+            ];
+            
+            data.addRows(rawData);
+
+            var chart = new google.visualization.LineChart(document.getElementById('trend_chart_div'));
+
+            var options = {
+                curveType: 'function',
+                legend: { position: 'none' },
+                chartArea: { left: 40, top: 10, width: '95%', height: '80%' },
+                vAxis: { viewWindow: { min: 0 }, gridlines: { count: 4 } },
+                hAxis: { format: 'MMM d' },
+                colors: ['#dc3545'], // Red for Total
+                pointSize: 5
+            };
+
+            // Initial Draw (Total)
+            drawView(1);
+
+            // Listener for dropdown
+            document.getElementById('chartMetricSelector').addEventListener('change', function() {
+                drawView(parseInt(this.value));
+            });
+
+            function drawView(colIndex) {
+                var view = new google.visualization.DataView(data);
+                view.setColumns([0, colIndex]);
+                
+                // Color tweaks based on severity?
+                if (colIndex === 1) options.colors = ['#dc3545']; // Red (Total)
+                if (colIndex === 2) options.colors = ['#fd7e14']; // Orange (A)
+                if (colIndex === 3) options.colors = ['#ffc107']; // Yellow (AA)
+                if (colIndex === 4) options.colors = ['#198754']; // Green (BP)
+
+                chart.draw(view, options);
+            }
+        }
+        <?php endif; ?>
+
         // Re-scan Site (Queue Background Scan)
         document.getElementById('queueScan').addEventListener('click', function() {
             if (!confirm('This will reset all pages to "queued" and the background worker will re-scan them. Continue?')) return;
