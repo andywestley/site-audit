@@ -52,39 +52,69 @@ $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     <div class="card">
         <div class="card-header bg-white">
-            <h5 class="mb-0">Accessibility Issues</h5>
+            <h5 class="mb-0">Violations by Rule</h5>
         </div>
-        <div class="card-body">
+        <div class="card-body p-0">
              <?php if (count($issues) > 0): ?>
-            <div class="list-group list-group-flush">
-                <?php foreach ($issues as $issue): ?>
-                <div class="list-group-item list-group-item-action">
-                    <div class="d-flex w-100 justify-content-between">
-                        <h6 class="mb-1 text-danger"><?= htmlspecialchars($issue['message']) ?></h6>
-                        
-                        <?php 
-                        $badgeClass = ($issue['type'] === 'error') ? 'bg-danger' : 'bg-warning text-dark';
-                        ?>
-                        <div>
-                            <?php if (!empty($issue['wcag_criteria'])): ?>
-                                <span class="badge bg-secondary me-1" title="WCAG Criteria"><?= htmlspecialchars($issue['wcag_criteria']) ?></span>
-                            <?php endif; ?>
-                            <small class="badge <?= $badgeClass ?>"><?= htmlspecialchars($issue['code']) ?></small>
-                        </div>
-                    </div>
-                    <?php if ($issue['context']): ?>
-                        <p class="mb-1 font-monospace small bg-light p-2 border rounded text-wrap" style="max-height: 150px; overflow-y: auto;">
-                            <?= htmlspecialchars($issue['context']) ?>
-                        </p>
-                    <?php endif; ?>
-                    <small class="text-muted">Selector: <code><?= htmlspecialchars($issue['selector']) ?></code></small>
-                </div>
-                <?php endforeach; ?>
-            </div>
+                <?php
+                // Group By Code manually (SQLite GROUP BY might pick arbitrary values for non-grouped columns)
+                // Doing it in PHP ensures we get cleaner data structure
+                $grouped = [];
+                foreach ($issues as $i) {
+                    $code = $i['code'];
+                    if (!isset($grouped[$code])) {
+                        $grouped[$code] = [
+                            'code' => $code,
+                            'message' => $i['message'],
+                            'type' => $i['type'],
+                            'wcag' => $i['wcag_criteria'],
+                            'count' => 0
+                        ];
+                    }
+                    $grouped[$code]['count']++;
+                }
+                ?>
+
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Issue</th>
+                            <th>WCAG</th>
+                            <th>Count</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($grouped as $group): ?>
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-danger"><?= htmlspecialchars($group['message']) ?></div>
+                                <small class="text-muted"><?= htmlspecialchars($group['code']) ?></small>
+                            </td>
+                            <td>
+                                <?php if (!empty($group['wcag'])): ?>
+                                    <span class="badge bg-secondary"><?= htmlspecialchars($group['wcag']) ?></span>
+                                <?php else: ?>
+                                    <span class="text-muted">-</span>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border"><?= $group['count'] ?></span>
+                            </td>
+                            <td>
+                                <a href="issue_details.php?page_id=<?= $page['id'] ?>&code=<?= $group['code'] ?>" class="btn btn-sm btn-outline-primary">
+                                    View Instances
+                                </a>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+
             <?php else: ?>
-                <div class="text-center py-4">
+                <div class="text-center py-5">
                     <p class="text-success fs-5">No accessibility issues found!</p>
-                    <p class="text-muted">If the status is "Scanned", this page passed all checks.</p>
+                    <p class="text-muted">This page passed all configured checks.</p>
                 </div>
             <?php endif; ?>
         </div>
