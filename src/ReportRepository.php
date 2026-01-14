@@ -6,6 +6,21 @@ use PDO;
 class ReportRepository {
     private $pdo;
 
+    private $tagMapping = [
+        'wcag2a' => 'WCAG 2.0 Level A',
+        'wcag2aa' => 'WCAG 2.0 Level AA',
+        'wcag21a' => 'WCAG 2.1 Level A',
+        'wcag21aa' => 'WCAG 2.1 Level AA',
+        'wcag22a' => 'WCAG 2.2 Level A',
+        'wcag22aa' => 'WCAG 2.2 Level AA',
+        'best-practice' => 'Best Practices',
+        'section508' => 'Section 508',
+        'cat.color' => 'Category: Color',
+        'cat.text-alternatives' => 'Category: Text Alternatives',
+        'cat.forms' => 'Category: Forms',
+        'cat.keyboard' => 'Category: Keyboard'
+    ];
+
     public function __construct(Database $db) {
         $this->pdo = $db->getPdo();
     }
@@ -17,16 +32,64 @@ class ReportRepository {
         return $site ?: null;
     }
 
-    public function getSiteViolations(int $siteId): array {
+    public function getUniqueWcagTags(int $siteId): array {
         $stmt = $this->pdo->prepare("
+            SELECT DISTINCT wcag_criteria 
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ?
+        ");
+        $stmt->execute([$siteId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+        $uniqueTags = [];
+        foreach ($rows as $row) {
+            if (!$row) continue;
+            $parts = explode(',', $row);
+            foreach ($parts as $part) {
+                $tag = trim($part);
+                if ($tag && !in_array($tag, $uniqueTags)) {
+                    $uniqueTags[] = $tag;
+                }
+            }
+        }
+        sort($uniqueTags);
+
+        // Map to labels
+        $results = [];
+        foreach ($uniqueTags as $tag) {
+            $label = $this->tagMapping[$tag] ?? ucfirst(str_replace('-', ' ', $tag));
+            $results[] = [
+                'value' => $tag,
+                'label' => $label
+            ];
+        }
+
+        return $results;
+    }
+
+    public function getSiteViolations(int $siteId, ?string $wcagFilter = null): array {
+        $sql = "
             SELECT i.code, i.message, i.wcag_criteria, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
             WHERE p.site_id = ? 
+        ";
+        
+        $params = [$siteId];
+
+        if ($wcagFilter) {
+            $sql .= " AND i.wcag_criteria LIKE ? ";
+            $params[] = "%$wcagFilter%";
+        }
+
+        $sql .= "
             GROUP BY i.code 
             ORDER BY total_count DESC
-        ");
-        $stmt->execute([$siteId]);
+        ";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -54,9 +117,17 @@ class ReportRepository {
         return $page ?: null;
     }
 
-    public function getPageIssuesSummary(int $pageId): array {
-        $stmt = $this->pdo->prepare("SELECT * FROM issues WHERE page_id = ?");
-        $stmt->execute([$pageId]);
+    public function getPageIssuesSummary(int $pageId, ?string $wcagFilter = null): array {
+        $sql = "SELECT * FROM issues WHERE page_id = ?";
+        $params = [$pageId];
+
+        if ($wcagFilter) {
+            $sql .= " AND wcag_criteria LIKE ?";
+            $params[] = "%$wcagFilter%";
+        }
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
         $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         // Grouping logic (same as was in page.php)

@@ -14,8 +14,15 @@ $page = $repo->getPage($page_id);
 
 if (!$page) die("Page not found");
 
+$wcagFilter = $_GET['wcag_filter'] ?? '';
+
 // Fetch Issues Summary (Grouped)
-$groupedIssues = $repo->getPageIssuesSummary($page_id);
+$groupedIssues = $repo->getPageIssuesSummary($page_id, $wcagFilter);
+
+// Get tags for dropdown (from the whole site, so users know what's available globally, or just this page? 
+// Probably best to show tags relevant to the site or just unique tags on this page. 
+// Let's reuse getUniqueWcagTags from site, which is technically broader but fine.)
+$wcagTags = $repo->getUniqueWcagTags($page['site_id']);
 ?>
 <?php require_once __DIR__ . '/includes/header.php'; ?>
 
@@ -39,6 +46,28 @@ $groupedIssues = $repo->getPageIssuesSummary($page_id);
         </div>
         <div>
             <a href="page_history.php?id=<?= $page['id'] ?>" class="btn btn-outline-secondary">View Scan History</a>
+        </div>
+    </div>
+
+    <!-- FILTER BAR -->
+    <div class="card mb-3 bg-light">
+        <div class="card-body py-2">
+            <form method="get" class="row g-2 align-items-center">
+                <input type="hidden" name="id" value="<?= $page['id'] ?>">
+                <div class="col-auto">
+                    <label class="col-form-label fw-bold">Filter by Tag:</label>
+                </div>
+                <div class="col-auto">
+                    <select name="wcag_filter" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="">All Criteria</option>
+                        <?php foreach ($wcagTags as $tag): ?>
+                            <option value="<?= htmlspecialchars($tag['value']) ?>" <?= $wcagFilter === $tag['value'] ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($tag['label']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </form>
         </div>
     </div>
 
