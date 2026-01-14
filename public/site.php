@@ -21,15 +21,11 @@ $sql = "SELECT p.*, COUNT(i.id) as issue_count
         WHERE p.site_id = ? ";
 
 if ($filter === 'scannable') {
-    $sql .= " AND p.status != 'excluded' AND p.status != 'error'";
-} elseif ($filter === 'issues') {
-    $sql .= " AND p.status = 'scanned' HAVING issue_count > 0";
+    $sql .= " AND p.status != 'excluded' AND p.status != 'error' AND p.status != 'unscannable'";
 }
 
-// Group By is needed for Count
-if ($filter !== 'issues') {
-    $sql .= " GROUP BY p.id";
-}
+// Group By
+$sql .= " GROUP BY p.id";
 
 $stmt = $pdo->prepare($sql);
 $stmt->execute([$site_id]);
@@ -58,18 +54,19 @@ $pages = $stmt->fetchAll(PDO::FETCH_ASSOC);
     </div>
 
     <div class="card mb-4">
-        <div class="card-header bg-light d-flex justify-content-between align-items-center">
-            <ul class="nav nav-tabs card-header-tabs">
-                <li class="nav-item">
-                    <a class="nav-link <?= $filter === 'scannable' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&filter=scannable">Scannable</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link <?= $filter === 'all' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&filter=all">All Pages</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link <?= $filter === 'issues' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&filter=issues">Has Issues</a>
-                </li>
-            </ul>
+        <div class="card-header bg-light">
+            <form method="get" action="site.php" class="d-flex align-items-center">
+                <input type="hidden" name="id" value="<?= $site_id ?>">
+                <span class="me-3 fw-bold">Filter:</span>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="filter" id="filterScannable" value="scannable" <?= $filter === 'scannable' ? 'checked' : '' ?> onchange="this.form.submit()">
+                    <label class="form-check-label" for="filterScannable">Scannable Pages</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="filter" id="filterAll" value="all" <?= $filter === 'all' ? 'checked' : '' ?> onchange="this.form.submit()">
+                    <label class="form-check-label" for="filterAll">All Pages (Include Excluded)</label>
+                </div>
+            </form>
         </div>
         <div class="card-body p-0">
             <table class="table table-hover mb-0">
@@ -104,6 +101,8 @@ $pages = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                     <span class="badge bg-danger">Error</span>
                                 <?php elseif($page['status'] === 'excluded'): ?>
                                     <span class="badge bg-secondary">Excluded</span>
+                                <?php elseif($page['status'] === 'unscannable'): ?>
+                                    <span class="badge bg-warning text-dark">Unscannable</span>
                                 <?php else: ?>
                                     <span class="badge bg-secondary"><?= htmlspecialchars($page['status']) ?></span>
                                 <?php endif; ?>

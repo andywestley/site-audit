@@ -46,8 +46,15 @@ async function processNextJob() {
             processNextJob();
 
         } catch (error) {
-            // Scanner failed
-            await db.updatePageStatus(page.id, 'error');
+            // Handle Custom Statuses (Excluded, Unscannable)
+            if (error.custom && error.status) {
+                logger.info(`Job [${page.id}] Marked as ${error.status} (${error.code || error.reason || ''})`);
+                await db.updatePageStatus(page.id, error.status);
+            } else {
+                // Generic Failure
+                logger.error(`Job [${page.id}] Failed: ${error.message}`);
+                await db.updatePageStatus(page.id, 'error');
+            }
             processNextJob();
         }
 

@@ -20,14 +20,46 @@ class Scanner {
             // 1. Fetch Content
             const response = await axios.get(url, {
                 timeout: 30000,
-                headers: { 'User-Agent': 'AccessibilityAnalyser/2.0 (Node)' }
+                headers: { 'User-Agent': 'AccessibilityAnalyser/2.0 (Node)' },
+                validateStatus: function (status) {
+                    return status < 500; // Resolve 404s/403s so we can check them manually
+                }
             });
+
+            // Check Status explicitly
+            if (response.status >= 400) {
+                const isUnscannable = [401, 403, 404, 405, 410].includes(response.status);
+                if (isUnscannable) {
+                    throw { custom: true, status: 'unscannable', code: response.status };
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            }
+
+            // Check Content Type
+            const contentType = response.headers['content-type'] || '';
+            if (
+                contentType.includes('application/pdf') ||
+                contentType.includes('image/') ||
+                contentType.includes('video/') ||
+                contentType.includes('audio/') ||
+                contentType.includes('application/zip') ||
+                contentType.includes('application/octet-stream')
+            ) {
+                throw { custom: true, status: 'excluded', reason: 'content-type' };
+            }
+
             const html = response.data;
+            if (typeof html !== 'string') {
+                // Attempted to parse binary as text?
+                throw { custom: true, status: 'excluded', reason: 'binary' };
+            }
 
             // 2. Analyze
             return await this.analyzeHtml(html, url);
 
         } catch (error) {
+            if (error.custom) throw error; // Re-throw our custom status
             logger.error(`Scanner Error [${url}]`, { error: error.message });
             throw error;
         }
