@@ -3,6 +3,8 @@ const axios = require('axios');
 const { JSDOM } = require('jsdom');
 const axe = require('axe-core');
 const path = require('path');
+const Logger = require('./Logger');
+const logger = new Logger();
 
 // Configuration
 const DB_PATH = path.resolve(__dirname, 'db/database.sqlite');
@@ -21,14 +23,14 @@ const AXE_CONFIG = {
 // Database Connection
 const db = new sqlite3.Database(DB_PATH, (err) => {
     if (err) {
-        console.error("DB Error:", err.message);
+        logger.error("DB Error:", { error: err.message });
         process.exit(1);
     }
-    console.log("Connected to database.");
+    logger.info("Connected to database.");
 });
 
 async function run() {
-    console.log("Worker started...");
+    logger.info("Worker started...");
     updateHeartbeat();
 
     // 1. Run Scheduler (Ported from worker.php)
@@ -37,11 +39,11 @@ async function run() {
     // 2. Get Next Job
     getJob(async (page) => {
         if (!page) {
-            console.log("No queued jobs found.");
-            return; // Exit, handled by Cron/Scheduler calling script repeatedly
+            logger.debug("No queued jobs found."); // Changed to debug to reduce noise
+            return; // Exit
         }
 
-        console.log(`Processing Job: [${page.id}] ${page.url}`);
+        logger.info(`Processing Job: [${page.id}] ${page.url}`);
 
         // Mark Processing
         updatePageStatus(page.id, 'processing');
@@ -60,19 +62,16 @@ async function run() {
             // 5. Save Results
             saveResults(page.id, issues, () => {
                 updatePageStatus(page.id, 'scanned', () => {
-                    console.log(`Job [${page.id}] Completed. Found ${issues.length} issues.`);
-                    // Recursive call to process next job immediately? 
-                    // Or exit and let scheduler handle it? 
-                    // Let's create a loop logic in the run script if we want continuous, 
-                    // but for shared hosting, single-pass per invocation is safer to avoid timeout limits.
+                    logger.info(`Job [${page.id}] Completed. Found ${issues.length} issues.`);
+                    // Recursive call to process next job immediately
                     run();
                 });
             });
 
         } catch (error) {
-            console.error(`Error processing ${page.url}:`, error.message);
-            updatePageStatus(page.id, 'error'); // Or 'new' to retry?
-            // Continue to next job despite error?
+            logger.error(`Error processing ${page.url}`, { error: error.message });
+            updatePageStatus(page.id, 'error');
+            // Continue to next job despite error
             run();
         }
     });
@@ -80,11 +79,9 @@ async function run() {
 
 function getJob(callback) {
     // Priority: processing (stuck?) > new > queued
-    // For now, let's just pick 'new' or 'queued'.
-    // We assume the PHP scheduler marks them 'queued' based on frequency.
     const sql = `SELECT * FROM pages WHERE status IN ('new', 'queued') ORDER BY last_checked ASC LIMIT 1`;
     db.get(sql, [], (err, row) => {
-        if (err) return console.error(err.message);
+        if (err) return logger.error(err.message);
         callback(row);
     });
 }
@@ -100,7 +97,7 @@ function updatePageStatus(id, status, callback = null) {
     }
 
     db.run(sql, params, function (err) {
-        if (err) console.error(err.message);
+        if (err) logger.error(err.message);
         if (callback) callback();
     });
 }
@@ -137,10 +134,6 @@ async function analyze(html, url) {
         });
     });
 
-    // Map Incomplete (Warnings/Needs Review) - Optional, maybe noisy?
-    // Let's stick to violations for now to mimic previous behavior, 
-    // or maybe map 'minor' impact violations as warnings.
-
     return mappedIssues;
 }
 
@@ -164,9 +157,11 @@ async function checkSchedule() {
     return new Promise((resolve, reject) => {
         db.all("SELECT * FROM sites WHERE enabled = 1", [], async (err, sites) => {
             if (err) {
-                console.error("Scheduler Error:", err.message);
+                logger.error("Scheduler Error:", { error: err.message });
                 return resolve();
             }
+
+            logger.debug(`Scheduler: Checking ${sites.length} sites...`);
 
             for (const site of sites) {
                 let shouldScan = false;
@@ -175,6 +170,8 @@ async function checkSchedule() {
                 const freq = site.frequency || 'hourly';
                 const now = Math.floor(Date.now() / 1000);
                 const diff = now - lastScan;
+
+                logger.debug(`Site [${site.name}]: Freq=${freq}, LastScan=${diff}s ago, Threshold needed?`); // Diagnostic log
 
                 if (freq === 'cron') {
                     if (diff > 300) shouldScan = true; // 5 mins
@@ -187,7 +184,7 @@ async function checkSchedule() {
                 }
 
                 if (shouldScan) {
-                    console.log(`Scheduling scan for site: ${site.name} (${freq})`);
+                    logger.info(`Scheduling scan for site: ${site.name} (${freq})`);
 
                     // Reset pages to queued
                     const updatePages = `UPDATE pages SET status = 'queued' WHERE site_id = ? AND status != 'queued' AND status != 'processing'`;
@@ -196,6 +193,8 @@ async function checkSchedule() {
                     // Update site last_scan_date
                     const updateSite = `UPDATE sites SET last_scan_date = datetime('now') WHERE id = ?`;
                     await new Promise(r => db.run(updateSite, [site.id], r));
+                } else {
+                    logger.debug(`Site [${site.name}]: Not due yet.`);
                 }
             }
             resolve();
@@ -207,7 +206,7 @@ async function checkSchedule() {
 function updateHeartbeat() {
     const NOW = Math.floor(Date.now() / 1000);
     db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_last_run', ?)", [NOW], (err) => {
-        if (err) console.error("Heartbeat Error:", err.message);
+        if (err) logger.error("Heartbeat Error:", { error: err.message });
     });
 }
 
