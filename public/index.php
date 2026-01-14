@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $site_id = $pdo->lastInsertId();
         
         // Import Pages Immediately
-        $parser = new \App\SitemapParser();
+        $parser = new \App\SitemapParser($db);
         try {
             $urls = $parser->parse($url);
             $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, 'new')");

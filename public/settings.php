@@ -13,10 +13,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $wcagLevel = $_POST['wcag_level'] ?? 'AA';
     $bestPractices = (int) ($_POST['include_best_practices'] ?? 0);
 
+    // Exclusions
+    $exclusions = [];
+    if (isset($_POST['exclude_docs'])) $exclusions = array_merge($exclusions, ['pdf','doc','docx','xls','xlsx','ppt','pptx']);
+    if (isset($_POST['exclude_images'])) $exclusions = array_merge($exclusions, ['jpg','jpeg','png','gif','svg','webp','ico','tif','tiff']);
+    if (isset($_POST['exclude_media'])) $exclusions = array_merge($exclusions, ['mp3','mp4','wav','avi','mov']);
+    if (isset($_POST['exclude_archives'])) $exclusions = array_merge($exclusions, ['zip','rar','7z','tar','gz']);
+    
+    // Custom
+    if (!empty($_POST['custom_exclusions'])) {
+        $custom = explode(',', $_POST['custom_exclusions']);
+        $custom = array_map('trim', $custom);
+        $custom = array_map('strtolower', $custom);
+        $exclusions = array_merge($exclusions, $custom);
+    }
+    
+    $exclusionString = implode(',', array_unique($exclusions));
+
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_limit', ?)")->execute([$limit]);
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('scan_delay', ?)")->execute([$delay]);
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('wcag_level', ?)")->execute([$wcagLevel]);
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('include_best_practices', ?)")->execute([$bestPractices]);
+    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('excluded_extensions', ?)")->execute([$exclusionString]);
     $success = true;
 }
 
@@ -40,6 +58,48 @@ $settings = array_merge(['worker_limit' => 10, 'scan_delay' => 1, 'wcag_level' =
                     <?php endif; ?>
                     
                     <form method="post">
+                        <h5>Global Exclusions</h5>
+                        <p class="text-muted small">Select file types to automatically exclude from all scans, even if they appear in sitemaps.</p>
+                        
+                        <?php 
+                            $savedExclusions = explode(',', $settings['excluded_extensions'] ?? '');
+                            $hasDocs = count(array_intersect(['pdf','doc'], $savedExclusions)) > 0;
+                            $hasImages = count(array_intersect(['jpg','png'], $savedExclusions)) > 0;
+                            $hasMedia = count(array_intersect(['mp4','mp3'], $savedExclusions)) > 0;
+                            $hasArchives = count(array_intersect(['zip','rar'], $savedExclusions)) > 0;
+                        ?>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="exclude_docs" id="exclude_docs" <?= $hasDocs ? 'checked' : '' ?>>
+                                    <label class="form-check-label" for="exclude_docs">Documents (PDF, Office)</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="exclude_images" id="exclude_images" <?= $hasImages ? 'checked' : '' ?>>
+                                    <label class="form-check-label" for="exclude_images">Images (JPG, PNG, SVG)</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="exclude_media" id="exclude_media" <?= $hasMedia ? 'checked' : '' ?>>
+                                    <label class="form-check-label" for="exclude_media">Media (MP3, MP4, AVI)</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="exclude_archives" id="exclude_archives" <?= $hasArchives ? 'checked' : '' ?>>
+                                    <label class="form-check-label" for="exclude_archives">Archives (ZIP, RAR)</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">Additional Extensions</label>
+                            <input type="text" name="custom_exclusions" class="form-control" placeholder="e.g. xml, css, js" value="<?= htmlspecialchars($settings['excluded_extensions'] ?? '') ?>">
+                            <div class="form-text">Comma-separated list of extensions to exclude. Note: The checkboxes above are also saved here.</div>
+                        </div>
+                        
+                        <hr>
+                        <h5>Worker Configuration</h5>
                         <div class="mb-3">
                             <label class="form-label">Worker Batch Limit</label>
                             <input type="number" name="worker_limit" class="form-control" value="<?= $settings['worker_limit'] ?>" min="1" max="100">

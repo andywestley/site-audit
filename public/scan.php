@@ -22,7 +22,7 @@ if (!$site) {
 }
 
 // Parse Sitemap
-$parser = new SitemapParser();
+$parser = new SitemapParser($db);
 try {
     $urls = $parser->parse($site['base_url']); // Assuming base_url is the sitemap URL
     
