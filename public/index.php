@@ -10,11 +10,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $name = $_POST['name'];
     $url = $_POST['url'];
     $frequency = $_POST['frequency'] ?? 'hourly';
+    $scan_time = $_POST['scan_time'] ?? '00:00';
 
     if ($name && $url) {
         // Insert Site
-        $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, last_scan_date, enabled) VALUES (?, ?, ?, NULL, 1)");
-        $stmt->execute([$name, $url, $frequency]);
+        $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, scan_time, last_scan_date, enabled) VALUES (?, ?, ?, ?, NULL, 1)");
+        $stmt->execute([$name, $url, $frequency, $scan_time]);
         $site_id = $pdo->lastInsertId();
         
         // Import Pages Immediately
@@ -120,6 +121,10 @@ $sites = $pdo->query("SELECT * FROM sites")->fetchAll(PDO::FETCH_ASSOC);
                                 <option value="cron">Continuous (Every CRON)</option>
                             </select>
                             <div class="form-text">Pages will be queued automatically based on this schedule.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Preferred Scan Time (for Nightly/Weekly)</label>
+                            <input type="time" name="scan_time" class="form-control" value="00:00">
                         </div>
                     </div>
                     <div class="modal-footer">

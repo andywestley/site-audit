@@ -1,0 +1,127 @@
+const sqlite3 = require('sqlite3').verbose();
+const path = require('path');
+const Logger = require('../Logger');
+const logger = new Logger();
+
+// Configuration
+const DB_PATH = path.resolve(__dirname, '../db/database.sqlite');
+
+class Database {
+    constructor() {
+        this.db = null;
+    }
+
+    connect() {
+        this.db = new sqlite3.Database(DB_PATH, (err) => {
+            if (err) {
+                logger.error("DB Error:", { error: err.message });
+                process.exit(1);
+            }
+            logger.info("Connected to database.");
+        });
+    }
+
+    getQueuedJob() {
+        return new Promise((resolve, reject) => {
+            // Priority: processing (stuck?) > new > queued
+            const sql = `SELECT * FROM pages WHERE status IN ('new', 'queued') ORDER BY last_checked ASC LIMIT 1`;
+            this.db.get(sql, [], (err, row) => {
+                if (err) {
+                    logger.error(err.message);
+                    return reject(err);
+                }
+                resolve(row);
+            });
+        });
+    }
+
+    updatePageStatus(id, status) {
+        return new Promise((resolve, reject) => {
+            const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
+            let sql = `UPDATE pages SET status = ? WHERE id = ?`;
+            let params = [status, id];
+
+            if (status === 'scanned') {
+                sql = `UPDATE pages SET status = ?, last_checked = ? WHERE id = ?`;
+                params = [status, NOW, id];
+            }
+
+            this.db.run(sql, params, function (err) {
+                if (err) {
+                    logger.error(err.message);
+                    return reject(err);
+                }
+                resolve();
+            });
+        });
+    }
+
+    saveIssues(pageId, issues) {
+        return new Promise((resolve, reject) => {
+            this.db.serialize(() => {
+                // Clear old issues
+                this.db.run(`DELETE FROM issues WHERE page_id = ?`, [pageId]);
+
+                const stmt = this.db.prepare(`INSERT INTO issues (page_id, code, message, context, type, wcag_criteria) VALUES (?, ?, ?, ?, ?, ?)`);
+
+                issues.forEach(issue => {
+                    stmt.run(pageId, issue.code, issue.message, issue.context, issue.type, issue.wcag);
+                });
+
+                stmt.finalize(() => resolve());
+            });
+        });
+    }
+
+    // --- Scheduler Methods ---
+
+    getSites() {
+        return new Promise((resolve, reject) => {
+            this.db.all("SELECT * FROM sites WHERE enabled = 1", [], (err, rows) => {
+                if (err) {
+                    logger.error("Scheduler Error:", { error: err.message });
+                    return reject(err);
+                }
+                resolve(rows);
+            });
+        });
+    }
+
+    resetQueuedPages(siteId) {
+        return new Promise((resolve, reject) => {
+            const updatePages = `UPDATE pages SET status = 'queued' WHERE site_id = ? AND status != 'queued' AND status != 'processing'`;
+            this.db.run(updatePages, [siteId], (err) => {
+                if (err) reject(err);
+                else resolve();
+            });
+        });
+    }
+
+    updateLastScan(siteId) {
+        return new Promise((resolve, reject) => {
+            const updateSite = `UPDATE sites SET last_scan_date = datetime('now') WHERE id = ?`;
+            this.db.run(updateSite, [siteId], (err) => {
+                if (err) reject(err);
+                else resolve();
+            });
+        });
+    }
+
+    hasPendingJobs(siteId) {
+        return new Promise((resolve, reject) => {
+            this.db.get("SELECT count(*) as count FROM pages WHERE site_id = ? AND status IN ('queued', 'processing')", [siteId], (err, row) => {
+                if (err) reject(err);
+                else resolve(row?.count > 0);
+            });
+        });
+    }
+
+    updateHeartbeat() {
+        const NOW = Math.floor(Date.now() / 1000);
+        this.db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_last_run', ?)", [NOW], (err) => {
+            if (err) logger.error("Heartbeat Error:", { error: err.message });
+        });
+    }
+}
+
+module.exports = new Database();

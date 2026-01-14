@@ -19,9 +19,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $name = $_POST['name'] ?? '';
         $enabled = isset($_POST['enabled']) ? 1 : 0;
         $frequency = $_POST['frequency'] ?? 'hourly';
+        $scan_time = $_POST['scan_time'] ?? '00:00';
         
-        $stmt = $pdo->prepare("UPDATE sites SET name = ?, enabled = ?, frequency = ? WHERE id = ?");
-        $stmt->execute([$name, $enabled, $frequency, $id]);
+        $stmt = $pdo->prepare("UPDATE sites SET name = ?, enabled = ?, frequency = ?, scan_time = ? WHERE id = ?");
+        $stmt->execute([$name, $enabled, $frequency, $scan_time, $id]);
         
         $message = "Site updated successfully.";
     } elseif ($action === 'delete') {
@@ -82,6 +83,11 @@ if (!$site) {
                                 <option value="weekly" <?= ($site['frequency'] ?? '') === 'weekly' ? 'selected' : '' ?>>Weekly</option>
                                 <option value="cron" <?= ($site['frequency'] ?? '') === 'cron' ? 'selected' : '' ?>>Continuous (Every CRON)</option>
                             </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Preferred Scan Time (for Nightly/Weekly)</label>
+                            <input type="time" name="scan_time" class="form-control" value="<?= htmlspecialchars($site['scan_time'] ?? '00:00') ?>">
                         </div>
 
                         <div class="mb-3 form-check">

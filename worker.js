@@ -165,22 +165,77 @@ async function checkSchedule() {
 
             for (const site of sites) {
                 let shouldScan = false;
-                // Parse date or default to 0
-                const lastScan = site.last_scan_date ? Math.floor(new Date(site.last_scan_date).getTime() / 1000) : 0;
-                const freq = site.frequency || 'hourly';
-                const now = Math.floor(Date.now() / 1000);
-                const diff = now - lastScan;
 
-                logger.debug(`Site [${site.name}]: Freq=${freq}, LastScan=${diff}s ago, Threshold needed?`); // Diagnostic log
+                // Parse Dates
+                const lastScanMs = site.last_scan_date ? new Date(site.last_scan_date).getTime() : 0;
+                const now = new Date();
+                const nowMs = now.getTime();
+
+                // Frequency
+                const freq = site.frequency || 'hourly';
+
+                // Target Time Logic (for Daily/Weekly)
+                // "00:00" -> HH, MM
+                const [targetH, targetM] = (site.scan_time || '00:00').split(':').map(Number);
+                const targetTimeToday = new Date(now);
+                targetTimeToday.setHours(targetH, targetM, 0, 0);
+
+                logger.debug(`Site [${site.name}]: Freq=${freq}, LastScan=${site.last_scan_date || 'Never'}, Target=${targetTimeToday.toLocaleTimeString()}`);
 
                 if (freq === 'cron') {
-                    if (diff > 300) shouldScan = true; // 5 mins
+                    // Continuous: Always scan if not recently queued (debounce slightly like 1 min? No, user wants IMMEDIATE)
+                    // But we must NOT queue if it's currently running.
+                    // The query is complex to check if ANY page is currently queued/processing for this site.
+                    // Let's rely on standard debounce? 
+                    // Or simply: If last scan was > 60s ago? 
+                    // User said: "scan everytime the worker starts" (if cron runs every min).
+                    // So simply: if last_scan was > 60s ago, we assume previous batch is done? 
+                    // Better: Check if site has PENDING jobs.
+                    const hasPending = await new Promise(r => {
+                        db.get("SELECT count(*) as count FROM pages WHERE site_id = ? AND status IN ('queued', 'processing')", [site.id], (e, row) => r(row?.count > 0));
+                    });
+
+                    if (!hasPending) {
+                        shouldScan = true;
+                    } else {
+                        logger.debug(`Site [${site.name}]: Skipped (Jobs still pending)`);
+                    }
+
                 } else if (freq === 'hourly') {
-                    if (diff > 3600) shouldScan = true;
+                    // Hourly: Simple elapsed time
+                    if ((nowMs - lastScanMs) > 3600 * 1000) shouldScan = true;
+
                 } else if (freq === 'daily') {
-                    if (diff > 86400) shouldScan = true;
+                    // Daily: Run if NOW >= TargetTime AND LastScan < TargetTime (meaning we haven't run TODAY after target yet)
+                    // Actually, LastScan needs to be cleaner.
+                    // If LastScan is older than (Now - 24h), definitely run.
+                    // If LastScan is today, check if it was before TargetTime (re-run? maybe not).
+                    // Logic: If we haven't scanned *since* the most recent TargetTime occurrence.
+
+                    let effectiveTarget = new Date(targetTimeToday);
+                    if (now < effectiveTarget) {
+                        // Target is in future today, so we look at yesterday's target?
+                        // No, we wait for today's target.
+                        // So if Now < 02:00, we do nothing.
+                    } else {
+                        // Now >= 02:00. Have we scanned since 02:00?
+                        if (lastScanMs < effectiveTarget.getTime()) {
+                            shouldScan = true;
+                        }
+                    }
+
                 } else if (freq === 'weekly') {
-                    if (diff > 604800) shouldScan = true;
+                    // Weekly: Similar to daily but checks 7 days.
+                    // Simple logic: If elapsed > 7 days? 
+                    // Or specific "On Monday at 02:00"? Currently schema doesn't support "Day of Week".
+                    // So just "Once every 7 days after Time".
+                    if ((nowMs - lastScanMs) > 7 * 24 * 3600 * 1000) {
+                        // Check time constraint
+                        let effectiveTarget = new Date(targetTimeToday);
+                        if (now >= effectiveTarget) {
+                            shouldScan = true;
+                        }
+                    }
                 }
 
                 if (shouldScan) {
@@ -193,8 +248,6 @@ async function checkSchedule() {
                     // Update site last_scan_date
                     const updateSite = `UPDATE sites SET last_scan_date = datetime('now') WHERE id = ?`;
                     await new Promise(r => db.run(updateSite, [site.id], r));
-                } else {
-                    logger.debug(`Site [${site.name}]: Not due yet.`);
                 }
             }
             resolve();

@@ -1,39 +1,29 @@
 <?php
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
-use App\Scanner;
+use App\Database;
+use App\Logger;
 use App\Logger;
 
 header('Content-Type: application/json');
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
-$logger = new Logger('app.log');
-$scanner = new Scanner($db, $logger);
-
-$page_id = $_GET['id'] ?? null;
-if (!$page_id) {
-    echo json_encode(['error' => 'No ID']);
-    exit;
-}
-
 try {
-    // Get URL
-    $stmt = $db->getPdo()->prepare("SELECT url FROM pages WHERE id = ?");
+    // Check if page exists
+    $stmt = $db->getPdo()->prepare("SELECT id FROM pages WHERE id = ?");
     $stmt->execute([$page_id]);
-    $page = $stmt->fetch();
-
-    if (!$page) {
+    if (!$stmt->fetch()) {
         throw new Exception("Page not found");
     }
 
-    $scanner->scanPage($page_id, $page['url']);
-
-    // Get issue count
-    $stmt = $db->getPdo()->prepare("SELECT count(*) FROM issues WHERE page_id = ?");
+    // Queue for Node Worker
+    $stmt = $db->getPdo()->prepare("UPDATE pages SET status = 'queued' WHERE id = ?");
     $stmt->execute([$page_id]);
-    $count = $stmt->fetchColumn();
 
-    echo json_encode(['status' => 'scanned', 'issue_count' => $count]);
+    echo json_encode([
+        'status' => 'queued', 
+        'message' => 'Page queued for background analysis.'
+    ]);
 
 } catch (Exception $e) {
     echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
