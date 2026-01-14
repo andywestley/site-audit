@@ -62,6 +62,27 @@ if ($view === 'pages') {
         </div>
 
         <?php if ($view === 'issues'): ?>
+            <!-- FILTER BAR -->
+            <div class="card-header bg-light border-top-0">
+                <form method="get" class="row g-2 align-items-center">
+                    <input type="hidden" name="id" value="<?= $site['id'] ?>">
+                    <input type="hidden" name="view" value="issues">
+                    <div class="col-auto">
+                        <label class="col-form-label fw-bold">Filter by Tag:</label>
+                    </div>
+                    <div class="col-auto">
+                        <select name="wcag_filter" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">All Criteria</option>
+                            <?php foreach ($wcagTags as $tag): ?>
+                                <option value="<?= htmlspecialchars($tag['value']) ?>" <?= $wcagFilter === $tag['value'] ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($tag['label']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </form>
+            </div>
+
             <!-- ISSUES VIEW -->
             <div class="card-body p-0">
                 <table class="table table-hover mb-0">
