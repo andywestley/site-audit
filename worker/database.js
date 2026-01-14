@@ -62,10 +62,10 @@ class Database {
                 // Clear old issues
                 this.db.run(`DELETE FROM issues WHERE page_id = ?`, [pageId]);
 
-                const stmt = this.db.prepare(`INSERT INTO issues (page_id, code, message, context, type, wcag_criteria) VALUES (?, ?, ?, ?, ?, ?)`);
+                const stmt = this.db.prepare(`INSERT INTO issues (page_id, code, message, context, selector, type, wcag_criteria, line_number) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
 
                 issues.forEach(issue => {
-                    stmt.run(pageId, issue.code, issue.message, issue.context, issue.type, issue.wcag);
+                    stmt.run(pageId, issue.code, issue.message, issue.context, issue.selector, issue.type, issue.wcag, issue.lineNumber);
                 });
 
                 stmt.finalize(() => resolve());

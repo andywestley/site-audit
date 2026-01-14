@@ -86,12 +86,23 @@ class Scanner {
 
         results.violations.forEach(v => {
             v.nodes.forEach(node => {
+                // Calculate Line Number
+                let lineNumber = null;
+                if (node.html) {
+                    const index = html.indexOf(node.html);
+                    if (index !== -1) {
+                        lineNumber = html.substring(0, index).split('\n').length;
+                    }
+                }
+
                 mappedIssues.push({
                     code: v.id,
                     message: v.help,
                     type: 'error',
                     context: node.html,
-                    wcag: v.tags.filter(t => t.startsWith('wcag')).join(', ')
+                    selector: node.target.join(', '), // Ensure usage of selector
+                    wcag: v.tags.filter(t => t.startsWith('wcag')).join(', '),
+                    lineNumber: lineNumber
                 });
             });
         });

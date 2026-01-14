@@ -1,33 +1,17 @@
 <?php
-// update_db_v8.php - Add 'scan_time' to sites table
 require_once __DIR__ . '/vendor/autoload.php';
 use App\Database;
 
 $db = new Database(__DIR__ . '/db/database.sqlite');
 $pdo = $db->getPdo();
 
-echo "Migrating database to v8 (Adding scan_time)...\n";
+echo "Migrating database v8 (Adding line_number)..." . PHP_EOL;
 
 try {
-    // Check if column exists
-    $cols = $pdo->query("PRAGMA table_info(sites)")->fetchAll(PDO::FETCH_ASSOC);
-    $hasCol = false;
-    foreach ($cols as $col) {
-        if ($col['name'] === 'scan_time') {
-            $hasCol = true;
-            break;
-        }
-    }
-
-    if (!$hasCol) {
-        $pdo->exec("ALTER TABLE sites ADD COLUMN scan_time TEXT DEFAULT '00:00'");
-        echo " - Added 'scan_time' column.\n";
-    } else {
-        echo " - 'scan_time' column already exists.\n";
-    }
-
-    echo "Migration complete.\n";
-
-} catch (Exception $e) {
-    echo "Error: " . $e->getMessage() . "\n";
+    $pdo->exec("ALTER TABLE issues ADD COLUMN line_number INTEGER DEFAULT NULL");
+    echo "Added 'line_number' column to 'issues' table." . PHP_EOL;
+} catch (PDOException $e) {
+    echo "Column 'line_number' might already exist: " . $e->getMessage() . PHP_EOL;
 }
+
+echo "Migration complete." . PHP_EOL;

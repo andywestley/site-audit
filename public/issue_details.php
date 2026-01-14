@@ -39,20 +39,45 @@ $firstIssue = $issues[0];
 
     <div class="mb-4">
         <h1 class="h3 mb-3"><?= htmlspecialchars($firstIssue['message']) ?></h1>
-        <div class="mb-3">
-            <span class="badge bg-danger fs-6 me-2"><?= htmlspecialchars($code) ?></span>
-            <?php if (!empty($firstIssue['wcag_criteria'])): ?>
-                <span class="badge bg-secondary fs-6">WCAG <?= htmlspecialchars($firstIssue['wcag_criteria']) ?></span>
-            <?php endif; ?>
+        
+        <div class="card bg-light mb-3">
+            <div class="card-body py-2">
+                <div class="row align-items-center">
+                    <div class="col-md-auto">
+                        <small class="text-muted fw-bold text-uppercase me-2">Rule ID:</small>
+                        <span class="badge bg-danger fs-6 font-monospace"><?= htmlspecialchars($code) ?></span>
+                    </div>
+                    <?php if (!empty($firstIssue['wcag_criteria'])): ?>
+                    <div class="col-md-auto">
+                        <small class="text-muted fw-bold text-uppercase me-2">Tags:</small>
+                        <?php 
+                            $tags = explode(',', $firstIssue['wcag_criteria']); 
+                            foreach ($tags as $tag) {
+                                $tag = trim($tag);
+                                echo '<span class="badge bg-secondary me-1">' . htmlspecialchars($tag) . '</span>';
+                            }
+                        ?>
+                    </div>
+                    <?php endif; ?>
+                </div>
+            </div>
         </div>
-        <p class="text-muted">
-            Found <strong><?= count($issues) ?></strong> instances on <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank"><?= htmlspecialchars($page['url']) ?></a>
-        </p>
-        <div class="mb-2">
-            <a href="https://dequeuniversity.com/rules/axe/4.8/<?= htmlspecialchars($code) ?>" target="_blank" class="btn btn-outline-info btn-sm">
-                Learn more about this rule (Deque University) &rarr;
+
+        <div class="d-flex gap-2 mb-3">
+             <a href="https://dequeuniversity.com/rules/axe/4.8/<?= htmlspecialchars($code) ?>" target="_blank" class="btn btn-info text-white">
+                <i class="bi bi-info-circle"></i> Learn more at Deque University
+            </a>
+            <a href="view-source:<?= htmlspecialchars($page['url']) ?>" target="_blank" class="btn btn-outline-secondary">
+                <i class="bi bi-code-slash"></i> View Page Source
+            </a>
+            <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="btn btn-outline-primary">
+                <i class="bi bi-box-arrow-up-right"></i> Open Page
             </a>
         </div>
+        
+        <p class="text-muted">
+            Found <strong><?= count($issues) ?></strong> instances on this page.
+        </p>
     </div>
 
     <div class="card">
@@ -60,7 +85,14 @@ $firstIssue = $issues[0];
         <ul class="list-group list-group-flush">
             <?php foreach ($issues as $index => $issue): ?>
             <li class="list-group-item p-4">
-                <h5 class="card-title">Instance #<?= $index + 1 ?></h5>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="card-title mb-0">Instance #<?= $index + 1 ?></h5>
+                    <?php if (!empty($issue['line_number'])): ?>
+                        <span class="badge bg-primary">Line <?= $issue['line_number'] ?></span>
+                    <?php else: ?>
+                        <span class="badge bg-secondary">Line Unknown</span>
+                    <?php endif; ?>
+                </div>
                 
                 <?php if ($issue['context']): ?>
                     <div class="mb-3">
