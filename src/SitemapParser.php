@@ -52,14 +52,12 @@ class SitemapParser {
             }
         }
 
-        // Filter Exclusions
-        if (!empty($this->exclusions)) {
-            $urls = array_filter($urls, function($u) {
-                $ext = strtolower(pathinfo(parse_url($u, PHP_URL_PATH), PATHINFO_EXTENSION));
-                return !in_array($ext, $this->exclusions);
-            });
-        }
-
         return array_unique($urls);
+    }
+
+    public function isExcluded($url) {
+        if (empty($this->exclusions)) return false;
+        $ext = strtolower(pathinfo(parse_url($url, PHP_URL_PATH), PATHINFO_EXTENSION));
+        return in_array($ext, $this->exclusions);
     }
 }

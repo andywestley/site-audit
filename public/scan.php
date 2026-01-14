@@ -27,9 +27,14 @@ try {
     $urls = $parser->parse($site['base_url']); // Assuming base_url is the sitemap URL
     
     // Insert Pages
-    $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url) VALUES (?, ?)");
+    $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
     foreach ($urls as $url) {
-        $stmt->execute([$site_id, $url]);
+        $status = $parser->isExcluded($url) ? 'excluded' : 'new';
+        // If it exists, we don't update status to excluded automatically unless we want to "clean" old ones?
+        // INSERT OR IGNORE means existing ones keep their status.
+        // User might want to re-classify existing ones? 
+        // For now, let's stick to simple insert.
+        $stmt->execute([$site_id, $url, $status]);
     }
 
     // Redirect to site report

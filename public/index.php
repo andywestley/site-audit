@@ -22,9 +22,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $parser = new \App\SitemapParser($db);
         try {
             $urls = $parser->parse($url);
-            $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, 'new')");
+            $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
             foreach ($urls as $pageUrl) {
-                $stmt->execute([$site_id, $pageUrl]);
+                $status = $parser->isExcluded($pageUrl) ? 'excluded' : 'new';
+                $stmt->execute([$site_id, $pageUrl, $status]);
             }
         } catch (Exception $e) {
             // Log error but continue
