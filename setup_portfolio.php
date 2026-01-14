@@ -12,10 +12,10 @@ $pdo->exec("DELETE FROM pages");
 $pdo->exec("DELETE FROM issues");
 $pdo->exec("DELETE FROM scan_history");
 
-echo "Inserting Portfolio site...\n";
-$name = "Portfolio";
-$sitemapUrl = "https://portfolio.andrewwestley.co.uk/sitemap.xml";
-$frequency = "cron";
+echo "Inserting Accessibility Honeytrap...\n";
+$name = "Inaccessible Honeytrap";
+$sitemapUrl = "https://inaccessible.andrewwestley.co.uk/sitemap.xml";
+$frequency = "cron"; // Continuous
 
 // Insert Site
 $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, last_scan_date, enabled) VALUES (?, ?, ?, NULL, 1)");
