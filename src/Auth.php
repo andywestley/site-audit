@@ -11,7 +11,7 @@ class Auth {
         }
     }
 
-    public function login(string $username, string $password): bool {
+    public function login(string $username, string $password, bool $remember = false): bool {
         $stmt = $this->pdo->prepare("SELECT * FROM users WHERE username = ?");
         $stmt->execute([$username]);
         $user = $stmt->fetch(\PDO::FETCH_ASSOC);
@@ -19,6 +19,21 @@ class Auth {
         if ($user && password_verify($password, $user['password'])) {
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['username'] = $user['username'];
+
+            if ($remember) {
+                // Extend cookie for 30 days
+                $params = session_get_cookie_params();
+                setcookie(
+                    session_name(),
+                    session_id(),
+                    time() + (86400 * 30),
+                    $params["path"],
+                    $params["domain"],
+                    $params["secure"],
+                    $params["httponly"]
+                );
+            }
+
             return true;
         }
 

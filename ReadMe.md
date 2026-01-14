@@ -4,21 +4,29 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
 
 ## Features
 
-- **Hybrid Architecture**:
-  - **Frontend (PHP)**: Dashboard, Reporting, Site Management.
-  - **Scanning Engine (Node.js)**: Runs **Axe-core** via JSDOM for superior accuracy.
-- **Automated Scheduling**: Configure sites to be scanned Hourly, Nightly, Weekly, or Continuously.
-  - **Preferred Scan Time**: Set specific times for daily/weekly scans.
-- **Immediate Import**: Sitemaps are parsed and pages imported immediately upon site addition.
-- **Axe-core Powered**: Checks for:
-  - WCAG 2.0, 2.1, 2.2 violations.
-  - Best Practices.
-  - Detailed issue reporting with official WCAG tags (e.g., `wcag2aa`, `wcag1.1.1`).
-- **Reporting & Exports**:
-  - **Criteria Report (CSV/Markdown)**: Breakdown of issues.
-  - **Accessibility Statement**: Auto-generates a Markdown statement.
-- **Scan History**: Keeps a log of previous scan attempts.
-- **Bootstrap UI**: Simple, responsive dashboard with dark mode support.
+### Scanning Engine (Node.js)
+*   **Powered by Axe-core**: Uses the industry-standard `axe-core` library via JSDOM for deep, accurate accessibility audits.
+*   **Line Number Detection**: Automatically calculates line numbers for issues by analyzing the source HTML.
+*   **Hybrid Architecture**: Node.js worker handles scanning; PHP handles reporting and simple UI.
+
+### Dashboard & Reporting (PHP)
+*   **Site-Wide Summary**: "Violations" tab prioritizes issues that affect multiple pages.
+*   **Drill-Down**:
+    *   Click a violation to see all affected pages (`site_issue.php`).
+    *   Click a page to see detailed instances (`issue_details.php`).
+*   **Detailed Context**:
+    *   See the exact HTML code and CSS selector for every error.
+    *   Includes calculated **Line Numbers** to help developers find the bug.
+    *   Direct links to **Deque University** for remediation advice.
+    *   **Open Page** & **View Source** buttons.
+
+### Management & Security
+*   **Secure Authentication**:
+    *   Login system protected by hashed passwords.
+    *   **"Stay Logged In"** (Remember Me) for 30 days.
+    *   Admin dashboard to change passwords.
+*   **Automated Scheduling**: Configure sites to be scanned Hourly, Nightly, Weekly, or Continuously.
+*   **Immediate Import**: Sitemaps are parsed and pages imported immediately upon site addition.
 
 ## Requirements
 
@@ -51,15 +59,18 @@ The application relies on the modular worker for all scanning and scheduling.
 ### 3. Database Initialization
 *   The `db/database.sqlite` is included.
 *   To reset: `php init_db.php`.
-*   To update schema (migrating from older versions): Run the highest numbered `update_db_vX.php` script.
-    *   **Crucial**: Run `update_db_v8.php` to add the `scan_time` column needed for the new scheduler.
+*   To update schema: Run the highest numbered `update_db_vX.php` script (Currently `v9`).
+
+### 4. Admin User Setup
+*   Run the creation script to set your initial password:
+    ```bash
+    php create_admin.php admin mysecretpassword
+    ```
 
 ## Background Scheduling (Cron)
 
-To enable automated scanning, you must run the worker script periodically.
-
 **Recommended: Run Every Minute**
-The worker handles frequency logic (Hourly/Daily check) internally.
+The worker handles frequency logic internally.
 
 **Linux / Crontab**:
 ```bash
@@ -67,30 +78,44 @@ The worker handles frequency logic (Hourly/Daily check) internally.
 ```
 
 **Plesk Scheduled Tasks**:
-1.  Go to **Websites & Domains** > **Scheduled Tasks**.
-2.  **Add Task** -> **Run a command**.
-3.  **Command**: `/opt/plesk/node/24/bin/node /var/www/vhosts/YOUR_DOMAIN/httpdocs/worker/index.js`
-    *(Check your actual Node binary path via the Node.js dashboard)*.
-    *(Note: The script is now located at `worker/index.js`, not `worker.js`)*.
-4.  **Run**: `* * * * *` (Cron style).
-5.  **Description**: "Accessibility Worker (Node)".
+1.  **Command**: `/opt/plesk/node/20/bin/node /var/www/vhosts/YOUR_DOMAIN/httpdocs/worker/index.js`
+2.  **Run**: `* * * * *` (Cron style).
+3.  **Description**: "Accessibility Worker".
 
-## Usage
+## Future Roadmap
 
-1.  Open the web interface.
-2.  **Add New Site**: Enter Name, Sitemap URL, and **Scan Frequency**.
-3.  **Scan Time**: For Nightly/Weekly scans, select the time you want the scan to pass (e.g., 02:00).
-4.  **Status**:
-    - **New/Queued**: Waiting for the Node worker.
-    - **Processing**: Currently being analyzed by Axe-core.
-    - **Scanned**: Results available.
+The following features are planned for future releases:
 
-## Troubleshooting
+1.  **Exportable Reports**:
+    *   Re-introduce PDF/CSV exports for client delivery.
+    *   Allow specific issue exports (e.g., "Critical Issues Only").
 
-- **"Worker Status: Offline" in Monitor**:
-  - Ensure the cron job is actually running `worker/index.js`.
-  - Check `db/database.sqlite` permissions (Node must be able to write to it).
-- **"No queued jobs found"**:
-  - Check the site's frequency setting.
-  - Check parsing logs in `worker.log` (if enabled).
-  - Use **Re-scan Site** to force pages back to the queue.
+2.  **User Journey Recording**:
+    *   Ability to record a specific sequence of interactions (click, type, navigate).
+    *   Run accessibility scans on the dynamic state after each interaction.
+    *   Useful for scanning "Add to Cart" flows or multi-step forms.
+
+3.  **Advanced Filtering**:
+    *   Filter issues by specific WCAG criteria (e.g., "Show only 2.1 AA failures").
+    *   Ignore rules by CSS selector (false positives).
+
+4.  **Trend Analysis & Charts**:
+    *   Visual graphs showing compliance over time (e.g., "Issues Fixed vs. New Issues").
+    *   Score tracking (0-100) based on issue severity and density.
+
+5.  **CI/CD Integration**:
+    *   REST API to trigger scans from GitHub Actions or GitLab CI.
+    *   Fail build support if critical accessibility errors are found.
+
+6.  **Remediation Workflow**:
+    *   "Mark as Fixed" button for developers.
+    *   "False Positive" flagging to permanently ignore specific rules on specific elements.
+    *   Jira/Trello integration to push issues directly to project management tools.
+
+7.  **Advanced Crawler Features**:
+    *   **Broken Link Checker**: Report 404s found during the crawl.
+    *   **PDF Scanning**: Analyze PDF documents for accessibility tags (requires basic text extraction).
+    *   **Authenticated Scanning**: Allow the crawler to log in to the target site to scan behind-the-scenes pages.
+
+8.  **Custom Rule Builder**:
+    *   Interface to define custom organization-specific rules (e.g., "All buttons must use the `.brand-btn` class").
