@@ -1,29 +1,21 @@
 <?php
 require_once __DIR__ . '/../vendor/autoload.php';
 use App\Database;
+use App\ReportRepository;
 
 $db = new Database(__DIR__ . '/../db/database.sqlite');
-$pdo = $db->getPdo();
+$repo = new ReportRepository($db);
 
 $page_id = $_GET['id'] ?? null;
 if (!$page_id) die("Page ID required");
 
 // Fetch Page Details
-$stmt = $pdo->prepare("SELECT p.*, s.name as site_name FROM pages p JOIN sites s ON p.site_id = s.id WHERE p.id = ?");
-$stmt->execute([$page_id]);
-$page = $stmt->fetch(PDO::FETCH_ASSOC);
+$page = $repo->getPage($page_id);
 
 if (!$page) die("Page not found");
 
-// Fetch Scan History
-$stmt = $pdo->prepare("SELECT * FROM scan_history WHERE page_id = ? ORDER BY created_at DESC");
-$stmt->execute([$page_id]);
-$history = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-// Fetch Current Issues
-$stmt = $pdo->prepare("SELECT * FROM issues WHERE page_id = ?");
-$stmt->execute([$page_id]);
-$issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
+// Fetch Issues Summary (Grouped)
+$groupedIssues = $repo->getPageIssuesSummary($page_id);
 ?>
 <?php require_once __DIR__ . '/includes/header.php'; ?>
 
@@ -55,26 +47,7 @@ $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
             <h5 class="mb-0">Violations by Rule</h5>
         </div>
         <div class="card-body p-0">
-             <?php if (count($issues) > 0): ?>
-                <?php
-                // Group By Code manually (SQLite GROUP BY might pick arbitrary values for non-grouped columns)
-                // Doing it in PHP ensures we get cleaner data structure
-                $grouped = [];
-                foreach ($issues as $i) {
-                    $code = $i['code'];
-                    if (!isset($grouped[$code])) {
-                        $grouped[$code] = [
-                            'code' => $code,
-                            'message' => $i['message'],
-                            'type' => $i['type'],
-                            'wcag' => $i['wcag_criteria'],
-                            'count' => 0
-                        ];
-                    }
-                    $grouped[$code]['count']++;
-                }
-                ?>
-
+             <?php if (count($groupedIssues) > 0): ?>
                 <table class="table table-hover mb-0">
                     <thead class="table-light">
                         <tr>
@@ -85,7 +58,7 @@ $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($grouped as $group): ?>
+                        <?php foreach ($groupedIssues as $group): ?>
                         <tr>
                             <td>
                                 <div class="fw-bold text-danger"><?= htmlspecialchars($group['message']) ?></div>

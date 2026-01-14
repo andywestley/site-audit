@@ -1,9 +1,10 @@
 <?php
 require_once __DIR__ . '/../vendor/autoload.php';
 use App\Database;
+use App\ReportRepository;
 
 $db = new Database(__DIR__ . '/../db/database.sqlite');
-$pdo = $db->getPdo();
+$repo = new ReportRepository($db);
 
 $page_id = $_GET['page_id'] ?? null;
 $code = $_GET['code'] ?? null;
@@ -11,16 +12,12 @@ $code = $_GET['code'] ?? null;
 if (!$page_id || !$code) die("Page ID and Issue Code required");
 
 // Fetch Page Info
-$stmt = $pdo->prepare("SELECT p.*, s.name as site_name, s.id as site_id FROM pages p JOIN sites s ON p.site_id = s.id WHERE p.id = ?");
-$stmt->execute([$page_id]);
-$page = $stmt->fetch(PDO::FETCH_ASSOC);
+$page = $repo->getPage($page_id);
 
 if (!$page) die("Page not found");
 
 // Fetch Issues
-$stmt = $pdo->prepare("SELECT * FROM issues WHERE page_id = ? AND code = ?");
-$stmt->execute([$page_id, $code]);
-$issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$issues = $repo->getIssueInstances($page_id, $code);
 
 if (count($issues) === 0) die("No issues found for this code.");
 
