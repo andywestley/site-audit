@@ -19,58 +19,24 @@ if (!is_writable($dbDir)) {
 $db = new Database($dbPath);
 $pdo = $db->getPdo();
 
+/*
 // Handle Site Addition
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add_site') {
     $name = $_POST['name'];
     $url = $_POST['url'];
-    $frequency = $_POST['frequency'] ?? 'hourly';
-    $scan_time = $_POST['scan_time'] ?? '00:00';
-
-    if ($name && $url) {
-        if (!class_exists('\App\SitemapParser')) die("Error: SitemapParser class not found. Run 'composer dump-autoload'.");
-
-        // DEBUG CHECKPOINT
-        die("DEBUG_POINT_1: Reached Add Logic. Database is connected. Readiness to Insert.");
-
-        try {
-            // Insert Site
-            $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, scan_time, last_scan_date, enabled) VALUES (?, ?, ?, ?, NULL, 1)");
-            $stmt->execute([$name, $url, $frequency, $scan_time]);
-            $site_id = $pdo->lastInsertId();
-            
-            // Import Pages Immediately
-            /* DISABLED FOR DEBUGGING
-            $parser = new \App\SitemapParser($db);
-            try {
-                $urls = $parser->parse($url);
-                $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
-                foreach ($urls as $pageUrl) {
-                    $status = $parser->isExcluded($pageUrl) ? 'excluded' : 'new';
-                    $stmt->execute([$site_id, $pageUrl, $status]);
-                }
-            } catch (Exception $e) {
-                // Log error but continue
-                error_log("Sitemap parse error: " . $e->getMessage());
-            }
-            */
-
-            header("Location: /"); // Restart to show
-            exit;
-        } catch (\Throwable $e) {
-            die("Error adding site: " . htmlspecialchars($e->getMessage()));
-        }
-    }
+    // ... logic disabled ...
 }
 
-// Fetch Sites
 // Fetch Sites
 try {
     $sites = $pdo->query("SELECT * FROM sites")->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-    // If table doesn't exist, redirect to migration
     header("Location: migrate.php");
     exit;
 }
+*/
+$sites = [];
+echo "<div class='alert alert-warning'>DEBUG MODE: LOGIC DISABLED. If you see this after clicking Add Site, the Logic was the crash.</div>";
 
 require_once __DIR__ . '/includes/header.php'; ?>
 
