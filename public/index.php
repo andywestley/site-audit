@@ -3,6 +3,7 @@ ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
+/*
 require_once __DIR__ . '/../vendor/autoload.php';
 use App\Database;
 
@@ -18,6 +19,11 @@ if (!is_writable($dbDir)) {
 
 $db = new Database($dbPath);
 $pdo = $db->getPdo();
+*/
+$pdo = null; // Dummy to prevent header.php crash if it uses it?
+// header.php uses $db and $auth. I need to comment out header.php too?
+// Yes, header.php uses $db.
+
 
 /*
 // Handle Site Addition
@@ -38,7 +44,8 @@ try {
 $sites = [];
 echo "<div class='alert alert-warning'>DEBUG MODE: LOGIC DISABLED. If you see this after clicking Add Site, the Logic was the crash.</div>";
 
-require_once __DIR__ . '/includes/header.php'; ?>
+echo "<h1>SUPER DEBUG MODE: NO DB, NO HEADER</h1>"; 
+// require_once __DIR__ . '/includes/header.php'; ?>
 
     <div class="row">
         <div class="col-md-12">
