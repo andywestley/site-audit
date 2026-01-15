@@ -189,6 +189,18 @@ class ReportRepository {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function getLatestSnapshot(int $siteId): ?array {
+        $stmt = $this->pdo->prepare("
+            SELECT * FROM site_stats_history 
+            WHERE site_id = ? 
+            ORDER BY recorded_at DESC 
+            LIMIT 1
+        ");
+        $stmt->execute([$siteId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
     public function hasSnapshotToday(int $siteId): bool {
         $stmt = $this->pdo->prepare("
             SELECT COUNT(*) FROM site_stats_history 

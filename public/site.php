@@ -29,21 +29,67 @@ if ($view === 'pages') {
 
 // Fetch History for Chart
 $historyData = $repo->getSiteHistory($site_id);
-// Prepare data array for Google Charts
-// Structure: [Date, Total, A, AA, BestPractice]
-$chartRows = [];
+// Get Latest for Score
+$latestSnapshot = $repo->getLatestSnapshot($site_id);
+
+// --- Score Calculation Helper ---
+$calculateScore = function($snapshot) {
+    if (!$snapshot || $snapshot['total_pages'] <= 0) return 100;
+
+    $bd = json_decode($snapshot['issue_breakdown'] ?? '{}', true);
+    
+    // Weights
+    $wA = 3;
+    $wAA = 1.5;
+    $wBP = 0.5;
+    
+    $weightedCount = 
+        ($bd['wcag2a'] ?? 0) * $wA + 
+        ($bd['wcag2aa'] ?? 0) * $wAA + 
+        ($bd['best-practice'] ?? 0) * $wBP;
+        
+    // Fallback if breakdown missing
+    if ($weightedCount == 0 && $snapshot['total_issues'] > 0) {
+        $weightedCount = $snapshot['total_issues'] * 1.5;
+    }
+    
+    $density = $weightedCount / $snapshot['total_pages'];
+    
+    // Scoring Formula: 100 - (Density * Sensitivity)
+    $score = max(0, min(100, round(100 - ($density * 6))));
+    
+    return [
+        'score' => $score,
+        'density' => $density,
+        'weighted' => $weightedCount
+    ];
+};
+
+// Current Score
+$currentStats = $calculateScore($latestSnapshot);
+$score = $currentStats['score'];
+
+// Prepare Chart.js Data
+$chartLabels = [];
+$dataTotal = [];
+$dataA = [];
+$dataAA = [];
+$dataBP = [];
+$dataScore = [];
+
 foreach ($historyData as $h) {
+    // X Axis: "M d" (Jan 1) or "M d H:i" if needed
+    $chartLabels[] = date('M d', strtotime($h['recorded_at']));
+    $dataTotal[] = (int)$h['total_issues'];
+    
+    // Calculate historical score
+    $histStats = $calculateScore($h);
+    $dataScore[] = $histStats['score'];
+    
     $bd = json_decode($h['issue_breakdown'] ?? '{}', true);
-    $dateStr = "new Date('" . date('Y-m-d\TH:i:s', strtotime($h['recorded_at'])) . "')";
-    
-    // Extract specific counts
-    $countA = $bd['wcag2a'] ?? 0;
-    $countAA = $bd['wcag2aa'] ?? 0;
-    $countBP = $bd['best-practice'] ?? 0; // Common axe tag
-    
-    // Add all derived series to the row
-    // JavaScript will pick which one to show
-    $chartRows[] = "[{$dateStr}, {$h['total_issues']}, {$countA}, {$countAA}, {$countBP}]";
+    $dataA[] = $bd['wcag2a'] ?? 0;
+    $dataAA[] = $bd['wcag2aa'] ?? 0;
+    $dataBP[] = $bd['best-practice'] ?? 0;
 }
 ?>
 <?php require_once __DIR__ . '/includes/header.php'; ?>
@@ -68,21 +114,40 @@ foreach ($historyData as $h) {
         </div>
     </div>
 
-    <div class="card mb-4">
-        <?php if ($view === 'issues' && count($historyData) > 1): ?>
-        <div class="card-header bg-white border-bottom-0 pb-0 d-flex justify-content-between align-items-center">
-             <h5 class="mb-0 text-muted">Compliance Trend</h5>
-             <select id="chartMetricSelector" class="form-select form-select-sm" style="width: auto;">
-                <option value="1">Total Violations</option>
-                <option value="2">Level A Issues</option>
-                <option value="3">Level AA Issues</option>
-                <option value="4">Best Practice</option>
-             </select>
+    <!-- OVERVIEW SECTION -->
+    <div class="row mb-4">
+        <!-- SCORE CARD -->
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm border-0 bg-gradient text-white" style="background: linear-gradient(135deg, <?= $score >= 80 ? '#198754, #20c997' : ($score >= 50 ? '#fd7e14, #ffc107' : '#dc3545, #e05d6e') ?>);">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h5 class="card-title text-white-50 text-uppercase fs-6">
+                        Accessibility Score
+                        <a href="#" class="text-white text-opacity-75 ms-1" data-bs-toggle="modal" data-bs-target="#scoreExplainerModal"><small><i class="bi bi-info-circle"></i> (?)</small></a>
+                    </h5>
+                    <div class="display-1 fw-bold my-2"><?= $score ?></div>
+                    <div class="badge bg-white bg-opacity-25 fw-normal fs-6">
+                        <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="card-body pt-0 ps-0">
-             <div id="trend_chart_div" style="width: 100%; height: 200px;"></div>
+
+        <!-- STATS & CHART -->
+        <div class="col-md-8">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-bold text-muted">Performance Trend</span>
+                    <div class="d-flex gap-3 text-muted small">
+                        <span><strong><?= $latestSnapshot['total_pages'] ?? 0 ?></strong> Pages</span>
+                        <span><strong><?= $latestSnapshot['total_issues'] ?? 0 ?></strong> Issues</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <canvas id="complianceChart" style="width: 100%; height: 200px;"></canvas>
+                </div>
+            </div>
         </div>
-        <?php endif; ?>
+    </div>
 
         <div class="card-header">
             <ul class="nav nav-tabs card-header-tabs">
@@ -243,59 +308,93 @@ foreach ($historyData as $h) {
         <?php endif; ?>
     </div>
 
-    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script type="text/javascript">
-        <?php if ($view === 'issues' && count($historyData) > 1): ?>
-        google.charts.load('current', {'packages':['corechart']});
-        google.charts.setOnLoadCallback(drawChart);
-
-        function drawChart() {
-            var data = new google.visualization.DataTable();
-            data.addColumn('date', 'Date');
-            data.addColumn('number', 'Total');
-            data.addColumn('number', 'Level A');
-            data.addColumn('number', 'Level AA');
-            data.addColumn('number', 'Best Practice');
-
-            const rawData = [
-                <?php echo implode(",\n", $chartRows); ?>
-            ];
-            
-            data.addRows(rawData);
-
-            var chart = new google.visualization.LineChart(document.getElementById('trend_chart_div'));
-
-            var options = {
-                curveType: 'function',
-                legend: { position: 'none' },
-                chartArea: { left: 40, top: 10, width: '95%', height: '80%' },
-                vAxis: { viewWindow: { min: 0 }, gridlines: { count: 4 } },
-                hAxis: { format: 'MMM d' },
-                colors: ['#dc3545'], // Red for Total
-                pointSize: 5
-            };
-
-            // Initial Draw (Total)
-            drawView(1);
-
-            // Listener for dropdown
-            document.getElementById('chartMetricSelector').addEventListener('change', function() {
-                drawView(parseInt(this.value));
-            });
-
-            function drawView(colIndex) {
-                var view = new google.visualization.DataView(data);
-                view.setColumns([0, colIndex]);
-                
-                // Color tweaks based on severity?
-                if (colIndex === 1) options.colors = ['#dc3545']; // Red (Total)
-                if (colIndex === 2) options.colors = ['#fd7e14']; // Orange (A)
-                if (colIndex === 3) options.colors = ['#ffc107']; // Yellow (AA)
-                if (colIndex === 4) options.colors = ['#198754']; // Green (BP)
-
-                chart.draw(view, options);
+        <?php if (!empty($historyData)): ?>
+        const ctx = document.getElementById('complianceChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: <?= json_encode($chartLabels) ?>,
+                datasets: [
+                    {
+                        label: 'Accessibility Score',
+                        data: <?= json_encode($dataScore) ?>,
+                        borderColor: '#20c997',
+                        backgroundColor: 'rgba(32, 201, 151, 0.1)',
+                        tension: 0.4,
+                        yAxisID: 'y1',
+                        borderWidth: 3,
+                        pointRadius: 0,
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: 'Total Issues',
+                        data: <?= json_encode($dataTotal) ?>,
+                        borderColor: '#dc3545',
+                        backgroundColor: 'rgba(220, 53, 69, 0.05)',
+                        tension: 0.4,
+                        yAxisID: 'y',
+                        fill: true
+                    },
+                    {
+                        label: 'Level A',
+                        data: <?= json_encode($dataA) ?>,
+                        borderColor: '#fd7e14',
+                        borderDash: [5, 5],
+                        tension: 0.4,
+                        hidden: true,
+                         yAxisID: 'y'
+                    },
+                    {
+                        label: 'Level AA',
+                        data: <?= json_encode($dataAA) ?>,
+                        borderColor: '#ffc107',
+                        borderDash: [5, 5],
+                        tension: 0.4,
+                        hidden: true,
+                         yAxisID: 'y'
+                    },
+                    {
+                        label: 'Best Practice',
+                        data: <?= json_encode($dataBP) ?>,
+                        borderColor: '#198754',
+                        borderDash: [2, 2],
+                        tension: 0.4,
+                        hidden: true,
+                         yAxisID: 'y'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: true, position: 'bottom' },
+                    tooltip: { mode: 'index', intersect: false }
+                },
+                scales: {
+                    y: { 
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        beginAtZero: true, 
+                        grid: { borderDash: [2, 2] },
+                        title: { display: true, text: 'Issues' }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        min: 0,
+                        max: 100,
+                        grid: { display: false },
+                        title: { display: true, text: 'Score' }
+                    },
+                    x: { grid: { display: false } }
+                }
             }
-        }
+        });
         <?php endif; ?>
 
         // Re-scan Site (Queue Background Scan)
@@ -329,6 +428,37 @@ foreach ($historyData as $h) {
             });
         });
     </script>
+
+    <!-- Score Explainer Modal -->
+    <div class="modal fade" id="scoreExplainerModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">How is this calculated?</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>The <strong>Accessibility Score (0-100)</strong> is based on the <em>density</em> of issues relative to the size of your site.</p>
+                    
+                    <h6>Current Stats:</h6>
+                    <ul>
+                        <li>Total Scanned Pages: <strong><?= $latestSnapshot['total_pages'] ?? 0 ?></strong></li>
+                        <li>Weighted Issues: <strong><?= number_format($currentStats['weighted'], 1) ?></strong></li>
+                    </ul>
+
+                    <div class="alert alert-light border">
+                        <small class="d-block text-muted text-uppercase fw-bold mb-1">Formula</small>
+                        <code>100 - ( (Weighted Issues / Pages) × 6 )</code>
+                    </div>
+
+                    <p class="small text-muted">
+                        Issue Weights: Level A (3.0), Level AA (1.5), Best Practice (0.5).<br>
+                        <em>A perfect score requires 0 issues. A score starts dropping significantly as the average issues per page increases.</em>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
 
