@@ -16,8 +16,7 @@ $logType = $_GET['log'] ?? 'worker';
 $fileToRead = ($logType === 'worker') ? $workerLog : $errorLog;
 $lines = tail($fileToRead, 200);
 
-?>
-<?php require_once __DIR__ . '/includes/header.php'; ?>
+require_once __DIR__ . '/includes/header.php'; ?>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2>Server Logs</h2>
