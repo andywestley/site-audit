@@ -29,9 +29,18 @@ $auth->requireLogin();
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <div class="navbar-nav ms-auto">
-                    <a class="nav-link" href="/">Dashboard</a>
-                    <a class="nav-link" href="monitor.php">Monitor</a>
-                    <a class="nav-link" href="settings.php">Global Settings</a>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="monitor.php">Monitor</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="admin_logs.php">Logs</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="settings.php">Global Settings</a>
+                    </li>
                 </div>
             </div>
         </div>

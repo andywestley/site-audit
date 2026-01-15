@@ -23,7 +23,10 @@ require_once __DIR__ . '/includes/header.php'; ?>
     <div class="row mb-4">
         <div class="col-md-4">
             <div class="card text-white bg-info mb-3 h-100">
-                <div class="card-header">Worker Status</div>
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Worker Status</span>
+                    <a href="admin_logs.php" class="btn btn-sm btn-light text-dark" style="font-size: 0.7em;">Logs</a>
+                </div>
                 <div class="card-body">
                     <h1 class="card-title" id="workerStatus">-</h1>
                     <p class="card-text" id="workerLastRun">Last seen: Never</p>
