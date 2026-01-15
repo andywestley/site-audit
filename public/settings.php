@@ -62,8 +62,7 @@ $settings = [];
 $rows = $pdo->query("SELECT * FROM settings")->fetchAll(PDO::FETCH_KEY_PAIR);
 $settings = array_merge(['worker_limit' => 10, 'scan_delay' => 1, 'wcag_level' => 'AA', 'include_best_practices' => 1], $rows);
 
-?>
-<?php require_once __DIR__ . '/includes/header.php'; ?>
+require_once __DIR__ . '/includes/header.php'; ?>
 
     <div class="row justify-content-center">
         <div class="col-md-6">
