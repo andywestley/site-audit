@@ -8,7 +8,20 @@ class Logger {
 
         // Ensure log directory exists
         if (!fs.existsSync(this.logDir)) {
-            fs.mkdirSync(this.logDir, { recursive: true });
+            try {
+                fs.mkdirSync(this.logDir, { recursive: true, mode: 0o755 });
+            } catch (e) {
+                console.error("Failed to create log directory:", e);
+            }
+        }
+
+        // Ensure Log File Exists (Touch)
+        if (!fs.existsSync(this.logFile)) {
+            try {
+                fs.writeFileSync(this.logFile, '');
+            } catch (e) {
+                console.error("Failed to create log file:", e);
+            }
         }
     }
 
