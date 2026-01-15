@@ -34,7 +34,15 @@ $latestSnapshot = $repo->getLatestSnapshot($site_id);
 
 // --- Score Calculation Helper ---
 $calculateScore = function($snapshot) {
-    if (!$snapshot || $snapshot['total_pages'] <= 0) return 100;
+    if (!$snapshot || $snapshot['total_pages'] <= 0) {
+        return [
+            'score' => 0, // Default to 0 (Pending) instead of 100 (Perfect) to avoid confusion? Or keep 100 if we say "No issues"? 
+            // Better to say "No Data" in UI, but return safe structure here.
+            'score' => 100, // Techinically 0 issues = 100.
+            'density' => 0,
+            'weighted' => 0
+        ];
+    }
 
     $bd = json_decode($snapshot['issue_breakdown'] ?? '{}', true);
     
@@ -120,14 +128,20 @@ foreach ($historyData as $h) {
         <div class="col-md-4">
             <div class="card h-100 shadow-sm border-0 bg-gradient text-white" style="background: linear-gradient(135deg, <?= $score >= 80 ? '#198754, #20c997' : ($score >= 50 ? '#fd7e14, #ffc107' : '#dc3545, #e05d6e') ?>);">
                 <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h5 class="card-title text-white-50 text-uppercase fs-6">
-                        Accessibility Score
-                        <a href="#" class="text-white text-opacity-75 ms-1" data-bs-toggle="modal" data-bs-target="#scoreExplainerModal"><small><i class="bi bi-info-circle"></i> (?)</small></a>
-                    </h5>
-                    <div class="display-1 fw-bold my-2"><?= $score ?></div>
-                    <div class="badge bg-white bg-opacity-25 fw-normal fs-6">
-                        <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
-                    </div>
+                    <?php if (($latestSnapshot['total_pages'] ?? 0) > 0): ?>
+                        <h5 class="card-title text-white-50 text-uppercase fs-6">
+                            Accessibility Score
+                            <a href="#" class="text-white text-opacity-75 ms-1" data-bs-toggle="modal" data-bs-target="#scoreExplainerModal"><small><i class="bi bi-info-circle"></i> (?)</small></a>
+                        </h5>
+                        <div class="display-1 fw-bold my-2"><?= $score ?></div>
+                        <div class="badge bg-white bg-opacity-25 fw-normal fs-6">
+                            <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
+                        </div>
+                    <?php else: ?>
+                         <h5 class="card-title text-white-50 text-uppercase fs-6">Accessibility Score</h5>
+                         <div class="display-4 fw-bold my-3 opacity-50">--</div>
+                         <div class="badge bg-white bg-opacity-10 fw-normal fs-6">Pending Scan</div>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -143,7 +157,17 @@ foreach ($historyData as $h) {
                     </div>
                 </div>
                 <div class="card-body">
-                    <canvas id="complianceChart" style="width: 100%; height: 200px;"></canvas>
+                    <?php if (!empty($historyData)): ?>
+                        <canvas id="complianceChart" style="width: 100%; height: 200px;"></canvas>
+                    <?php else: ?>
+                        <div class="d-flex align-items-center justify-content-center h-100 text-muted" style="min-height: 200px;">
+                            <div class="text-center">
+                                <i class="bi bi-bar-chart fs-1 opacity-25"></i>
+                                <p class="mb-0 mt-2">Not enough data for trend analysis.</p>
+                                <small>Waiting for background worker snapshots...</small>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
