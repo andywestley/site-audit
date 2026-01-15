@@ -21,8 +21,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
     <hr>
     <form method="post">
-        <label>Test Input:</label>
+        <label>Test Input (Safe):</label>
         <input type="text" name="test_value" value="Hello World">
+        <br><br>
+        <label>Test URL (Risky):</label>
+        <input type="text" name="url" value="https://google.com">
+        <br><br>
         <button type="submit">Submit POST</button>
     </form>
 </body>
