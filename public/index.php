@@ -29,6 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     if ($name && $url) {
         if (!class_exists('\App\SitemapParser')) die("Error: SitemapParser class not found. Run 'composer dump-autoload'.");
 
+        // DEBUG CHECKPOINT
+        die("DEBUG_POINT_1: Reached Add Logic. Database is connected. Readiness to Insert.");
+
         try {
             // Insert Site
             $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, scan_time, last_scan_date, enabled) VALUES (?, ?, ?, ?, NULL, 1)");
