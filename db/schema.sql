@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS scan_history (
     success BOOLEAN,
     message TEXT,
     duration_ms INTEGER,
+    error_count INTEGER DEFAULT 0,
+    warning_count INTEGER DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(page_id) REFERENCES pages(id) ON DELETE CASCADE
 );
