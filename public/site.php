@@ -126,21 +126,27 @@ foreach ($historyData as $h) {
     <div class="row mb-4">
         <!-- SCORE CARD -->
         <div class="col-md-4">
-            <div class="card h-100 shadow-sm border-0 bg-gradient text-white" style="background: linear-gradient(135deg, <?= $score >= 80 ? '#198754, #20c997' : ($score >= 50 ? '#fd7e14, #ffc107' : '#dc3545, #e05d6e') ?>);">
+            <div class="card h-100 shadow-sm border-0">
                 <div class="card-body text-center d-flex flex-column justify-content-center">
                     <?php if (($latestSnapshot['total_pages'] ?? 0) > 0): ?>
-                        <h5 class="card-title text-white-50 text-uppercase fs-6">
+                        <h5 class="card-title text-muted text-uppercase fs-6">
                             Accessibility Score
-                            <a href="#" class="text-white text-opacity-75 ms-1" data-bs-toggle="modal" data-bs-target="#scoreExplainerModal"><small><i class="bi bi-info-circle"></i> (?)</small></a>
+                            <a href="#" class="text-muted ms-1" data-bs-toggle="modal" data-bs-target="#scoreExplainerModal"><small><i class="bi bi-info-circle"></i> (?)</small></a>
                         </h5>
-                        <div class="display-1 fw-bold my-2"><?= $score ?></div>
-                        <div class="badge bg-white bg-opacity-25 fw-normal fs-6">
-                            <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
+                        <?php 
+                            $textClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger'); 
+                            $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger'); 
+                        ?>
+                        <div class="display-1 fw-bold my-2 <?= $textClass ?>"><?= $score ?></div>
+                        <div>
+                            <span class="badge <?= $badgeClass ?> fw-normal fs-6">
+                                <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
+                            </span>
                         </div>
                     <?php else: ?>
-                         <h5 class="card-title text-white-50 text-uppercase fs-6">Accessibility Score</h5>
-                         <div class="display-4 fw-bold my-3 opacity-50">--</div>
-                         <div class="badge bg-white bg-opacity-10 fw-normal fs-6">Pending Scan</div>
+                         <h5 class="card-title text-muted text-uppercase fs-6">Accessibility Score</h5>
+                         <div class="display-4 fw-bold my-3 text-secondary opacity-50">--</div>
+                         <div><span class="badge bg-secondary fw-normal fs-6">Pending Scan</span></div>
                     <?php endif; ?>
                 </div>
             </div>
