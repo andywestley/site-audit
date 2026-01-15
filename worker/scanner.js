@@ -1,4 +1,5 @@
 const axios = require('axios');
+const https = require('https');
 const { JSDOM } = require('jsdom');
 const axe = require('axe-core');
 const Logger = require('../Logger');
@@ -21,6 +22,7 @@ class Scanner {
             const response = await axios.get(url, {
                 timeout: 30000,
                 headers: { 'User-Agent': 'AccessibilityAnalyser/2.0 (Node)' },
+                httpsAgent: new https.Agent({ rejectUnauthorized: false }),
                 validateStatus: function (status) {
                     return status < 500; // Resolve 404s/403s so we can check them manually
                 }

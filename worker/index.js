@@ -31,6 +31,7 @@ async function processNextJob() {
         }
 
         logger.info(`Processing Job: [${page.id}] ${page.url}`);
+        const startTime = Date.now();
 
         await db.updatePageStatus(page.id, 'processing');
 
@@ -40,20 +41,26 @@ async function processNextJob() {
             await db.saveIssues(page.id, issues);
             await db.updatePageStatus(page.id, 'scanned');
 
-            logger.info(`Job [${page.id}] Completed. Found ${issues.length} issues.`);
+            const duration = Date.now() - startTime;
+            logger.info(`Job [${page.id}] Completed in ${duration}ms. Found ${issues.length} issues.`);
+            await db.logHistory(page.id, 200, true, 'Scan successful', duration, issues.length, 0);
 
             // Recursive call for next job
             processNextJob();
 
         } catch (error) {
+            const duration = Date.now() - (typeof startTime !== 'undefined' ? startTime : Date.now()); // Fallback if error before start
+
             // Handle Custom Statuses (Excluded, Unscannable)
             if (error.custom && error.status) {
                 logger.info(`Job [${page.id}] Marked as ${error.status} (${error.code || error.reason || ''})`);
                 await db.updatePageStatus(page.id, error.status);
+                await db.logHistory(page.id, error.code || 0, false, `${error.status}: ${error.reason || ''}`, duration, 0, 0);
             } else {
                 // Generic Failure
                 logger.error(`Job [${page.id}] Failed: ${error.message}`);
                 await db.updatePageStatus(page.id, 'error');
+                await db.logHistory(page.id, 0, false, `Error: ${error.message}`, duration, 0, 0);
             }
             processNextJob();
         }

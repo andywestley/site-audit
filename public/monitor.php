@@ -112,7 +112,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                         statusEl.innerText = 'Unknown';
                         statusEl.parentElement.parentElement.classList.remove('bg-success', 'bg-danger', 'bg-info');
                         statusEl.parentElement.parentElement.classList.add('bg-secondary');
-                        lastRunEl.innerText = 'Run worker.php to start.';
+                        lastRunEl.innerText = "Run 'npm run worker' to start.";
                     } else if (diff < 90) { // Active within last 90s
                         statusEl.innerText = 'Online';
                         statusEl.parentElement.parentElement.classList.remove('bg-secondary', 'bg-danger', 'bg-info');

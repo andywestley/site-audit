@@ -51,8 +51,7 @@ The application relies on the modular worker for all scanning and scheduling.
     *(On Plesk: Go to **Websites & Domains** -> **Node.js** -> **NPM Install**)*.
 
 2.  **Test the Worker**:
-    ```bash
-    node worker/index.js
+    npm run worker
     ```
     It should connect to the database and look for jobs.
 
@@ -74,11 +73,11 @@ The worker handles frequency logic internally.
 
 **Linux / Crontab**:
 ```bash
-* * * * * /usr/bin/node /path/to/project/worker/index.js >> /dev/null 2>&1
+* * * * * /usr/bin/node /path/to/project/worker.js >> /dev/null 2>&1
 ```
 
 **Plesk Scheduled Tasks**:
-1.  **Command**: `/opt/plesk/node/20/bin/node /var/www/vhosts/YOUR_DOMAIN/httpdocs/worker/index.js`
+1.  **Command**: `/opt/plesk/node/20/bin/node /var/www/vhosts/YOUR_DOMAIN/httpdocs/worker.js`
 2.  **Run**: `* * * * *` (Cron style).
 3.  **Description**: "Accessibility Worker".
 

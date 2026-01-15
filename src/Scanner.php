@@ -15,7 +15,7 @@ class Scanner {
     public function __construct(Database $db, Logger $logger) {
         $this->db = $db;
         $this->logger = $logger;
-        $this->client = new Client(['timeout' => 10]);
+        $this->client = new Client(['timeout' => 10, 'verify' => false]);
     }
 
     public function scanPage($pageId, $url) {
