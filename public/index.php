@@ -22,6 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $site_id = $pdo->lastInsertId();
             
             // Import Pages Immediately
+            /* DISABLED FOR DEBUGGING
             $parser = new \App\SitemapParser($db);
             try {
                 $urls = $parser->parse($url);
@@ -34,6 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 // Log error but continue
                 error_log("Sitemap parse error: " . $e->getMessage());
             }
+            */
 
             header("Location: /"); // Restart to show
             exit;
