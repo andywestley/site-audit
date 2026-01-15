@@ -2,15 +2,19 @@ CREATE TABLE IF NOT EXISTS sites (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     base_url TEXT NOT NULL,
-    last_scan_date DATETIME
+    frequency TEXT DEFAULT 'hourly', -- hourly, daily, weekly, cron
+    scan_time TEXT DEFAULT '00:00',
+    last_scan_date DATETIME,
+    enabled INTEGER DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS pages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     site_id INTEGER NOT NULL,
     url TEXT NOT NULL,
-    status TEXT DEFAULT 'queued', -- queued, scanned, error
+    status TEXT DEFAULT 'queued', -- queued, scanned, error, processing, excluded, unscannable
     last_checked DATETIME,
+    issue_count INTEGER DEFAULT 0,
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
 );
 
@@ -22,6 +26,7 @@ CREATE TABLE IF NOT EXISTS issues (
     selector TEXT,
     type TEXT, -- error, warning
     context TEXT,
+    wcag_criteria TEXT,
     FOREIGN KEY(page_id) REFERENCES pages(id) ON DELETE CASCADE
 );
 
@@ -46,4 +51,26 @@ CREATE TABLE IF NOT EXISTS site_stats_history (
     issue_breakdown TEXT, -- JSON
     recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+);
+
+-- Missing Tables
+
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    token TEXT UNIQUE NOT NULL,
+    expires_at DATETIME NOT NULL,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT
 );
