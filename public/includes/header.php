@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <?php
 use App\Database;
 use App\Auth;
@@ -8,6 +7,7 @@ $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $auth = new Auth($db);
 $auth->requireLogin();
 ?>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <title>Accessibility Analyser</title>

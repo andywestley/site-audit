@@ -1,4 +1,22 @@
-<?php require_once __DIR__ . '/includes/header.php'; ?>
+<?php
+require_once __DIR__ . '/../vendor/autoload.php';
+
+// Enable error reporting for debugging
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+
+// Simple file-based logging for the monitor page
+function monitorLog($message) {
+    $logFile = __DIR__ . '/../logs/monitor.log';
+    if (!file_exists(dirname($logFile))) mkdir(dirname($logFile), 0777, true);
+    $entry = "[" . date('Y-m-d H:i:s') . "] " . $message . PHP_EOL;
+    file_put_contents($logFile, $entry, FILE_APPEND);
+}
+
+monitorLog("Monitor page accessed by IP: " . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+
+require_once __DIR__ . '/includes/header.php'; ?>
 
     <h2 class="mb-4">Background Worker Monitor</h2>
     
@@ -166,6 +184,12 @@
                 .catch(err => {
                     console.error('Failed to poll status', err);
                     if (window.Logger) window.Logger.error('Failed to poll status', {error: err.toString()});
+                    // Visual feedback for debugging
+                    const statusEl = document.getElementById('workerStatus');
+                    if(statusEl) {
+                         statusEl.innerText = 'Error';
+                         statusEl.title = err.toString();
+                    }
                 });
         }
 
