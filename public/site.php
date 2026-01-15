@@ -157,9 +157,28 @@ foreach ($historyData as $h) {
             <div class="card h-100 shadow-sm">
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
                     <span class="fw-bold text-muted">Performance Trend</span>
-                    <div class="d-flex gap-3 text-muted small">
-                        <span><strong><?= $latestSnapshot['total_pages'] ?? 0 ?></strong> Pages</span>
-                        <span><strong><?= $latestSnapshot['total_issues'] ?? 0 ?></strong> Issues</span>
+                    <div class="d-flex align-items-center gap-3">
+                         <!-- Custom Chart Controls -->
+                        <div class="form-check form-check-inline m-0">
+                             <input class="form-check-input" type="checkbox" id="toggleScore" checked onchange="toggleDataset(0)">
+                             <label class="form-check-label small" for="toggleScore" style="color: #20c997">Score</label>
+                        </div>
+                        <div class="form-check form-check-inline m-0">
+                             <input class="form-check-input" type="checkbox" id="toggleTotal" checked onchange="toggleDataset(1)">
+                             <label class="form-check-label small" for="toggleTotal" style="color: #dc3545">Total</label>
+                        </div>
+                        <div class="form-check form-check-inline m-0 ms-2 border-start ps-2">
+                             <input class="form-check-input" type="checkbox" id="toggleA" onchange="toggleDataset(2)">
+                             <label class="form-check-label small text-muted" for="toggleA">Level A</label>
+                        </div>
+                        <div class="form-check form-check-inline m-0">
+                             <input class="form-check-input" type="checkbox" id="toggleAA" onchange="toggleDataset(3)">
+                             <label class="form-check-label small text-muted" for="toggleAA">Level AA</label>
+                        </div>
+                        <div class="form-check form-check-inline m-0">
+                             <input class="form-check-input" type="checkbox" id="toggleBP" onchange="toggleDataset(4)">
+                             <label class="form-check-label small text-muted" for="toggleBP">Best Practice</label>
+                        </div>
                     </div>
                 </div>
                 <div class="card-body">
@@ -400,7 +419,7 @@ foreach ($historyData as $h) {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { display: true, position: 'bottom' },
+                    legend: { display: false }, // HIDE DEFAULT LEGEND
                     tooltip: { mode: 'index', intersect: false }
                 },
                 scales: {
@@ -425,6 +444,16 @@ foreach ($historyData as $h) {
                 }
             }
         });
+
+        // Function to toggle datasets via checkboxes
+        function toggleDataset(index) {
+            const isVisible = chart.isDatasetVisible(index);
+            if (isVisible) {
+                chart.hide(index);
+            } else {
+                chart.show(index);
+            }
+        }
         <?php endif; ?>
 
         // Re-scan Site (Queue Background Scan)
