@@ -69,9 +69,20 @@ $settings = array_merge(['worker_limit' => 10, 'scan_delay' => 1, 'wcag_level' =
         <div class="col-md-6">
             <div class="card">
                 <div class="card-header">
-                    <h5>Worker Configuration</h5>
+                    <h5>System Administration</h5>
                 </div>
                 <div class="card-body">
+                    <div class="d-grid gap-2 mb-4">
+                        <a href="admin_logs.php" class="btn btn-outline-dark"><i class="bi bi-journal-text me-2"></i> View System Logs</a>
+                        <div class="btn-group">
+                            <a href="verify_db.php" class="btn btn-outline-info"><i class="bi bi-shield-check me-2"></i> Verify Database</a>
+                            <a href="migrate.php" class="btn btn-outline-warning"><i class="bi bi-database-fill-gear me-2"></i> Migrate Database</a>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <h5>Worker Configuration</h5>
                     <?php if (isset($success) && $success): ?>
                         <div class="alert alert-success"><?= is_string($success) ? htmlspecialchars($success) : 'Settings saved successfully.' ?></div>
                     <?php endif; ?>
