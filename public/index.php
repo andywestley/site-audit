@@ -13,6 +13,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $scan_time = $_POST['scan_time'] ?? '00:00';
 
     if ($name && $url) {
+        if (!class_exists('\App\SitemapParser')) die("Error: SitemapParser class not found. Run 'composer dump-autoload'.");
+
         try {
             // Insert Site
             $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, scan_time, last_scan_date, enabled) VALUES (?, ?, ?, ?, NULL, 1)");
@@ -35,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
             header("Location: /"); // Restart to show
             exit;
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             die("Error adding site: " . htmlspecialchars($e->getMessage()));
         }
     }
