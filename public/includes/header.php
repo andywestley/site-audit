@@ -39,6 +39,9 @@ $auth->requireLogin();
                         <a class="nav-link" href="admin_logs.php">Logs</a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link" href="migrate.php">Migrate DB</a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link" href="settings.php">Global Settings</a>
                     </li>
                 </div>
