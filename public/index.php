@@ -13,27 +13,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $scan_time = $_POST['scan_time'] ?? '00:00';
 
     if ($name && $url) {
-        // Insert Site
-        $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, scan_time, last_scan_date, enabled) VALUES (?, ?, ?, ?, NULL, 1)");
-        $stmt->execute([$name, $url, $frequency, $scan_time]);
-        $site_id = $pdo->lastInsertId();
-        
-        // Import Pages Immediately
-        $parser = new \App\SitemapParser($db);
         try {
-            $urls = $parser->parse($url);
-            $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
-            foreach ($urls as $pageUrl) {
-                $status = $parser->isExcluded($pageUrl) ? 'excluded' : 'new';
-                $stmt->execute([$site_id, $pageUrl, $status]);
+            // Insert Site
+            $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, scan_time, last_scan_date, enabled) VALUES (?, ?, ?, ?, NULL, 1)");
+            $stmt->execute([$name, $url, $frequency, $scan_time]);
+            $site_id = $pdo->lastInsertId();
+            
+            // Import Pages Immediately
+            $parser = new \App\SitemapParser($db);
+            try {
+                $urls = $parser->parse($url);
+                $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
+                foreach ($urls as $pageUrl) {
+                    $status = $parser->isExcluded($pageUrl) ? 'excluded' : 'new';
+                    $stmt->execute([$site_id, $pageUrl, $status]);
+                }
+            } catch (Exception $e) {
+                // Log error but continue
+                error_log("Sitemap parse error: " . $e->getMessage());
             }
-        } catch (Exception $e) {
-            // Log error but continue
-            // $e->getMessage();
-        }
 
-        header("Location: /"); // Restart to show
-        exit;
+            header("Location: /"); // Restart to show
+            exit;
+        } catch (Exception $e) {
+            die("Error adding site: " . htmlspecialchars($e->getMessage()));
+        }
     }
 }
 
