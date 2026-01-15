@@ -5,10 +5,18 @@ use App\Auth;
 
 // Auth Check
 $db = new Database(__DIR__ . '/../db/database.sqlite');
-$auth = new Auth($db);
-$auth->requireLogin();
-
 $pdo = $db->getPdo();
+
+// Check if DB is initialized (has tables)
+$tables = $pdo->query("SELECT count(*) FROM sqlite_master WHERE type='table'")->fetchColumn();
+$isFreshInstall = ($tables == 0);
+
+// Only require login if NOT a fresh install
+if (!$isFreshInstall) {
+    $auth = new Auth($db);
+    $auth->requireLogin();
+}
+
 $schemaFile = __DIR__ . '/../db/schema.sql';
 
 $message = "";
@@ -20,11 +28,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['migrate'])) {
         $sql = file_get_contents($schemaFile);
         if ($sql) {
             try {
-                // Execute schema (sqlite handles multiple statements if PDO allows, 
-                // but usually better to split or use exec())
-                $pdo->exec($sql);
-                $message = "Database schema updated successfully from schema.sql!";
+                // Execute schema
+                // Split schema by simple semicolon to try avoiding multi-query issues if any
+                $commands = array_filter(array_map('trim', explode(';', $sql)));
+                foreach ($commands as $cmd) {
+                    if (!empty($cmd)) $pdo->exec($cmd);
+                }
+                
+                $message = "Database schema updated successfully!";
                 $messageType = "success";
+
+                // Post-Migration: Create Default User if needed
+                $userCount = $pdo->query("SELECT count(*) FROM users")->fetchColumn();
+                if ($userCount == 0) {
+                    $auth = new Auth($db); // Use auth helper
+                    $auth->createUser('admin', 'password');
+                    $message .= "<br><strong>Default User Created:</strong><br>Username: <code>admin</code><br>Password: <code>password</code>";
+                }
+
             } catch (Exception $e) {
                 $message = "Migration Failed: " . $e->getMessage();
                 $messageType = "danger";

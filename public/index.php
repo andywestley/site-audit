@@ -38,7 +38,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 }
 
 // Fetch Sites
-$sites = $pdo->query("SELECT * FROM sites")->fetchAll(PDO::FETCH_ASSOC);
+// Fetch Sites
+try {
+    $sites = $pdo->query("SELECT * FROM sites")->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $e) {
+    // If table doesn't exist, redirect to migration
+    header("Location: migrate.php");
+    exit;
+}
 
 ?>
 ?>
