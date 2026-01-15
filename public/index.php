@@ -1,8 +1,22 @@
 <?php
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
+
 require_once __DIR__ . '/../vendor/autoload.php';
 use App\Database;
 
-$db = new Database(__DIR__ . '/../db/database.sqlite');
+$dbPath = __DIR__ . '/../db/database.sqlite';
+$dbDir = dirname($dbPath);
+
+if (!is_writable($dbPath)) {
+    die("Error: Database file is not writable: $dbPath. Check permissions.");
+}
+if (!is_writable($dbDir)) {
+    die("Error: Database directory is not writable: $dbDir. Check permissions.");
+}
+
+$db = new Database($dbPath);
 $pdo = $db->getPdo();
 
 // Handle Site Addition
