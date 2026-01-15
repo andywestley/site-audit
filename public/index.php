@@ -21,6 +21,8 @@ $pdo = $db->getPdo();
 
 // Handle Site Addition
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add_site') {
+    die("DEBUG_POINT_0: Entered POST Block. Params: " . print_r($_POST, true));
+
     $name = $_POST['name'];
     $url = $_POST['url'];
     $frequency = $_POST['frequency'] ?? 'hourly';
