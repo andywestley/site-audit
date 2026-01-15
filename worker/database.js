@@ -192,6 +192,15 @@ class Database {
         });
     }
 
+    getSetting(key, defaultValue) {
+        return new Promise((resolve) => {
+            this.db.get("SELECT value FROM settings WHERE key = ?", [key], (err, row) => {
+                if (err || !row) resolve(defaultValue);
+                else resolve(row.value);
+            });
+        });
+    }
+
     updateHeartbeat() {
         const NOW = Math.floor(Date.now() / 1000);
         this.db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_last_run', ?)", [NOW], (err) => {

@@ -25,6 +25,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute([$name, $enabled, $frequency, $scan_time, $id]);
         
         $message = "Site updated successfully.";
+    } elseif ($action === 'rescan_sitemap') {
+        $parser = new \App\SitemapParser($db);
+        try {
+            // 1. Fetch current DB pages
+            $stmt = $pdo->prepare("SELECT url FROM pages WHERE site_id = ?");
+            $stmt->execute([$id]);
+            $existingRead = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            
+            // Normalize existing URLs (trim, lowercase if needed, though URLs are case sensitive usually)
+            $existingMap = array_flip($existingRead); 
+
+            // 2. Parse Sitemap
+            $stmt = $pdo->prepare("SELECT base_url FROM sites WHERE id = ?");
+            $stmt->execute([$id]);
+            $sitemapUrl = $stmt->fetchColumn(); // Actually base_url might not be the sitemap url if user entered sitemap as url. 
+            // Wait, base_url in 'add_site' was the SITEMAP url.
+            
+            $newUrls = $parser->parse($sitemapUrl);
+            
+            $addedCount = 0;
+            $removedCount = 0;
+
+            // 3. Add New
+            $insertStmt = $pdo->prepare("INSERT INTO pages (site_id, url, status) VALUES (?, ?, ?)");
+            foreach ($newUrls as $url) {
+                if (!isset($existingMap[$url])) {
+                    $status = $parser->isExcluded($url) ? 'excluded' : 'new';
+                    $insertStmt->execute([$id, $url, $status]);
+                    $addedCount++;
+                }
+                // Mark as found in sitemap
+                unset($existingMap[$url]); 
+            }
+
+            // 4. Remove Missing
+            // Remaining items in $existingMap are those NOT in the new sitemap
+            if (!empty($existingMap)) {
+                $deleteStmt = $pdo->prepare("DELETE FROM pages WHERE site_id = ? AND url = ?");
+                foreach (array_keys($existingMap) as $missingUrl) {
+                    $deleteStmt->execute([$id, $missingUrl]);
+                    $removedCount++;
+                }
+            }
+
+            $message = "Sitemap synced. Added $addedCount new pages, removed $removedCount missing pages.";
+
+        } catch (Exception $e) {
+            $error = "Failed to rescan sitemap: " . $e->getMessage();
+        }
+
     } elseif ($action === 'delete') {
         $stmt = $pdo->prepare("DELETE FROM sites WHERE id = ?");
         $stmt->execute([$id]);
@@ -99,6 +149,21 @@ if (!$site) {
                         <div class="d-flex justify-content-end">
                             <button type="submit" class="btn btn-success">Save Changes</button>
                         </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Content & Crawling</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">If you have added, removed, or renamed files on your site, use this to sync the analyzer's database with your current <code>sitemap.xml</code>.</p>
+                    <form method="post" action="edit_site.php?id=<?= $id ?>">
+                        <input type="hidden" name="action" value="rescan_sitemap">
+                        <button type="submit" class="btn btn-outline-primary">
+                            <i class="bi bi-arrow-repeat"></i> Rescan & Sync Sitemap
+                        </button>
                     </form>
                 </div>
             </div>

@@ -8057,3 +8057,30 @@
 [2026-01-15 13:52:00] [INFO] Job [29] Completed in 300ms. Found 10 issues.
 [2026-01-15 13:52:00] [INFO] Site [3] Scan Complete. Capturing Snapshot...
 [2026-01-15 13:52:00] [DEBUG] No queued jobs found.
+[2026-01-15 15:14:39] [INFO] Worker started (Modular)...
+[2026-01-15 15:14:39] [INFO] Connected to database.
+[2026-01-15 15:14:39] [INFO] Worker Config: Limit=10
+[2026-01-15 15:14:39] [DEBUG] Scheduler: Checking 1 sites...
+[2026-01-15 15:14:39] [DEBUG] Site [Inaccessible Honeytrap]: Freq=cron, LastScan=2026-01-15 13:51:53, Target=00:00:00
+[2026-01-15 15:14:39] [INFO] Scheduling scan for site: Inaccessible Honeytrap (cron)
+[2026-01-15 15:14:39] [INFO] Processing Job [1/10]: [10] https://inaccessible.andrewwestley.co.uk/index.html
+[2026-01-15 15:14:40] [INFO] Job [10] Marked as unscannable (404)
+[2026-01-15 15:14:40] [INFO] Processing Job [2/10]: [11] https://inaccessible.andrewwestley.co.uk/aria_bad.html
+[2026-01-15 15:14:40] [INFO] Job [11] Marked as unscannable (404)
+[2026-01-15 15:14:40] [INFO] Processing Job [3/10]: [12] https://inaccessible.andrewwestley.co.uk/contrast.html
+[2026-01-15 15:14:40] [INFO] Job [12] Marked as unscannable (404)
+[2026-01-15 15:14:40] [INFO] Processing Job [4/10]: [13] https://inaccessible.andrewwestley.co.uk/flashing.html
+[2026-01-15 15:14:40] [INFO] Job [13] Marked as unscannable (404)
+[2026-01-15 15:14:40] [INFO] Processing Job [5/10]: [14] https://inaccessible.andrewwestley.co.uk/focus_order.html
+[2026-01-15 15:14:40] [INFO] Job [14] Marked as unscannable (404)
+[2026-01-15 15:14:40] [INFO] Processing Job [6/10]: [15] https://inaccessible.andrewwestley.co.uk/forms_advanced.html
+[2026-01-15 15:14:41] [INFO] Job [15] Marked as unscannable (404)
+[2026-01-15 15:14:41] [INFO] Processing Job [7/10]: [16] https://inaccessible.andrewwestley.co.uk/forms_basic.html
+[2026-01-15 15:14:41] [INFO] Job [16] Marked as unscannable (404)
+[2026-01-15 15:14:41] [INFO] Processing Job [8/10]: [17] https://inaccessible.andrewwestley.co.uk/iframes.html
+[2026-01-15 15:14:41] [INFO] Job [17] Marked as unscannable (404)
+[2026-01-15 15:14:41] [INFO] Processing Job [9/10]: [18] https://inaccessible.andrewwestley.co.uk/images.html
+[2026-01-15 15:14:41] [INFO] Job [18] Marked as unscannable (404)
+[2026-01-15 15:14:41] [INFO] Processing Job [10/10]: [19] https://inaccessible.andrewwestley.co.uk/interactive.html
+[2026-01-15 15:14:41] [INFO] Job [19] Marked as unscannable (404)
+[2026-01-15 15:14:41] [INFO] Worker Limit Reached (10/10). Exiting.

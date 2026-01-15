@@ -4,23 +4,36 @@ const scanner = require('./scanner');
 const Logger = require('../Logger');
 const logger = new Logger();
 
+let jobsProcessed = 0;
+let workerLimit = 10; // Default
+
 async function run() {
     logger.info("Worker started (Modular)...");
 
     // 1. Connect DB
     db.connect();
 
-    // 2. Heartbeat
+    // 2. Heartbeat (Startup)
     db.updateHeartbeat();
 
-    // 3. Scheduler
+    // 3. Get Settings
+    workerLimit = await db.getSetting('worker_limit', 10);
+    logger.info(`Worker Config: Limit=${workerLimit}`);
+
+    // 4. Scheduler
     await scheduler.check();
 
-    // 4. Job Loop
+    // 5. Job Loop
     processNextJob();
 }
 
 async function processNextJob() {
+    // Check Limit
+    if (jobsProcessed >= workerLimit) {
+        logger.info(`Worker Limit Reached (${jobsProcessed}/${workerLimit}). Exiting.`);
+        process.exit(0);
+    }
+
     try {
         const page = await db.getQueuedJob();
 
@@ -30,10 +43,12 @@ async function processNextJob() {
             return;
         }
 
-        logger.info(`Processing Job: [${page.id}] ${page.url}`);
+        logger.info(`Processing Job [${jobsProcessed + 1}/${workerLimit}]: [${page.id}] ${page.url}`);
         const startTime = Date.now();
 
         await db.updatePageStatus(page.id, 'processing');
+        // Update Heartbeat (I am alive)
+        db.updateHeartbeat();
 
         try {
             const issues = await scanner.scan(page.url);
@@ -50,6 +65,10 @@ async function processNextJob() {
                 logger.info(`Site [${page.site_id}] Scan Complete. Capturing Snapshot...`);
                 await db.captureSnapshot(page.site_id);
             }
+
+            jobsProcessed++;
+            // Update Heartbeat (Job done)
+            db.updateHeartbeat();
 
             // Recursive call for next job
             processNextJob();
@@ -77,6 +96,9 @@ async function processNextJob() {
                     await db.captureSnapshot(page.site_id);
                 }
             } catch (e) { logger.error("Failed to check pending status: " + e.message); }
+
+            jobsProcessed++;
+            db.updateHeartbeat();
 
             processNextJob();
         }
