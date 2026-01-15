@@ -37,3 +37,13 @@ CREATE TABLE IF NOT EXISTS scan_history (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(page_id) REFERENCES pages(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS site_stats_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    site_id INTEGER NOT NULL,
+    total_issues INTEGER DEFAULT 0,
+    total_pages INTEGER DEFAULT 0,
+    issue_breakdown TEXT, -- JSON
+    recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+);

@@ -29,8 +29,8 @@ if ($view === 'pages') {
 
 // Fetch History for Chart
 $historyData = $repo->getSiteHistory($site_id);
-// Get Latest for Score
-$latestSnapshot = $repo->getLatestSnapshot($site_id);
+// Get Latest for Score (Always use Live Data for consistency with Issues table)
+$latestSnapshot = $repo->getLiveSnapshot($site_id);
 
 // --- Score Calculation Helper ---
 $calculateScore = function($snapshot) {

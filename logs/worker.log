@@ -7956,3 +7956,104 @@
 [2026-01-15 11:03:15] [DEBUG] No queued jobs found.
 [2026-01-15 11:03:16] [INFO] Job [29] Completed in 527ms. Found 10 issues.
 [2026-01-15 11:03:16] [DEBUG] No queued jobs found.
+[2026-01-15 13:38:08] [INFO] Connected to database.
+[2026-01-15 13:38:10] [INFO] Worker started (Modular)...
+[2026-01-15 13:38:10] [INFO] Connected to database.
+[2026-01-15 13:38:10] [DEBUG] Scheduler: Checking 1 sites...
+[2026-01-15 13:38:10] [DEBUG] Site [Inaccessible Honeytrap]: Freq=cron, LastScan=2026-01-15 11:03:11, Target=00:00:00
+[2026-01-15 13:38:10] [INFO] Scheduling scan for site: Inaccessible Honeytrap (cron)
+[2026-01-15 13:38:10] [INFO] Processing Job: [10] https://inaccessible.andrewwestley.co.uk/index.html
+[2026-01-15 13:38:10] [INFO] Job [10] Completed in 536ms. Found 5 issues.
+[2026-01-15 13:38:10] [INFO] Processing Job: [11] https://inaccessible.andrewwestley.co.uk/aria_bad.html
+[2026-01-15 13:38:11] [INFO] Job [11] Completed in 496ms. Found 15 issues.
+[2026-01-15 13:38:11] [INFO] Processing Job: [12] https://inaccessible.andrewwestley.co.uk/contrast.html
+[2026-01-15 13:38:11] [INFO] Job [12] Completed in 383ms. Found 12 issues.
+[2026-01-15 13:38:11] [INFO] Processing Job: [13] https://inaccessible.andrewwestley.co.uk/flashing.html
+[2026-01-15 13:38:12] [INFO] Job [13] Completed in 358ms. Found 10 issues.
+[2026-01-15 13:38:12] [INFO] Processing Job: [14] https://inaccessible.andrewwestley.co.uk/focus_order.html
+[2026-01-15 13:38:12] [INFO] Job [14] Completed in 436ms. Found 14 issues.
+[2026-01-15 13:38:12] [INFO] Processing Job: [15] https://inaccessible.andrewwestley.co.uk/forms_advanced.html
+[2026-01-15 13:38:13] [INFO] Job [15] Completed in 420ms. Found 3 issues.
+[2026-01-15 13:38:13] [INFO] Processing Job: [16] https://inaccessible.andrewwestley.co.uk/forms_basic.html
+[2026-01-15 13:38:13] [INFO] Job [16] Completed in 313ms. Found 5 issues.
+[2026-01-15 13:38:13] [INFO] Processing Job: [17] https://inaccessible.andrewwestley.co.uk/iframes.html
+[2026-01-15 13:38:14] [INFO] Job [17] Completed in 778ms. Found 6 issues.
+[2026-01-15 13:38:14] [INFO] Processing Job: [18] https://inaccessible.andrewwestley.co.uk/images.html
+[2026-01-15 13:38:14] [INFO] Job [18] Completed in 340ms. Found 16 issues.
+[2026-01-15 13:38:14] [INFO] Processing Job: [19] https://inaccessible.andrewwestley.co.uk/interactive.html
+[2026-01-15 13:38:14] [INFO] Job [19] Completed in 304ms. Found 10 issues.
+[2026-01-15 13:38:14] [INFO] Processing Job: [20] https://inaccessible.andrewwestley.co.uk/keyboard_traps.html
+[2026-01-15 13:38:15] [INFO] Job [20] Completed in 267ms. Found 6 issues.
+[2026-01-15 13:38:15] [INFO] Processing Job: [21] https://inaccessible.andrewwestley.co.uk/language.html
+[2026-01-15 13:38:15] [INFO] Job [21] Completed in 308ms. Found 12 issues.
+[2026-01-15 13:38:15] [INFO] Processing Job: [22] https://inaccessible.andrewwestley.co.uk/links.html
+[2026-01-15 13:38:15] [INFO] Job [22] Completed in 360ms. Found 17 issues.
+[2026-01-15 13:38:15] [INFO] Processing Job: [23] https://inaccessible.andrewwestley.co.uk/media.html
+[2026-01-15 13:38:16] [INFO] Job [23] Completed in 303ms. Found 11 issues.
+[2026-01-15 13:38:16] [INFO] Processing Job: [24] https://inaccessible.andrewwestley.co.uk/orientation.html
+[2026-01-15 13:38:16] [INFO] Job [24] Completed in 211ms. Found 4 issues.
+[2026-01-15 13:38:16] [INFO] Processing Job: [26] https://inaccessible.andrewwestley.co.uk/structure.html
+[2026-01-15 13:38:16] [INFO] Job [26] Completed in 385ms. Found 14 issues.
+[2026-01-15 13:38:16] [INFO] Processing Job: [25] https://inaccessible.andrewwestley.co.uk/parsing.html
+[2026-01-15 13:38:17] [INFO] Job [25] Completed in 369ms. Found 18 issues.
+[2026-01-15 13:38:17] [INFO] Processing Job: [27] https://inaccessible.andrewwestley.co.uk/tables.html
+[2026-01-15 13:38:17] [INFO] Job [27] Completed in 352ms. Found 9 issues.
+[2026-01-15 13:38:17] [INFO] Processing Job: [28] https://inaccessible.andrewwestley.co.uk/typography.html
+[2026-01-15 13:38:17] [INFO] Job [28] Completed in 298ms. Found 12 issues.
+[2026-01-15 13:38:17] [INFO] Processing Job: [29] https://inaccessible.andrewwestley.co.uk/zoom_responsive.html
+[2026-01-15 13:38:17] [INFO] Job [29] Completed in 252ms. Found 10 issues.
+[2026-01-15 13:38:18] [INFO] Site [3] Scan Complete. Capturing Snapshot...
+[2026-01-15 13:38:18] [ERROR] Job [29] Failed: SQLITE_ERROR: table site_stats_history has no column named issue_breakdown
+[2026-01-15 13:38:18] [INFO] Site [3] Scan Complete (with errors). Capturing Snapshot...
+[2026-01-15 13:38:18] [ERROR] Failed to check pending status: SQLITE_ERROR: table site_stats_history has no column named issue_breakdown
+[2026-01-15 13:38:18] [DEBUG] No queued jobs found.
+[2026-01-15 13:38:29] [INFO] Connected to database.
+[2026-01-15 13:38:54] [INFO] Connected to database.
+[2026-01-15 13:51:51] [INFO] Connected to database.
+[2026-01-15 13:51:53] [INFO] Worker started (Modular)...
+[2026-01-15 13:51:53] [INFO] Connected to database.
+[2026-01-15 13:51:53] [DEBUG] Scheduler: Checking 1 sites...
+[2026-01-15 13:51:53] [DEBUG] Site [Inaccessible Honeytrap]: Freq=cron, LastScan=2026-01-15 13:38:10, Target=00:00:00
+[2026-01-15 13:51:53] [INFO] Scheduling scan for site: Inaccessible Honeytrap (cron)
+[2026-01-15 13:51:53] [INFO] Processing Job: [10] https://inaccessible.andrewwestley.co.uk/index.html
+[2026-01-15 13:51:53] [INFO] Job [10] Completed in 547ms. Found 5 issues.
+[2026-01-15 13:51:53] [INFO] Processing Job: [11] https://inaccessible.andrewwestley.co.uk/aria_bad.html
+[2026-01-15 13:51:54] [INFO] Job [11] Completed in 385ms. Found 15 issues.
+[2026-01-15 13:51:54] [INFO] Processing Job: [12] https://inaccessible.andrewwestley.co.uk/contrast.html
+[2026-01-15 13:51:54] [INFO] Job [12] Completed in 446ms. Found 12 issues.
+[2026-01-15 13:51:54] [INFO] Processing Job: [13] https://inaccessible.andrewwestley.co.uk/flashing.html
+[2026-01-15 13:51:54] [INFO] Job [13] Completed in 362ms. Found 10 issues.
+[2026-01-15 13:51:54] [INFO] Processing Job: [14] https://inaccessible.andrewwestley.co.uk/focus_order.html
+[2026-01-15 13:51:55] [INFO] Job [14] Completed in 438ms. Found 14 issues.
+[2026-01-15 13:51:55] [INFO] Processing Job: [15] https://inaccessible.andrewwestley.co.uk/forms_advanced.html
+[2026-01-15 13:51:55] [INFO] Job [15] Completed in 360ms. Found 3 issues.
+[2026-01-15 13:51:55] [INFO] Processing Job: [16] https://inaccessible.andrewwestley.co.uk/forms_basic.html
+[2026-01-15 13:51:56] [INFO] Job [16] Completed in 365ms. Found 5 issues.
+[2026-01-15 13:51:56] [INFO] Processing Job: [17] https://inaccessible.andrewwestley.co.uk/iframes.html
+[2026-01-15 13:51:57] [INFO] Job [17] Completed in 828ms. Found 6 issues.
+[2026-01-15 13:51:57] [INFO] Processing Job: [18] https://inaccessible.andrewwestley.co.uk/images.html
+[2026-01-15 13:51:57] [INFO] Job [18] Completed in 337ms. Found 16 issues.
+[2026-01-15 13:51:57] [INFO] Processing Job: [19] https://inaccessible.andrewwestley.co.uk/interactive.html
+[2026-01-15 13:51:57] [INFO] Job [19] Completed in 350ms. Found 10 issues.
+[2026-01-15 13:51:57] [INFO] Processing Job: [20] https://inaccessible.andrewwestley.co.uk/keyboard_traps.html
+[2026-01-15 13:51:58] [INFO] Job [20] Completed in 272ms. Found 6 issues.
+[2026-01-15 13:51:58] [INFO] Processing Job: [21] https://inaccessible.andrewwestley.co.uk/language.html
+[2026-01-15 13:51:58] [INFO] Job [21] Completed in 325ms. Found 12 issues.
+[2026-01-15 13:51:58] [INFO] Processing Job: [22] https://inaccessible.andrewwestley.co.uk/links.html
+[2026-01-15 13:51:58] [INFO] Job [22] Completed in 333ms. Found 17 issues.
+[2026-01-15 13:51:58] [INFO] Processing Job: [23] https://inaccessible.andrewwestley.co.uk/media.html
+[2026-01-15 13:51:58] [INFO] Job [23] Completed in 298ms. Found 11 issues.
+[2026-01-15 13:51:58] [INFO] Processing Job: [24] https://inaccessible.andrewwestley.co.uk/orientation.html
+[2026-01-15 13:51:59] [INFO] Job [24] Completed in 269ms. Found 4 issues.
+[2026-01-15 13:51:59] [INFO] Processing Job: [26] https://inaccessible.andrewwestley.co.uk/structure.html
+[2026-01-15 13:51:59] [INFO] Job [26] Completed in 297ms. Found 14 issues.
+[2026-01-15 13:51:59] [INFO] Processing Job: [25] https://inaccessible.andrewwestley.co.uk/parsing.html
+[2026-01-15 13:51:59] [INFO] Job [25] Completed in 334ms. Found 18 issues.
+[2026-01-15 13:51:59] [INFO] Processing Job: [27] https://inaccessible.andrewwestley.co.uk/tables.html
+[2026-01-15 13:52:00] [INFO] Job [27] Completed in 353ms. Found 9 issues.
+[2026-01-15 13:52:00] [INFO] Processing Job: [28] https://inaccessible.andrewwestley.co.uk/typography.html
+[2026-01-15 13:52:00] [INFO] Job [28] Completed in 276ms. Found 12 issues.
+[2026-01-15 13:52:00] [INFO] Processing Job: [29] https://inaccessible.andrewwestley.co.uk/zoom_responsive.html
+[2026-01-15 13:52:00] [INFO] Job [29] Completed in 300ms. Found 10 issues.
+[2026-01-15 13:52:00] [INFO] Site [3] Scan Complete. Capturing Snapshot...
+[2026-01-15 13:52:00] [DEBUG] No queued jobs found.

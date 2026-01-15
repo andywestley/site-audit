@@ -45,6 +45,12 @@ async function processNextJob() {
             logger.info(`Job [${page.id}] Completed in ${duration}ms. Found ${issues.length} issues.`);
             await db.logHistory(page.id, 200, true, 'Scan successful', duration, issues.length, 0);
 
+            const pending = await db.getPendingPageCount(page.site_id);
+            if (pending === 0) {
+                logger.info(`Site [${page.site_id}] Scan Complete. Capturing Snapshot...`);
+                await db.captureSnapshot(page.site_id);
+            }
+
             // Recursive call for next job
             processNextJob();
 
@@ -62,6 +68,16 @@ async function processNextJob() {
                 await db.updatePageStatus(page.id, 'error');
                 await db.logHistory(page.id, 0, false, `Error: ${error.message}`, duration, 0, 0);
             }
+
+            // Check completion even on error
+            try {
+                const pending = await db.getPendingPageCount(page.site_id);
+                if (pending === 0) {
+                    logger.info(`Site [${page.site_id}] Scan Complete (with errors). Capturing Snapshot...`);
+                    await db.captureSnapshot(page.site_id);
+                }
+            } catch (e) { logger.error("Failed to check pending status: " + e.message); }
+
             processNextJob();
         }
 

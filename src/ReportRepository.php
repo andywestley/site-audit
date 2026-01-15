@@ -210,6 +210,48 @@ class ReportRepository {
         return $stmt->fetchColumn() > 0;
     }
 
+    // Live Snapshot for real-time score
+    public function getLiveSnapshot(int $siteId): array {
+        // 1. Calculate Totals
+        $stmt = $this->pdo->prepare("
+            SELECT COUNT(DISTINCT i.id) as total_issues, COUNT(DISTINCT p.id) as total_pages 
+            FROM pages p 
+            LEFT JOIN issues i ON p.id = i.page_id 
+            WHERE p.site_id = ? AND p.status = 'scanned'
+        ");
+        $stmt->execute([$siteId]);
+        $stats = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        $issues = $stats['total_issues'] ?? 0;
+        $pages = $stats['total_pages'] ?? 0;
+
+        // 2. Breakdown by Tag (for correct weighting)
+        $stmt2 = $this->pdo->prepare("
+            SELECT i.wcag_criteria 
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ? AND p.status = 'scanned'
+        ");
+        $stmt2->execute([$siteId]);
+        $rows = $stmt2->fetchAll(PDO::FETCH_COLUMN);
+
+        $tagCounts = [];
+        foreach ($rows as $criteria) {
+            if (!$criteria) continue;
+            foreach (explode(',', $criteria) as $tag) {
+                $t = trim($tag);
+                if ($t) $tagCounts[$t] = ($tagCounts[$t] ?? 0) + 1;
+            }
+        }
+
+        return [
+            'total_issues' => $issues,
+            'total_pages' => $pages,
+            'issue_breakdown' => json_encode($tagCounts),
+            'recorded_at' => date('Y-m-d H:i:s')
+        ];
+    }
+    
     public function captureSiteSnapshot(int $siteId): void {
         // 1. Calculate Totals
         $stmt = $this->pdo->prepare("

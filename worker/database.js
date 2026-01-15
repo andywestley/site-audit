@@ -181,6 +181,17 @@ class Database {
         });
     }
 
+    getPendingPageCount(siteId) {
+        return new Promise((resolve, reject) => {
+            // Count pages that are NOT 'scanned', 'error', 'excluded', 'unscannable'
+            // or simply: status IN ('queued', 'processing', 'new')
+            this.db.get("SELECT count(*) as count FROM pages WHERE site_id = ? AND status IN ('queued', 'processing', 'new')", [siteId], (err, row) => {
+                if (err) reject(err);
+                else resolve(row ? row.count : 0);
+            });
+        });
+    }
+
     updateHeartbeat() {
         const NOW = Math.floor(Date.now() / 1000);
         this.db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_last_run', ?)", [NOW], (err) => {
