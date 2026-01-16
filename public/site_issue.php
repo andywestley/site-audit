@@ -47,8 +47,10 @@ $issueName = $repo->getIssueMessage($code);
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-header">Pages with this Violation</div>
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Pages with this Violation</h5>
+        </div>
         <div class="card-body p-0">
             <table class="table table-hover mb-0">
                 <thead class="table-light">
@@ -67,10 +69,10 @@ $issueName = $repo->getIssueMessage($code);
                             </a>
                         </td>
                         <td class="text-center">
-                            <span class="badge bg-secondary"><?= $p['instance_count'] ?></span>
+                            <span class="badge bg-light text-dark border"><?= $p['instance_count'] ?></span>
                         </td>
                         <td>
-                            <a href="issue_details.php?page_id=<?= $p['id'] ?>&code=<?= htmlspecialchars($code) ?>" class="btn btn-sm btn-outline-primary">
+                            <a href="#" onclick="return showIssueInstances(<?= $p['id'] ?>, '<?= htmlspecialchars($code) ?>')" class="btn btn-sm btn-outline-primary">
                                 View Issues
                             </a>
                         </td>

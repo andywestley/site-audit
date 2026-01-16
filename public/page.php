@@ -49,29 +49,71 @@ $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
         </div>
     </div>
 
+
     <!-- FILTER BAR -->
-    <div class="card mb-3 bg-light">
+    <div class="card mb-3 bg-light border-0">
         <div class="card-body py-2">
             <form method="get" class="row g-2 align-items-center">
                 <input type="hidden" name="id" value="<?= $page['id'] ?>">
+                
                 <div class="col-auto">
                     <label class="col-form-label fw-bold">Filter by Tag:</label>
                 </div>
                 <div class="col-auto">
-                    <select name="wcag_filter" class="form-select form-select-sm" onchange="this.form.submit()">
-                        <option value="">All Criteria</option>
-                        <?php foreach ($wcagTags as $tag): ?>
-                            <option value="<?= htmlspecialchars($tag['value']) ?>" <?= $wcagFilter === $tag['value'] ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($tag['label']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
+                    <!-- Multi-select Dropdown -->
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <?php 
+                                // Parse Filter (Handle array or string)
+                                if (is_string($wcagFilter)) $wcagFilter = !empty($wcagFilter) ? explode(',', $wcagFilter) : [];
+                                
+                                $count = count($wcagFilter);
+                                if ($count === 0) echo "All Criteria";
+                                elseif ($count === 1) echo "1 Tag Selected";
+                                else echo "$count Tags Selected";
+                            ?>
+                        </button>
+                        <div class="dropdown-menu p-3" aria-labelledby="filterDropdown" style="min-width: 300px; max-height: 400px; overflow-y: auto;">
+                            <?php
+                            // Create Label Map
+                            $tagLabelMap = [];
+                            foreach ($wcagTags as $tag) {
+                                $tagLabelMap[$tag['value']] = $tag['label'];
+                            }
+                            ?>
+                            <h6 class="dropdown-header">Select Tags</h6>
+                            <?php foreach ($wcagTags as $tag): ?>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="wcag_filter[]" 
+                                            value="<?= htmlspecialchars($tag['value']) ?>" 
+                                            id="tag_<?= htmlspecialchars($tag['value']) ?>"
+                                            <?= in_array($tag['value'], $wcagFilter) ? 'checked' : '' ?>>
+                                    <label class="form-check-label small" for="tag_<?= htmlspecialchars($tag['value']) ?>">
+                                        <?= htmlspecialchars($tag['label']) ?>
+                                    </label>
+                                </div>
+                            <?php endforeach; ?>
+                            <div class="dropdown-divider"></div>
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-sm btn-primary">Apply Filters</button>
+                                <a href="page.php?id=<?= $page['id'] ?>" class="btn btn-sm btn-light">Reset</a>
+                            </div>
+                        </div>
+                    </div>
                 </div>
+                
+                <?php if(!empty($wcagFilter)): ?>
+                    <div class="col-auto">
+                        <?php foreach($wcagFilter as $f): ?>
+                            <span class="badge bg-secondary me-1"><?= htmlspecialchars($tagLabelMap[$f] ?? $f) ?> <a href="#" onclick="this.parentNode.remove(); document.forms[0].submit(); return false;" class="text-white text-decoration-none ms-1">&times;</a></span>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
             </form>
         </div>
     </div>
 
-    <div class="card">
+    <div class="card border-0 shadow-sm">
         <div class="card-header bg-white">
             <h5 class="mb-0">Violations by Rule</h5>
         </div>
@@ -81,8 +123,8 @@ $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
                     <thead class="table-light">
                         <tr>
                             <th>Issue</th>
-                            <th>WCAG</th>
-                            <th>Count</th>
+                            <th>Tags</th>
+                            <th class="text-center">Count</th>
                             <th>Action</th>
                         </tr>
                     </thead>
@@ -90,21 +132,59 @@ $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
                         <?php foreach ($groupedIssues as $group): ?>
                         <tr>
                             <td>
-                                <div class="fw-bold text-danger"><?= htmlspecialchars($group['message']) ?></div>
-                                <small class="text-muted"><?= htmlspecialchars($group['code']) ?></small>
+                                <?php
+                                $tags = !empty($group['wcag']) ? explode(',', $group['wcag']) : [];
+                                $scNumbers = [];
+                                $displayTags = [];
+                                $seen = [];
+                                
+                                foreach ($tags as $t) {
+                                    $t = trim($t);
+                                    if (empty($t) || in_array($t, $seen)) continue;
+                                    $seen[] = $t;
+                                    if (preg_match('/^wcag(\d)(\d)(\d)$/', $t, $matches)) {
+                                        $scNumbers[] = "{$matches[1]}.{$matches[2]}.{$matches[3]}";
+                                    } else {
+                                        $displayTags[] = $t;
+                                    }
+                                }
+                                ?>
+                                <div class="fw-bold text-danger">
+                                    <?= htmlspecialchars($group['message']) ?>
+                                    <?php if (!empty($scNumbers)): ?>
+                                        <span class="text-muted small fw-normal ms-2">(WCAG <?= implode(', ', $scNumbers) ?>)</span>
+                                    <?php endif; ?>
+                                </div>
+                                <small class="text-muted font-monospace"><?= htmlspecialchars($group['code']) ?></small>
                             </td>
                             <td>
-                                <?php if (!empty($group['wcag'])): ?>
-                                    <span class="badge bg-secondary"><?= htmlspecialchars($group['wcag']) ?></span>
+                                <?php if (!empty($displayTags)): ?>
+                                    <?php foreach ($displayTags as $t): ?>
+                                        <?php
+                                            // Badge Logic
+                                            $label = $t;
+                                            $badgeClass = 'bg-secondary';
+                                            if (str_contains($t, 'wcag')) {
+                                                $ver = str_contains($t, '21') ? '2.1' : (str_contains($t, '22') ? '2.2' : '2.0');
+                                                if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
+                                                elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
+                                                elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
+                                            } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
+                                            elseif ($t === 'section508') { $label = 'Section 508'; }
+                                            elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
+                                            elseif (str_starts_with($t, 'cat.')) continue;
+                                        ?>
+                                        <span class="badge <?= $badgeClass ?> me-1"><?= htmlspecialchars($label) ?></span>
+                                    <?php endforeach; ?>
                                 <?php else: ?>
                                     <span class="text-muted">-</span>
                                 <?php endif; ?>
                             </td>
-                            <td>
+                            <td class="text-center">
                                 <span class="badge bg-light text-dark border"><?= $group['count'] ?></span>
                             </td>
                             <td>
-                                <a href="issue_details.php?page_id=<?= $page['id'] ?>&code=<?= $group['code'] ?>" class="btn btn-sm btn-outline-primary">
+                                <a href="#" onclick="return showIssueInstances(<?= $page['id'] ?>, '<?= $group['code'] ?>')" class="btn btn-sm btn-outline-primary">
                                     View Instances
                                 </a>
                             </td>
