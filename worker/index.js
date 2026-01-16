@@ -1,13 +1,19 @@
+console.log("DEBUG: Starting Worker Load...");
 const db = require('./database');
+console.log("DEBUG: Loaded Database");
 const scheduler = require('./scheduler');
+console.log("DEBUG: Loaded Scheduler");
 const scanner = require('./scanner');
+console.log("DEBUG: Loaded Scanner");
 const Logger = require('../Logger');
+console.log("DEBUG: Loaded Logger");
 const logger = new Logger();
 
 let jobsProcessed = 0;
 let workerLimit = 10; // Default
 
 async function run() {
+    console.log("DEBUG: Entering run()");
     logger.info("Worker started (Modular)...");
 
     // 1. Connect DB

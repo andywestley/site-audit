@@ -72,6 +72,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $success = "Worker repair command executed. Check output below.";
 }
 
+// Handle Worker Debug Test
+$debugOutput = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'test_worker') {
+    $nodePath = '/opt/plesk/node/24/bin/node'; // Default Fallback, user can verify
+    // Optional: Try to detect via "which node" but unreliable on restricted hosting
+    
+    $workerDir = realpath(__DIR__ . '/../worker');
+    $schedulerPath = $workerDir . '/scheduler.js';
+    $indexPath = $workerDir . '/index.js';
+    
+    $out = [];
+    $out[] = "=== Node Configuration Test ===";
+    $out[] = "Node Path: " . $nodePath;
+    $out[] = "Worker Dir: " . $workerDir;
+    
+    // 1. Syntax Check
+    if (file_exists($schedulerPath)) {
+        $check = shell_exec("$nodePath -c \"$schedulerPath\" 2>&1");
+        $out[] = "Syntax Check (scheduler.js): " . ($check ?: "OK");
+    } else {
+        $out[] = "Error: scheduler.js not found!";
+    }
+    
+    if (file_exists($indexPath)) {
+        $check = shell_exec("$nodePath -c \"$indexPath\" 2>&1");
+        $out[] = "Syntax Check (index.js): " . ($check ?: "OK");
+    } else {
+         $out[] = "Error: index.js not found!";
+    }
+    
+    // 2. Dry Run
+    $out[] = "\n=== Dry Run (5s Timeout) ===";
+    // We use 'timeout' command if available, or just rely on PHP execution time limit?
+    // Actually, worker.js runs forever, so we can't just run it. 
+    // We'll run it with a timeout wrapper or just trust it exits if we pass a flag? 
+    // Wait, the worker logic loops. 
+    // We can't easily "dry run" a daemon from PHP without hanging the page.
+    // BUT user said "Nothing in worker.log".
+    // Let's run it with a hack: "node -e 'require(\"./worker/index.js\")'" but that still runs it.
+    // Let's just run it and kill it after 1 second?
+    // Or just run it and let PHP kill it.
+    // Better: Run "node index.js" via shell_exec but append "&" to bg? No we want output.
+    // Let's just try to run it for a split second. Use `timeout` command.
+    $cmd = "cd \"$workerDir\" && timeout 2s $nodePath index.js 2>&1";
+    $runOut = shell_exec($cmd);
+    $out[] = $runOut ?: "(No Output captured or Timed Out)";
+    
+    $debugOutput = implode("\n", $out);
+    $success = "Worker configuration test completed.";
+}
+
 // Handle User Management
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $auth = new \App\Auth($db);
@@ -280,11 +331,24 @@ require_once __DIR__ . '/includes/header.php'; ?>
 <?= htmlspecialchars($repairOutput) ?>
                                 </div>
                             <?php endif; ?>
+                            
+                            <?php if (isset($debugOutput) && $debugOutput): ?>
+                                <div class="alert alert-dark font-monospace" style="max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 0.8em; background: #111; color: #0f0;">
+<?= htmlspecialchars($debugOutput) ?>
+                                </div>
+                            <?php endif; ?>
 
-                            <form method="post" onsubmit="return confirm('This will reinstall Node dependencies. Continue?');">
-                                <input type="hidden" name="action" value="repair_worker">
-                                <button type="submit" class="btn btn-warning"><i class="bi bi-tools me-2"></i> Re-Install Node Dependencies</button>
-                            </form>
+                            <div class="d-flex gap-2">
+                                <form method="post" onsubmit="return confirm('This will reinstall Node dependencies. Continue?');">
+                                    <input type="hidden" name="action" value="repair_worker">
+                                    <button type="submit" class="btn btn-warning"><i class="bi bi-tools me-2"></i> Re-Install Node Dependencies</button>
+                                </form>
+                                
+                                <form method="post">
+                                    <input type="hidden" name="action" value="test_worker">
+                                    <button type="submit" class="btn btn-info"><i class="bi bi-bug me-2"></i> Test Worker Configuration</button>
+                                </form>
+                            </div>
                         </div>
 
                         <!-- TAB 3: ACCESS CONTROL -->
