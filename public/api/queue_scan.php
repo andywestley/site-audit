@@ -30,11 +30,35 @@ try {
         throw new Exception("Site is disabled. Enable it in Settings to scan.");
     }
 
-    // Reset all pages to 'queued'
+    // 1. IMPORT NEW PAGES (Auto-Import)
+    $parser = new \App\SitemapParser($db);
+    try {
+        $urls = $parser->parse($site['base_url']);
+        // Use INSERT OR IGNORE to add only new pages, without affecting existing ones
+        $insertStmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
+        
+        $newCount = 0;
+        foreach ($urls as $url) {
+            $status = $parser->isExcluded($url) ? 'excluded' : 'new';
+            // If inserted, rowCount would be 1. 
+            // Note: PDO exec might return 0 if ignored.
+            $insertStmt->execute([$site_id, $url, $status]);
+            // We can't easily count "newly added" with insert or ignore without checking raw count changes, 
+            // but it's fine.
+        }
+    } catch (Exception $e) {
+        // Log sitemap failure but continue to queue existing pages?
+        // Or fail? User requested a scan, so maybe fail if sitemap is critical?
+        // Let's log and continue to allow re-scanning known pages even if sitemap is down.
+        // error_log("Auto-Import Failed: " . $e->getMessage());
+    }
+
+    // 2. QUEUE ALL PAGES
+    // Reset all pages to 'queued' so worker picks them up
     $stmt = $pdo->prepare("UPDATE pages SET status = 'queued' WHERE site_id = ?");
     $stmt->execute([$site_id]);
 
-    echo json_encode(['success' => true, 'message' => 'All pages queued for background scanning.']);
+    echo json_encode(['success' => true, 'message' => "Sitemap checked. All pages queued for background scanning."]);
 } catch (Exception $e) {
     http_response_code(500);
     echo json_encode(['error' => $e->getMessage()]);

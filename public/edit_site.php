@@ -159,7 +159,7 @@ if (!$site) {
                 </div>
                 <div class="card-body">
                     <p class="text-muted">If you have added, removed, or renamed files on your site, use this to sync the analyzer's database with your current <code>sitemap.xml</code>.</p>
-                    <form method="post" action="edit_site.php?id=<?= $id ?>">
+                    <form method="post" action="edit_site.php?id=<?= $id ?>" onsubmit="return confirm('This will SYNC your database with the sitemap.\n\n- New pages will be added.\n- Pages missing from the sitemap will be DELETED from the database.\n\nContinue?');">
                         <input type="hidden" name="action" value="rescan_sitemap">
                         <button type="submit" class="btn btn-outline-primary">
                             <i class="bi bi-arrow-repeat"></i> Rescan & Sync Sitemap

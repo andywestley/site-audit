@@ -107,8 +107,8 @@ foreach ($historyData as $h) {
         
         <div>
             <a href="edit_site.php?id=<?= $site_id ?>" class="btn btn-outline-secondary me-1">Settings</a>
-            <a href="scan.php?site_id=<?= $site_id ?>" class="btn btn-outline-info me-1" title="Find new pages from Sitemap">Refresh Pages</a>
-            <button id="queueScan" class="btn btn-warning">Re-scan Site</button>
+            <a href="scan.php?site_id=<?= $site_id ?>" class="btn btn-outline-info me-1" title="Read sitemap to find new pages">Import New Pages</a>
+            <button id="queueScan" class="btn btn-warning">Request Manual Scan</button>
             <div class="btn-group ms-2">
                 <button type="button" class="btn btn-outline-dark dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                     Export
@@ -471,19 +471,19 @@ foreach ($historyData as $h) {
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    alert('Re-scan queued! Pages will be processed by the background worker.');
+                    alert('Manual scan requested! Pages have been added to the queue.');
                     location.reload();
                 } else {
                     alert('Error: ' + data.error);
                     this.disabled = false;
-                    this.textContent = 'Re-scan Site';
+                    this.textContent = 'Request Manual Scan';
                 }
             })
             .catch(error => {
                 if (window.Logger) window.Logger.error('Failed to queue scan', {error: error.toString()});
                 alert('An error occurred.');
                 this.disabled = false;
-                this.textContent = 'Re-scan Site';
+                this.textContent = 'Request Manual Scan';
             });
         });
     </script>
