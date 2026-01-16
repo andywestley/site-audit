@@ -51,36 +51,31 @@ $issueName = $repo->getIssueMessage($code);
         <div class="card-header bg-white">
             <h5 class="mb-0">Pages with this Violation</h5>
         </div>
-        <div class="card-body p-0">
             <table class="table table-hover mb-0">
                 <thead class="table-light">
                     <tr>
                         <th>Page URL</th>
                         <th class="text-center">Instances on Page</th>
-                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php foreach ($pages as $p): ?>
                     <tr>
                         <td>
-                            <a href="page.php?id=<?= $p['id'] ?>" class="text-decoration-none fw-bold">
+                            <a href="#" onclick="return showIssueInstances(<?= $p['id'] ?>, '<?= htmlspecialchars($code) ?>')" class="text-decoration-none fw-bold">
                                 <?= htmlspecialchars($p['url']) ?>
+                            </a>
+                            <a href="page.php?id=<?= $p['id'] ?>" class="text-muted ms-2" title="View Page Report">
+                                <i class="bi bi-box-arrow-up-right small"></i>
                             </a>
                         </td>
                         <td class="text-center">
                             <span class="badge bg-light text-dark border"><?= $p['instance_count'] ?></span>
                         </td>
-                        <td>
-                            <a href="#" onclick="return showIssueInstances(<?= $p['id'] ?>, '<?= htmlspecialchars($code) ?>')" class="btn btn-sm btn-outline-primary">
-                                View Issues
-                            </a>
-                        </td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
-        </div>
     </div>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

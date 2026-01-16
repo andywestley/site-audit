@@ -338,7 +338,6 @@ foreach ($wcagTags as $tag) {
                             <th>Tags</th>
                             <th class="text-center">Pages Affected</th>
                             <th class="text-center">Total Instances</th>
-                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -369,8 +368,10 @@ foreach ($wcagTags as $tag) {
                                     ?>
                                     
                                     <!-- Violation Title + SC -->
-                                    <div class="fw-bold text-danger">
-                                        <?= htmlspecialchars($issue['message']) ?>
+                                    <div class="fw-bold">
+                                        <a href="site_issue.php?site_id=<?= $site_id ?>&code=<?= $issue['code'] ?>" class="text-decoration-none text-danger">
+                                            <?= htmlspecialchars($issue['message']) ?>
+                                        </a>
                                         <?php if (!empty($scNumbers)): ?>
                                             <span class="text-muted small fw-normal ms-2">
                                                 (WCAG <?= implode(', ', $scNumbers) ?>)
@@ -410,14 +411,6 @@ foreach ($wcagTags as $tag) {
                                                     // Skip specific SC tags that somehow got here (though filtered above)
                                                     continue; 
                                                 }
-                                                // Remove "Level " from label to check my previous logic? 
-                                                // I'm explicitly setting full label now: "WCAG 2.1 A"
-                                                // User wanted "WCAG A"? 
-                                                // User's previous request: "show specific WCAG criteria in the title and simplified badges"
-                                                // Let's standardise on "Level A", "Level AA" or "WCAG A"?
-                                                // The mock showed "Level A". Let's stick to "Level X" but maybe add version if distinct?
-                                                // Actually, "Level A" is cleaner if we assume 2.1 is standard.
-                                                // Let's just use "Level A" / "Level AA" to match the breakdown cards.
                                                 
                                                 $levelName = substr($label, strrpos($label, ' ')+1); // Expects "A", "AA", "AAA"
                                                 $label = "Level $levelName"; // "Level A"
@@ -432,9 +425,6 @@ foreach ($wcagTags as $tag) {
                                                 $label = 'Needs Review';
                                                 $badgeClass = 'bg-warning text-dark border border-dark';
                                             } elseif (str_starts_with($t, 'cat.')) {
-                                                // Skip categories in main list? Or keep them grey?
-                                                // User list was: WCAG A/AA/AAA, 508, BP, Needs Review.
-                                                // Let's Skip categories to keep it clean as requested "lozenges to be [List]"
                                                 continue;
                                             }
 
@@ -447,13 +437,10 @@ foreach ($wcagTags as $tag) {
                                 </td>
                                 <td class="text-center"><span class="badge bg-light text-dark border"><?= $issue['page_count'] ?></span></td>
                                 <td class="text-center"><span class="badge bg-light text-dark border"><?= $issue['total_count'] ?></span></td>
-                                <td>
-                                    <a href="site_issue.php?site_id=<?= $site_id ?>&code=<?= $issue['code'] ?>" class="btn btn-sm btn-outline-primary">View Pages</a>
-                                </td>
                             </tr>
                             <?php endforeach; ?>
                         <?php else: ?>
-                            <tr><td colspan="5" class="text-center py-5 text-success">No violations found! Great job.</td></tr>
+                            <tr><td colspan="4" class="text-center py-5 text-success">No violations found! Great job.</td></tr>
                         <?php endif; ?>
                     </tbody>
                 </table>

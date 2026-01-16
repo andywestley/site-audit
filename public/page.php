@@ -125,7 +125,6 @@ $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
                             <th>Issue</th>
                             <th>Tags</th>
                             <th class="text-center">Count</th>
-                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -149,8 +148,10 @@ $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
                                     }
                                 }
                                 ?>
-                                <div class="fw-bold text-danger">
-                                    <?= htmlspecialchars($group['message']) ?>
+                                <div class="fw-bold">
+                                    <a href="#" onclick="return showIssueInstances(<?= $page['id'] ?>, '<?= $group['code'] ?>')" class="text-decoration-none text-danger">
+                                        <?= htmlspecialchars($group['message']) ?>
+                                    </a>
                                     <?php if (!empty($scNumbers)): ?>
                                         <span class="text-muted small fw-normal ms-2">(WCAG <?= implode(', ', $scNumbers) ?>)</span>
                                     <?php endif; ?>
@@ -182,11 +183,6 @@ $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
                             </td>
                             <td class="text-center">
                                 <span class="badge bg-light text-dark border"><?= $group['count'] ?></span>
-                            </td>
-                            <td>
-                                <a href="#" onclick="return showIssueInstances(<?= $page['id'] ?>, '<?= $group['code'] ?>')" class="btn btn-sm btn-outline-primary">
-                                    View Instances
-                                </a>
                             </td>
                         </tr>
                         <?php endforeach; ?>
