@@ -347,22 +347,43 @@ foreach ($historyData as $h) {
                         <?php if (count($siteIssues) > 0): ?>
                             <?php foreach ($siteIssues as $issue): ?>
                             <tr>
-                                <td>
-                                    <div class="fw-bold text-danger"><?= htmlspecialchars($issue['message']) ?></div>
+                                    // 1. Pre-process tags to find SC numbers and filter list
+                                    $tags = !empty($issue['wcag_criteria']) ? explode(',', $issue['wcag_criteria']) : [];
+                                    $scNumbers = [];
+                                    $displayTags = [];
+                                    $seen = [];
+
+                                    foreach ($tags as $t) {
+                                        $t = trim($t);
+                                        if (empty($t) || in_array($t, $seen)) continue;
+                                        $seen[] = $t;
+
+                                        // Check for SC tags (wcag111 -> 1.1.1)
+                                        if (preg_match('/^wcag(\d)(\d)(\d)$/', $t, $matches)) {
+                                            $scNumbers[] = "{$matches[1]}.{$matches[2]}.{$matches[3]}";
+                                        } else {
+                                            // Keep other tags for badges
+                                            $displayTags[] = $t;
+                                        }
+                                    }
+                                    ?>
+                                    
+                                    <!-- Violation Title + SC -->
+                                    <div class="fw-bold text-danger">
+                                        <?= htmlspecialchars($issue['message']) ?>
+                                        <?php if (!empty($scNumbers)): ?>
+                                            <span class="text-muted small fw-normal ms-2">
+                                                (WCAG <?= implode(', ', $scNumbers) ?>)
+                                            </span>
+                                        <?php endif; ?>
+                                    </div>
                                     <small class="text-muted font-monospace"><?= htmlspecialchars($issue['code']) ?></small>
                                 </td>
                                 <td>
                                     <?php 
-                                    if (!empty($issue['wcag_criteria'])) {
-                                        $tags = explode(',', $issue['wcag_criteria']);
-                                        $printedTags = [];
-                                        
-                                        foreach($tags as $t) {
-                                            $t = trim($t);
-                                            // Skip if already in list to avoid dups from bad data
-                                            if (in_array($t, $printedTags)) continue;
-                                            $printedTags[] = $t;
-
+                                    // 2. Render simplified badges
+                                    if (!empty($displayTags)) {
+                                        foreach($displayTags as $t) {
                                             $label = $t;
                                             $badgeClass = 'bg-secondary';
                                             
@@ -375,15 +396,22 @@ foreach ($historyData as $h) {
                                                 
                                                 // Level Parsing
                                                 if (str_ends_with($t, 'aaa')) {
-                                                    $label = "WCAG $ver AAA";
+                                                    $label = "Level AAA"; // Simplified label as requested
                                                     $badgeClass = 'bg-primary';
                                                 } elseif (str_ends_with($t, 'aa')) {
-                                                    $label = "WCAG $ver AA";
+                                                    $label = "Level AA";
                                                     $badgeClass = 'bg-warning text-dark';
-                                                } elseif (str_ends_with($t, 'a')) {
-                                                    $label = "WCAG $ver A";
+                                                } elseif (str_ends_with($t, 'a') && !is_numeric(substr($t, -2, 1))) { 
+                                                    $label = "Level A";
                                                     $badgeClass = 'bg-danger';
+                                                } else {
+                                                    // Catch-all for other WCAG tags? likely duplicates or filtered out SCs
+                                                    continue; 
                                                 }
+                                                // Prepend WCAG ? User asked for "WCAG A". 
+                                                // Actually user said "WCAG A", "WCAG AA".
+                                                $label = "WCAG $ver " . str_replace("Level ", "", $label);
+
                                             } elseif ($t === 'best-practice') {
                                                 $label = 'Best Practice';
                                                 $badgeClass = 'bg-success';
@@ -394,9 +422,10 @@ foreach ($historyData as $h) {
                                                 $label = 'Needs Review';
                                                 $badgeClass = 'bg-warning text-dark border border-dark';
                                             } elseif (str_starts_with($t, 'cat.')) {
-                                                // Clean up category stats
-                                                $label = ucwords(str_replace(['cat.', '-'], ['', ' '], $t));
-                                                $badgeClass = 'bg-light text-muted border';
+                                                // Skip categories in main list? Or keep them grey?
+                                                // User list was: WCAG A/AA/AAA, 508, BP, Needs Review.
+                                                // Let's Skip categories to keep it clean as requested "lozenges to be [List]"
+                                                continue;
                                             }
 
                                             echo "<span class=\"badge $badgeClass me-1\">" . htmlspecialchars($label) . "</span>";
