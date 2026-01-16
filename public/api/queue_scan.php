@@ -19,6 +19,15 @@ if (!$site_id) {
 }
 
 
+// Custom Error Handler to catch Fatals
+register_shutdown_function(function() {
+    $error = error_get_last();
+    if ($error && ($error['type'] === E_ERROR || $error['type'] === E_PARSE || $error['type'] === E_CORE_ERROR || $error['type'] === E_COMPILE_ERROR)) {
+        http_response_code(500);
+        echo json_encode(['error' => "Fatal Error: {$error['message']} in {$error['file']}:{$error['line']}"]);
+    }
+});
+
 try {
     // Check if site is enabled
     $stmt = $pdo->prepare("SELECT enabled FROM sites WHERE id = ?");
