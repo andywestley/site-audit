@@ -270,4 +270,68 @@ class ReportRepository {
         $stmt = $this->pdo->prepare("INSERT INTO site_stats_history (site_id, total_issues, total_pages) VALUES (?, ?, ?)");
         $stmt->execute([$siteId, $issues, $pages]);
     }
+
+    public function getLastScanTime(int $siteId): ?string {
+        $stmt = $this->pdo->prepare("SELECT MAX(last_checked) FROM pages WHERE site_id = ?");
+        $stmt->execute([$siteId]);
+        return $stmt->fetchColumn();
+    }
+
+    public function calculateScore(array $snapshot): array {
+        if (!$snapshot || ($snapshot['total_pages'] ?? 0) <= 0) {
+            return ['score' => 0, 'density' => 0, 'weighted' => 0];
+        }
+    
+        $bd = json_decode($snapshot['issue_breakdown'] ?? '{}', true);
+        if (!is_array($bd)) $bd = [];
+
+        // Helper to robustly sum versions (2.0, 2.1, 2.2)
+        // We can just access the keys directly if we know the worker stores them as 'wcag2a', 'wcag21a' etc.
+        // Or strictly sum known keys.
+        
+        $countA = ($bd['wcag2a']??0) + ($bd['wcag21a']??0) + ($bd['wcag22a']??0);
+        $countAA = ($bd['wcag2aa']??0) + ($bd['wcag21aa']??0) + ($bd['wcag22aa']??0);
+        $countAAA = ($bd['wcag2aaa']??0) + ($bd['wcag21aaa']??0) + ($bd['wcag22aaa']??0);
+        $countBP = $bd['best-practice'] ?? 0;
+        $countReview = $bd['review-item'] ?? 0;
+        $count508 = $bd['section508'] ?? 0;
+    
+        // Weights
+        $wA = 3.0;
+        $wAA = 1.5;
+        $wAAA = 0.5;
+        $wBP = 0.1;
+        $wReview = 0.1;
+        
+        $weightedCount = 
+            ($countA * $wA) + 
+            ($countAA * $wAA) + 
+            ($countAAA * $wAAA) + 
+            ($countBP * $wBP) + 
+            ($countReview * $wReview);
+            
+        // Fallback
+        if ($weightedCount == 0 && ($snapshot['total_issues']??0) > 0) {
+            $weightedCount = $snapshot['total_issues'] * 1.5;
+        }
+        
+        $density = $weightedCount / $snapshot['total_pages'];
+        
+        // Scoring Formula
+        $score = max(0, min(100, round(100 - ($density * 6))));
+        
+        return [
+            'score' => $score,
+            'density' => $density,
+            'weighted' => $weightedCount,
+            'counts' => [
+                'A' => $countA,
+                'AA' => $countAA,
+                'AAA' => $countAAA,
+                '508' => $count508,
+                'BP' => $countBP,
+                'Review' => $countReview
+            ]
+        ];
+    }
 }

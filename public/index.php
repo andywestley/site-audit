@@ -80,16 +80,27 @@ require_once __DIR__ . '/includes/header.php'; ?>
                     <table class="table table-hover">
                         <thead>
                             <tr>
-                                <th>Name</th>
-                                <th>URL</th>
-                                <th>Last Scan</th>
+                                <th>Site</th>
+                                <th class="text-center">Score</th>
+                                <th>Issue Breakdown</th>
+                                <th>Last Updated</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <?php foreach ($sites as $site): ?>
+                            <?php 
+                            $repo = new \App\ReportRepository($db);
+                            foreach ($sites as $site): 
+                                $snapshot = $repo->getLiveSnapshot($site['id']);
+                                $stats = $repo->calculateScore($snapshot);
+                                $lastScan = $repo->getLastScanTime($site['id']);
+                                
+                                $score = $stats['score'];
+                                $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger');
+                                $c = $stats['counts'];
+                            ?>
                             <tr>
-                                <td>
+                                <td style="width: 25%;">
                                     <h5 class="mb-0">
                                         <a href="site.php?id=<?= $site['id'] ?>" class="text-decoration-none">
                                             <?= htmlspecialchars($site['name']) ?>
@@ -98,13 +109,70 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                             <span class="badge bg-secondary ms-2" style="font-size: 0.6em;">Disabled</span>
                                         <?php endif; ?>
                                     </h5>
-                                    <small class="text-muted"><?= htmlspecialchars($site['base_url']) ?></small>
+                                    <small class="text-muted d-block text-truncate" style="max-width: 300px;">
+                                        <a href="<?= htmlspecialchars($site['base_url']) ?>" target="_blank" class="text-muted text-decoration-none">
+                                            <?= htmlspecialchars($site['base_url']) ?> <i class="bi bi-box-arrow-up-right small"></i>
+                                        </a>
+                                    </small>
                                 </td>
-                                <td><a href="<?= htmlspecialchars($site['base_url']) ?>" target="_blank"><?= htmlspecialchars($site['base_url']) ?></a></td>
-                                <td><?= $site['last_scan_date'] ? htmlspecialchars($site['last_scan_date']) : 'Never' ?></td>
-                                <td>
-                                    <a href="site.php?id=<?= $site['id'] ?>" class="btn btn-sm btn-primary">Details</a>
-                                    <a href="edit_site.php?id=<?= $site['id'] ?>" class="btn btn-sm btn-outline-secondary">Settings</a>
+                                <td class="text-center align-middle">
+                                    <?php if($snapshot['total_pages'] > 0): ?>
+                                        <div class="d-flex flex-column align-items-center">
+                                            <span class="h4 mb-0 fw-bold <?= $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger') ?>"><?= $score ?></span>
+                                            <span class="badge rounded-pill <?= $badgeClass ?>" style="font-size: 0.6rem;">
+                                                <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
+                                            </span>
+                                        </div>
+                                    <?php else: ?>
+                                        <span class="badge bg-light text-muted border">Pending</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="align-middle">
+                                    <?php if($snapshot['total_pages'] > 0): ?>
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <!-- A -->
+                                            <div class="text-center border rounded px-2 py-1 bg-light">
+                                                <div class="small text-muted" style="font-size: 0.65rem;">Level A</div>
+                                                <div class="fw-bold text-danger" style="font-size: 0.9rem;"><?= $c['A'] ?></div>
+                                            </div>
+                                            <!-- AA -->
+                                            <div class="text-center border rounded px-2 py-1 bg-light">
+                                                <div class="small text-muted" style="font-size: 0.65rem;">Level AA</div>
+                                                <div class="fw-bold text-warning text-dark" style="font-size: 0.9rem;"><?= $c['AA'] ?></div>
+                                            </div>
+                                            <!-- AAA -->
+                                            <div class="text-center border rounded px-2 py-1 bg-light">
+                                                <div class="small text-muted" style="font-size: 0.65rem;">AAA</div>
+                                                <div class="fw-bold text-primary" style="font-size: 0.9rem;"><?= $c['AAA'] ?></div>
+                                            </div>
+                                            <!-- 508 -->
+                                            <div class="text-center border rounded px-2 py-1 bg-light">
+                                                <div class="small text-muted" style="font-size: 0.65rem;">508</div>
+                                                <div class="fw-bold text-secondary" style="font-size: 0.9rem;"><?= $c['508'] ?></div>
+                                            </div>
+                                            <!-- BP -->
+                                            <div class="text-center border rounded px-2 py-1 bg-light">
+                                                <div class="small text-muted" style="font-size: 0.65rem;">Best Prac</div>
+                                                <div class="fw-bold text-success" style="font-size: 0.9rem;"><?= $c['BP'] ?></div>
+                                            </div>
+                                            <!-- Review -->
+                                            <div class="text-center border rounded px-2 py-1 bg-warning bg-opacity-10">
+                                                <div class="small text-muted" style="font-size: 0.65rem;">Review</div>
+                                                <div class="fw-bold text-dark" style="font-size: 0.9rem;"><?= $c['Review'] ?></div>
+                                            </div>
+                                        </div>
+                                    <?php else: ?>
+                                        <span class="text-muted small">No data yet</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="align-middle text-muted small">
+                                    <?= $lastScan ? date('M d, H:i', strtotime($lastScan)) : 'Never' ?>
+                                </td>
+                                <td class="align-middle">
+                                    <div class="btn-group">
+                                        <a href="site.php?id=<?= $site['id'] ?>" class="btn btn-sm btn-outline-primary">Reports</a>
+                                        <a href="edit_site.php?id=<?= $site['id'] ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-gear"></i></a>
+                                    </div>
                                 </td>
                             </tr>
                             <?php endforeach; ?>
