@@ -644,20 +644,32 @@ foreach ($historyData as $h) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ site_id: <?= $site_id ?> })
             })
-            .then(response => response.json())
-            .then(data => {
+            .then(async response => {
+                const isJson = response.headers.get('content-type')?.includes('application/json');
+                const data = isJson ? await response.json() : null;
+                const text = !isJson ? await response.text() : '';
+
+                if (!response.ok) {
+                    const error = (data && data.error) || text || response.statusText;
+                    throw new Error(`API Error (${response.status}): ${error}`);
+                }
+
+                if (!data && text) {
+                     // Response was 200 OK but not JSON?
+                     throw new Error(`Invalid Response: ${text.substring(0, 100)}...`);
+                }
+
                 if (data.success) {
                     alert('Manual scan requested! Pages have been added to the queue.');
                     location.reload();
                 } else {
-                    alert('Error: ' + data.error);
-                    this.disabled = false;
-                    this.textContent = 'Request Manual Scan';
+                    throw new Error(data.error || 'Unknown server error');
                 }
             })
             .catch(error => {
                 if (window.Logger) window.Logger.error('Failed to queue scan', {error: error.toString()});
-                alert('An error occurred.');
+                console.error(error);
+                alert('DEBUG ERROR: ' + error.message);
                 this.disabled = false;
                 this.textContent = 'Request Manual Scan';
             });
