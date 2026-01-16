@@ -10,9 +10,9 @@ $pdo = $db->getPdo();
 
 $success = false;
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $limit = (int) $_POST['worker_limit'];
-    $delay = (int) $_POST['scan_delay'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['action'])) {
+    $limit = (int) ($_POST['worker_limit'] ?? 10);
+    $delay = (int) ($_POST['scan_delay'] ?? 1);
     $wcagLevel = $_POST['wcag_level'] ?? 'AA';
     $bestPractices = (int) ($_POST['include_best_practices'] ?? 0);
 
@@ -63,6 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Handle Worker Repair
 $repairOutput = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'repair_worker') {
+    set_time_limit(300); // Allow 5 minutes for NPM Install
     $root = realpath(__DIR__ . '/../');
     $nodePath = '/opt/plesk/node/24/bin'; // Adjust based on server
     $pathEnv = "export PATH=$nodePath:\$PATH;";
