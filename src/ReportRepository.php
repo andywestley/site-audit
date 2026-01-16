@@ -25,6 +25,13 @@ class ReportRepository {
         $this->pdo = $db->getPdo();
     }
 
+    public function getSite(int $siteId): ?array {
+        $stmt = $this->pdo->prepare("SELECT * FROM sites WHERE id = ?");
+        $stmt->execute([$siteId]);
+        $site = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $site ?: null;
+    }
+
     public function getUniqueWcagTags(int $siteId): array {
         $sql = "
             SELECT DISTINCT i.wcag_criteria 
