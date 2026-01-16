@@ -42,7 +42,7 @@ register_shutdown_function(function() {
 
 try {
     // Check if site is enabled
-    $stmt = $pdo->prepare("SELECT enabled FROM sites WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT * FROM sites WHERE id = ?");
     $stmt->execute([$site_id]);
     $site = $stmt->fetch(PDO::FETCH_ASSOC);
 
