@@ -34,6 +34,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['migrate'])) {
                 foreach ($commands as $cmd) {
                     if (!empty($cmd)) $pdo->exec($cmd);
                 }
+
+                // Manual Auto-Migration: check for new columns in existing tables
+                // 1. issues.line_number
+                try {
+                    $pdo->query("SELECT line_number FROM issues LIMIT 1");
+                } catch (Exception $e) {
+                    // Column missing, add it
+                    $pdo->exec("ALTER TABLE issues ADD COLUMN line_number INTEGER");
+                    $message .= "<br>Added missing column: <code>issues.line_number</code>";
+                }
                 
                 $message = "Database schema updated successfully!";
                 $messageType = "success";

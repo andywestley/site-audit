@@ -1,11 +1,6 @@
-DROP TABLE IF EXISTS scan_history;
-DROP TABLE IF EXISTS issues;
-DROP TABLE IF EXISTS pages;
-DROP TABLE IF EXISTS site_stats_history;
-DROP TABLE IF EXISTS sites;
-DROP TABLE IF EXISTS users;
-DROP TABLE IF EXISTS sessions;
-DROP TABLE IF EXISTS settings;
+-- Schema Definition
+-- Removed DROP statements to prevent accidental data loss.
+
 
 CREATE TABLE IF NOT EXISTS sites (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -36,6 +31,7 @@ CREATE TABLE IF NOT EXISTS issues (
     type TEXT, -- error, warning
     context TEXT,
     wcag_criteria TEXT,
+    line_number INTEGER,
     FOREIGN KEY(page_id) REFERENCES pages(id) ON DELETE CASCADE
 );
 

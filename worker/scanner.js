@@ -58,7 +58,13 @@ class Scanner {
             }
 
             // 2. Analyze
-            return await this.analyzeHtml(html, url);
+            // Wrap analysis in a timeout to prevent AXE/JSDOM hangs on complex pages
+            const analysisPromise = this.analyzeHtml(html, url);
+            const timeoutPromise = new Promise((_, reject) => {
+                setTimeout(() => reject({ custom: true, status: 'error', reason: 'analysis_timeout' }), 60000); // 60s limit
+            });
+
+            return await Promise.race([analysisPromise, timeoutPromise]);
 
         } catch (error) {
             if (error.custom) throw error; // Re-throw our custom status
