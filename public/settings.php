@@ -115,6 +115,11 @@ $settings = array_merge(['worker_limit' => 10, 'scan_delay' => 1, 'wcag_level' =
 // Fetch Users
 $users = $pdo->query("SELECT username, created_at FROM users ORDER BY created_at DESC")->fetchAll(PDO::FETCH_ASSOC);
 
+// DIAGNOSTICS (For Maintenance Tab)
+$dbPathReal = realpath(__DIR__ . '/../db/database.sqlite');
+$pageStats = $pdo->query("SELECT status, count(*) as c FROM pages GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
+$queueSample = $pdo->query("SELECT id, url FROM pages WHERE status='queued' LIMIT 3")->fetchAll(PDO::FETCH_ASSOC);
+
 require_once __DIR__ . '/includes/header.php'; ?>
 
 
@@ -223,6 +228,40 @@ require_once __DIR__ . '/includes/header.php'; ?>
 
                         <!-- TAB 2: MAINTENANCE -->
                         <div class="tab-pane fade" id="maintenance" role="tabpanel">
+                            
+                            <!-- DIAGNOSTICS -->
+                            <div class="card card-body bg-light mb-4 border shadow-sm">
+                                <h6 class="card-title text-primary"><i class="bi bi-activity me-2"></i>System Diagnostics</h6>
+                                
+                                <div class="row" style="font-size: 0.9em;">
+                                    <div class="col-md-7">
+                                        <strong>Database Path:</strong><br>
+                                        <code class="text-dark bg-white border px-1"><?= htmlspecialchars($dbPathReal) ?></code>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <strong>Page Status Breakdown:</strong>
+                                        <ul class="list-unstyled mb-0 mt-1">
+                                            <?php if(empty($pageStats)): ?>
+                                                <li class="text-muted fst-italic">No pages found.</li>
+                                            <?php else: ?>
+                                                <?php foreach($pageStats as $st => $cnt): ?>
+                                                    <li>
+                                                        <span class="badge bg-secondary" style="width: 80px;"><?= htmlspecialchars($st) ?></span>
+                                                        <span class="fw-bold ms-2"><?= $cnt ?></span>
+                                                    </li>
+                                                <?php endforeach; ?>
+                                            <?php endif; ?>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <?php if(!empty($queueSample)): ?>
+                                    <div class="mt-2 pt-2 border-top small">
+                                        <strong>Next in Queue:</strong>
+                                        <?php foreach($queueSample as $qs) echo "<span class='d-block text-truncate text-muted'>- " . htmlspecialchars($qs['url']) . "</span>"; ?>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+
                             <h5>Database Tools</h5>
                             <div class="d-grid gap-2 d-md-flex mb-4">
                                 <a href="admin_logs.php" class="btn btn-outline-dark"><i class="bi bi-journal-text me-2"></i> View Logs</a>
