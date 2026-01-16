@@ -3,6 +3,8 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
 
 header('Content-Type: application/json');
+ini_set('display_errors', 0); // Ensure no HTML/text errors break JSON
+error_reporting(E_ALL); // Still log errors
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $pdo = $db->getPdo();
