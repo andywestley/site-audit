@@ -166,8 +166,10 @@ foreach ($historyData as $h) {
                     foreach ($bd as $tag => $count) {
                         if ($pattern === 'wcag2a' && ($tag === 'wcag2a' || $tag === 'wcag21a' || $tag === 'wcag22a')) $sum += $count;
                         if ($pattern === 'wcag2aa' && ($tag === 'wcag2aa' || $tag === 'wcag21aa' || $tag === 'wcag22aa')) $sum += $count;
+                        if ($pattern === 'wcag2aaa' && ($tag === 'wcag2aaa' || $tag === 'wcag21aaa' || $tag === 'wcag22aaa')) $sum += $count;
                         if ($pattern === 'best-practice' && $tag === 'best-practice') $sum += $count;
-                        if ($pattern === 'aria' && strpos($tag, 'cat.aria') !== false) $sum += $count; // Axe uses cat.aria? Check mapping. uses cat.
+                        if ($pattern === 'section508' && $tag === 'section508') $sum += $count;
+                        if ($pattern === 'review-item' && $tag === 'review-item') $sum += $count;
                     }
                     return $sum;
                 };
@@ -175,48 +177,76 @@ foreach ($historyData as $h) {
                 $countA = $sumTags('wcag2a');
                 $countAA = $sumTags('wcag2aa');
                 $countBP = $sumTags('best-practice');
+                $countAAA = $sumTags('wcag2aaa'); // Sums 2.0, 2.1, 2.2 AAA
+                $count508 = $sumTags('section508');
+                $countReview = $sumTags('review-item'); // Helper to count review items
                 
-                // For ARIA/Other, we might need a simpler approach or just sum untracked?
-                // Actually, let's stick to the core 3 for now: A, AA, Best Practice.
-                // maybe add "Total" card?
+                // Custom check for review items if not in JSON key directly
+                if ($countReview == 0 && isset($bd['review-item'])) $countReview = $bd['review-item'];
                 ?>
                 
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <div class="card h-100 border-0 shadow-sm bg-light">
-                        <div class="card-body text-center">
-                            <h6 class="text-muted text-uppercase small">Level A</h6>
-                            <div class="display-5 fw-bold text-danger"><?= $countA ?></div>
-                            <small class="text-muted">Must Fix</small>
+                        <div class="card-body text-center px-1">
+                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Level A</h6>
+                            <div class="display-6 fw-bold text-danger"><?= $countA ?></div>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <div class="card h-100 border-0 shadow-sm bg-light">
-                        <div class="card-body text-center">
-                            <h6 class="text-muted text-uppercase small">Level AA</h6>
-                            <div class="display-5 fw-bold text-warning text-dark"><?= $countAA ?></div>
-                            <small class="text-muted">Should Fix</small>
+                <!-- Needs Review Card (New) -->
+                <div class="col-md-2 order-md-last">
+                     <div class="card h-100 border-0 shadow-sm bg-warning bg-opacity-10">
+                        <div class="card-body text-center px-1">
+                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Needs Review</h6>
+                            <div class="display-6 fw-bold text-warning text-dark"><?= $countReview ?></div>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-3">
+
+                <div class="col-md-2">
                     <div class="card h-100 border-0 shadow-sm bg-light">
-                        <div class="card-body text-center">
-                            <h6 class="text-muted text-uppercase small">Best Practice</h6>
-                            <div class="display-5 fw-bold text-success"><?= $countBP ?></div>
-                            <small class="text-muted">Recommended</small>
+                        <div class="card-body text-center px-1">
+                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Level AA</h6>
+                            <div class="display-6 fw-bold text-warning text-dark"><?= $countAA ?></div>
                         </div>
                     </div>
                 </div>
-                 <div class="col-md-3">
+                <div class="col-md-2">
                     <div class="card h-100 border-0 shadow-sm bg-light">
-                        <div class="card-body text-center">
-                            <h6 class="text-muted text-uppercase small">Total Issues</h6>
-                            <div class="display-5 fw-bold text-dark"><?= $latestSnapshot['total_issues'] ?? 0 ?></div>
-                            <small class="text-muted">Across all pages</small>
+                        <div class="card-body text-center px-1">
+                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Level AAA</h6>
+                            <div class="display-6 fw-bold text-primary"><?= $countAAA ?></div>
                         </div>
                     </div>
                 </div>
+                <div class="col-md-2">
+                    <div class="card h-100 border-0 shadow-sm bg-light">
+                        <div class="card-body text-center px-1">
+                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Section 508</h6>
+                            <div class="display-6 fw-bold text-secondary"><?= $count508 ?></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card h-100 border-0 shadow-sm bg-light">
+                        <div class="card-body text-center px-1">
+                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Best Practice</h6>
+                            <div class="display-6 fw-bold text-success"><?= $countBP ?></div>
+                        </div>
+                    </div>
+                </div>
+                 <!-- Total removed or moved? Re-adding logic effectively -->
+                 <!-- Removing Total Issues to fit the new Needs Review card, or making rows? -->
+                 <!-- Actually, 12 cols / 2 = 6 cards. We have A, AA, AAA, 508, BP, Review. That's 6. Perfect. -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- EAA / EN 301 549 NOTE -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="alert alert-light border d-flex align-items-center justify-content-between py-2">
+                <span class="small text-muted"><i class="bi bi-info-circle me-2"></i><strong>EAA / EN 301 549 Compliance:</strong> This standard maps equivalent to <strong>WCAG 2.1 Level AA</strong>. If you have 0 errors in Level A and AA columns above, you are likely compliant.</span>
             </div>
         </div>
     </div>

@@ -8,7 +8,12 @@ const logger = new Logger();
 const AXE_CONFIG = {
     runOnly: {
         type: 'tag',
-        values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']
+        values: [
+            'wcag2a', 'wcag2aa', 'wcag2aaa',
+            'wcag21a', 'wcag21aa', 'wcag21aaa',
+            'wcag22a', 'wcag22aa', 'wcag22aaa',
+            'best-practice', 'section508', 'cat.aria'
+        ]
     },
     rules: {
         'color-contrast': { enabled: false } // Disabled because JSDOM cannot render colors accurately
@@ -92,7 +97,7 @@ class Scanner {
 
         const mappedIssues = [];
 
-        results.violations.forEach(v => {
+        const processViolation = (v, type) => {
             v.nodes.forEach(node => {
                 // Calculate Line Number
                 let lineNumber = null;
@@ -103,24 +108,33 @@ class Scanner {
                     }
                 }
 
+                // Collect tags
+                const tags = v.tags.filter(t =>
+                    t.startsWith('wcag') ||
+                    t === 'best-practice' ||
+                    t === 'section508' ||
+                    t.startsWith('cat.')
+                );
+
+                // Add review-item tag for warnings if not present
+                if (type === 'warning' && !tags.includes('review-item')) {
+                    tags.push('review-item');
+                }
+
                 mappedIssues.push({
                     code: v.id,
                     message: v.help,
-                    type: 'error',
+                    type: type, // 'error' or 'warning'
                     context: node.html,
                     selector: node.target.join(', '),
-                    // Save ALL tags that are relevant (wcag, best-practice, section508, aria)
-                    // Filter out internal axe tags if needed, but usually we want them all for reporting
-                    wcag: v.tags.filter(t =>
-                        t.startsWith('wcag') ||
-                        t === 'best-practice' ||
-                        t === 'section508' ||
-                        t.startsWith('cat.')
-                    ).join(', '),
+                    wcag: tags.join(', '),
                     lineNumber: lineNumber
                 });
             });
-        });
+        };
+
+        results.violations.forEach(v => processViolation(v, 'error'));
+        results.incomplete.forEach(v => processViolation(v, 'warning'));
 
         return mappedIssues;
     }
