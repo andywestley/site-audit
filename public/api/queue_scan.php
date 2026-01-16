@@ -5,6 +5,7 @@ use App\Database;
 header('Content-Type: application/json');
 ini_set('display_errors', 0); // Ensure no HTML/text errors break JSON
 error_reporting(E_ALL); // Still log errors
+ini_set('error_log', __DIR__ . '/../../logs/php_errors.log'); // Capture errors to visible file
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $pdo = $db->getPdo();
