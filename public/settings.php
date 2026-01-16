@@ -72,142 +72,248 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $success = "Worker repair command executed. Check output below.";
 }
 
+// Handle User Management
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    $auth = new \App\Auth($db);
+    
+    if ($_POST['action'] === 'create_user') {
+        $newJson = $_POST['new_username'] ?? '';
+        $newPw = $_POST['new_password'] ?? '';
+        if ($newJson && $newPw) {
+            $auth->createUser($newJson, $newPw);
+            $success = "User '$newJson' created.";
+        }
+    }
+    
+    if ($_POST['action'] === 'delete_user') {
+        $delUser = $_POST['username'] ?? '';
+        if ($delUser && $delUser !== $_SESSION['username']) {
+            $auth->deleteUser($delUser);
+            $success = "User '$delUser' deleted.";
+        } else {
+            $error = "Cannot delete yourself or empty user.";
+        }
+    }
+    
+    if ($_POST['action'] === 'change_password') {
+         $pw = $_POST['new_password'] ?? '';
+         $cpw = $_POST['confirm_password'] ?? '';
+         if ($pw === $cpw && !empty($pw)) {
+             $auth->changePassword($_SESSION['username'], $pw);
+             $success = "Your password has been updated.";
+         } else {
+             $error = "Passwords do not match.";
+         }
+    }
+}
+
 // Fetch current
 $settings = [];
 $rows = $pdo->query("SELECT * FROM settings")->fetchAll(PDO::FETCH_KEY_PAIR);
 $settings = array_merge(['worker_limit' => 10, 'scan_delay' => 1, 'wcag_level' => 'AA', 'include_best_practices' => 1], $rows);
 
+// Fetch Users
+$users = $pdo->query("SELECT username, created_at FROM users ORDER BY created_at DESC")->fetchAll(PDO::FETCH_ASSOC);
+
 require_once __DIR__ . '/includes/header.php'; ?>
 
+
     <div class="row justify-content-center">
-        <div class="col-md-6">
+        <div class="col-md-8">
+            <h4 class="mb-3">Administration</h4>
+            
+            <?php if (isset($success) && $success): ?>
+                <div class="alert alert-success"><?= is_string($success) ? htmlspecialchars($success) : 'Settings saved successfully.' ?></div>
+            <?php endif; ?>
+            <?php if (isset($error)): ?>
+                <div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
+            <?php endif; ?>
+
             <div class="card">
                 <div class="card-header">
-                    <h5>System Administration</h5>
+                    <ul class="nav nav-tabs card-header-tabs" id="adminTabs" role="tablist">
+                        <li class="nav-item">
+                            <button class="nav-link active" id="config-tab" data-bs-toggle="tab" data-bs-target="#config" type="button" role="tab">Configuration</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" id="maintenance-tab" data-bs-toggle="tab" data-bs-target="#maintenance" type="button" role="tab">Maintenance</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" id="users-tab" data-bs-toggle="tab" data-bs-target="#users" type="button" role="tab">Access Control</button>
+                        </li>
+                    </ul>
                 </div>
                 <div class="card-body">
-                    <div class="d-grid gap-2 mb-4">
-                        <a href="admin_logs.php" class="btn btn-outline-dark"><i class="bi bi-journal-text me-2"></i> View System Logs</a>
-                        <div class="btn-group">
-                            <a href="verify_db.php" class="btn btn-outline-info"><i class="bi bi-shield-check me-2"></i> Verify Database</a>
-                            <a href="migrate.php" class="btn btn-outline-warning"><i class="bi bi-database-fill-gear me-2"></i> Migrate Database</a>
-                        </div>
-                    </div>
-
-                    <hr>
-
-                    <h5>Worker Configuration</h5>
-                    <?php if (isset($success) && $success): ?>
-                        <div class="alert alert-success"><?= is_string($success) ? htmlspecialchars($success) : 'Settings saved successfully.' ?></div>
-                    <?php endif; ?>
-                    <?php if (isset($error)): ?>
-                        <div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
-                    <?php endif; ?>
-                    
-                    <form method="post">
-                        <h5>Global Exclusions</h5>
-                        <p class="text-muted small">Select file types to automatically exclude from all scans, even if they appear in sitemaps.</p>
+                    <div class="tab-content" id="adminTabsContent">
                         
-                        <?php 
-                            $savedExclusions = explode(',', $settings['excluded_extensions'] ?? '');
-                            $hasDocs = count(array_intersect(['pdf','doc'], $savedExclusions)) > 0;
-                            $hasImages = count(array_intersect(['jpg','png'], $savedExclusions)) > 0;
-                            $hasMedia = count(array_intersect(['mp4','mp3'], $savedExclusions)) > 0;
-                            $hasArchives = count(array_intersect(['zip','rar'], $savedExclusions)) > 0;
-                        ?>
+                        <!-- TAB 1: CONFIGURATION (As Is) -->
+                        <div class="tab-pane fade show active" id="config" role="tabpanel">
+                            <form method="post">
+                                <h5>Global Exclusions</h5>
+                                <p class="text-muted small">Select file types to automatically exclude from all scans.</p>
+                                
+                                <?php 
+                                    $savedExclusions = explode(',', $settings['excluded_extensions'] ?? '');
+                                    $hasDocs = count(array_intersect(['pdf','doc'], $savedExclusions)) > 0;
+                                    $hasImages = count(array_intersect(['jpg','png'], $savedExclusions)) > 0;
+                                    $hasMedia = count(array_intersect(['mp4','mp3'], $savedExclusions)) > 0;
+                                    $hasArchives = count(array_intersect(['zip','rar'], $savedExclusions)) > 0;
+                                ?>
 
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="exclude_docs" id="exclude_docs" <?= $hasDocs ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="exclude_docs">Documents (PDF, Office)</label>
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="exclude_docs" id="exclude_docs" <?= $hasDocs ? 'checked' : '' ?>>
+                                            <label class="form-check-label" for="exclude_docs">Documents (PDF, Office)</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="exclude_images" id="exclude_images" <?= $hasImages ? 'checked' : '' ?>>
+                                            <label class="form-check-label" for="exclude_images">Images (JPG, PNG, SVG)</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="exclude_media" id="exclude_media" <?= $hasMedia ? 'checked' : '' ?>>
+                                            <label class="form-check-label" for="exclude_media">Media (MP3, MP4, AVI)</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="exclude_archives" id="exclude_archives" <?= $hasArchives ? 'checked' : '' ?>>
+                                            <label class="form-check-label" for="exclude_archives">Archives (ZIP, RAR)</label>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="exclude_images" id="exclude_images" <?= $hasImages ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="exclude_images">Images (JPG, PNG, SVG)</label>
+
+                                <div class="mb-4">
+                                    <label class="form-label">Additional Extensions</label>
+                                    <input type="text" name="custom_exclusions" class="form-control" placeholder="e.g. xml, css, js" value="<?= htmlspecialchars($settings['excluded_extensions'] ?? '') ?>">
                                 </div>
+                                
+                                <hr>
+                                <h5>Worker Settings</h5>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Batch Limit</label>
+                                        <input type="number" name="worker_limit" class="form-control" value="<?= $settings['worker_limit'] ?>" min="1" max="100">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Scan Delay (sec)</label>
+                                        <input type="number" name="scan_delay" class="form-control" value="<?= $settings['scan_delay'] ?>" min="0" max="10">
+                                    </div>
+                                </div>
+
+                                <hr>
+                                <h5>Scan Criteria</h5>
+                                <div class="mb-3">
+                                    <label class="form-label">WCAG Level</label>
+                                    <select name="wcag_level" class="form-select">
+                                        <option value="AA" <?= ($settings['wcag_level'] ?? 'AA') === 'AA' ? 'selected' : '' ?>>Level AA (Standard)</option>
+                                        <option value="AAA" <?= ($settings['wcag_level'] ?? 'AA') === 'AAA' ? 'selected' : '' ?>>Level AAA (Strict)</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="mb-3 form-check">
+                                    <input type="hidden" name="include_best_practices" value="0">
+                                    <input type="checkbox" name="include_best_practices" value="1" class="form-check-input" id="bpCheck" <?= ($settings['include_best_practices'] ?? 1) == 1 ? 'checked' : '' ?>>
+                                    <label class="form-check-label" for="bpCheck">Include Best Practice Checks</label>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary mt-2">Save Configuration</button>
+                            </form>
+                        </div>
+
+                        <!-- TAB 2: MAINTENANCE -->
+                        <div class="tab-pane fade" id="maintenance" role="tabpanel">
+                            <h5>Database Tools</h5>
+                            <div class="d-grid gap-2 d-md-flex mb-4">
+                                <a href="admin_logs.php" class="btn btn-outline-dark"><i class="bi bi-journal-text me-2"></i> View Logs</a>
+                                <a href="verify_db.php" class="btn btn-outline-info"><i class="bi bi-shield-check me-2"></i> Verify DB Schema</a>
+                                <a href="migrate.php" class="btn btn-outline-warning"><i class="bi bi-database-fill-gear me-2"></i> Run Migrations</a>
                             </div>
-                            <div class="col-md-6">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="exclude_media" id="exclude_media" <?= $hasMedia ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="exclude_media">Media (MP3, MP4, AVI)</label>
-                                </div>
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" name="exclude_archives" id="exclude_archives" <?= $hasArchives ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="exclude_archives">Archives (ZIP, RAR)</label>
-                                </div>
-                            </div>
-                        </div>
 
-                        <div class="mb-4">
-                            <label class="form-label">Additional Extensions</label>
-                            <input type="text" name="custom_exclusions" class="form-control" placeholder="e.g. xml, css, js" value="<?= htmlspecialchars($settings['excluded_extensions'] ?? '') ?>">
-                            <div class="form-text">Comma-separated list of extensions to exclude. Note: The checkboxes above are also saved here.</div>
-                        </div>
-                        
-                        <hr>
-                        <h5>Worker Configuration</h5>
-                        <div class="mb-3">
-                            <label class="form-label">Worker Batch Limit</label>
-                            <input type="number" name="worker_limit" class="form-control" value="<?= $settings['worker_limit'] ?>" min="1" max="100">
-                            <div class="form-text">Number of pages to process in one worker run (CLI).</div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Scan Delay (seconds)</label>
-                            <input type="number" name="scan_delay" class="form-control" value="<?= $settings['scan_delay'] ?>" min="0" max="10">
-                            <div class="form-text">Pause between scans to prevent server overload.</div>
-                        </div>
-                        <hr>
-                        <h5>Worker Maintenance</h5>
-                        <p class="text-muted small">Run this if the worker fails with "Module not found" or "Invalid ELF header" (Linux/Windows mismatch).</p>
-                        
-                        <?php if ($repairOutput): ?>
-                            <div class="alert alert-secondary font-monospace" style="max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 0.8em; background: #222; color: #eee;">
+                            <hr>
+                            
+                            <h5>Worker Health</h5>
+                            <p class="text-muted small">Use this to repair the worker if it fails to start due to dependency errors.</p>
+                            
+                            <?php if ($repairOutput): ?>
+                                <div class="alert alert-secondary font-monospace" style="max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 0.8em; background: #222; color: #eee;">
 <strong>$ npm install (Clean)</strong>
 <?= htmlspecialchars($repairOutput) ?>
+                                </div>
+                            <?php endif; ?>
+
+                            <form method="post" onsubmit="return confirm('This will reinstall Node dependencies. Continue?');">
+                                <input type="hidden" name="action" value="repair_worker">
+                                <button type="submit" class="btn btn-warning"><i class="bi bi-tools me-2"></i> Re-Install Node Dependencies</button>
+                            </form>
+                        </div>
+
+                        <!-- TAB 3: ACCESS CONTROL -->
+                        <div class="tab-pane fade" id="users" role="tabpanel">
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h5>Existing Users</h5>
+                                    <table class="table table-sm">
+                                        <thead><tr><th>Username</th><th>Created</th><th>Action</th></tr></thead>
+                                        <tbody>
+                                            <?php foreach ($users as $u): ?>
+                                            <tr>
+                                                <td><?= htmlspecialchars($u['username']) ?> 
+                                                    <?php if($u['username'] === $_SESSION['username']) echo '<span class="badge bg-info">You</span>'; ?>
+                                                </td>
+                                                <td><?= substr($u['created_at'], 0, 10) ?></td>
+                                                <td>
+                                                    <?php if($u['username'] !== $_SESSION['username']): ?>
+                                                    <form method="post" style="display:inline;" onsubmit="return confirm('Delete user <?= $u['username'] ?>?');">
+                                                        <input type="hidden" name="action" value="delete_user">
+                                                        <input type="hidden" name="username" value="<?= htmlspecialchars($u['username']) ?>">
+                                                        <button class="btn btn-danger btn-sm py-0">Del</button>
+                                                    </form>
+                                                    <?php endif; ?>
+                                                </td>
+                                            </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="col-md-6 border-start">
+                                    <h5>Create New User</h5>
+                                    <form method="post" class="mb-4">
+                                        <input type="hidden" name="action" value="create_user">
+                                        <div class="mb-2">
+                                            <input type="text" name="new_username" class="form-control form-control-sm" placeholder="Username" required>
+                                        </div>
+                                        <div class="mb-2">
+                                            <input type="password" name="new_password" class="form-control form-control-sm" placeholder="Password" required>
+                                        </div>
+                                        <button class="btn btn-success btn-sm w-100">Create User</button>
+                                    </form>
+                                    
+                                    <hr>
+                                    
+                                    <h5>Change Your Password</h5>
+                                    <form method="post">
+                                        <input type="hidden" name="action" value="change_password">
+                                        <div class="mb-2">
+                                            <input type="password" name="new_password" class="form-control form-control-sm" placeholder="New Password" autocomplete="new-password">
+                                        </div>
+                                        <div class="mb-2">
+                                            <input type="password" name="confirm_password" class="form-control form-control-sm" placeholder="Confirm" autocomplete="new-password">
+                                        </div>
+                                        <button type="submit" class="btn btn-secondary btn-sm w-100">Update My Password</button>
+                                    </form>
+                                </div>
                             </div>
-                        <?php endif; ?>
 
-                        <form method="post" class="mb-4" onsubmit="return confirm('This will delete and reinstall all Node modules. It takes about 2 minutes. Continue?');">
-                            <input type="hidden" name="action" value="repair_worker">
-                            <button type="submit" class="btn btn-warning"><i class="bi bi-tools me-2"></i> Re-Install Node Dependencies</button>
-                        </form>
-
-                        <hr>
-                        <h5>Scan Criteria</h5>
-                        <div class="mb-3">
-                            <label class="form-label">WCAG Level</label>
-                            <select name="wcag_level" class="form-select">
-                                <option value="AA" <?= ($settings['wcag_level'] ?? 'AA') === 'AA' ? 'selected' : '' ?>>Level AA (Standard)</option>
-                                <option value="AAA" <?= ($settings['wcag_level'] ?? 'AA') === 'AAA' ? 'selected' : '' ?>>Level AAA (Strict)</option>
-                            </select>
-                            <div class="form-text">Level AA is the standard for most public sector and commercial sites. Level AAA is the highest standard.</div>
                         </div>
-                        
-                        <div class="mb-3 form-check">
-                            <input type="hidden" name="include_best_practices" value="0">
-                            <input type="checkbox" name="include_best_practices" value="1" class="form-check-input" id="bpCheck" <?= ($settings['include_best_practices'] ?? 1) == 1 ? 'checked' : '' ?>>
-                            <label class="form-check-label" for="bpCheck">Include Best Practice Checks</label>
-                            <div class="form-text">Checks for common usability and SEO issues that aren't strict WCAG failures (e.g., broken links, suspicious link text).</div>
-                        </div>
-
-                        <hr>
-                        <h5>Admin Security</h5>
-                        <div class="mb-3">
-                            <label class="form-label">New Password</label>
-                            <input type="password" name="new_password" class="form-control" autocomplete="new-password">
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Confirm Password</label>
-                            <input type="password" name="confirm_password" class="form-control" autocomplete="new-password">
-                        </div>
-
-                        <button type="submit" class="btn btn-primary">Save Settings</button>
-                        <a href="/" class="btn btn-link">Cancel</a>
-                    </form>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+    
+    <!-- Bootstrap JS for Tabs -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

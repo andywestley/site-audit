@@ -16,6 +16,10 @@ async function run() {
     // 2. Heartbeat (Startup)
     db.updateHeartbeat();
 
+    // 2.5 Reset Stuck Jobs
+    // If we are starting up, any job marked 'processing' is actually a zombie from a previous run.
+    await db.resetStuckJobs();
+
     // 3. Get Settings
     workerLimit = await db.getSetting('worker_limit', 10);
     logger.info(`Worker Config: Limit=${workerLimit}`);

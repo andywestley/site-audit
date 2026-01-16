@@ -207,6 +207,19 @@ class Database {
             if (err) logger.error("Heartbeat Error:", { error: err.message });
         });
     }
+
+    resetStuckJobs() {
+        return new Promise((resolve) => {
+            // Reset any 'processing' jobs back to 'queued' so they can be retried.
+            this.db.run("UPDATE pages SET status = 'queued' WHERE status = 'processing'", [], (err) => {
+                if (err) logger.error("Reset Stuck Jobs Error:" + err.message);
+                else {
+                    // logger.info("Reset stuck jobs"); 
+                }
+                resolve();
+            });
+        });
+    }
 }
 
 module.exports = new Database();

@@ -77,4 +77,10 @@ class Auth {
         $stmt = $this->pdo->prepare("UPDATE users SET password = ? WHERE username = ?");
         return $stmt->execute([$hash, $username]);
     }
+
+    public function deleteUser(string $username): bool {
+        // Prevent deleting self? Logic should be in UI controller
+        $stmt = $this->pdo->prepare("DELETE FROM users WHERE username = ?");
+        return $stmt->execute([$username]);
+    }
 }
