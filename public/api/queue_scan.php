@@ -1,11 +1,21 @@
-<?php
+header('Content-Type: application/json');
+ini_set('display_errors', 0); 
+error_reporting(E_ALL); 
+ini_set('error_log', __DIR__ . '/../../logs/php_errors.log');
+
+// Register Shutdown Handler EARLY
+register_shutdown_function(function() {
+    $error = error_get_last();
+    if ($error && ($error['type'] === E_ERROR || $error['type'] === E_PARSE || $error['type'] === E_CORE_ERROR || $error['type'] === E_COMPILE_ERROR)) {
+        http_response_code(500);
+        // Force JSON response
+        echo json_encode(['error' => "Fatal Error: {$error['message']} in {$error['file']}:{$error['line']}"]);
+        exit;
+    }
+});
+
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
-
-header('Content-Type: application/json');
-ini_set('display_errors', 0); // Ensure no HTML/text errors break JSON
-error_reporting(E_ALL); // Still log errors
-ini_set('error_log', __DIR__ . '/../../logs/php_errors.log'); // Capture errors to visible file
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $pdo = $db->getPdo();

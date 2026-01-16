@@ -669,7 +669,31 @@ foreach ($historyData as $h) {
             .catch(error => {
                 if (window.Logger) window.Logger.error('Failed to queue scan', {error: error.toString()});
                 console.error(error);
-                alert('DEBUG ERROR: ' + error.message);
+                // alert('DEBUG ERROR: ' + error.message);
+                
+                // Remove existing error box if any
+                const existingInfo = document.getElementById('scan-error-debug');
+                if (existingInfo) existingInfo.remove();
+
+                // Create a copyable error box
+                const debugDiv = document.createElement('div');
+                debugDiv.id = 'scan-error-debug';
+                debugDiv.className = 'mt-2';
+                debugDiv.innerHTML = `
+                    <div class="alert alert-danger">
+                        <strong>Scan Request Failed:</strong><br>
+                        <textarea class="form-control mt-1" rows="3" readonly style="font-family: monospace; font-size: 0.85rem;">${error.message}</textarea>
+                        <div class="mt-1 small text-muted">Please copy the error above and share it with support.</div>
+                    </div>
+                `;
+                
+                // Append after the button container (or find button)
+                const btn = document.getElementById('queueScan');
+                btn.parentNode.appendChild(debugDiv); // btn is inside a div? check layout.
+                // Layout: <div class="btn-group"> ... <button id="queueScan">
+                // Actually button is: <button id="queueScan" ...>Request Manual Scan</button>
+                // It is inside <div>...</div> in header.
+                
                 this.disabled = false;
                 this.textContent = 'Request Manual Scan';
             });
