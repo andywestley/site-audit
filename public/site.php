@@ -125,7 +125,8 @@ foreach ($historyData as $h) {
     <!-- OVERVIEW SECTION -->
     <div class="row mb-4">
         <!-- SCORE CARD -->
-        <div class="col-md-4">
+        <!-- SCORE CARD -->
+        <div class="col-md-3">
             <div class="card h-100 shadow-sm border-0">
                 <div class="card-body text-center d-flex flex-column justify-content-center">
                     <?php if (($latestSnapshot['total_pages'] ?? 0) > 0): ?>
@@ -152,8 +153,77 @@ foreach ($historyData as $h) {
             </div>
         </div>
 
-        <!-- STATS & CHART -->
-        <div class="col-md-8">
+        <!-- BREAKDOWN CARDS -->
+        <div class="col-md-9">
+            <div class="row g-3 h-100">
+                <?php
+                // Calculate breakdown from Live Data (latest snapshot)
+                $bd = json_decode($latestSnapshot['issue_breakdown'] ?? '{}', true);
+                
+                // Helper to sum wildcard keys
+                $sumTags = function($pattern) use ($bd) {
+                    $sum = 0;
+                    foreach ($bd as $tag => $count) {
+                        if ($pattern === 'wcag2a' && ($tag === 'wcag2a' || $tag === 'wcag21a' || $tag === 'wcag22a')) $sum += $count;
+                        if ($pattern === 'wcag2aa' && ($tag === 'wcag2aa' || $tag === 'wcag21aa' || $tag === 'wcag22aa')) $sum += $count;
+                        if ($pattern === 'best-practice' && $tag === 'best-practice') $sum += $count;
+                        if ($pattern === 'aria' && strpos($tag, 'cat.aria') !== false) $sum += $count; // Axe uses cat.aria? Check mapping. uses cat.
+                    }
+                    return $sum;
+                };
+
+                $countA = $sumTags('wcag2a');
+                $countAA = $sumTags('wcag2aa');
+                $countBP = $sumTags('best-practice');
+                
+                // For ARIA/Other, we might need a simpler approach or just sum untracked?
+                // Actually, let's stick to the core 3 for now: A, AA, Best Practice.
+                // maybe add "Total" card?
+                ?>
+                
+                <div class="col-md-3">
+                    <div class="card h-100 border-0 shadow-sm bg-light">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted text-uppercase small">Level A</h6>
+                            <div class="display-5 fw-bold text-danger"><?= $countA ?></div>
+                            <small class="text-muted">Must Fix</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card h-100 border-0 shadow-sm bg-light">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted text-uppercase small">Level AA</h6>
+                            <div class="display-5 fw-bold text-warning text-dark"><?= $countAA ?></div>
+                            <small class="text-muted">Should Fix</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card h-100 border-0 shadow-sm bg-light">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted text-uppercase small">Best Practice</h6>
+                            <div class="display-5 fw-bold text-success"><?= $countBP ?></div>
+                            <small class="text-muted">Recommended</small>
+                        </div>
+                    </div>
+                </div>
+                 <div class="col-md-3">
+                    <div class="card h-100 border-0 shadow-sm bg-light">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted text-uppercase small">Total Issues</h6>
+                            <div class="display-5 fw-bold text-dark"><?= $latestSnapshot['total_issues'] ?? 0 ?></div>
+                            <small class="text-muted">Across all pages</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- CHART SECTION -->
+    <div class="row mb-4">
+        <div class="col-12">
             <div class="card h-100 shadow-sm">
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
                     <span class="fw-bold text-muted">Performance Trend</span>

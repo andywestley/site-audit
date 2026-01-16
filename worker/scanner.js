@@ -108,8 +108,15 @@ class Scanner {
                     message: v.help,
                     type: 'error',
                     context: node.html,
-                    selector: node.target.join(', '), // Ensure usage of selector
-                    wcag: v.tags.filter(t => t.startsWith('wcag')).join(', '),
+                    selector: node.target.join(', '),
+                    // Save ALL tags that are relevant (wcag, best-practice, section508, aria)
+                    // Filter out internal axe tags if needed, but usually we want them all for reporting
+                    wcag: v.tags.filter(t =>
+                        t.startsWith('wcag') ||
+                        t === 'best-practice' ||
+                        t === 'section508' ||
+                        t.startsWith('cat.')
+                    ).join(', '),
                     lineNumber: lineNumber
                 });
             });
