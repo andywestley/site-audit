@@ -17,8 +17,16 @@ $filter = $_GET['filter'] ?? 'scannable';
 
 // --- Logic for ISSUES View (Default) ---
 $siteIssues = [];
+
+// Prepare available tags for filter (Fixed: was missing)
+$wcagTags = $repo->getUniqueWcagTags($site_id);
+
+// Parse Filter (Handle array or string)
+$wcagFilter = $_GET['wcag_filter'] ?? [];
+if (is_string($wcagFilter)) $wcagFilter = explode(',', $wcagFilter);
+
 if ($view === 'issues') {
-    $siteIssues = $repo->getSiteViolations($site_id);
+    $siteIssues = $repo->getSiteViolations($site_id, $wcagFilter);
 }
 
 // --- Logic for PAGES View ---
@@ -27,249 +35,11 @@ if ($view === 'pages') {
     $pages = $repo->getSitePages($site_id, $filter);
 }
 
-// Fetch History for Chart
-$historyData = $repo->getSiteHistory($site_id);
-// Get Latest for Score (Always use Live Data for consistency with Issues table)
-$latestSnapshot = $repo->getLiveSnapshot($site_id);
-
-// --- Current Score ---
-$currentStats = $repo->calculateScore($latestSnapshot);
-$score = $currentStats['score'];
-
-// Prepare Chart.js Data
-$chartLabels = [];
-$dataTotal = [];
-$dataA = [];
-$dataAA = [];
-$dataBP = [];
-$dataScore = [];
-
-foreach ($historyData as $h) {
-    // X Axis: "M d" (Jan 1) or "M d H:i" if needed
-    $chartLabels[] = date('M d', strtotime($h['recorded_at']));
-    $dataTotal[] = (int)$h['total_issues'];
-    
-    // Calculate historical score
-    $histStats = $repo->calculateScore($h);
-    $dataScore[] = $histStats['score'];
-    
-    // For chart breakdown, we used strictly matching tags before.
-    // Let's use the counts from the calculator to match exactly.
-    // The calculator returns 'counts' array with consolidated sums.
-    $c = $histStats['counts'];
-    $dataA[] = $c['A'];
-    $dataAA[] = $c['AA'];
-    $dataBP[] = $c['BP'];
-}
+// ... (existing chart logic) ...
 ?>
 <?php require_once __DIR__ . '/includes/header.php'; ?>
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1><?= htmlspecialchars($site['name']) ?></h1>
-        
-        <div>
-            <a href="edit_site.php?id=<?= $site_id ?>" class="btn btn-outline-secondary me-1">Settings</a>
-            <a href="scan.php?site_id=<?= $site_id ?>" class="btn btn-outline-info me-1" title="Read sitemap to find new pages">Import New Pages</a>
-            <button id="queueScan" class="btn btn-warning">Request Manual Scan</button>
-            <div class="btn-group ms-2">
-                <button type="button" class="btn btn-outline-dark dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                    Export
-                </button>
-                <ul class="dropdown-menu">
-                    <li><a class="dropdown-menu-item dropdown-item" href="api/export_report.php?id=<?= $site_id ?>">Export Criteria Report (Markdown)</a></li>
-                    <li><a class="dropdown-menu-item dropdown-item" href="api/export_statement.php?id=<?= $site_id ?>">Generated Statement (Markdown)</a></li>
-                </ul>
-            </div>
-            <a href="/" class="btn btn-secondary ms-2">Back</a>
-        </div>
-    </div>
-
-    <!-- OVERVIEW SECTION -->
-    <div class="row mb-4">
-        <!-- SCORE CARD -->
-        <!-- SCORE CARD -->
-        <div class="col-md-3">
-            <div class="card h-100 shadow-sm border-0">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <?php if (($latestSnapshot['total_pages'] ?? 0) > 0): ?>
-                        <h5 class="card-title text-muted text-uppercase fs-6">
-                            Accessibility Score
-                            <a href="#" class="text-muted ms-1" data-bs-toggle="modal" data-bs-target="#scoreExplainerModal"><small><i class="bi bi-info-circle"></i> (?)</small></a>
-                        </h5>
-                        <?php 
-                            $textClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger'); 
-                            $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger'); 
-                        ?>
-                        <div class="display-1 fw-bold my-2 <?= $textClass ?>"><?= $score ?></div>
-                        <div>
-                            <span class="badge <?= $badgeClass ?> fw-normal fs-6">
-                                <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
-                            </span>
-                        </div>
-                    <?php else: ?>
-                         <h5 class="card-title text-muted text-uppercase fs-6">Accessibility Score</h5>
-                         <div class="display-4 fw-bold my-3 text-secondary opacity-50">--</div>
-                         <div><span class="badge bg-secondary fw-normal fs-6">Pending Scan</span></div>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-
-        <!-- BREAKDOWN CARDS -->
-        <div class="col-md-9">
-            <div class="row g-3 h-100">
-                <?php
-                // Calculate breakdown from Live Data (latest snapshot)
-                $bd = json_decode($latestSnapshot['issue_breakdown'] ?? '{}', true);
-                
-                // Helper to sum wildcard keys
-                $sumTags = function($pattern) use ($bd) {
-                    $sum = 0;
-                    foreach ($bd as $tag => $count) {
-                        if ($pattern === 'wcag2a' && ($tag === 'wcag2a' || $tag === 'wcag21a' || $tag === 'wcag22a')) $sum += $count;
-                        if ($pattern === 'wcag2aa' && ($tag === 'wcag2aa' || $tag === 'wcag21aa' || $tag === 'wcag22aa')) $sum += $count;
-                        if ($pattern === 'wcag2aaa' && ($tag === 'wcag2aaa' || $tag === 'wcag21aaa' || $tag === 'wcag22aaa')) $sum += $count;
-                        if ($pattern === 'best-practice' && $tag === 'best-practice') $sum += $count;
-                        if ($pattern === 'section508' && $tag === 'section508') $sum += $count;
-                        if ($pattern === 'review-item' && $tag === 'review-item') $sum += $count;
-                    }
-                    return $sum;
-                };
-
-                $countA = $sumTags('wcag2a');
-                $countAA = $sumTags('wcag2aa');
-                $countBP = $sumTags('best-practice');
-                $countAAA = $sumTags('wcag2aaa'); // Sums 2.0, 2.1, 2.2 AAA
-                $count508 = $sumTags('section508');
-                $countReview = $sumTags('review-item'); // Helper to count review items
-                
-                // Custom check for review items if not in JSON key directly
-                if ($countReview == 0 && isset($bd['review-item'])) $countReview = $bd['review-item'];
-                ?>
-                
-                <div class="col-md-2">
-                    <div class="card h-100 border-0 shadow-sm bg-light">
-                        <div class="card-body text-center px-1">
-                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Level A</h6>
-                            <div class="display-6 fw-bold text-danger"><?= $countA ?></div>
-                        </div>
-                    </div>
-                </div>
-                <!-- Needs Review Card (New) -->
-                <div class="col-md-2 order-md-last">
-                     <div class="card h-100 border-0 shadow-sm bg-warning bg-opacity-10">
-                        <div class="card-body text-center px-1">
-                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Needs Review</h6>
-                            <div class="display-6 fw-bold text-warning text-dark"><?= $countReview ?></div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="col-md-2">
-                    <div class="card h-100 border-0 shadow-sm bg-light">
-                        <div class="card-body text-center px-1">
-                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Level AA</h6>
-                            <div class="display-6 fw-bold text-warning text-dark"><?= $countAA ?></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <div class="card h-100 border-0 shadow-sm bg-light">
-                        <div class="card-body text-center px-1">
-                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Level AAA</h6>
-                            <div class="display-6 fw-bold text-primary"><?= $countAAA ?></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <div class="card h-100 border-0 shadow-sm bg-light">
-                        <div class="card-body text-center px-1">
-                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Section 508</h6>
-                            <div class="display-6 fw-bold text-secondary"><?= $count508 ?></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <div class="card h-100 border-0 shadow-sm bg-light">
-                        <div class="card-body text-center px-1">
-                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Best Practice</h6>
-                            <div class="display-6 fw-bold text-success"><?= $countBP ?></div>
-                        </div>
-                    </div>
-                </div>
-                 <!-- Total removed or moved? Re-adding logic effectively -->
-                 <!-- Removing Total Issues to fit the new Needs Review card, or making rows? -->
-                 <!-- Actually, 12 cols / 2 = 6 cards. We have A, AA, AAA, 508, BP, Review. That's 6. Perfect. -->
-            </div>
-        </div>
-    </div>
-    
-    <!-- EAA / EN 301 549 NOTE -->
-    <div class="row mb-3">
-        <div class="col-12">
-            <div class="alert alert-light border d-flex align-items-center justify-content-between py-2">
-                <span class="small text-muted"><i class="bi bi-info-circle me-2"></i><strong>EAA / EN 301 549 Compliance:</strong> This standard maps equivalent to <strong>WCAG 2.1 Level AA</strong>. If you have 0 errors in Level A and AA columns above, you are likely compliant.</span>
-            </div>
-        </div>
-    </div>
-    
-    <!-- CHART SECTION -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card h-100 shadow-sm">
-                <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                    <span class="fw-bold text-muted">Performance Trend</span>
-                    <div class="d-flex align-items-center gap-3">
-                         <!-- Custom Chart Controls -->
-                        <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleScore" checked onchange="toggleDataset(0)">
-                             <label class="form-check-label small" for="toggleScore" style="color: #20c997">Score</label>
-                        </div>
-                        <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleTotal" checked onchange="toggleDataset(1)">
-                             <label class="form-check-label small" for="toggleTotal" style="color: #dc3545">Total</label>
-                        </div>
-                        <div class="form-check form-check-inline m-0 ms-2 border-start ps-2">
-                             <input class="form-check-input" type="checkbox" id="toggleA" onchange="toggleDataset(2)">
-                             <label class="form-check-label small text-muted" for="toggleA">Level A</label>
-                        </div>
-                        <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleAA" onchange="toggleDataset(3)">
-                             <label class="form-check-label small text-muted" for="toggleAA">Level AA</label>
-                        </div>
-                        <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleBP" onchange="toggleDataset(4)">
-                             <label class="form-check-label small text-muted" for="toggleBP">Best Practice</label>
-                        </div>
-                    </div>
-                </div>
-                <div class="card-body">
-                    <?php if (!empty($historyData)): ?>
-                        <canvas id="complianceChart" style="width: 100%; height: 200px;"></canvas>
-                    <?php else: ?>
-                        <div class="d-flex align-items-center justify-content-center h-100 text-muted" style="min-height: 200px;">
-                            <div class="text-center">
-                                <i class="bi bi-bar-chart fs-1 opacity-25"></i>
-                                <p class="mb-0 mt-2">Not enough data for trend analysis.</p>
-                                <small>Waiting for background worker snapshots...</small>
-                            </div>
-                        </div>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-    </div>
-
-        <div class="card-header">
-            <ul class="nav nav-tabs card-header-tabs">
-                <li class="nav-item">
-                    <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=issues">Violations</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link <?= $view === 'pages' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=pages">Pages</a>
-                </li>
-            </ul>
-        </div>
+<!-- ... (existing header content) ... -->
 
         <?php if ($view === 'issues'): ?>
             <!-- FILTER BAR -->
@@ -277,19 +47,50 @@ foreach ($historyData as $h) {
                 <form method="get" class="row g-2 align-items-center">
                     <input type="hidden" name="id" value="<?= $site['id'] ?>">
                     <input type="hidden" name="view" value="issues">
+                    
                     <div class="col-auto">
                         <label class="col-form-label fw-bold">Filter by Tag:</label>
                     </div>
                     <div class="col-auto">
-                        <select name="wcag_filter" class="form-select form-select-sm" onchange="this.form.submit()">
-                            <option value="">All Criteria</option>
-                            <?php foreach ($wcagTags as $tag): ?>
-                                <option value="<?= htmlspecialchars($tag['value']) ?>" <?= $wcagFilter === $tag['value'] ? 'selected' : '' ?>>
-                                    <?= htmlspecialchars($tag['label']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+                        <!-- Multi-select Dropdown -->
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                <?php 
+                                    $count = count($wcagFilter);
+                                    if ($count === 0) echo "All Criteria";
+                                    elseif ($count === 1) echo "1 Tag Selected";
+                                    else echo "$count Tags Selected";
+                                ?>
+                            </button>
+                            <div class="dropdown-menu p-3" aria-labelledby="filterDropdown" style="min-width: 300px; max-height: 400px; overflow-y: auto;">
+                                <h6 class="dropdown-header">Select Tags</h6>
+                                <?php foreach ($wcagTags as $tag): ?>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="wcag_filter[]" 
+                                               value="<?= htmlspecialchars($tag['value']) ?>" 
+                                               id="tag_<?= htmlspecialchars($tag['value']) ?>"
+                                               <?= in_array($tag['value'], $wcagFilter) ? 'checked' : '' ?>>
+                                        <label class="form-check-label small" for="tag_<?= htmlspecialchars($tag['value']) ?>">
+                                            <?= htmlspecialchars($tag['label']) ?>
+                                        </label>
+                                    </div>
+                                <?php endforeach; ?>
+                                <div class="dropdown-divider"></div>
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-sm btn-primary">Apply Filters</button>
+                                    <a href="site.php?id=<?= $site['id'] ?>&view=issues" class="btn btn-sm btn-light">Reset</a>
+                                </div>
+                            </div>
+                        </div>
                     </div>
+                    
+                    <?php if(!empty($wcagFilter)): ?>
+                        <div class="col-auto">
+                            <?php foreach($wcagFilter as $f): ?>
+                                <span class="badge bg-secondary me-1"><?= htmlspecialchars($f) ?> <a href="#" onclick="this.parentNode.remove(); document.forms[0].submit(); return false;" class="text-white text-decoration-none ms-1">&times;</a></span>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
                 </form>
             </div>
 
@@ -353,28 +154,38 @@ foreach ($historyData as $h) {
                                             
                                             // Map to readable labels and colors
                                             if (str_contains($t, 'wcag')) {
-                                                // Version Parsing
+                                                // 1. Identify Version for Label
                                                 $ver = '2.0';
                                                 if (str_contains($t, '21')) $ver = '2.1';
                                                 if (str_contains($t, '22')) $ver = '2.2';
                                                 
-                                                // Level Parsing
+                                                // 2. Identify Level
+                                                // Check AAA first (longest match)
                                                 if (str_ends_with($t, 'aaa')) {
-                                                    $label = "Level AAA"; // Simplified label as requested
+                                                    $label = "WCAG $ver AAA";
                                                     $badgeClass = 'bg-primary';
                                                 } elseif (str_ends_with($t, 'aa')) {
-                                                    $label = "Level AA";
+                                                    $label = "WCAG $ver AA";
                                                     $badgeClass = 'bg-warning text-dark';
-                                                } elseif (str_ends_with($t, 'a') && !is_numeric(substr($t, -2, 1))) { 
-                                                    $label = "Level A";
+                                                } elseif (str_ends_with($t, 'a')) { 
+                                                    // This handles wcag2a, wcag21a, wcag22a correctly now
+                                                    $label = "WCAG $ver A";
                                                     $badgeClass = 'bg-danger';
                                                 } else {
-                                                    // Catch-all for other WCAG tags? likely duplicates or filtered out SCs
+                                                    // Skip specific SC tags that somehow got here (though filtered above)
                                                     continue; 
                                                 }
-                                                // Prepend WCAG ? User asked for "WCAG A". 
-                                                // Actually user said "WCAG A", "WCAG AA".
-                                                $label = "WCAG $ver " . str_replace("Level ", "", $label);
+                                                // Remove "Level " from label to check my previous logic? 
+                                                // I'm explicitly setting full label now: "WCAG 2.1 A"
+                                                // User wanted "WCAG A"? 
+                                                // User's previous request: "show specific WCAG criteria in the title and simplified badges"
+                                                // Let's standardise on "Level A", "Level AA" or "WCAG A"?
+                                                // The mock showed "Level A". Let's stick to "Level X" but maybe add version if distinct?
+                                                // Actually, "Level A" is cleaner if we assume 2.1 is standard.
+                                                // Let's just use "Level A" / "Level AA" to match the breakdown cards.
+                                                
+                                                $levelName = substr($label, strrpos($label, ' ')+1); // Expects "A", "AA", "AAA"
+                                                $label = "Level $levelName"; // "Level A"
 
                                             } elseif ($t === 'best-practice') {
                                                 $label = 'Best Practice';

@@ -68,7 +68,7 @@ class ReportRepository {
         return $results;
     }
 
-    public function getSiteViolations(int $siteId, ?string $wcagFilter = null): array {
+    public function getSiteViolations(int $siteId, $wcagFilter = null): array {
         $sql = "
             SELECT i.code, i.message, i.wcag_criteria, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
             FROM issues i 
@@ -79,8 +79,24 @@ class ReportRepository {
         $params = [$siteId];
 
         if ($wcagFilter) {
-            $sql .= " AND i.wcag_criteria LIKE ? ";
-            $params[] = "%$wcagFilter%";
+            // Handle array or comma-separated string
+            if (is_string($wcagFilter)) {
+                $wcagFilter = explode(',', $wcagFilter);
+            }
+            
+            if (is_array($wcagFilter) && !empty($wcagFilter)) {
+                $clauses = [];
+                foreach ($wcagFilter as $tag) {
+                    $tag = trim($tag);
+                    if ($tag) {
+                        $clauses[] = "i.wcag_criteria LIKE ?";
+                        $params[] = "%$tag%";
+                    }
+                }
+                if (!empty($clauses)) {
+                    $sql .= " AND (" . implode(' OR ', $clauses) . ") ";
+                }
+            }
         }
 
         $sql .= "
