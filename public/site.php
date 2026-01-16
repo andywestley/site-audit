@@ -745,8 +745,8 @@ foreach ($historyData as $h) {
                     </div>
 
                     <p class="small text-muted">
-                        Issue Weights: Level A (3.0), Level AA (1.5), Best Practice (0.5).<br>
-                        <em>A perfect score requires 0 issues. A score starts dropping significantly as the average issues per page increases.</em>
+                        <strong>Weights:</strong> Level A (3.0), Level AA (1.5), Level AAA (0.5), Best Practice (0.1), Needs Review (0.1).<br>
+                        <em>A perfect score requires 0 weighted issues. The score drops as the density of errors per page increases.</em>
                     </p>
                 </div>
             </div>
