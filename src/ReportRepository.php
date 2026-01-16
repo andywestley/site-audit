@@ -31,9 +31,52 @@ class ReportRepository {
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
             WHERE p.site_id = ?
+        ";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$siteId]);
+        
+        $rawTags = [];
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $tags = explode(',', $row['wcag_criteria'] ?? '');
+            foreach ($tags as $t) {
+                $t = trim($t);
+                if ($t) $rawTags[] = $t;
+            }
         }
-
-        return $results;
+        
+        $rawTags = array_unique($rawTags);
+        sort($rawTags);
+        
+        $formatted = [];
+        foreach ($rawTags as $t) {
+            $label = $t;
+            
+            if (str_contains($t, 'wcag')) {
+                $ver = '2.0';
+                if (str_contains($t, '21')) $ver = '2.1';
+                if (str_contains($t, '22')) $ver = '2.2';
+                
+                if (str_ends_with($t, 'aaa')) $label = "WCAG $ver AAA";
+                elseif (str_ends_with($t, 'aa')) $label = "WCAG $ver AA";
+                elseif (str_ends_with($t, 'a')) $label = "WCAG $ver A";
+                else continue;
+                
+            } elseif ($t === 'best-practice') {
+                $label = 'Best Practice';
+            } elseif ($t === 'section508') {
+                $label = 'Section 508';
+            } elseif ($t === 'review-item') {
+                $label = 'Needs Review';
+            } else {
+                continue;
+            }
+            
+            $formatted[] = ['value' => $t, 'label' => $label];
+        }
+        
+        usort($formatted, fn($a, $b) => strcmp($a['label'], $b['label']));
+        
+        return $formatted;
     }
 
     public function getSiteViolations(int $siteId, $wcagFilter = null): array {
