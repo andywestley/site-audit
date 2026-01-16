@@ -16,7 +16,7 @@ const AXE_CONFIG = {
         ]
     },
     rules: {
-        'color-contrast': { enabled: false } // Disabled because JSDOM cannot render colors accurately
+        // 'color-contrast': { enabled: true } // Now enabled! JSDOM will flag these as 'incomplete' (Needs Review) mostly.
     }
 };
 
