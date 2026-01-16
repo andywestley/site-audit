@@ -347,6 +347,7 @@ foreach ($historyData as $h) {
                         <?php if (count($siteIssues) > 0): ?>
                             <?php foreach ($siteIssues as $issue): ?>
                             <tr>
+                                <td>
                                     <?php
                                     // 1. Pre-process tags to find SC numbers and filter list
                                     $tags = !empty($issue['wcag_criteria']) ? explode(',', $issue['wcag_criteria']) : [];
