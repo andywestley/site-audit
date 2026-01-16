@@ -60,6 +60,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// Handle Worker Repair
+$repairOutput = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'repair_worker') {
+    $root = realpath(__DIR__ . '/../');
+    $nodePath = '/opt/plesk/node/24/bin'; // Adjust based on server
+    $pathEnv = "export PATH=$nodePath:\$PATH;";
+    
+    $cmd = "cd $root && $pathEnv rm -rf node_modules package-lock.json && $pathEnv npm install 2>&1";
+    $repairOutput = shell_exec($cmd);
+    $success = "Worker repair command executed. Check output below.";
+}
+
 // Fetch current
 $settings = [];
 $rows = $pdo->query("SELECT * FROM settings")->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -145,7 +157,22 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             <input type="number" name="scan_delay" class="form-control" value="<?= $settings['scan_delay'] ?>" min="0" max="10">
                             <div class="form-text">Pause between scans to prevent server overload.</div>
                         </div>
+                        <hr>
+                        <h5>Worker Maintenance</h5>
+                        <p class="text-muted small">Run this if the worker fails with "Module not found" or "Invalid ELF header" (Linux/Windows mismatch).</p>
                         
+                        <?php if ($repairOutput): ?>
+                            <div class="alert alert-secondary font-monospace" style="max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 0.8em; background: #222; color: #eee;">
+<strong>$ npm install (Clean)</strong>
+<?= htmlspecialchars($repairOutput) ?>
+                            </div>
+                        <?php endif; ?>
+
+                        <form method="post" class="mb-4" onsubmit="return confirm('This will delete and reinstall all Node modules. It takes about 2 minutes. Continue?');">
+                            <input type="hidden" name="action" value="repair_worker">
+                            <button type="submit" class="btn btn-warning"><i class="bi bi-tools me-2"></i> Re-Install Node Dependencies</button>
+                        </form>
+
                         <hr>
                         <h5>Scan Criteria</h5>
                         <div class="mb-3">
