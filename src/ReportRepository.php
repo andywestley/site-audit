@@ -25,44 +25,12 @@ class ReportRepository {
         $this->pdo = $db->getPdo();
     }
 
-    public function getSite(int $siteId): ?array {
-        $stmt = $this->pdo->prepare("SELECT * FROM sites WHERE id = ?");
-        $stmt->execute([$siteId]);
-        $site = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $site ?: null;
-    }
-
     public function getUniqueWcagTags(int $siteId): array {
-        $stmt = $this->pdo->prepare("
-            SELECT DISTINCT wcag_criteria 
+        $sql = "
+            SELECT DISTINCT i.wcag_criteria 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
             WHERE p.site_id = ?
-        ");
-        $stmt->execute([$siteId]);
-        $rows = $stmt->fetchAll(PDO::FETCH_COLUMN);
-
-        $uniqueTags = [];
-        foreach ($rows as $row) {
-            if (!$row) continue;
-            $parts = explode(',', $row);
-            foreach ($parts as $part) {
-                $tag = trim($part);
-                if ($tag && !in_array($tag, $uniqueTags)) {
-                    $uniqueTags[] = $tag;
-                }
-            }
-        }
-        sort($uniqueTags);
-
-        // Map to labels
-        $results = [];
-        foreach ($uniqueTags as $tag) {
-            $label = $this->tagMapping[$tag] ?? ucfirst(str_replace('-', ' ', $tag));
-            $results[] = [
-                'value' => $tag,
-                'label' => $label
-            ];
         }
 
         return $results;

@@ -35,7 +35,40 @@ if ($view === 'pages') {
     $pages = $repo->getSitePages($site_id, $filter);
 }
 
-// ... (existing chart logic) ...
+// Fetch History for Chart
+$historyData = $repo->getSiteHistory($site_id);
+// Get Latest for Score (Always use Live Data for consistency with Issues table)
+$latestSnapshot = $repo->getLiveSnapshot($site_id);
+
+// --- Current Score ---
+$currentStats = $repo->calculateScore($latestSnapshot);
+$score = $currentStats['score'];
+
+// Prepare Chart.js Data
+$chartLabels = [];
+$dataTotal = [];
+$dataA = [];
+$dataAA = [];
+$dataBP = [];
+$dataScore = [];
+
+foreach ($historyData as $h) {
+    // X Axis: "M d" (Jan 1) or "M d H:i" if needed
+    $chartLabels[] = date('M d', strtotime($h['recorded_at']));
+    $dataTotal[] = (int)$h['total_issues'];
+    
+    // Calculate historical score
+    $histStats = $repo->calculateScore($h);
+    $dataScore[] = $histStats['score'];
+    
+    // For chart breakdown, we used strictly matching tags before.
+    // Let's use the counts from the calculator to match exactly.
+    // The calculator returns 'counts' array with consolidated sums.
+    $c = $histStats['counts'];
+    $dataA[] = $c['A'];
+    $dataAA[] = $c['AA'];
+    $dataBP[] = $c['BP'];
+}
 ?>
 <?php require_once __DIR__ . '/includes/header.php'; ?>
 
