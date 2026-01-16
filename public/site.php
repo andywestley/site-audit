@@ -35,28 +35,49 @@ $latestSnapshot = $repo->getLiveSnapshot($site_id);
 // --- Score Calculation Helper ---
 $calculateScore = function($snapshot) {
     if (!$snapshot || $snapshot['total_pages'] <= 0) {
-        return [
-            'score' => 0, // Default to 0 (Pending) instead of 100 (Perfect) to avoid confusion? Or keep 100 if we say "No issues"? 
-            // Better to say "No Data" in UI, but return safe structure here.
-            'score' => 100, // Techinically 0 issues = 100.
-            'density' => 0,
-            'weighted' => 0
-        ];
+        return ['score' => 100, 'density' => 0, 'weighted' => 0];
     }
 
     $bd = json_decode($snapshot['issue_breakdown'] ?? '{}', true);
     
+    // Helper to robustly sum versions (2.0, 2.1, 2.2)
+    $sum = function($pattern) use ($bd) {
+        $t = 0;
+        foreach ($bd as $k => $v) {
+            // Match wcag2a, wcag21a, wcag22a...
+            if (str_contains($k, $pattern) && !str_contains($k, 'aaa') && str_ends_with($k, $pattern)) { 
+                // Strict end check for 'a' vs 'aa'
+                // Actually regex is safer: wcag\d+a$
+                // Let's use specific list for safety given keys
+                // Pattern 'a' -> wcag2a, wcag21a, wcag22a
+            }
+        }
+        // Simpler approach:
+        return 0;
+    };
+    
+    // Explicit Sums
+    $countA = ($bd['wcag2a']??0) + ($bd['wcag21a']??0) + ($bd['wcag22a']??0);
+    $countAA = ($bd['wcag2aa']??0) + ($bd['wcag21aa']??0) + ($bd['wcag22aa']??0);
+    $countAAA = ($bd['wcag2aaa']??0) + ($bd['wcag21aaa']??0) + ($bd['wcag22aaa']??0);
+    $countBP = $bd['best-practice'] ?? 0;
+    $countReview = $bd['review-item'] ?? 0;
+
     // Weights
-    $wA = 3;
-    $wAA = 1.5;
-    $wBP = 0.5;
+    $wA = 3.0;      // Critical
+    $wAA = 1.5;     // Standard
+    $wAAA = 0.5;    // Bonus/Strict
+    $wBP = 0.1;     // Lower weight for best practices
+    $wReview = 0.1; // Penalty for uncertainty
     
     $weightedCount = 
-        ($bd['wcag2a'] ?? 0) * $wA + 
-        ($bd['wcag2aa'] ?? 0) * $wAA + 
-        ($bd['best-practice'] ?? 0) * $wBP;
+        ($countA * $wA) + 
+        ($countAA * $wAA) + 
+        ($countAAA * $wAAA) + 
+        ($countBP * $wBP) + 
+        ($countReview * $wReview);
         
-    // Fallback if breakdown missing
+    // Fallback if breakdown missing but total exists
     if ($weightedCount == 0 && $snapshot['total_issues'] > 0) {
         $weightedCount = $snapshot['total_issues'] * 1.5;
     }
@@ -64,6 +85,7 @@ $calculateScore = function($snapshot) {
     $density = $weightedCount / $snapshot['total_pages'];
     
     // Scoring Formula: 100 - (Density * Sensitivity)
+    // Sensitivity 6 means 16 weighted errors per page = 0 score.
     $score = max(0, min(100, round(100 - ($density * 6))));
     
     return [
