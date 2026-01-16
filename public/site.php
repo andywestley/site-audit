@@ -450,8 +450,8 @@ foreach ($historyData as $h) {
                     {
                         label: 'Total Issues',
                         data: <?= json_encode($dataTotal) ?>,
-                        borderColor: '#dc3545',
-                        backgroundColor: 'rgba(220, 53, 69, 0.05)',
+                        borderColor: '#212529',
+                        backgroundColor: 'rgba(33, 37, 41, 0.05)',
                         tension: 0.4,
                         yAxisID: 'y',
                         fill: true
@@ -459,19 +459,19 @@ foreach ($historyData as $h) {
                     {
                         label: 'Level A',
                         data: <?= json_encode($dataA) ?>,
-                        borderColor: '#fd7e14',
-                        borderDash: [5, 5],
+                        borderColor: '#dc3545',
+                        borderDash: [],
                         tension: 0.4,
-                        hidden: true,
+                        hidden: false,
                          yAxisID: 'y'
                     },
                     {
                         label: 'Level AA',
                         data: <?= json_encode($dataAA) ?>,
                         borderColor: '#ffc107',
-                        borderDash: [5, 5],
+                        borderDash: [],
                         tension: 0.4,
-                        hidden: true,
+                        hidden: false,
                          yAxisID: 'y'
                     },
                     {
@@ -480,7 +480,7 @@ foreach ($historyData as $h) {
                         borderColor: '#198754',
                         borderDash: [2, 2],
                         tension: 0.4,
-                        hidden: true,
+                        hidden: false,
                          yAxisID: 'y'
                     }
                 ]
