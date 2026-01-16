@@ -355,7 +355,52 @@ foreach ($historyData as $h) {
                                     <?php 
                                     if (!empty($issue['wcag_criteria'])) {
                                         $tags = explode(',', $issue['wcag_criteria']);
-                                        foreach($tags as $t) echo '<span class="badge bg-secondary me-1">'.htmlspecialchars(trim($t)).'</span>';
+                                        $printedTags = [];
+                                        
+                                        foreach($tags as $t) {
+                                            $t = trim($t);
+                                            // Skip if already in list to avoid dups from bad data
+                                            if (in_array($t, $printedTags)) continue;
+                                            $printedTags[] = $t;
+
+                                            $label = $t;
+                                            $badgeClass = 'bg-secondary';
+                                            
+                                            // Map to readable labels and colors
+                                            if (str_contains($t, 'wcag')) {
+                                                // Version Parsing
+                                                $ver = '2.0';
+                                                if (str_contains($t, '21')) $ver = '2.1';
+                                                if (str_contains($t, '22')) $ver = '2.2';
+                                                
+                                                // Level Parsing
+                                                if (str_ends_with($t, 'aaa')) {
+                                                    $label = "WCAG $ver AAA";
+                                                    $badgeClass = 'bg-primary';
+                                                } elseif (str_ends_with($t, 'aa')) {
+                                                    $label = "WCAG $ver AA";
+                                                    $badgeClass = 'bg-warning text-dark';
+                                                } elseif (str_ends_with($t, 'a')) {
+                                                    $label = "WCAG $ver A";
+                                                    $badgeClass = 'bg-danger';
+                                                }
+                                            } elseif ($t === 'best-practice') {
+                                                $label = 'Best Practice';
+                                                $badgeClass = 'bg-success';
+                                            } elseif ($t === 'section508') {
+                                                $label = 'Section 508';
+                                                $badgeClass = 'bg-secondary';
+                                            } elseif ($t === 'review-item') {
+                                                $label = 'Needs Review';
+                                                $badgeClass = 'bg-warning text-dark border border-dark';
+                                            } elseif (str_starts_with($t, 'cat.')) {
+                                                // Clean up category stats
+                                                $label = ucwords(str_replace(['cat.', '-'], ['', ' '], $t));
+                                                $badgeClass = 'bg-light text-muted border';
+                                            }
+
+                                            echo "<span class=\"badge $badgeClass me-1\">" . htmlspecialchars($label) . "</span>";
+                                        }
                                     } else {
                                         echo '<span class="text-muted">-</span>';
                                     }
