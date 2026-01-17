@@ -94,6 +94,13 @@ $firstIssue = $issues[0];
         </p>
     </div>
 
+    <!-- PrismJS for inline snippet (Coy theme) -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" rel="stylesheet" />
+    <style> 
+        /* Override Prism pre margin in cards */
+        pre[class*="language-"] { margin: 0; border-radius: 4px; } 
+    </style>
+
     <div class="card">
         <div class="card-header">Instances</div>
         <ul class="list-group list-group-flush">
@@ -172,7 +179,7 @@ $firstIssue = $issues[0];
                 <?php if ($htmlSnippet): ?>
                     <div class="mb-3">
                         <label class="form-label text-muted small text-uppercase fw-bold">Code Snippet</label>
-                        <pre class="bg-light p-3 border rounded"><code><?= htmlspecialchars($htmlSnippet) ?></code></pre>
+                        <pre><code class="language-html"><?= htmlspecialchars($htmlSnippet) ?></code></pre>
                     </div>
                 <?php endif; ?>
 
@@ -185,7 +192,7 @@ $firstIssue = $issues[0];
 
                 <div class="d-grid mb-3">
                     <button class="btn btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#inspect-<?= $index ?>" aria-expanded="false">
-                        <i class="bi bi-search me-1"></i> Inspect Issue (Visual & Page Source)
+                        <i class="bi bi-search me-1"></i> Inspect Issue (Page Source & Visual)
                     </button>
                 </div>
 
@@ -193,18 +200,28 @@ $firstIssue = $issues[0];
                     <div class="card card-body p-0 border-0">
                         <ul class="nav nav-tabs" id="tab-<?= $index ?>" role="tablist">
                             <li class="nav-item" role="presentation">
-                                <button class="nav-link active" id="visual-tab-<?= $index ?>" data-bs-toggle="tab" data-bs-target="#visual-<?= $index ?>" type="button" role="tab" onclick="loadIframe(<?= $index ?>, '<?= urlencode($page['url']) ?>', '<?= urlencode($issue['selector']) ?>')">
-                                    <i class="bi bi-eye"></i> Visual Preview
+                                <button class="nav-link active" id="source-tab-<?= $index ?>" data-bs-toggle="tab" data-bs-target="#source-<?= $index ?>" type="button" role="tab" onclick="loadSource(<?= $index ?>, '<?= urlencode($page['url']) ?>', '<?= $issue['line_number'] ?? 0 ?>', '<?= urlencode($htmlSnippet) ?>')">
+                                    <i class="bi bi-code-slash"></i> Full Page Source
                                 </button>
                             </li>
                             <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="source-tab-<?= $index ?>" data-bs-toggle="tab" data-bs-target="#source-<?= $index ?>" type="button" role="tab" onclick="loadSource(<?= $index ?>, '<?= urlencode($page['url']) ?>', '<?= $issue['line_number'] ?? 0 ?>')">
-                                    <i class="bi bi-code-slash"></i> Full Page Source
+                                <button class="nav-link" id="visual-tab-<?= $index ?>" data-bs-toggle="tab" data-bs-target="#visual-<?= $index ?>" type="button" role="tab" onclick="loadIframe(<?= $index ?>, '<?= urlencode($page['url']) ?>', '<?= urlencode($issue['selector']) ?>')">
+                                    <i class="bi bi-eye"></i> Visual Preview
                                 </button>
                             </li>
                         </ul>
                         <div class="tab-content border-start border-end border-bottom p-3 bg-white" id="tabContent-<?= $index ?>">
-                            <div class="tab-pane fade show active" id="visual-<?= $index ?>" role="tabpanel" style="position: relative;">
+                             <div class="tab-pane fade show active" id="source-<?= $index ?>" role="tabpanel" style="position: relative;">
+                                <div id="loader-source-<?= $index ?>" class="position-absolute top-50 start-50 translate-middle d-none">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </div>
+                                <div class="ratio ratio-16x9">
+                                    <iframe id="iframe-source-<?= $index ?>" src="about:blank" title="Page Source" class="border" onload="hideLoader('source', <?= $index ?>)"></iframe>
+                                </div>
+                            </div>
+                            <div class="tab-pane fade" id="visual-<?= $index ?>" role="tabpanel" style="position: relative;">
                                 <div id="loader-visual-<?= $index ?>" class="position-absolute top-50 start-50 translate-middle d-none">
                                     <div class="spinner-border text-primary" role="status">
                                         <span class="visually-hidden">Loading...</span>
@@ -217,16 +234,6 @@ $firstIssue = $issues[0];
                                     <i class="bi bi-info-circle"></i> Element should be highlighted. <a href="view_in_context.php?url=<?= urlencode($page['url']) ?>&selector=<?= urlencode($issue['selector']) ?>" target="_blank">Open in new tab</a> if restricted.
                                 </div>
                             </div>
-                            <div class="tab-pane fade" id="source-<?= $index ?>" role="tabpanel" style="position: relative;">
-                                <div id="loader-source-<?= $index ?>" class="position-absolute top-50 start-50 translate-middle d-none">
-                                    <div class="spinner-border text-primary" role="status">
-                                        <span class="visually-hidden">Loading...</span>
-                                    </div>
-                                </div>
-                                <div class="ratio ratio-16x9">
-                                    <iframe id="iframe-source-<?= $index ?>" src="about:blank" title="Page Source" class="border" onload="hideLoader('source', <?= $index ?>)"></iframe>
-                                </div>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -234,8 +241,8 @@ $firstIssue = $issues[0];
             <?php endforeach; ?>
         </ul>
     </div>
-
-
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
     <script>
         function showLoader(type, index) {
             const loader = document.getElementById('loader-' + type + '-' + index);
@@ -254,11 +261,11 @@ $firstIssue = $issues[0];
                 iframe.src = 'view_in_context.php?url=' + urlEncoded + '&selector=' + selectorEncoded;
             }
         }
-        function loadSource(index, urlEncoded, lineNumber) {
+        function loadSource(index, urlEncoded, lineNumber, snippetEncoded) {
             const iframe = document.getElementById('iframe-source-' + index);
             if (iframe && iframe.src === 'about:blank') {
                 showLoader('source', index);
-                iframe.src = 'view_in_context.php?mode=source&url=' + urlEncoded + '&line=' + lineNumber;
+                iframe.src = 'view_in_context.php?mode=source&url=' + urlEncoded + '&line=' + lineNumber + '&snippet=' + snippetEncoded;
             }
         }
     </script>
