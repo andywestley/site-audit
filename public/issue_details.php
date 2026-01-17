@@ -115,14 +115,20 @@ $firstIssue = $issues[0];
                 $bgColor = null;
                 $ratio = null;
                 $expected = null;
-                $message = $issue['message'];
+                
+                // Parse Context/Detail split (added in scanner.js)
+                // Context is "HTML|||FailureDetails"
+                $rawContext = $issue['context'];
+                $parts = explode('|||', $rawContext);
+                $htmlSnippet = $parts[0];
+                $failureDetails = $parts[1] ?? $issue['message']; // Fallback to message if no detail in context
 
                 if ($code === 'color-contrast') {
-                    if (preg_match('/Foreground color: (#(?:[0-9a-fA-F]{3}){1,2})[^,]*, background color: (#(?:[0-9a-fA-F]{3}){1,2})/i', $message, $matches)) {
+                    if (preg_match('/Foreground color: (#(?:[0-9a-fA-F]{3}){1,2})[^,]*, background color: (#(?:[0-9a-fA-F]{3}){1,2})/i', $failureDetails, $matches)) {
                         $fgColor = $matches[1];
                         $bgColor = $matches[2];
                     }
-                    if (preg_match('/contrast of ([\d\.]+) \(expected ([\d\.]+)\)/i', $message, $matches)) {
+                    if (preg_match('/contrast of ([\d\.]+) \(expected ([\d\.]+)\)/i', $failureDetails, $matches)) {
                         $ratio = $matches[1];
                         $expected = $matches[2];
                     }
@@ -163,10 +169,10 @@ $firstIssue = $issues[0];
                 </div>
                 <?php endif; ?>
                 
-                <?php if ($issue['context']): ?>
+                <?php if ($htmlSnippet): ?>
                     <div class="mb-3">
                         <label class="form-label text-muted small text-uppercase fw-bold">Code Snippet</label>
-                        <pre class="bg-light p-3 border rounded"><code><?= htmlspecialchars($issue['context']) ?></code></pre>
+                        <pre class="bg-light p-3 border rounded"><code><?= htmlspecialchars($htmlSnippet) ?></code></pre>
                     </div>
                 <?php endif; ?>
 

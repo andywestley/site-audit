@@ -121,19 +121,22 @@ class Scanner {
                     tags.push('review-item');
                 }
 
-                // Use specific failure summary for message if available, otherwise generic help
-                let message = node.failureSummary || v.help;
+                // Use generic help for the main message title (keeps dashboard clean)
+                const message = v.help;
 
-                // Clean up "Fix any of the following" prefixes from Axe
-                if (message) {
-                    message = message.replace(/^Fix (any|all) of the following:\s*/i, '').trim();
+                // Append specific failure details to context for issue_details parsing
+                // Delimiter: |||
+                let context = node.html;
+                if (node.failureSummary) {
+                    const cleanSummary = node.failureSummary.replace(/^Fix (any|all) of the following:\s*/i, '').trim();
+                    context += '|||' + cleanSummary;
                 }
 
                 mappedIssues.push({
                     code: v.id,
                     message: message,
                     type: type, // 'error' or 'warning'
-                    context: node.html,
+                    context: context,
                     selector: node.target.join(', '),
                     wcag: tags.join(', '),
                     lineNumber: lineNumber
