@@ -86,11 +86,12 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             <tr>
                                 <th>Site/URL</th>
                                 <th>Result</th>
+                                <th>Duration</th>
                                 <th>Time</th>
                             </tr>
                         </thead>
                         <tbody id="recentJobsTable">
-                            <tr><td colspan="3" class="text-center">Loading...</td></tr>
+                            <tr><td colspan="4" class="text-center">Loading...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -164,7 +165,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                     // Recent Jobs
                     const tableBody = document.getElementById('recentJobsTable');
                     if (data.recent_jobs.length === 0) {
-                        tableBody.innerHTML = '<tr><td colspan="3" class="text-center">No recent activity.</td></tr>';
+                        tableBody.innerHTML = '<tr><td colspan="4" class="text-center">No recent activity.</td></tr>';
                     } else {
                         tableBody.innerHTML = data.recent_jobs.map(job => `
                             <tr>
@@ -177,8 +178,8 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                         '<span class="badge bg-success">Scanned</span>' : 
                                         '<span class="badge bg-danger">Failed</span>'
                                     }
-                                    <small class="d-block text-muted">${job.duration_ms}ms</small>
                                 </td>
+                                <td><small class="text-muted">${job.duration_ms}ms</small></td>
                                 <td><small>${job.created_at.split(' ')[1]}</small></td>
                             </tr>
                         `).join('');
