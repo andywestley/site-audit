@@ -192,11 +192,11 @@ class ReportRepository {
 
     public function getPagesWithViolation(int $siteId, string $code): array {
         $stmt = $this->pdo->prepare("
-            SELECT p.*, COUNT(i.id) as instance_count
+            SELECT MAX(p.id) as id, p.url, COUNT(i.id) as instance_count
             FROM pages p
             JOIN issues i ON p.id = i.page_id
             WHERE p.site_id = ? AND i.code = ?
-            GROUP BY p.id
+            GROUP BY p.url
             ORDER BY instance_count DESC
         ");
         $stmt->execute([$siteId, $code]);
