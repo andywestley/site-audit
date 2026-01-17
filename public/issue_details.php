@@ -191,7 +191,7 @@ $firstIssue = $issues[0];
                 </div>
 
                 <div class="d-grid mb-3">
-                    <button class="btn btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#inspect-<?= $index ?>" aria-expanded="false">
+                    <button class="btn btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#inspect-<?= $index ?>" aria-expanded="false" onclick="loadSource(<?= $index ?>, '<?= urlencode($page['url']) ?>', '<?= $issue['line_number'] ?? 0 ?>', '<?= urlencode($htmlSnippet) ?>')">
                         <i class="bi bi-search me-1"></i> Inspect Issue (Page Source & Visual)
                     </button>
                 </div>
