@@ -180,6 +180,12 @@ $firstIssue = $issues[0];
                     <label class="form-label text-muted small text-uppercase fw-bold">Selector</label>
                     <div class="input-group">
                         <input type="text" class="form-control font-monospace" value="<?= htmlspecialchars($issue['selector']) ?>" readonly>
+                        <a href="view_in_context.php?url=<?= urlencode($page['url']) ?>&selector=<?= urlencode($issue['selector']) ?>" 
+                           target="_blank" 
+                           class="btn btn-outline-danger" 
+                           title="View on page">
+                            <i class="bi bi-eye"></i> View in Context
+                        </a>
                     </div>
                 </div>
             </li>
