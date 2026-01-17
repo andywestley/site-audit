@@ -107,6 +107,61 @@ $firstIssue = $issues[0];
                         <span class="badge bg-secondary">Line Unknown</span>
                     <?php endif; ?>
                 </div>
+
+                <?php 
+                // Contrast Preview Logic
+                $code = $issue['code'];
+                $fgColor = null;
+                $bgColor = null;
+                $ratio = null;
+                $expected = null;
+                $message = $issue['message'];
+
+                if ($code === 'color-contrast') {
+                    if (preg_match('/Foreground color: (#(?:[0-9a-fA-F]{3}){1,2})[^,]*, background color: (#(?:[0-9a-fA-F]{3}){1,2})/i', $message, $matches)) {
+                        $fgColor = $matches[1];
+                        $bgColor = $matches[2];
+                    }
+                    if (preg_match('/contrast of ([\d\.]+) \(expected ([\d\.]+)\)/i', $message, $matches)) {
+                        $ratio = $matches[1];
+                        $expected = $matches[2];
+                    }
+                }
+                ?>
+
+                <!-- Contrast Preview Card -->
+                <?php if ($fgColor && $bgColor): ?>
+                <div class="card mb-4 shadow-sm border-start border-4 border-warning">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <label class="text-muted small fw-bold text-uppercase mb-2">Visual Preview</label>
+                                <div class="p-4 border rounded d-flex align-items-center justify-content-center" 
+                                     style="background-color: <?= $bgColor ?>; color: <?= $fgColor ?>; min-height: 100px;">
+                                    <span class="fs-3 fw-bold">Sample Text</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mt-3 mt-md-0">
+                                <div class="ps-md-3">
+                                    <h6 class="text-uppercase text-muted fw-bold small mb-2">Contrast Ratio</h6>
+                                    <div class="d-flex align-items-baseline mb-2">
+                                        <span class="display-4 fw-bold <?= ($ratio < $expected) ? 'text-danger' : 'text-success' ?>">
+                                            <?= $ratio ? $ratio . ':1' : '?' ?>
+                                        </span>
+                                        <?php if ($expected): ?>
+                                            <span class="text-muted ms-2 fs-5">(Target: <?= $expected ?>:1)</span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="font-monospace small text-muted">
+                                        Foreground: <span class="fw-bold text-dark"><?= $fgColor ?></span><br>
+                                        Background: <span class="fw-bold text-dark"><?= $bgColor ?></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <?php endif; ?>
                 
                 <?php if ($issue['context']): ?>
                     <div class="mb-3">
