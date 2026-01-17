@@ -198,23 +198,33 @@ $firstIssue = $issues[0];
                                 </button>
                             </li>
                             <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="source-tab-<?= $index ?>" data-bs-toggle="tab" data-bs-target="#source-<?= $index ?>" type="button" role="tab" onclick="loadSource(<?= $index ?>, '<?= urlencode($page['url']) ?>')">
+                                <button class="nav-link" id="source-tab-<?= $index ?>" data-bs-toggle="tab" data-bs-target="#source-<?= $index ?>" type="button" role="tab" onclick="loadSource(<?= $index ?>, '<?= urlencode($page['url']) ?>', '<?= $issue['line_number'] ?? 0 ?>')">
                                     <i class="bi bi-code-slash"></i> Full Page Source
                                 </button>
                             </li>
                         </ul>
                         <div class="tab-content border-start border-end border-bottom p-3 bg-white" id="tabContent-<?= $index ?>">
-                            <div class="tab-pane fade show active" id="visual-<?= $index ?>" role="tabpanel">
+                            <div class="tab-pane fade show active" id="visual-<?= $index ?>" role="tabpanel" style="position: relative;">
+                                <div id="loader-visual-<?= $index ?>" class="position-absolute top-50 start-50 translate-middle d-none">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </div>
                                 <div class="ratio ratio-16x9">
-                                    <iframe id="iframe-<?= $index ?>" src="about:blank" title="Visual Preview" class="border"></iframe>
+                                    <iframe id="iframe-<?= $index ?>" src="about:blank" title="Visual Preview" class="border" onload="hideLoader('visual', <?= $index ?>)"></iframe>
                                 </div>
                                 <div class="text-center mt-2 small text-muted">
                                     <i class="bi bi-info-circle"></i> Element should be highlighted. <a href="view_in_context.php?url=<?= urlencode($page['url']) ?>&selector=<?= urlencode($issue['selector']) ?>" target="_blank">Open in new tab</a> if restricted.
                                 </div>
                             </div>
-                            <div class="tab-pane fade" id="source-<?= $index ?>" role="tabpanel">
+                            <div class="tab-pane fade" id="source-<?= $index ?>" role="tabpanel" style="position: relative;">
+                                <div id="loader-source-<?= $index ?>" class="position-absolute top-50 start-50 translate-middle d-none">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </div>
                                 <div class="ratio ratio-16x9">
-                                    <iframe id="iframe-source-<?= $index ?>" src="about:blank" title="Page Source" class="border"></iframe>
+                                    <iframe id="iframe-source-<?= $index ?>" src="about:blank" title="Page Source" class="border" onload="hideLoader('source', <?= $index ?>)"></iframe>
                                 </div>
                             </div>
                         </div>
@@ -227,16 +237,28 @@ $firstIssue = $issues[0];
 
 
     <script>
+        function showLoader(type, index) {
+            const loader = document.getElementById('loader-' + type + '-' + index);
+            if (loader) loader.classList.remove('d-none');
+        }
+
+        function hideLoader(type, index) {
+            const loader = document.getElementById('loader-' + type + '-' + index);
+            if (loader) loader.classList.add('d-none');
+        }
+
         function loadIframe(index, urlEncoded, selectorEncoded) {
             const iframe = document.getElementById('iframe-' + index);
             if (iframe && iframe.src === 'about:blank') {
+                showLoader('visual', index);
                 iframe.src = 'view_in_context.php?url=' + urlEncoded + '&selector=' + selectorEncoded;
             }
         }
-        function loadSource(index, urlEncoded) {
+        function loadSource(index, urlEncoded, lineNumber) {
             const iframe = document.getElementById('iframe-source-' + index);
             if (iframe && iframe.src === 'about:blank') {
-                iframe.src = 'view_in_context.php?mode=source&url=' + urlEncoded;
+                showLoader('source', index);
+                iframe.src = 'view_in_context.php?mode=source&url=' + urlEncoded + '&line=' + lineNumber;
             }
         }
     </script>

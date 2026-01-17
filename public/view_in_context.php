@@ -28,10 +28,34 @@ if ($html === false) {
 
 // Full Source View Mode
 if ($mode === 'source') {
+    $line = $_GET['line'] ?? 0;
     header('Content-Type: text/html');
-    echo '<!DOCTYPE html><html><head><title>Source View</title><style>body{margin:0;} pre{margin:0; padding:15px; overflow:auto; font-family:monospace; background:#f8f9fa; color:#212529;}</style></head><body>';
-    echo '<pre><code>' . htmlspecialchars($html) . '</code></pre>';
-    echo '</body></html>';
+    ?>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Source View</title>
+        <!-- PrismJS Themes (Okaidia is nice and dark) -->
+        <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-okaidia.min.css" rel="stylesheet" />
+        <!-- PrismJS Line Numbers -->
+        <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-numbers/prism-line-numbers.min.css" rel="stylesheet" />
+        <!-- PrismJS Line Highlight -->
+        <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-highlight/prism-line-highlight.min.css" rel="stylesheet" />
+        
+        <style>
+            body { margin: 0; background: #272822; } /* Okaidia bg match */
+        </style>
+    </head>
+    <body>
+        <pre class="line-numbers" data-line="<?= htmlspecialchars($line) ?>"><code class="language-html"><?= htmlspecialchars($html) ?></code></pre>
+
+        <!-- PrismJS Scripts -->
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-numbers/prism-line-numbers.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-highlight/prism-line-highlight.min.js"></script>
+    </body>
+    </html>
+    <?php
     exit;
 }
 
