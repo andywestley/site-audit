@@ -128,7 +128,7 @@ class ReportRepository {
     }
 
     public function getSitePages(int $siteId, string $filter = 'scannable'): array {
-        $sql = "SELECT p.*, COUNT(i.id) as issue_count 
+        $sql = "SELECT p.*, COUNT(i.id) as issue_count, GROUP_CONCAT(i.wcag_criteria) as all_tags
                 FROM pages p 
                 LEFT JOIN issues i ON p.id = i.page_id 
                 WHERE p.site_id = ? ";

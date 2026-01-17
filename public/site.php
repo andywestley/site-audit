@@ -448,59 +448,24 @@ foreach ($wcagTags as $tag) {
 
         <?php elseif ($view === 'pages'): ?>
             <!-- PAGES VIEW -->
-            <div class="card-header bg-light border-top-0">
-                <form method="get" action="site.php" class="d-flex align-items-center">
-                    <input type="hidden" name="id" value="<?= $site_id ?>">
-                    <input type="hidden" name="view" value="pages">
-                    <span class="me-3 fw-bold">Filter:</span>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="filter" id="filterScannable" value="scannable" <?= $filter === 'scannable' ? 'checked' : '' ?> onchange="this.form.submit()">
-                        <label class="form-check-label" for="filterScannable">Scannable Pages</label>
-                    </div>
-                    <div class="form-check form-check-inline">
-                        <input class="form-check-input" type="radio" name="filter" id="filterAll" value="all" <?= $filter === 'all' ? 'checked' : '' ?> onchange="this.form.submit()">
-                        <label class="form-check-label" for="filterAll">All Pages (Include Excluded)</label>
-                    </div>
-                </form>
-            </div>
             <div class="card-body p-0">
                 <table class="table table-hover mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>ID</th>
                             <th>URL</th>
-                            <th>Status</th>
                             <th>Issues</th>
+                            <th>Tags</th>
                             <th>Last Checked</th>
-                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (count($pages) > 0): ?>
                             <?php foreach ($pages as $page): ?>
                             <tr>
-                                <td><?= $page['id'] ?></td>
                                 <td>
                                     <a href="page.php?id=<?= $page['id'] ?>" class="text-decoration-none fw-bold">
                                         <?= htmlspecialchars($page['url']) ?>
                                     </a>
-                                </td>
-                                <td>
-                                    <?php if ($page['status'] === 'scanned'): ?>
-                                        <span class="badge bg-success">Scanned</span>
-                                    <?php elseif($page['status'] === 'queued'): ?>
-                                        <span class="badge bg-primary">Queued</span>
-                                    <?php elseif($page['status'] === 'processing'): ?>
-                                        <span class="badge bg-info blink">Processing</span>
-                                    <?php elseif($page['status'] === 'error'): ?>
-                                        <span class="badge bg-danger">Error</span>
-                                    <?php elseif($page['status'] === 'excluded'): ?>
-                                        <span class="badge bg-secondary">Excluded</span>
-                                    <?php elseif($page['status'] === 'unscannable'): ?>
-                                        <span class="badge bg-warning text-dark">Unscannable</span>
-                                    <?php else: ?>
-                                        <span class="badge bg-secondary"><?= htmlspecialchars($page['status']) ?></span>
-                                    <?php endif; ?>
                                 </td>
                                 <td>
                                     <?php if ($page['status'] === 'scanned'): ?>
@@ -511,15 +476,58 @@ foreach ($wcagTags as $tag) {
                                         <span class="text-muted">-</span>
                                     <?php endif; ?>
                                 </td>
-                                <td><?= $page['last_checked'] ? htmlspecialchars($page['last_checked']) : '<span class="text-muted">Never</span>' ?></td>
                                 <td>
-                                    <a href="page.php?id=<?= $page['id'] ?>" class="btn btn-sm btn-outline-primary">Details</a>
+                                    <?php 
+                                    // Process aggregated tags for the page
+                                    if (!empty($page['all_tags'])) {
+                                        $rawTags = explode(',', $page['all_tags']);
+                                        $uniqueTags = array_unique(array_map('trim', $rawTags));
+                                        $displayBadges = [];
+
+                                        foreach ($uniqueTags as $t) {
+                                            if (empty($t)) continue;
+                                            
+                                            $label = $t;
+                                            $badgeClass = 'bg-secondary';
+                                            
+                                            // Map to readable labels
+                                            if (str_contains($t, 'wcag')) {
+                                                $ver = str_contains($t, '21') ? '2.1' : (str_contains($t, '22') ? '2.2' : '2.0');
+                                                if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
+                                                elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
+                                                elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
+                                                else continue; // Skip SC numbers if they leak in
+                                                
+                                                // Deduplicate Levels if multiple? (e.g. A and A?)
+                                                // array_unique handles strings, but we might have "wcag2a" and "wcag21a" both mapping to "Level A".
+                                                // We should collect labels and dedupe those.
+
+                                            } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
+                                            elseif ($t === 'section508') { $label = 'Section 508'; }
+                                            elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
+                                            elseif (str_starts_with($t, 'cat.')) continue;
+                                            
+                                            $displayBadges[$label] = $badgeClass; // Key by label to dedupe
+                                        }
+
+                                        if (!empty($displayBadges)) {
+                                            foreach ($displayBadges as $lbl => $cls) {
+                                                echo "<span class=\"badge $cls me-1\">" . htmlspecialchars($lbl) . "</span>";
+                                            }
+                                        } else {
+                                             echo '<span class="text-muted">-</span>';
+                                        }
+                                    } else {
+                                        echo '<span class="text-muted">-</span>';
+                                    }
+                                    ?>
                                 </td>
+                                <td><?= $page['last_checked'] ? htmlspecialchars($page['last_checked']) : '<span class="text-muted">Never</span>' ?></td>
                             </tr>
                             <?php endforeach; ?>
                         <?php else: ?>
                             <tr>
-                                <td colspan="6" class="text-center py-4 text-muted">No pages found matching this filter.</td>
+                                <td colspan="4" class="text-center py-4 text-muted">No pages found.</td>
                             </tr>
                         <?php endif; ?>
                     </tbody>
