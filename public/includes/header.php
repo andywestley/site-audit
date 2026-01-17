@@ -18,6 +18,19 @@ $auth->requireLogin();
         /* Ensure footer sticks to bottom if content is short */
         body { display: flex; flex-direction: column; min-height: 100vh; }
         main { flex: 1; }
+        
+        /* Table Sorting */
+        th[data-type] { position: relative; padding-right: 20px; }
+        th[data-type]:hover { color: #0d6efd; background-color: #f8f9fa; }
+        th[data-type]::after {
+            content: '↕'; /* Default Sort Icon */
+            position: absolute;
+            right: 5px;
+            opacity: 0.3;
+            font-size: 0.8em;
+        }
+        th[aria-sort="ascending"]::after { content: '▲'; opacity: 1; color: #0d6efd; }
+        th[aria-sort="descending"]::after { content: '▼'; opacity: 1; color: #0d6efd; }
     </style>
 </head>
 <body class="bg-light">

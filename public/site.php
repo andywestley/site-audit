@@ -334,10 +334,10 @@ foreach ($wcagTags as $tag) {
                 <table class="table table-hover mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>Issue</th>
-                            <th>Tags</th>
-                            <th class="text-center">Pages Affected</th>
-                            <th class="text-center">Total Instances</th>
+                            <th data-type="text">Issue</th>
+                            <th data-type="text">Tags</th>
+                            <th class="text-center" data-type="numeric">Pages Affected</th>
+                            <th class="text-center" data-type="numeric">Total Instances</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -452,10 +452,10 @@ foreach ($wcagTags as $tag) {
                 <table class="table table-hover mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>URL</th>
-                            <th>Issues</th>
-                            <th>Tags</th>
-                            <th>Last Checked</th>
+                            <th data-type="text">URL</th>
+                            <th data-type="numeric">Issues</th>
+                            <th data-type="text">Tags</th>
+                            <th data-type="text">Last Checked</th>
                         </tr>
                     </thead>
                     <tbody>

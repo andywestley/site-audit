@@ -54,8 +54,8 @@ $issueName = $repo->getIssueMessage($code);
             <table class="table table-hover mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Page URL</th>
-                        <th class="text-center">Instances on Page</th>
+                        <th data-type="text">Page URL</th>
+                        <th class="text-center" data-type="numeric">Instances on Page</th>
                     </tr>
                 </thead>
                 <tbody>

@@ -122,9 +122,9 @@ $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
                 <table class="table table-hover mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>Issue</th>
-                            <th>Tags</th>
-                            <th class="text-center">Count</th>
+                            <th data-type="text">Issue</th>
+                            <th data-type="text">Tags</th>
+                            <th class="text-center" data-type="numeric">Count</th>
                         </tr>
                     </thead>
                     <tbody>
