@@ -121,8 +121,13 @@ class Scanner {
                     tags.push('review-item');
                 }
 
-                // Use specific failure summary for message if available (needed for contrast details), otherwise fallback to generic help
-                const message = node.failureSummary || v.help;
+                // Use specific failure summary for message if available, otherwise generic help
+                let message = node.failureSummary || v.help;
+
+                // Clean up "Fix any of the following" prefixes from Axe
+                if (message) {
+                    message = message.replace(/^Fix (any|all) of the following:\s*/i, '').trim();
+                }
 
                 mappedIssues.push({
                     code: v.id,

@@ -369,14 +369,12 @@ foreach ($wcagTags as $tag) {
                                     
                                     <!-- Violation Title + SC -->
                                     <div class="fw-bold">
+                                        <?php if (!empty($scNumbers)): ?>
+                                            <span class="text-dark me-1">WCAG <?= implode(', ', $scNumbers) ?> -</span>
+                                        <?php endif; ?>
                                         <a href="site_issue.php?site_id=<?= $site_id ?>&code=<?= $issue['code'] ?>" class="text-decoration-none text-danger">
                                             <?= htmlspecialchars($issue['message']) ?>
                                         </a>
-                                        <?php if (!empty($scNumbers)): ?>
-                                            <span class="text-muted small fw-normal ms-2">
-                                                (WCAG <?= implode(', ', $scNumbers) ?>)
-                                            </span>
-                                        <?php endif; ?>
                                     </div>
                                     <small class="text-muted font-monospace"><?= htmlspecialchars($issue['code']) ?></small>
                                 </td>
