@@ -49,7 +49,10 @@ $chartLabels = [];
 $dataTotal = [];
 $dataA = [];
 $dataAA = [];
+$dataAAA = [];
 $dataBP = [];
+$data508 = [];
+$dataReview = [];
 $dataScore = [];
 
 foreach ($historyData as $h) {
@@ -67,7 +70,10 @@ foreach ($historyData as $h) {
     $c = $histStats['counts'];
     $dataA[] = $c['A'];
     $dataAA[] = $c['AA'];
+    $dataAAA[] = $c['AAA'];
     $dataBP[] = $c['BP'];
+    $data508[] = $c['508'];
+    $dataReview[] = $c['Review'];
 }
 ?>
 // Create Label Map for Filters
@@ -243,8 +249,20 @@ foreach ($wcagTags as $tag) {
                              <label class="form-check-label small text-muted" for="toggleAA">Level AA</label>
                         </div>
                         <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleBP" onchange="toggleDataset(4)">
+                             <input class="form-check-input" type="checkbox" id="toggleAAA" onchange="toggleDataset(4)">
+                             <label class="form-check-label small text-muted" for="toggleAAA">Level AAA</label>
+                        </div>
+                        <div class="form-check form-check-inline m-0">
+                             <input class="form-check-input" type="checkbox" id="toggle508" onchange="toggleDataset(5)">
+                             <label class="form-check-label small text-muted" for="toggle508">508</label>
+                        </div>
+                        <div class="form-check form-check-inline m-0">
+                             <input class="form-check-input" type="checkbox" id="toggleBP" onchange="toggleDataset(6)">
                              <label class="form-check-label small text-muted" for="toggleBP">Best Practice</label>
+                        </div>
+                        <div class="form-check form-check-inline m-0">
+                             <input class="form-check-input" type="checkbox" id="toggleReview" onchange="toggleDataset(7)">
+                             <label class="form-check-label small text-muted" for="toggleReview">Review</label>
                         </div>
                     </div>
                 </div>
@@ -582,12 +600,39 @@ foreach ($wcagTags as $tag) {
                          yAxisID: 'y'
                     },
                     {
+                        label: 'Level AAA',
+                        data: <?= json_encode($dataAAA) ?>,
+                        borderColor: '#0d6efd',
+                        borderDash: [],
+                        tension: 0.4,
+                        hidden: true,
+                         yAxisID: 'y'
+                    },
+                    {
+                        label: 'Section 508',
+                        data: <?= json_encode($data508) ?>,
+                        borderColor: '#6c757d',
+                        borderDash: [5, 5],
+                        tension: 0.4,
+                        hidden: true,
+                         yAxisID: 'y'
+                    },
+                    {
                         label: 'Best Practice',
                         data: <?= json_encode($dataBP) ?>,
                         borderColor: '#198754',
                         borderDash: [2, 2],
                         tension: 0.4,
                         hidden: false,
+                         yAxisID: 'y'
+                    },
+                    {
+                        label: 'Needs Review',
+                        data: <?= json_encode($dataReview) ?>,
+                        borderColor: '#fd7e14',
+                        borderDash: [2, 2],
+                        tension: 0.4,
+                        hidden: true,
                          yAxisID: 'y'
                     }
                 ]
