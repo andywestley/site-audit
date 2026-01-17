@@ -268,7 +268,7 @@ foreach ($wcagTags as $tag) {
         <div class="card-header">
             <ul class="nav nav-tabs card-header-tabs">
                 <li class="nav-item">
-                    <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=issues">Violations</a>
+                    <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=issues">Issues</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link <?= $view === 'pages' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=pages">Pages</a>
@@ -334,7 +334,7 @@ foreach ($wcagTags as $tag) {
                 <table class="table table-hover mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>Violation</th>
+                            <th>Issue</th>
                             <th>Tags</th>
                             <th class="text-center">Pages Affected</th>
                             <th class="text-center">Total Instances</th>
@@ -440,7 +440,7 @@ foreach ($wcagTags as $tag) {
                             </tr>
                             <?php endforeach; ?>
                         <?php else: ?>
-                            <tr><td colspan="4" class="text-center py-5 text-success">No violations found! Great job.</td></tr>
+                            <tr><td colspan="4" class="text-center py-5 text-success">No issues found! Great job.</td></tr>
                         <?php endif; ?>
                     </tbody>
                 </table>

@@ -49,9 +49,24 @@ $firstIssue = $issues[0];
                         <small class="text-muted fw-bold text-uppercase me-2">Tags:</small>
                         <?php 
                             $tags = explode(',', $firstIssue['wcag_criteria']); 
-                            foreach ($tags as $tag) {
-                                $tag = trim($tag);
-                                echo '<span class="badge bg-secondary me-1">' . htmlspecialchars($tag) . '</span>';
+                            foreach ($tags as $t) {
+                                $t = trim($t);
+                                if (empty($t)) continue;
+
+                                $label = $t;
+                                $badgeClass = 'bg-secondary';
+                                
+                                // Map to readable labels and colors
+                                if (str_contains($t, 'wcag')) {
+                                    $ver = str_contains($t, '21') ? '2.1' : (str_contains($t, '22') ? '2.2' : '2.0');
+                                    if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
+                                    elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
+                                    elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
+                                } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
+                                elseif ($t === 'section508') { $label = 'Section 508'; }
+                                elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
+                                
+                                echo '<span class="badge ' . $badgeClass . ' me-1">' . htmlspecialchars($label) . '</span>';
                             }
                         ?>
                     </div>

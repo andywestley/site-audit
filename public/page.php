@@ -115,7 +115,7 @@ $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
 
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white">
-            <h5 class="mb-0">Violations by Rule</h5>
+            <h5 class="mb-0">Issues by Rule</h5>
         </div>
         <div class="card-body p-0">
              <?php if (count($groupedIssues) > 0): ?>
@@ -149,7 +149,7 @@ $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
                                 }
                                 ?>
                                 <div class="fw-bold">
-                                    <a href="#" onclick="return showIssueInstances(<?= $page['id'] ?>, '<?= $group['code'] ?>')" class="text-decoration-none text-danger">
+                                    <a href="issue_details.php?page_id=<?= $page['id'] ?>&code=<?= $group['code'] ?>" class="text-decoration-none text-danger">
                                         <?= htmlspecialchars($group['message']) ?>
                                     </a>
                                     <?php if (!empty($scNumbers)): ?>

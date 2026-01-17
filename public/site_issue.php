@@ -28,7 +28,7 @@ $issueName = $repo->getIssueMessage($code);
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
             <li class="breadcrumb-item"><a href="site.php?id=<?= $site['id'] ?>"><?= htmlspecialchars($site['name']) ?></a></li>
-            <li class="breadcrumb-item active" aria-current="page">Violation Details</li>
+            <li class="breadcrumb-item active" aria-current="page">Issue Details</li>
         </ol>
     </nav>
 
@@ -37,7 +37,7 @@ $issueName = $repo->getIssueMessage($code);
         <span class="badge bg-danger fs-6 font-monospace mb-3"><?= htmlspecialchars($code) ?></span>
         
         <p class="text-muted">
-            This violation was found on <strong><?= count($pages) ?></strong> pages.
+            This issue was found on <strong><?= count($pages) ?></strong> pages.
         </p>
 
         <div class="mb-2">
@@ -49,7 +49,7 @@ $issueName = $repo->getIssueMessage($code);
 
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white">
-            <h5 class="mb-0">Pages with this Violation</h5>
+            <h5 class="mb-0">Pages with this Issue</h5>
         </div>
             <table class="table table-hover mb-0">
                 <thead class="table-light">
@@ -62,7 +62,7 @@ $issueName = $repo->getIssueMessage($code);
                     <?php foreach ($pages as $p): ?>
                     <tr>
                         <td>
-                            <a href="#" onclick="return showIssueInstances(<?= $p['id'] ?>, '<?= htmlspecialchars($code) ?>')" class="text-decoration-none fw-bold">
+                            <a href="issue_details.php?page_id=<?= $p['id'] ?>&code=<?= htmlspecialchars($code) ?>" class="text-decoration-none fw-bold">
                                 <?= htmlspecialchars($p['url']) ?>
                             </a>
                             <a href="page.php?id=<?= $p['id'] ?>" class="text-muted ms-2" title="View Page Report">
