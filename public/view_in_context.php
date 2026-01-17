@@ -8,6 +8,8 @@ if (!$url) die("URL required");
 // Basic validation to prevent arbitrary URL fetching abuse (limit to http/s)
 if (!filter_var($url, FILTER_VALIDATE_URL)) die("Invalid URL");
 
+$mode = $_GET['mode'] ?? 'view';
+
 // Fetch content
 $opts = [
     "http" => [
@@ -22,6 +24,15 @@ $html = @file_get_contents($url, false, $context);
 
 if ($html === false) {
     die("Failed to fetch URL: $url. It might be blocked or unreachable.");
+}
+
+// Full Source View Mode
+if ($mode === 'source') {
+    header('Content-Type: text/html');
+    echo '<!DOCTYPE html><html><head><title>Source View</title><style>body{margin:0;} pre{margin:0; padding:15px; overflow:auto; font-family:monospace; background:#f8f9fa; color:#212529;}</style></head><body>';
+    echo '<pre><code>' . htmlspecialchars($html) . '</code></pre>';
+    echo '</body></html>';
+    exit;
 }
 
 // Inject BASE tag to fix relative assets

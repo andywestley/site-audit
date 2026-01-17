@@ -169,6 +169,13 @@ $firstIssue = $issues[0];
                 </div>
                 <?php endif; ?>
                 
+                <?php if ($htmlSnippet): ?>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small text-uppercase fw-bold">Code Snippet</label>
+                        <pre class="bg-light p-3 border rounded"><code><?= htmlspecialchars($htmlSnippet) ?></code></pre>
+                    </div>
+                <?php endif; ?>
+
                 <div class="mb-3">
                     <label class="form-label text-muted small text-uppercase fw-bold">Selector</label>
                     <div class="input-group">
@@ -178,7 +185,7 @@ $firstIssue = $issues[0];
 
                 <div class="d-grid mb-3">
                     <button class="btn btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#inspect-<?= $index ?>" aria-expanded="false">
-                        <i class="bi bi-search me-1"></i> Inspect Issue (Visual & Source)
+                        <i class="bi bi-search me-1"></i> Inspect Issue (Visual & Page Source)
                     </button>
                 </div>
 
@@ -191,8 +198,8 @@ $firstIssue = $issues[0];
                                 </button>
                             </li>
                             <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="source-tab-<?= $index ?>" data-bs-toggle="tab" data-bs-target="#source-<?= $index ?>" type="button" role="tab">
-                                    <i class="bi bi-code-slash"></i> HTML Source
+                                <button class="nav-link" id="source-tab-<?= $index ?>" data-bs-toggle="tab" data-bs-target="#source-<?= $index ?>" type="button" role="tab" onclick="loadSource(<?= $index ?>, '<?= urlencode($page['url']) ?>')">
+                                    <i class="bi bi-code-slash"></i> Full Page Source
                                 </button>
                             </li>
                         </ul>
@@ -206,7 +213,9 @@ $firstIssue = $issues[0];
                                 </div>
                             </div>
                             <div class="tab-pane fade" id="source-<?= $index ?>" role="tabpanel">
-                                <pre class="bg-light p-3 border rounded mb-0"><code><?= htmlspecialchars($htmlSnippet) ?></code></pre>
+                                <div class="ratio ratio-16x9">
+                                    <iframe id="iframe-source-<?= $index ?>" src="about:blank" title="Page Source" class="border"></iframe>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -222,6 +231,12 @@ $firstIssue = $issues[0];
             const iframe = document.getElementById('iframe-' + index);
             if (iframe && iframe.src === 'about:blank') {
                 iframe.src = 'view_in_context.php?url=' + urlEncoded + '&selector=' + selectorEncoded;
+            }
+        }
+        function loadSource(index, urlEncoded) {
+            const iframe = document.getElementById('iframe-source-' + index);
+            if (iframe && iframe.src === 'about:blank') {
+                iframe.src = 'view_in_context.php?mode=source&url=' + urlEncoded;
             }
         }
     </script>
