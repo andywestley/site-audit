@@ -169,28 +169,61 @@ $firstIssue = $issues[0];
                 </div>
                 <?php endif; ?>
                 
-                <?php if ($htmlSnippet): ?>
-                    <div class="mb-3">
-                        <label class="form-label text-muted small text-uppercase fw-bold">Code Snippet</label>
-                        <pre class="bg-light p-3 border rounded"><code><?= htmlspecialchars($htmlSnippet) ?></code></pre>
-                    </div>
-                <?php endif; ?>
-
                 <div class="mb-3">
                     <label class="form-label text-muted small text-uppercase fw-bold">Selector</label>
                     <div class="input-group">
                         <input type="text" class="form-control font-monospace" value="<?= htmlspecialchars($issue['selector']) ?>" readonly>
-                        <a href="view_in_context.php?url=<?= urlencode($page['url']) ?>&selector=<?= urlencode($issue['selector']) ?>" 
-                           target="_blank" 
-                           class="btn btn-outline-danger" 
-                           title="View on page">
-                            <i class="bi bi-eye"></i> View in Context
-                        </a>
+                    </div>
+                </div>
+
+                <div class="d-grid mb-3">
+                    <button class="btn btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#inspect-<?= $index ?>" aria-expanded="false">
+                        <i class="bi bi-search me-1"></i> Inspect Issue (Visual & Source)
+                    </button>
+                </div>
+
+                <div class="collapse" id="inspect-<?= $index ?>">
+                    <div class="card card-body p-0 border-0">
+                        <ul class="nav nav-tabs" id="tab-<?= $index ?>" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="visual-tab-<?= $index ?>" data-bs-toggle="tab" data-bs-target="#visual-<?= $index ?>" type="button" role="tab" onclick="loadIframe(<?= $index ?>, '<?= urlencode($page['url']) ?>', '<?= urlencode($issue['selector']) ?>')">
+                                    <i class="bi bi-eye"></i> Visual Preview
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="source-tab-<?= $index ?>" data-bs-toggle="tab" data-bs-target="#source-<?= $index ?>" type="button" role="tab">
+                                    <i class="bi bi-code-slash"></i> HTML Source
+                                </button>
+                            </li>
+                        </ul>
+                        <div class="tab-content border-start border-end border-bottom p-3 bg-white" id="tabContent-<?= $index ?>">
+                            <div class="tab-pane fade show active" id="visual-<?= $index ?>" role="tabpanel">
+                                <div class="ratio ratio-16x9">
+                                    <iframe id="iframe-<?= $index ?>" src="about:blank" title="Visual Preview" class="border"></iframe>
+                                </div>
+                                <div class="text-center mt-2 small text-muted">
+                                    <i class="bi bi-info-circle"></i> Element should be highlighted. <a href="view_in_context.php?url=<?= urlencode($page['url']) ?>&selector=<?= urlencode($issue['selector']) ?>" target="_blank">Open in new tab</a> if restricted.
+                                </div>
+                            </div>
+                            <div class="tab-pane fade" id="source-<?= $index ?>" role="tabpanel">
+                                <pre class="bg-light p-3 border rounded mb-0"><code><?= htmlspecialchars($htmlSnippet) ?></code></pre>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </li>
             <?php endforeach; ?>
         </ul>
     </div>
+
+
+    <script>
+        function loadIframe(index, urlEncoded, selectorEncoded) {
+            const iframe = document.getElementById('iframe-' + index);
+            if (iframe && iframe.src === 'about:blank') {
+                iframe.src = 'view_in_context.php?url=' + urlEncoded + '&selector=' + selectorEncoded;
+            }
+        }
+    </script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
