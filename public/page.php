@@ -150,11 +150,11 @@ $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
                                 ?>
                                 <div class="fw-bold">
                                     <a href="issue_details.php?page_id=<?= $page['id'] ?>&code=<?= $group['code'] ?>" class="text-decoration-none text-danger">
+                                        <?php if (!empty($scNumbers)): ?>
+                                            <span class="text-dark me-1">WCAG <?= implode(', ', $scNumbers) ?> -</span>
+                                        <?php endif; ?>
                                         <?= htmlspecialchars($group['message']) ?>
                                     </a>
-                                    <?php if (!empty($scNumbers)): ?>
-                                        <span class="text-muted small fw-normal ms-2">(WCAG <?= implode(', ', $scNumbers) ?>)</span>
-                                    <?php endif; ?>
                                 </div>
                                 <small class="text-muted font-monospace"><?= htmlspecialchars($group['code']) ?></small>
                             </td>
@@ -182,7 +182,7 @@ $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-light text-dark border"><?= $group['count'] ?></span>
+                                <?= $group['count'] ?>
                             </td>
                         </tr>
                         <?php endforeach; ?>

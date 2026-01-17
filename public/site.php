@@ -469,7 +469,7 @@ foreach ($wcagTags as $tag) {
                                 </td>
                                 <td>
                                     <?php if ($page['status'] === 'scanned'): ?>
-                                        <a href="page.php?id=<?= $page['id'] ?>" class="badge rounded-pill <?= $page['issue_count'] > 0 ? 'bg-danger' : 'bg-success' ?> text-decoration-none">
+                                        <a href="page.php?id=<?= $page['id'] ?>" class="text-decoration-none">
                                             <?= $page['issue_count'] ?> Issues
                                         </a>
                                     <?php else: ?>

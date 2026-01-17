@@ -70,7 +70,7 @@ $issueName = $repo->getIssueMessage($code);
                             </a>
                         </td>
                         <td class="text-center">
-                            <span class="badge bg-light text-dark border"><?= $p['instance_count'] ?></span>
+                            <?= $p['instance_count'] ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>

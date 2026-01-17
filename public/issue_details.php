@@ -37,15 +37,17 @@ $firstIssue = $issues[0];
     <div class="mb-4">
         <h1 class="h3 mb-3"><?= htmlspecialchars($firstIssue['message']) ?></h1>
         
-        <div class="card bg-light mb-3">
-            <div class="card-body py-2">
+        <div class="card bg-light border-0 mb-3">
+            <div class="card-body py-3">
                 <div class="row align-items-center">
-                    <div class="col-md-auto">
-                        <small class="text-muted fw-bold text-uppercase me-2">Rule ID:</small>
-                        <span class="badge bg-danger fs-6 font-monospace"><?= htmlspecialchars($code) ?></span>
+                    <div class="col-md">
+                        <small class="text-muted fw-bold text-uppercase d-block mb-1">Page URL</small>
+                        <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="text-break text-decoration-none fw-bold">
+                            <?= htmlspecialchars($page['url']) ?> <i class="bi bi-box-arrow-up-right small ms-1"></i>
+                        </a>
                     </div>
                     <?php if (!empty($firstIssue['wcag_criteria'])): ?>
-                    <div class="col-md-auto">
+                    <div class="col-md-auto mt-3 mt-md-0">
                         <small class="text-muted fw-bold text-uppercase me-2">Tags:</small>
                         <?php 
                             $tags = explode(',', $firstIssue['wcag_criteria']); 
