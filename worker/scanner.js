@@ -16,7 +16,7 @@ const AXE_CONFIG = {
         ]
     },
     rules: {
-        // 'color-contrast': { enabled: true } // Now enabled! JSDOM will flag these as 'incomplete' (Needs Review) mostly.
+        'color-contrast': { enabled: true } // Now enabled! JSDOM will flag these as 'incomplete' (Needs Review) mostly.
     }
 };
 
@@ -121,9 +121,12 @@ class Scanner {
                     tags.push('review-item');
                 }
 
+                // Use specific failure summary for message if available (needed for contrast details), otherwise fallback to generic help
+                const message = node.failureSummary || v.help;
+
                 mappedIssues.push({
                     code: v.id,
-                    message: v.help,
+                    message: message,
                     type: type, // 'error' or 'warning'
                     context: node.html,
                     selector: node.target.join(', '),
