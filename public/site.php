@@ -435,8 +435,8 @@ foreach ($wcagTags as $tag) {
                                     }
                                     ?>
                                 </td>
-                                <td class="text-center"><span class="badge bg-light text-dark border"><?= $issue['page_count'] ?></span></td>
-                                <td class="text-center"><span class="badge bg-light text-dark border"><?= $issue['total_count'] ?></span></td>
+                                <td class="text-center"><?= $issue['page_count'] ?></td>
+                                <td class="text-center"><?= $issue['total_count'] ?></td>
                             </tr>
                             <?php endforeach; ?>
                         <?php else: ?>
@@ -470,7 +470,7 @@ foreach ($wcagTags as $tag) {
                                 <td>
                                     <?php if ($page['status'] === 'scanned'): ?>
                                         <a href="page.php?id=<?= $page['id'] ?>" class="text-decoration-none">
-                                            <?= $page['issue_count'] ?> Issues
+                                            <?= $page['issue_count'] ?>
                                         </a>
                                     <?php else: ?>
                                         <span class="text-muted">-</span>
