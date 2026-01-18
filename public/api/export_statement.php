@@ -36,10 +36,10 @@ $data = [
 // Render
 try {
     $renderer = new TemplateRenderer(__DIR__ . '/../../templates');
-    $content = $renderer->render('statement.md', $data);
+    $content = $renderer->render('statement.html', $data);
 
-    header('Content-Type: text/markdown');
-    header('Content-Disposition: attachment; filename="accessibility-statement-' . md5($site['name']) . '.md"');
+    header('Content-Type: text/html; charset=utf-8');
+    // Removed Content-Disposition to display in browser
     echo $content;
 
 } catch (Exception $e) {

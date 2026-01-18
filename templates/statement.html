@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accessibility Statement - {{site_name}}</title>
+    <style>
+        :root {
+            --primary-color: #005a9c;
+            --text-color: #333;
+            --bg-color: #fff;
+            --border-color: #ccc;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background: var(--bg-color);
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        header {
+            border-bottom: 2px solid var(--primary-color);
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 2.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        h2 {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            margin-top: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+
+        h3 {
+            font-size: 1.2rem;
+            margin-top: 1.5rem;
+            color: #444;
+        }
+
+        p, ul {
+            margin-bottom: 1.2rem;
+        }
+
+        ul {
+            padding-left: 2rem;
+        }
+
+        li {
+            margin-bottom: 0.5rem;
+        }
+
+        a {
+            color: var(--primary-color);
+            text-decoration: underline;
+        }
+
+        .compliance-banner {
+            background: #f4f7fa;
+            border-left: 5px solid var(--primary-color);
+            padding: 1rem;
+            margin: 2rem 0;
+            font-weight: bold;
+        }
+
+        .print-only {
+            display: none;
+        }
+
+        @media print {
+            body {
+                font-size: 12pt;
+                line-height: 1.5;
+                padding: 0;
+                margin: 0;
+                color: #000;
+                max-width: 100%;
+            }
+
+            header {
+                border-bottom: 2px solid #000;
+            }
+
+            h1, h2, h3 {
+                page-break-after: avoid;
+                color: #000;
+            }
+
+            p, ul {
+                page-break-inside: avoid;
+            }
+
+            a {
+                text-decoration: none;
+                color: #000;
+            }
+
+            /* Expand links for print: "Link Text (url)" */
+            a[href^="http"]:after {
+                content: " (" attr(href) ")";
+                font-size: 0.9em;
+            }
+
+            .compliance-banner {
+                background: none;
+                border-left: 5px solid #000;
+                color: #000;
+            }
+
+            .no-print {
+                display: none;
+            }
+
+            .print-only {
+                display: block;
+                margin-top: 2rem;
+                font-size: 0.8em;
+                color: #666;
+                border-top: 1px solid #ccc;
+                padding-top: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Accessibility statement for {{site_name}}</h1>
+        <p>This accessibility statement applies to {{site_url}}.</p>
+    </header>
+
+    <main>
+        <p>This website is run by [Organisation Name]. We want as many people as possible to be able to use this website. For example, that means you should be able to:</p>
+        <ul>
+            <li>change colours, contrast levels and fonts</li>
+            <li>zoom in up to 300% without the text spilling off the screen</li>
+            <li>navigate most of the website using just a keyboard</li>
+            <li>navigate most of the website using speech recognition software</li>
+            <li>listen to most of the website using a screen reader (including the most recent versions of JAWS, NVDA and VoiceOver)</li>
+        </ul>
+
+        <p>We've also made the website text as simple as possible to understand.</p>
+
+        <p><a href="https://mcmw.abilitynet.org.uk/">AbilityNet</a> has advice on making your device easier to use if you have a disability.</p>
+
+        <h2>Feedback and contact information</h2>
+        <p>If you need information on this website in a different format like accessible PDF, large print, easy read, audio recording or braille:</p>
+        <ul>
+            <li>email [email address]</li>
+            <li>call [phone number]</li>
+        </ul>
+        <p>We'll consider your request and get back to you in [number] days.</p>
+
+        <h2>Reporting accessibility problems with this website</h2>
+        <p>We're always looking to improve the accessibility of this website. If you find any problems not listed on this page or think we're not meeting accessibility requirements, contact: [contact details].</p>
+
+        <h2>Enforcement procedure</h2>
+        <p>The Equality and Human Rights Commission (EHRC) is responsible for enforcing the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018 (the 'accessibility regulations'). If you're not happy with how we respond to your complaint, <a href="https://www.equalityadvisoryservice.com/">contact the Equality Advisory and Support Service (EASS)</a>.</p>
+
+        <h2>Technical information about this website's accessibility</h2>
+        <p>[Organisation Name] is committed to making its website accessible, in accordance with the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018.</p>
+
+        <h2>Compliance status</h2>
+        <div class="compliance-banner">
+            This website is {{compliance_status}} with the Web Content Accessibility Guidelines version 2.1 AA standard.
+        </div>
+
+        {{#if issues}}
+        <h2>Non-accessible content</h2>
+        <p>The content listed below is non-accessible for the following reasons.</p>
+        
+        <h3>Non-compliance with the accessibility regulations</h3>
+        <ul>
+            {{#foreach issues}}
+            <li><strong>{{message}}</strong> ({{code}}).</li>
+            {{/foreach}}
+        </ul>
+
+        <p>We plan to fix these issues by [Date].</p>
+        {{/if}}
+
+        <h2>Preparation of this accessibility statement</h2>
+        <p>This statement was prepared on {{date_prepared}}. It was last reviewed on {{date_reviewed}}.</p>
+        <p>This website was last tested on {{date_tested}}. The test was carried out by [Organisation Name] using the Accessibility Analyser tool.</p>
+    </main>
+
+    <footer class="print-only">
+        Generated by Accessibility Analyser on {{date_prepared}}.
+    </footer>
+
+    <script>
+        // Optional: Auto-print dialog when opened directly? 
+        // window.print();
+    </script>
+</body>
+</html>
