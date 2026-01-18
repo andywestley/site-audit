@@ -10,6 +10,8 @@ class Database {
     public function __construct($dbPath) {
         $this->pdo = new PDO('sqlite:' . $dbPath);
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        // Enable Foreign Keys for SQLite (Important for Cascading Deletes)
+        $this->pdo->exec("PRAGMA foreign_keys = ON;");
     }
 
     public function getPdo() {
