@@ -20,6 +20,14 @@ $stmt = $pdo->prepare($sql);
 $stmt->execute([$site_id]);
 $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+// Sanitize Data (Prevent HTML injection, e.g. <marquee> tags in messages)
+foreach ($issues as &$issue) {
+    // Only sanitize string fields that are output in the template
+    $issue['message'] = htmlspecialchars($issue['message']);
+    $issue['code'] = htmlspecialchars($issue['code']);
+}
+unset($issue); // Break reference
+
 $complianceStatus = count($issues) === 0 ? "fully compliant" : "partially compliant";
 
 // Prepare Data

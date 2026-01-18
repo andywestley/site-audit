@@ -40,7 +40,11 @@ if ($format === 'html') {
 
     // Enrich Top Issues with Level Badge logic
     foreach ($topIssues as &$i) {
-        $msg = strtolower($i['message'] . ' ' . $i['code']);
+        $rawMsg = $i['message'] . ' ' . $i['code'];
+        $i['message'] = htmlspecialchars($i['message']);
+        $i['code'] = htmlspecialchars($i['code']);
+        
+        $msg = strtolower($rawMsg);
         $i['level'] = 'Level A';
         $i['level_class'] = 'A'; // Default
         
