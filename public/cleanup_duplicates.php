@@ -30,6 +30,8 @@ if (!$site_id) die("Site ID required.");
             runCleanup($site_id);
         } elseif (isset($_POST['action']) && $_POST['action'] === 'delete_snapshots') {
             deleteSnapshots($site_id, $_POST['snapshot_ids'] ?? []);
+        } elseif (isset($_POST['action']) && $_POST['action'] === 'migrate_schema') {
+            migrateSchema($site_id);
         }
     }
     ?>
@@ -95,6 +97,28 @@ if (!$site_id) die("Site ID required.");
                             }
                         }
                     </script>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <!-- SCHEMA MIGRATION -->
+        <div class="col-md-12 mt-4">
+            <div class="card h-100 border-info">
+                <div class="card-header bg-info text-white">One-Time Database Fix</div>
+                <div class="card-body">
+                    <h5 class="card-title">Prevent Future Duplicates</h5>
+                    <p class="card-text">
+                        This upgrade will modify the database structured to <strong>permanently prevent</strong> duplicate pages from being created. 
+                        It adds a <code>UNIQUE</code> constraint to the pages table.
+                    </p>
+                    <div class="alert alert-light border">
+                        <small><strong>Note:</strong> This will also remove any existing duplicates automatically.</small>
+                    </div>
+                    <form method="POST" onsubmit="return confirm('This will modify the database schema. Ensure you have a backup if possible. Continue?');">
+                        <input type="hidden" name="action" value="migrate_schema">
+                        <button type="submit" class="btn btn-info text-white">Run Database Migration</button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -198,6 +222,73 @@ function deleteSnapshots($siteId, $ids) {
         
     } catch (Exception $e) {
         echo "<div class='alert alert-danger'>Snapshot Deletion Error: " . $e->getMessage() . "</div>";
+    }
+}
+
+function migrateSchema($siteId) {
+    try {
+        $db = new Database(__DIR__ . '/../db/database.sqlite');
+        $pdo = $db->getPdo();
+        // Force foreign keys
+        $pdo->exec("PRAGMA foreign_keys = ON;");
+
+        echo "<div class='card p-3 mt-3 bg-light font-monospace'>";
+        echo "<strong>Starting Migration...</strong><br>";
+
+        $pdo->beginTransaction();
+
+        // 1. DEDUPLICATE FIRST
+        echo "Step 1: Removing existing duplicates...<br>";
+        $sql = "SELECT site_id, url, COUNT(*) as c, MIN(id) as keep_id, GROUP_CONCAT(id) as all_ids FROM pages GROUP BY site_id, url HAVING c > 1";
+        $dupes = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        
+        $deletedCount = 0;
+        foreach ($dupes as $d) {
+            $keepId = $d['keep_id'];
+            $allIds = explode(',', $d['all_ids']);
+            $deleteIds = array_diff($allIds, [$keepId]);
+            if (!empty($deleteIds)) {
+                $toDelete = implode(',', $deleteIds);
+                $pdo->exec("DELETE FROM pages WHERE id IN ($toDelete)");
+                $deletedCount += count($deleteIds);
+            }
+        }
+        echo "Removed $deletedCount duplicate pages.<br>";
+
+        // 2. SCHEMA CHANGE
+        echo "Step 2: Checking schema...<br>";
+        
+        // Rename existing
+        $pdo->exec("ALTER TABLE pages RENAME TO pages_old");
+        
+        // Create New with UNIQUE
+        $createSql = "
+        CREATE TABLE pages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            site_id INTEGER NOT NULL,
+            url TEXT NOT NULL,
+            status TEXT DEFAULT 'queued',
+            last_checked DATETIME,
+            FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE,
+            UNIQUE(site_id, url)
+        );";
+        $pdo->exec($createSql);
+        
+        // Restore Data (explicit columns to avoid mismatch if old had issue_count)
+        echo "Step 3: Restoring data...<br>";
+        $pdo->exec("INSERT INTO pages (id, site_id, url, status, last_checked) 
+                    SELECT id, site_id, url, status, last_checked FROM pages_old");
+        
+        // Drop Old
+        $pdo->exec("DROP TABLE pages_old");
+        
+        $pdo->commit();
+        echo "<div class='alert alert-success mt-2'><strong>Success!</strong> Database has been upgraded to prevent duplicates.</div>";
+        echo "</div>";
+
+    } catch (Exception $e) {
+        if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
+        echo "<div class='alert alert-danger'>Migration Failed: " . $e->getMessage() . "</div>";
     }
 }
 ?>
