@@ -168,6 +168,19 @@ if (!$site) {
                 </div>
             </div>
 
+            <!-- Maintenance Card -->
+            <div class="card mb-4 border-warning">
+                <div class="card-header bg-warning bg-opacity-10 text-dark">
+                    <h5 class="mb-0">Maintenance & Repair</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">Use these tools to repair database inconsistencies if you notice issues like duplicate pages or broken stats.</p>
+                    <a href="cleanup_duplicates.php?site_id=<?= $id ?>" class="btn btn-outline-warning text-dark" onclick="return confirm('This will check for and remove duplicate pages. Continue?');">
+                        <i class="bi bi-tools"></i> Fix Duplicate Pages
+                    </a>
+                </div>
+            </div>
+
             <div class="card border-danger">
                 <div class="card-header bg-danger text-white">
                     <h5 class="mb-0">Danger Zone</h5>

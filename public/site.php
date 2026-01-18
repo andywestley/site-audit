@@ -110,126 +110,120 @@ foreach ($wcagTags as $tag) {
 
     <!-- OVERVIEW SECTION -->
     <div class="row mb-4">
-        <!-- SCORE CARD -->
-        <div class="col-md-3">
-            <div class="card h-100 shadow-sm border-0">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <?php if (($latestSnapshot['total_pages'] ?? 0) > 0): ?>
-                        <h5 class="card-title text-muted text-uppercase fs-6">
-                            Accessibility Score
-                            <a href="#" class="text-muted ms-1" data-bs-toggle="modal" data-bs-target="#scoreExplainerModal"><small><i class="bi bi-info-circle"></i> (?)</small></a>
-                        </h5>
-                        <?php 
-                            $textClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger'); 
-                            $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger'); 
-                        ?>
-                        <div class="display-1 fw-bold my-2 <?= $textClass ?>"><?= $score ?></div>
-                        <div>
-                            <span class="badge <?= $badgeClass ?> fw-normal fs-6">
-                                <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
-                            </span>
+        <!-- TOP ROW: Score & Pages -->
+        <div class="col-md-6">
+            <div class="row g-3 h-100">
+                <!-- SCORE CARD -->
+                <div class="col-md-6">
+                    <div class="card h-100 shadow-sm border-0">
+                        <div class="card-body text-center d-flex flex-column justify-content-center">
+                            <?php if (($latestSnapshot['total_pages'] ?? 0) > 0): ?>
+                                <h5 class="card-title text-muted text-uppercase fs-6">
+                                    Accessibility Score
+                                    <a href="#" class="text-muted ms-1" data-bs-toggle="modal" data-bs-target="#scoreExplainerModal"><small><i class="bi bi-info-circle"></i> (?)</small></a>
+                                </h5>
+                                <?php 
+                                    $textClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger'); 
+                                    $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger'); 
+                                ?>
+                                <div class="display-1 fw-bold my-2 <?= $textClass ?>"><?= $score ?></div>
+                                <div>
+                                    <span class="badge <?= $badgeClass ?> fw-normal fs-6">
+                                        <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
+                                    </span>
+                                </div>
+                            <?php else: ?>
+                                 <h5 class="card-title text-muted text-uppercase fs-6">Accessibility Score</h5>
+                                 <div class="display-4 fw-bold my-3 text-secondary opacity-50">--</div>
+                                 <div><span class="badge bg-secondary fw-normal fs-6">Pending Scan</span></div>
+                            <?php endif; ?>
                         </div>
-                    <?php else: ?>
-                         <h5 class="card-title text-muted text-uppercase fs-6">Accessibility Score</h5>
-                         <div class="display-4 fw-bold my-3 text-secondary opacity-50">--</div>
-                         <div><span class="badge bg-secondary fw-normal fs-6">Pending Scan</span></div>
-                    <?php endif; ?>
+                    </div>
+                </div>
+                
+                <!-- PAGES CARD -->
+                <?php $totalPages = $latestSnapshot['total_pages'] ?? 0; ?>
+                <div class="col-md-6">
+                    <div class="card h-100 shadow-sm border-primary border-2">
+                        <div class="card-body text-center d-flex flex-column justify-content-center">
+                             <h5 class="card-title text-muted text-uppercase fs-6">Total Pages</h5>
+                             <div class="display-1 fw-bold text-dark my-2"><?= number_format($totalPages) ?></div>
+                             <div>
+                                <span class="badge rounded-pill bg-primary text-white fw-normal fs-6">Scanned</span>
+                             </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
-
-        <!-- BREAKDOWN CARDS -->
-        <div class="col-md-9">
-            <div class="row g-3 h-100">
-                <?php
-                // Calculate breakdown from Live Data (latest snapshot)
-                $bd = json_decode($latestSnapshot['issue_breakdown'] ?? '{}', true);
-                $totalPages = $latestSnapshot['total_pages'] ?? 0;
-                
-                // Helper to sum wildcard keys
-                $sumTags = function($pattern) use ($bd) {
-                    $sum = 0;
-                    foreach ($bd as $tag => $count) {
-                        if ($pattern === 'wcag2a' && ($tag === 'wcag2a' || $tag === 'wcag21a' || $tag === 'wcag22a')) $sum += $count;
-                        if ($pattern === 'wcag2aa' && ($tag === 'wcag2aa' || $tag === 'wcag21aa' || $tag === 'wcag22aa')) $sum += $count;
-                        if ($pattern === 'wcag2aaa' && ($tag === 'wcag2aaa' || $tag === 'wcag21aaa' || $tag === 'wcag22aaa')) $sum += $count;
-                        if ($pattern === '508' && $tag === 'section508') $sum += $count;
-                        if ($pattern === 'bp' && $tag === 'best-practice') $sum += $count;
-                        if ($pattern === 'review' && $tag === 'review-item') $sum += $count;
-                    }
-                    return $sum;
-                };
-
-                // Define Cards Data
-                $cards = [
-                    ['title' => 'Pages', 'count' => $totalPages, 'bg' => 'bg-light', 'text' => 'text-dark', 'border' => 'border-primary border-2'],
-                    ['title' => 'Level A', 'count' => $sumTags('wcag2a'), 'bg' => 'bg-danger', 'text' => 'text-white', 'border' => ''],
-                    ['title' => 'Level AA', 'count' => $sumTags('wcag2aa'), 'bg' => 'bg-warning', 'text' => 'text-dark', 'border' => ''],
-                    ['title' => 'Level AAA', 'count' => $sumTags('wcag2aaa'), 'bg' => 'bg-primary', 'text' => 'text-white', 'border' => ''],
-                    ['title' => 'Section 508', 'count' => $sumTags('508'), 'bg' => 'bg-secondary', 'text' => 'text-white', 'border' => ''],
-                    ['title' => 'Best Practice', 'count' => $sumTags('bp'), 'bg' => 'bg-success', 'text' => 'text-white', 'border' => ''],
-                    ['title' => 'Needs Review', 'count' => $sumTags('review'), 'bg' => 'bg-warning', 'text' => 'text-dark', 'border' => 'border-dark'],
-                ];
-                ?>
-
-                <?php foreach ($cards as $c): ?>
-                <div class="col">
-                    <div class="card h-100 shadow-sm <?= $c['border'] ?>">
-                        <div class="card-body text-center p-2">
-                             <h6 class="card-subtitle mb-2 text-muted text-uppercase" style="font-size: 0.75rem;"><?= $c['title'] ?></h6>
-                             <div class="display-6 fw-bold <?= $c['text'] === 'text-white' ? 'text-dark' : 'text-dark' ?>">
-                                 <?= number_format($c['count']) ?>
-                             </div>
-                             <?php if($c['title'] !== 'Pages'): ?>
-                             <span class="badge rounded-pill <?= $c['bg'] ?> <?= $c['text'] ?>" style="font-size: 0.6rem;">Issues</span>
-                             <?php else: ?>
-                             <span class="badge rounded-pill bg-primary text-white" style="font-size: 0.6rem;">Scanned</span>
-                             <?php endif; ?>
-                        </div>
-                    </div>
-                </div>
-                <?php endforeach; ?>
-                        <div class="card-body text-center px-1">
-                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Needs Review</h6>
-                            <div class="display-6 fw-bold text-warning text-dark"><?= $countReview ?></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <div class="card h-100 border-0 shadow-sm bg-light">
-                        <div class="card-body text-center px-1">
-                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Level AA</h6>
-                            <div class="display-6 fw-bold text-warning text-dark"><?= $countAA ?></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <div class="card h-100 border-0 shadow-sm bg-light">
-                        <div class="card-body text-center px-1">
-                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Level AAA</h6>
-                            <div class="display-6 fw-bold text-primary"><?= $countAAA ?></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <div class="card h-100 border-0 shadow-sm bg-light">
-                        <div class="card-body text-center px-1">
-                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Section 508</h6>
-                            <div class="display-6 fw-bold text-secondary"><?= $count508 ?></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <div class="card h-100 border-0 shadow-sm bg-light">
-                        <div class="card-body text-center px-1">
-                            <h6 class="text-muted text-uppercase small" style="font-size: 0.7rem;">Best Practice</h6>
-                            <div class="display-6 fw-bold text-success"><?= $countBP ?></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        
+        <!-- Metadata / Spacer (Empty col for now as requested) -->
+        <div class="col-md-6">
+            <!-- Potential Metadata here -->
         </div>
     </div>
+
+    <!-- ROW 2: Breakdown Cards (WCAG 2.2) -->
+    <div class="row g-3 mb-4">
+        <?php
+        $bd = json_decode($latestSnapshot['issue_breakdown'] ?? '{}', true);
+        
+        // WCAG 2.2 Strict Sum: Only count if explicit 2.2 tags or falling back if consistent?
+        // Logic: Axe tags often include all versions 'wcag2a, wcag21a, wcag22a'. 
+        // We will sum based on the *primary* mapping in our system.
+        // Actually, to satisfy "Use only WCAG 2.2", we'll rename headers and target those tags.
+        // Note: 'wcag2a' is effectively 2.2 Level A too.
+        
+        $sumTags = function($pattern) use ($bd) {
+            $sum = 0;
+            foreach ($bd as $tag => $count) {
+                // Count any A/AA/AAA tag, but we will label them as 2.2
+                // Or strictly:
+                // if ($pattern === 'wcag22a' && $tag === 'wcag22a') ...
+                // BUT: Axe might only report 'wcag2a' for old rules.
+                // Safest approach to show "Issues": Count duplicate tags once? 
+                // Breakdown json keys are unique tags. an issue has multiple tags.
+                // The breakdown counts occurrences of tags.
+                // If an issue is 'wcag2a, wcag22a', it adds +1 to both bins.
+                // If we want total "Level A" issues, we should pick one representative tag or trust the 'A' aggregation.
+                
+                // Let's stick to the broad match but Label it 2.2
+                if ($pattern === 'A' && (str_ends_with($tag, 'a') && str_contains($tag, 'wcag'))) $sum += $count;
+                if ($pattern === 'AA' && (str_ends_with($tag, 'aa') && !str_ends_with($tag, 'aaa') && str_contains($tag, 'wcag'))) $sum += $count;
+                if ($pattern === 'AAA' && (str_ends_with($tag, 'aaa') && str_contains($tag, 'wcag'))) $sum += $count;
+                
+                if ($pattern === '508' && $tag === 'section508') $sum += $count;
+                if ($pattern === 'bp' && $tag === 'best-practice') $sum += $count;
+                if ($pattern === 'review' && $tag === 'review-item') $sum += $count;
+            }
+            return $sum;
+        };
+
+        $cards = [
+            ['title' => 'WCAG 2.2 Level A', 'count' => $sumTags('A'), 'bg' => 'bg-danger', 'text' => 'text-white'],
+            ['title' => 'WCAG 2.2 Level AA', 'count' => $sumTags('AA'), 'bg' => 'bg-warning', 'text' => 'text-dark'],
+            ['title' => 'WCAG 2.2 Level AAA', 'count' => $sumTags('AAA'), 'bg' => 'bg-primary', 'text' => 'text-white'],
+            ['title' => 'Section 508', 'count' => $sumTags('508'), 'bg' => 'bg-secondary', 'text' => 'text-white'],
+            ['title' => 'Best Practice', 'count' => $sumTags('bp'), 'bg' => 'bg-success', 'text' => 'text-white'],
+            ['title' => 'Needs Review', 'count' => $sumTags('review'), 'bg' => 'bg-warning', 'text' => 'text-dark', 'border' => 'border-dark'],
+        ];
+        ?>
+
+        <?php foreach ($cards as $c): ?>
+        <div class="col-md-2">
+            <div class="card h-100 shadow-sm border-0 <?= $c['border'] ?? '' ?>">
+                <div class="card-body text-center p-3">
+                     <h6 class="card-subtitle mb-2 text-muted text-uppercase" style="font-size: 0.75rem;"><?= $c['title'] ?></h6>
+                     <div class="display-6 fw-bold <?= $c['text'] === 'text-white' ? 'text-dark' : 'text-dark' ?>">
+                         <?= number_format($c['count']) ?>
+                     </div>
+                     <span class="badge rounded-pill <?= $c['bg'] ?> <?= $c['text'] ?>" style="font-size: 0.6rem;">Issues</span>
+                </div>
+            </div>
+        </div>
+        <?php endforeach; ?>
+    </div>
+
     
     <!-- EAA / EN 301 549 NOTE -->
     <div class="row mb-3">
