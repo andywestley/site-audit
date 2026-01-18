@@ -36,39 +36,38 @@ $firstIssue = $issues[0];
             position: -webkit-sticky;
             position: sticky;
             top: 20px;
-            /* Height max-content or viewport minus padding if we want internal scroll? 
-               User asked for "quick scrolling in the right column", implying left stays put. 
-               If TOC is long, left col might need its own scroll. */
             max-height: calc(100vh - 40px);
             overflow-y: auto;
         }
     </style>
 
+    <!-- FULL WIDTH HEADER -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="site.php?id=<?= $page['site_id'] ?>"><?= htmlspecialchars($page['site_name']) ?></a></li>
+            <li class="breadcrumb-item"><a href="page.php?id=<?= $page['id'] ?>">Page Report</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Details</li>
+        </ol>
+    </nav>
+
+    <div class="mb-4">
+        <h1 class="h4 mb-2"><?= htmlspecialchars($firstIssue['message']) ?></h1>
+        <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="text-break text-decoration-none fw-bold small text-muted">
+            <?= htmlspecialchars($page['url']) ?> <i class="bi bi-box-arrow-up-right small ms-1"></i>
+        </a>
+    </div>
+
     <div class="row">
-        <!-- LEFT COLUMN: Metadata & TOC -->
+        <!-- LEFT COLUMN: Metadata & TOC (Sticky) -->
         <div class="col-lg-4">
             <div class="sticky-sidebar pe-lg-3 mb-4">
-                <nav aria-label="breadcrumb">
-                    <ol class="breadcrumb small">
-                        <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
-                        <li class="breadcrumb-item"><a href="site.php?id=<?= $page['site_id'] ?>"><?= htmlspecialchars($page['site_name']) ?></a></li>
-                        <li class="breadcrumb-item"><a href="page.php?id=<?= $page['id'] ?>">Page Report</a></li>
-                        <li class="breadcrumb-item active" aria-current="page">Details</li>
-                    </ol>
-                </nav>
-
-                <h1 class="h4 mb-3"><?= htmlspecialchars($firstIssue['message']) ?></h1>
                 
                 <div class="card bg-light border-0 mb-3">
                     <div class="card-body py-3">
-                        <small class="text-muted fw-bold text-uppercase d-block mb-1">Page URL</small>
-                        <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="text-break text-decoration-none fw-bold small d-block mb-3">
-                            <?= htmlspecialchars($page['url']) ?> <i class="bi bi-box-arrow-up-right small ms-1"></i>
-                        </a>
-
                         <?php if (!empty($firstIssue['wcag_criteria'])): ?>
-                            <small class="text-muted fw-bold text-uppercase me-2">Tags:</small>
-                            <div class="d-inline-block">
+                            <small class="text-muted fw-bold text-uppercase me-2 d-block mb-2">Tags</small>
+                            <div>
                             <?php 
                                 $tags = explode(',', $firstIssue['wcag_criteria']); 
                                 foreach ($tags as $t) {
@@ -92,29 +91,25 @@ $firstIssue = $issues[0];
                                 }
                             ?>
                             </div>
+                        <?php else: ?>
+                            <span class="text-muted small">No tags available.</span>
                         <?php endif; ?>
                     </div>
                 </div>
 
-                <div class="d-grid gap-2 mb-3">
-                     <a href="https://dequeuniversity.com/rules/axe/4.8/<?= htmlspecialchars($code) ?>" target="_blank" class="btn btn-info text-white btn-sm text-start">
+                <div class="mb-3">
+                     <a href="https://dequeuniversity.com/rules/axe/4.8/<?= htmlspecialchars($code) ?>" target="_blank" class="btn btn-info text-white w-100 text-start">
                         <i class="bi bi-info-circle me-2"></i> Fix Advice (Deque University)
-                    </a>
-                    <a href="view-source:<?= htmlspecialchars($page['url']) ?>" target="_blank" class="btn btn-outline-secondary btn-sm text-start">
-                        <i class="bi bi-code-slash me-2"></i> View Page Source
-                    </a>
-                    <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="btn btn-outline-primary btn-sm text-start">
-                        <i class="bi bi-box-arrow-up-right me-2"></i> Open Page
                     </a>
                 </div>
                 
-                <p class="text-muted small">
+                <p class="text-muted small mb-4">
                     Found <strong><?= count($issues) ?></strong> instances on this page.
                 </p>
 
                 <!-- Table of Contents -->
-                <h6 class="text-uppercase text-muted fw-bold small mt-4 mb-2">Instances</h6>
-                <div class="list-group list-group-flush border rounded overflow-auto" style="max-height: 300px;">
+                <h6 class="text-uppercase text-muted fw-bold small mb-2">Instances</h6>
+                <div class="list-group list-group-flush border rounded overflow-auto" style="max-height: 400px;">
                     <?php foreach ($issues as $idx => $iss): ?>
                         <a href="#instance-<?= $idx ?>" class="list-group-item list-group-item-action py-2">
                             <div class="d-flex justify-content-between align-items-center">
