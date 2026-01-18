@@ -1,19 +1,24 @@
 <?php
-// db/migrate_unique_pages.php
+// public/migrate_unique_pages.php
 
 require_once __DIR__ . '/../vendor/autoload.php';
 use App\Database;
 
+// Simple authentication check or run confirmation
+if (!isset($_GET['confirm']) || $_GET['confirm'] !== 'yes') {
+    die("<h1>Database Migration</h1><p>This script will modify your database schema to prevent duplicate pages. It is recommended to back up your database first.</p><a href='?confirm=yes'>Click here to Confirm and Run Migration</a>");
+}
+
+echo "<pre>";
+
 // Initialize Database connection
 try {
-    $dbPath = __DIR__ . '/database.sqlite';
+    $dbPath = __DIR__ . '/../db/database.sqlite';
     $pdo = new PDO('sqlite:' . $dbPath);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    // Enable Foreign Keys to ensure ON DELETE CASCADE works if we rely on it, 
-    // although we might handle cleanup manually to be safe.
     $pdo->exec("PRAGMA foreign_keys = ON;");
     
-    echo "Connected to database: $dbPath\n";
+    echo "Connected to database at $dbPath\n";
 } catch (Exception $e) {
     die("Database connection failed: " . $e->getMessage() . "\n");
 }
@@ -47,8 +52,7 @@ try {
             
             $toDelete = implode(',', $deleteIds);
             
-            // Delete duplicates (Cascades should handle issues/history if configured, but let's be explicit just in case)
-            // Note: Schema says ON DELETE CASCADE for issues and scan_history.
+            // Delete duplicates (Cascades should handle issues/history if configured)
             $pdo->exec("DELETE FROM pages WHERE id IN ($toDelete)");
             $deletedCount += count($deleteIds);
         }
@@ -60,11 +64,13 @@ try {
     // 2. MIGRATE SCHEMA
     echo "Step 2: Migrating schema to enforce UNIQUE constraint...\n";
     
+    // Check if UNIQUE constraint already exists to avoid error?
+    // SQLite doesn't easily show constraints in PRAGMA without parsing.
+    // We will assume if column count matches and we run this, we want to ensure it.
     // Rename existing table
     $pdo->exec("ALTER TABLE pages RENAME TO pages_old");
     
     // Create new table with UNIQUE constraint
-    // Copied from schema.sql but added UNIQUE(site_id, url)
     $createSql = "
     CREATE TABLE pages (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -78,6 +84,10 @@ try {
     $pdo->exec($createSql);
     
     // Copy data back
+    // Ensure we map columns correctly. OLD table might have issue_count if not updated yet, or might not.
+    // We strictly select shared columns.
+    // To be safe, we list columns.
+    
     $pdo->exec("INSERT INTO pages (id, site_id, url, status, last_checked) 
                 SELECT id, site_id, url, status, last_checked FROM pages_old");
     
@@ -88,6 +98,8 @@ try {
     
     $pdo->commit();
     echo "Migration Complete.\n";
+    echo "</pre>";
+    echo '<p><a href="/">Return to Home</a></p>';
     
 } catch (Exception $e) {
     if ($pdo->inTransaction()) {
