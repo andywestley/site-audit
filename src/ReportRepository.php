@@ -128,16 +128,18 @@ class ReportRepository {
     }
 
     public function getSitePages(int $siteId, string $filter = 'scannable'): array {
-        $sql = "SELECT p.*, COUNT(i.id) as issue_count, GROUP_CONCAT(i.wcag_criteria) as all_tags
+        // Use subqueries to strict ensure 1 row per page (prevents join duplication)
+        $sql = "SELECT p.*, 
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id) as issue_count,
+                (SELECT GROUP_CONCAT(wcag_criteria) FROM issues i WHERE i.page_id = p.id) as all_tags
                 FROM pages p 
-                LEFT JOIN issues i ON p.id = i.page_id 
                 WHERE p.site_id = ? ";
 
         if ($filter === 'scannable') {
             $sql .= " AND p.status != 'excluded' AND p.status != 'error' AND p.status != 'unscannable'";
         }
-
-        $sql .= " GROUP BY p.id";
+        
+        // No GROUP BY needed with subqueries
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([$siteId]);

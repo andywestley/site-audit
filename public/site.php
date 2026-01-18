@@ -54,6 +54,7 @@ $dataBP = [];
 $data508 = [];
 $dataReview = [];
 $dataScore = [];
+$dataPages = [];
 
 foreach ($historyData as $h) {
     // X Axis: "M d" (Jan 1) or "M d H:i" if needed
@@ -74,6 +75,9 @@ foreach ($historyData as $h) {
     $dataBP[] = $c['BP'];
     $data508[] = $c['508'];
     $dataReview[] = $c['Review'];
+    
+    // Pages History
+    $dataPages[] = $h['total_pages'] ?? 0;
 }
 ?>
 // Create Label Map for Filters
@@ -573,9 +577,22 @@ foreach ($wcagTags as $tag) {
                         pointHoverRadius: 6
                     },
                     {
+                        label: 'Total Pages',
+                        data: <?= json_encode($dataPages) ?>,
+                        borderColor: '#212529',
+                        backgroundColor: '#212529',
+                        borderWidth: 2,
+                        tension: 0.1,
+                        yAxisID: 'y1', // Use Score axis or a new one? Let's use Score (y1) or Issues (y). 
+                        // Actually Pages count is closer to Score (0-100) or Issues (0-1000)? 
+                        // Issues can be high. Pages is low. 
+                        // Let's us 'y1' (right axis) shared with Score for visibility if low count.
+                        pointStyle: 'circle'
+                    },
+                    {
                         label: 'Total Issues',
                         data: <?= json_encode($dataTotal) ?>,
-                        borderColor: '#212529',
+                        borderColor: '#dc3545',
                         backgroundColor: 'rgba(33, 37, 41, 0.05)',
                         tension: 0.4,
                         yAxisID: 'y',
