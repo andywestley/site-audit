@@ -81,6 +81,10 @@ try {
         if (!in_array($lvl, ['A', 'AA', 'AAA'])) {
             continue;
         }
+        // Exclude generic container tags (e.g. wcag2a, section508)
+        if (str_starts_with($c['id'], 'wcag2') || str_starts_with($c['id'], 'section')) {
+            continue;
+        }
 
         $id = $c['id'];
         $stats = $failingStats[$id] ?? ['instances' => 0, 'pages' => []];
