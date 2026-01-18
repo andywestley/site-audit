@@ -18,8 +18,8 @@ CREATE TABLE IF NOT EXISTS pages (
     url TEXT NOT NULL,
     status TEXT DEFAULT 'queued', -- queued, scanned, error, processing, excluded, unscannable
     last_checked DATETIME,
-    issue_count INTEGER DEFAULT 0,
-    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE,
+    UNIQUE(site_id, url)
 );
 
 CREATE TABLE IF NOT EXISTS issues (
