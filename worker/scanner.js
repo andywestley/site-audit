@@ -1,9 +1,14 @@
-const axios = require('axios');
-const https = require('https');
-const { JSDOM } = require('jsdom');
-const axe = require('axe-core');
+const puppeteer = require('puppeteer');
+const axeCore = require('axe-core');
+const fs = require('fs');
 const Logger = require('../Logger');
 const logger = new Logger();
+
+// Map axe-core source (or read from node_modules if needed)
+// Actually requiring axe-core in node context gives us the object, we need existing source to inject.
+// puppeteer needs the *string* content of the script.
+// Fortunately `axe-core` package usually has `axe.source`.
+const axeSource = axeCore.source;
 
 const AXE_CONFIG = {
     runOnly: {
@@ -16,138 +21,106 @@ const AXE_CONFIG = {
         ]
     },
     rules: {
-        'color-contrast': { enabled: true } // Now enabled! JSDOM will flag these as 'incomplete' (Needs Review) mostly.
+        'color-contrast': { enabled: true }
     }
 };
 
 class Scanner {
     async scan(url) {
+        let browser = null;
         try {
-            // 1. Fetch Content
-            const response = await axios.get(url, {
-                timeout: 30000,
-                headers: { 'User-Agent': 'AccessibilityAnalyser/2.0 (Node)' },
-                httpsAgent: new https.Agent({ rejectUnauthorized: false }),
-                validateStatus: function (status) {
-                    return status < 500; // Resolve 404s/403s so we can check them manually
-                }
+            logger.info(`Starting scan for: ${url}`);
+
+            // Launch Browser
+            browser = await puppeteer.launch({
+                headless: 'new',
+                args: ['--no-sandbox', '--disable-setuid-sandbox'] // Helper for some Linux envs (e.g. Docker)
             });
 
-            // Check Status explicitly
-            if (response.status >= 400) {
-                const isUnscannable = [401, 403, 404, 405, 410].includes(response.status);
-                if (isUnscannable) {
-                    throw { custom: true, status: 'unscannable', code: response.status };
-                } else {
-                    throw new Error(`HTTP ${response.status}`);
-                }
+            const page = await browser.newPage();
+
+            // Set Viewport to standard Desktop
+            await page.setViewport({ width: 1280, height: 1024 });
+
+            // Set User Agent
+            await page.setUserAgent('AccessibilityAnalyser/3.0 (Puppeteer)');
+
+            // Navigate
+            // Using networkidle0 to ensure mostly finished loading (good for contrast)
+            // Timeout 60s
+            const response = await page.goto(url, { waitUntil: 'networkidle0', timeout: 60000 });
+
+            // Check Status
+            const status = response ? response.status() : 0;
+            if (status >= 400) {
+                const isUnscannable = [401, 403, 404, 405, 410].includes(status);
+                if (isUnscannable) throw { custom: true, status: 'unscannable', code: status };
+                throw new Error(`HTTP ${status}`);
             }
 
-            // Check Content Type
-            const contentType = response.headers['content-type'] || '';
-            if (
-                contentType.includes('application/pdf') ||
-                contentType.includes('image/') ||
-                contentType.includes('video/') ||
-                contentType.includes('audio/') ||
-                contentType.includes('application/zip') ||
-                contentType.includes('application/octet-stream')
-            ) {
-                throw { custom: true, status: 'excluded', reason: 'content-type' };
-            }
+            // Inject Axe
+            await page.evaluate(axeSource);
 
-            const html = response.data;
-            if (typeof html !== 'string') {
-                // Attempted to parse binary as text?
-                throw { custom: true, status: 'excluded', reason: 'binary' };
-            }
+            // Run Axe
+            // We pass config into evaluate context
+            const results = await page.evaluate(async (config) => {
+                // Ensure axe is defined
+                if (typeof axe === 'undefined') throw new Error('Axe not loaded');
+                return await axe.run(document, config);
+            }, AXE_CONFIG);
 
-            // 2. Analyze
-            // Wrap analysis in a timeout to prevent AXE/JSDOM hangs on complex pages
-            const analysisPromise = this.analyzeHtml(html, url);
-            const timeoutPromise = new Promise((_, reject) => {
-                setTimeout(() => reject({ custom: true, status: 'error', reason: 'analysis_timeout' }), 60000); // 60s limit
-            });
+            // Map Results
+            const mappedIssues = [];
+            const processViolation = (v, type) => {
+                v.nodes.forEach(node => {
+                    // Try to guess line number from HTML source string if possible?
+                    // Puppeteer doesn't easily give line numbers for DOM elements. 
+                    // We can accept null line numbers for now (the UI handles "Line Unknown").
+                    // Or we could fetch raw HTML separately just for line mapping (expensive).
 
-            return await Promise.race([analysisPromise, timeoutPromise]);
+                    const tags = v.tags.filter(t =>
+                        t.startsWith('wcag') ||
+                        t === 'best-practice' ||
+                        t === 'section508' ||
+                        t.startsWith('cat.')
+                    );
+
+                    if (type === 'warning' && !tags.includes('review-item')) {
+                        tags.push('review-item');
+                    }
+
+                    // Context / Failure Summary
+                    let context = node.html;
+                    if (node.failureSummary) {
+                        const cleanSummary = node.failureSummary.replace(/^Fix (any|all) of the following:\s*/i, '').trim();
+                        context += '|||' + cleanSummary;
+                    }
+
+                    mappedIssues.push({
+                        code: v.id,
+                        message: v.help,
+                        type: type,
+                        context: context,
+                        selector: node.target.join(', '),
+                        wcag: tags.join(', '),
+                        lineNumber: null // Puppeteer doesn't support source line mapping natively
+                    });
+                });
+            };
+
+            results.violations.forEach(v => processViolation(v, 'error'));
+            results.incomplete.forEach(v => processViolation(v, 'warning'));
+
+            logger.info(`Scan complete for ${url}. Found ${mappedIssues.length} issues.`);
+            return mappedIssues;
 
         } catch (error) {
-            if (error.custom) throw error; // Re-throw our custom status
+            if (error.custom) throw error;
             logger.error(`Scanner Error [${url}]`, { error: error.message });
             throw error;
+        } finally {
+            if (browser) await browser.close();
         }
-    }
-
-    async analyzeHtml(html, url) {
-        const dom = new JSDOM(html, {
-            url: url,
-            runScripts: "outside-only"
-        });
-        const { window } = dom;
-
-        // Polyfills
-        global.window = window;
-        global.document = window.document;
-        global.Node = window.Node;
-        global.Element = window.Element;
-        global.NodeList = window.NodeList;
-        global.getComputedStyle = window.getComputedStyle;
-
-        const results = await axe.run(window.document.documentElement, AXE_CONFIG);
-
-        const mappedIssues = [];
-
-        const processViolation = (v, type) => {
-            v.nodes.forEach(node => {
-                // Calculate Line Number
-                let lineNumber = null;
-                if (node.html) {
-                    const index = html.indexOf(node.html);
-                    if (index !== -1) {
-                        lineNumber = html.substring(0, index).split('\n').length;
-                    }
-                }
-
-                // Collect tags
-                const tags = v.tags.filter(t =>
-                    t.startsWith('wcag') ||
-                    t === 'best-practice' ||
-                    t === 'section508' ||
-                    t.startsWith('cat.')
-                );
-
-                // Add review-item tag for warnings if not present
-                if (type === 'warning' && !tags.includes('review-item')) {
-                    tags.push('review-item');
-                }
-
-                // Use generic help for the main message title (keeps dashboard clean)
-                const message = v.help;
-
-                // Append specific failure details to context for issue_details parsing
-                // Delimiter: |||
-                let context = node.html;
-                if (node.failureSummary) {
-                    const cleanSummary = node.failureSummary.replace(/^Fix (any|all) of the following:\s*/i, '').trim();
-                    context += '|||' + cleanSummary;
-                }
-
-                mappedIssues.push({
-                    code: v.id,
-                    message: message,
-                    type: type, // 'error' or 'warning'
-                    context: context,
-                    selector: node.target.join(', '),
-                    wcag: tags.join(', '),
-                    lineNumber: lineNumber
-                });
-            });
-        };
-
-        results.violations.forEach(v => processViolation(v, 'error'));
-        results.incomplete.forEach(v => processViolation(v, 'warning'));
-
-        return mappedIssues;
     }
 }
 

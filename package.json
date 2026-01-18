@@ -3,14 +3,12 @@
   "version": "1.0.0",
   "description": "Node.js worker for Accessibility Analyser using Axe-core (JSDOM)",
   "main": "worker.js",
-  "dependencies": {
-    "axe-core": "^4.8.0",
-    "axios": "^1.6.0",
-    "jsdom": "^24.0.0",
-    "sqlite3": "^5.1.7"
-  },
-  "scripts": {
-    "test": "node worker/test_axe.js",
-    "worker": "node worker/index.js"
-  }
+  "axe-core": "^4.8.0",
+  "puppeteer": "^21.0.0",
+  "sqlite3": "^5.1.7"
+},
+"scripts": {
+  "test": "node worker/test_axe.js",
+  "worker": "node worker/index.js"
+}
 }
