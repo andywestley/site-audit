@@ -2,7 +2,7 @@
 // update_db_v13.php
 // Add columns for Accessibility Statement details
 
-$dbPath = __DIR__ . '/../db/database.sqlite';
+$dbPath = __DIR__ . '/db/database.sqlite';
 $db = new PDO("sqlite:$dbPath");
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
