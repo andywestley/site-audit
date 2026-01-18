@@ -79,7 +79,7 @@ foreach ($historyData as $h) {
     // Pages History
     $dataPages[] = $h['total_pages'] ?? 0;
 }
-?>
+
 // Create Label Map for Filters
 $tagLabelMap = [];
 foreach ($wcagTags as $tag) {
