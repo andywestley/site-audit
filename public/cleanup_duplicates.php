@@ -176,9 +176,28 @@ function runCleanup($siteId) {
         echo "</div>";
         echo '<a href="site.php?id='.$siteId.'" class="btn btn-primary mt-3">Return to Dashboard</a>';
 
-    } catch (Exception $e) {
         if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
-        echo "<div class='alert alert-danger'>Error: " . $e->getMessage() . "</div>";
+        echo "<div class='alert alert-danger'>Page Cleanup Error: " . $e->getMessage() . "</div>";
+    }
+}
+
+function deleteSnapshots($siteId, $ids) {
+    if (empty($ids)) return;
+    try {
+        $db = new Database(__DIR__ . '/../db/database.sqlite');
+        $pdo = $db->getPdo();
+        
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $pdo->prepare("DELETE FROM snapshots WHERE site_id = ? AND id IN ($placeholders)");
+        
+        // Merge siteId with ids for execution
+        $params = array_merge([$siteId], $ids);
+        $stmt->execute($params);
+        
+        echo "<div class='alert alert-success'>Successfully deleted " . $stmt->rowCount() . " snapshots.</div>";
+        
+    } catch (Exception $e) {
+        echo "<div class='alert alert-danger'>Snapshot Deletion Error: " . $e->getMessage() . "</div>";
     }
 }
 ?>
