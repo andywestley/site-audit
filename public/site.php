@@ -768,7 +768,7 @@ foreach ($wcagTags as $tag) {
             })
             .catch(error => {
                 if (window.Logger) window.Logger.error('Failed to queue scan', {error: error.toString()});
-                console.error(error);
+                else console.error(error);
                 // alert('DEBUG ERROR: ' + error.message);
                 
                 // Remove existing error box if any

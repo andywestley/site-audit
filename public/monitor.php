@@ -186,8 +186,8 @@ require_once __DIR__ . '/includes/header.php'; ?>
                     }
                 })
                 .catch(err => {
-                    console.error('Failed to poll status', err);
                     if (window.Logger) window.Logger.error('Failed to poll status', {error: err.toString()});
+                    else console.error('Failed to poll status', err); // Fallback
                     // Visual feedback for debugging
                     const statusEl = document.getElementById('workerStatus');
                     if(statusEl) {
