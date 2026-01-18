@@ -18,7 +18,12 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
 *   **Detailed Context**:
     *   Exact HTML source code and CSS selectors.
     *   **Line Number Detection**: Automatically pinpoints the line number of the error.
+    *   **Line Number Detection**: Automatically pinpoints the line number of the error.
     *   remediation advice via Deque University links.
+*   **Exportable Accessibility Statements**:
+    *   **Compliance Ready**: Generates formal statements (WCAG 2.2) with dynamic placeholders for organization details.
+    *   **Print-Optimized**: Designed with CSS Print Media for perfect "Print to PDF" output.
+    *   **Automated Appendices**: Builds accurate compliance checklists based on actual scan data.
 
 ### Administration
 *   **Secure Authentication**:
@@ -90,15 +95,7 @@ Set up a **Cron Job** (Linux) or **Scheduled Task** (Plesk) to run the worker **
 
 The following features are planned for future releases:
 
-1.  **Exportable Reports & Stakeholder Views**:
-    *   **Principle**: All reports generated as printer-friendly HTML pages (CSS Print Media) rather than binary PDFs.
-    *   **Executive Summary**: High-level summaries for non-technical stakeholders (Score, Critical Issues, Compliance Status).
-    *   **Refactor**: Modernize existing "Export as Accessibility Statement" to align with print-stylesheet architecture.
-    *   **Developer Exports**: Raw CSV/JSON data including CSS selectors and remediation advice.
-    *   **Role-Based Filtering**: Separate specific reports for Content Editors vs. Developers.
-    *   **Differential Reporting**: "New vs. Fixed" comparison to demonstrate remediation progress over time.
-
-2.  **User Journey Recording**:
+1.  **User Journey Recording**:
     *   Ability to record a specific sequence of interactions (click, type, navigate).
     *   Run accessibility scans on the dynamic state after each interaction.
     *   Useful for scanning "Add to Cart" flows or multi-step forms.
