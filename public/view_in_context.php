@@ -64,13 +64,23 @@ if ($mode === 'source') {
             code, pre { font-size: 14px !important; line-height: 1.5 !important; }
             /* Stronger highlight override */
             .line-highlight {
-                background: linear-gradient(to right, rgba(255, 255, 0, 0.4) 70%, rgba(255, 255, 0, 0));
-                border-bottom: 2px solid #ffcc00;
+                background: rgba(255, 235, 59, 0.5) !important; /* Bright Yellow */
+                border-top: 2px solid #fbc02d;
+                border-bottom: 2px solid #fbc02d;
+                mix-blend-mode: multiply;
+                z-index: 100; /* Ensure on top */
+                pointer-events: none; /* Let clicks pass through */
+                position: absolute;
+                left: 0;
+                right: 0;
             }
         </style>
     </head>
     <body>
-        <pre class="line-numbers" data-line="<?= htmlspecialchars($line) ?>"><code class="language-html"><?= htmlspecialchars($html) ?></code></pre>
+        <div style="background: #f8f9fa; padding: 5px 10px; border-bottom: 1px solid #ddd; font-family: sans-serif; font-size: 12px; color: #555; position: sticky; top: 0; z-index: 1000;">
+            Source View | Target Line: <strong><?= $line > 0 ? $line : 'Auto-detected' ?></strong>
+        </div>
+        <pre class="line-numbers" data-line="<?= htmlspecialchars($line) ?>" style="position: relative; margin-top: 0;"><code class="language-html"><?= htmlspecialchars($html) ?></code></pre>
 
         <!-- PrismJS Scripts -->
         <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
@@ -81,9 +91,25 @@ if ($mode === 'source') {
             // Force scroll to highlight
             window.addEventListener('load', function() {
                 setTimeout(function() {
-                    const highlight = document.querySelector('.line-highlight');
+                    // 1. Convert PRE to variable
+                    const pre = document.querySelector('pre.line-numbers');
+                    
+                    // 2. Main Highlighting Attempt
+                    let highlight = document.querySelector('.line-highlight');
+                    
+                    // If not found, manually trigger Prism plugin if available
+                    if (!highlight && Prism && Prism.plugins && Prism.plugins.lineHighlight) {
+                        console.log("Manual trigger of Highlight...");
+                        Prism.plugins.lineHighlight.highlightLines(pre);
+                        highlight = document.querySelector('.line-highlight');
+                    }
+
+                    // 3. Scroll Logic
                     if (highlight) {
                         highlight.scrollIntoView({behavior: 'auto', block: 'center'});
+                        console.log("Scrolled to highlight.");
+                    } else {
+                        console.warn("Unable to find or create highlight element.");
                     }
                 }, 500); // Small delay to allow Prism to render
             });
