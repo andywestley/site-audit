@@ -58,9 +58,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Run specific migration script
         // Security: Ensure script is one of the allowed files
         if (in_array($rootDir . DIRECTORY_SEPARATOR . $script, $files) || in_array($rootDir . '/' . $script, $files)) {
-            // Execute via shell if possible for isolation, or include if not
-            // We'll use shell_exec to capture output nicely and avoid context pollution
-            $cmd = "cd " . escapeshellarg($rootDir) . " && php " . escapeshellarg($script) . " 2>&1";
+
+            // Resolve PHP Binary
+            $phpBinary = 'php'; // Default fallback
+            if (defined('PHP_BINARY') && PHP_BINARY) {
+                $phpBinary = PHP_BINARY;
+                // If running as FPM/CGI, try to find the CLI version
+                if (strpos($phpBinary, 'fpm') !== false || strpos($phpBinary, 'cgi') !== false) {
+                    $candidate = str_replace(['-fpm', '-cgi', 'sbin'], ['', '', 'bin'], $phpBinary);
+                    if (file_exists($candidate) && is_executable($candidate)) {
+                        $phpBinary = $candidate;
+                    } else {
+                        // Try common Plesk/cPanel paths if auto-detection fails
+                        $common = [
+                           '/opt/plesk/php/8.4/bin/php',
+                           '/opt/plesk/php/8.3/bin/php', 
+                           '/opt/plesk/php/8.2/bin/php', 
+                           '/opt/plesk/php/8.1/bin/php',
+                           '/usr/bin/php',
+                           '/usr/local/bin/php'
+                        ];
+                        foreach ($common as $p) {
+                            if (file_exists($p) && is_executable($p)) {
+                                $phpBinary = $p;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Execute via shell with resolved binary
+            $cmd = "cd " . escapeshellarg($rootDir) . " && " . escapeshellarg($phpBinary) . " " . escapeshellarg($script) . " 2>&1";
             $output = shell_exec($cmd);
             $status = "info"; // Unknown success/fail from shell output alone, usually check text
             if (empty($output)) $output = "(No output returned)";
