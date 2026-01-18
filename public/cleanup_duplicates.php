@@ -200,8 +200,6 @@ function runCleanup($siteId) {
         echo "</div>";
         echo '<a href="site.php?id='.$siteId.'" class="btn btn-primary mt-3">Return to Dashboard</a>';
 
-        if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
-        echo "<div class='alert alert-danger'>Page Cleanup Error: " . $e->getMessage() . "</div>";
     } catch (Exception $e) {
         if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
         echo "<div class='alert alert-danger'>Page Cleanup Error: " . $e->getMessage() . "</div>";
@@ -296,8 +294,6 @@ function migrateSchema($siteId) {
         echo "<div class='alert alert-success mt-2'><strong>Success!</strong> Database has been upgraded to prevent duplicates.</div>";
         echo "</div>";
 
-        if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
-        echo "<div class='alert alert-danger'>Migration Failed: " . $e->getMessage() . "</div>";
     } catch (\Throwable $e) {
         if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
         $msg = "Fatal Error: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine();
