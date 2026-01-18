@@ -97,7 +97,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 
                                 $score = $stats['score'];
                                 $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger');
-                                $c = $stats['counts'];
+                                $c = $stats['counts'] ?? [];
                             ?>
                             <tr>
                                 <td style="width: 25%;">
