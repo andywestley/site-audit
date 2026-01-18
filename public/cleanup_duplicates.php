@@ -5,10 +5,8 @@ ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
 require_once __DIR__ . '/../vendor/autoload.php';
-require_once __DIR__ . '/../src/Database.php';
-require_once __DIR__ . '/../src/ReportRepository.php';
 require_once __DIR__ . '/includes/header.php';
-require_once __DIR__ . '/../src/Logger.php'; // Add Logger
+// Autoload handles src/ classes via App namespace
 
 use App\Database;
 use App\Logger;
@@ -298,10 +296,13 @@ function migrateSchema($siteId) {
         echo "<div class='alert alert-success mt-2'><strong>Success!</strong> Database has been upgraded to prevent duplicates.</div>";
         echo "</div>";
 
-    } catch (Exception $e) {
         if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
-        if (isset($logger)) $logger->error("Migration Failed: " . $e->getMessage());
         echo "<div class='alert alert-danger'>Migration Failed: " . $e->getMessage() . "</div>";
+    } catch (\Throwable $e) {
+        if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
+        $msg = "Fatal Error: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine();
+        if (isset($logger)) $logger->error($msg);
+        echo "<div class='alert alert-danger'>" . htmlspecialchars($msg) . "</div>";
     }
 }
 ?>
