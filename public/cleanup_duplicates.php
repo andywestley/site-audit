@@ -24,11 +24,89 @@ if (!$site_id) die("Site ID required.");
     </div>
 
     <?php
+    // Handle Actions
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        runCleanup($site_id);
-    } else {
-        echo '<form method="POST"><button type="submit" class="btn btn-danger btn-lg">Run Cleanup Now</button> <a href="site.php?id='.$site_id.'" class="btn btn-secondary">Cancel</a></form>';
+        if (isset($_POST['action']) && $_POST['action'] === 'cleanup_pages') {
+            runCleanup($site_id);
+        } elseif (isset($_POST['action']) && $_POST['action'] === 'delete_snapshots') {
+            deleteSnapshots($site_id, $_POST['snapshot_ids'] ?? []);
+        }
     }
+    ?>
+
+    <div class="row">
+        <!-- PAGE CLEANUP -->
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header bg-danger text-white">Duplicate Page Cleanup</div>
+                <div class="card-body">
+                    <p>Search for pages with identical URLs and delete duplicates, keeping the oldest valid entry.</p>
+                    <form method="POST">
+                        <input type="hidden" name="action" value="cleanup_pages">
+                        <button type="submit" class="btn btn-danger w-100">Run Page Cleanup</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- HISTORY CLEANUP -->
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header bg-secondary text-white">History / Snapshot Pruning</div>
+                <div class="card-body">
+                    <p>Delete old or incorrect snapshots to clean up the Performance Trend chart.</p>
+                    
+                    <form method="POST" onsubmit="return confirm('Delete selected snapshots?');">
+                        <input type="hidden" name="action" value="delete_snapshots">
+                        <div style="max-height: 300px; overflow-y: auto;" class="border rounded mb-3">
+                            <table class="table table-sm table-striped mb-0">
+                                <thead style="position: sticky; top: 0; background: white;">
+                                    <tr>
+                                        <th width="30"><input type="checkbox" onclick="toggleAll(this)"></th>
+                                        <th>Date</th>
+                                        <th>Score</th>
+                                        <th>Pages</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php
+                                    $db = new Database(__DIR__ . '/../db/database.sqlite');
+                                    $snaps = $db->getPdo()->prepare("SELECT * FROM snapshots WHERE site_id = ? ORDER BY created_at DESC");
+                                    $snaps->execute([$site_id]);
+                                    foreach ($snaps->fetchAll(PDO::FETCH_ASSOC) as $s): 
+                                    ?>
+                                    <tr>
+                                        <td><input type="checkbox" name="snapshot_ids[]" value="<?= $s['id'] ?>"></td>
+                                        <td><?= htmlspecialchars($s['created_at']) ?></td>
+                                        <td><?= $s['accessibility_score'] ?></td>
+                                        <td><?= $s['total_pages'] ?></td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                        <button type="submit" class="btn btn-warning w-100">Delete Selected Snapshots</button>
+                    </form>
+                    <script>
+                        function toggleAll(source) {
+                            checkboxes = document.getElementsByName('snapshot_ids[]');
+                            for(var i=0, n=checkboxes.length;i<n;i++) {
+                                checkboxes[i].checked = source.checked;
+                            }
+                        }
+                    </script>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mt-4 text-center">
+         <a href="site.php?id=<?= $site_id ?>" class="btn btn-secondary">Return to Dashboard</a>
+    </div>
+
+    <?php 
+    // Separator for Output
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') echo "<hr>";
     ?>
 
 </div>
