@@ -8,8 +8,10 @@ require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../src/Database.php';
 require_once __DIR__ . '/../src/ReportRepository.php';
 require_once __DIR__ . '/includes/header.php';
+require_once __DIR__ . '/../src/Logger.php'; // Add Logger
 
 use App\Database;
+use App\Logger;
 
 $site_id = $_GET['site_id'] ?? null;
 if (!$site_id) die("Site ID required.");
@@ -202,6 +204,9 @@ function runCleanup($siteId) {
 
         if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
         echo "<div class='alert alert-danger'>Page Cleanup Error: " . $e->getMessage() . "</div>";
+    } catch (Exception $e) {
+        if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
+        echo "<div class='alert alert-danger'>Page Cleanup Error: " . $e->getMessage() . "</div>";
     }
 }
 
@@ -227,6 +232,9 @@ function deleteSnapshots($siteId, $ids) {
 
 function migrateSchema($siteId) {
     try {
+        $logger = new Logger('migration.log');
+        $logger->info("Starting schema migration for Site ID: $siteId");
+
         $db = new Database(__DIR__ . '/../db/database.sqlite');
         $pdo = $db->getPdo();
         // Force foreign keys
@@ -239,6 +247,7 @@ function migrateSchema($siteId) {
 
         // 1. DEDUPLICATE FIRST
         echo "Step 1: Removing existing duplicates...<br>";
+        $logger->info("Step 1: Analyzing duplicates...");
         $sql = "SELECT site_id, url, COUNT(*) as c, MIN(id) as keep_id, GROUP_CONCAT(id) as all_ids FROM pages GROUP BY site_id, url HAVING c > 1";
         $dupes = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
         
@@ -254,9 +263,11 @@ function migrateSchema($siteId) {
             }
         }
         echo "Removed $deletedCount duplicate pages.<br>";
+        $logger->info("Removed $deletedCount duplicate pages.");
 
         // 2. SCHEMA CHANGE
         echo "Step 2: Checking schema...<br>";
+        $logger->info("Step 2: Altering schema...");
         
         // Rename existing
         $pdo->exec("ALTER TABLE pages RENAME TO pages_old");
@@ -283,11 +294,13 @@ function migrateSchema($siteId) {
         $pdo->exec("DROP TABLE pages_old");
         
         $pdo->commit();
+        $logger->info("Migration success. Transaction committed.");
         echo "<div class='alert alert-success mt-2'><strong>Success!</strong> Database has been upgraded to prevent duplicates.</div>";
         echo "</div>";
 
     } catch (Exception $e) {
         if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
+        if (isset($logger)) $logger->error("Migration Failed: " . $e->getMessage());
         echo "<div class='alert alert-danger'>Migration Failed: " . $e->getMessage() . "</div>";
     }
 }
