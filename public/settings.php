@@ -318,6 +318,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             <div class="d-grid gap-2 d-md-flex mb-4">
                                 <a href="admin_logs.php" class="btn btn-outline-dark"><i class="bi bi-journal-text me-2"></i> View Logs</a>
                                 <a href="verify_db.php" class="btn btn-outline-info"><i class="bi bi-shield-check me-2"></i> Verify DB Schema</a>
+                                <a href="cleanup_duplicates.php" class="btn btn-outline-danger"><i class="bi bi-trash me-2"></i> Clean Up Data</a>
                                 <a href="migrate.php" class="btn btn-outline-warning"><i class="bi bi-database-fill-gear me-2"></i> Run Migrations</a>
                             </div>
 

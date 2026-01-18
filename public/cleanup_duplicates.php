@@ -12,7 +12,37 @@ use App\Database;
 use App\Logger;
 
 $site_id = $_GET['site_id'] ?? null;
-if (!$site_id) die("Site ID required.");
+if (!$site_id) {
+    // Show Site Selector if no ID provided
+    $db = new Database(__DIR__ . '/../db/database.sqlite');
+    $stmt = $db->getPdo()->query("SELECT id, name FROM sites");
+    $sites = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    ?>
+    <div class="container mt-5">
+        <h1>Database Maintenance</h1>
+        <div class="card">
+            <div class="card-header">Select Site to Manage</div>
+            <div class="card-body">
+                <form method="get">
+                    <div class="mb-3">
+                        <label class="form-label">Choose Site</label>
+                        <select name="site_id" class="form-select">
+                            <?php foreach ($sites as $s): ?>
+                                <option value="<?= $s['id'] ?>"><?= htmlspecialchars($s['name']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Manage Database</button>
+                    <a href="settings.php" class="btn btn-secondary">Back to Admin</a>
+                </form>
+            </div>
+        </div>
+    </div>
+    </body>
+    </html>
+    <?php
+    exit;
+}
 
 // Simple check just to be safe (in prod should be authenticated)
 ?>
