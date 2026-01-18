@@ -99,23 +99,15 @@ The following features are planned for future releases:
     *   Run accessibility scans on the dynamic state after each interaction.
     *   Useful for scanning "Add to Cart" flows or multi-step forms.
 
-3.  **Trend Analysis & Charts**:
-    *   Visual graphs showing compliance over time (e.g., "Issues Fixed vs. New Issues").
-    *   Score tracking (0-100) based on issue severity and density.
-
-4.  **CI/CD Integration**:
-    *   REST API to trigger scans from GitHub Actions or GitLab CI.
-    *   Fail build support if critical accessibility errors are found.
-
-5.  **Remediation Workflow**:
+3.  **Remediation Workflow**:
     *   "Mark as Fixed" button for developers.
     *   "False Positive" flagging to permanently ignore specific rules on specific elements.
     *   Jira/Trello integration to push issues directly to project management tools.
 
-6.  **Advanced Crawler Features**:
+4.  **Advanced Crawler Features**:
     *   **Broken Link Checker**: Report 404s found during the crawl.
     *   **PDF Scanning**: Analyze PDF documents for accessibility tags (requires basic text extraction).
     *   **Authenticated Scanning**: Allow the crawler to log in to the target site to scan behind-the-scenes pages.
 
-7.  **Custom Rule Builder**:
+5.  **Custom Rule Builder**:
     *   Interface to define custom organization-specific rules.
