@@ -1,18 +1,5 @@
 <?php
-// Enable Error Reporting for Debugging
-ini_set('display_errors', 0); 
-ini_set('log_errors', 1);
-
-// Log to db folder (usually writable)
-$logFile = __DIR__ . '/../../db/debug_export.log';
-ini_set('error_log', $logFile);
-
-function debugLog($msg) {
-    global $logFile;
-    // timestamp
-    $entry = date('[Y-m-d H:i:s] ') . $msg . "\n";
-    file_put_contents($logFile, $entry, FILE_APPEND);
-}
+require_once __DIR__ . '/../includes/init.php';
 
 use App\Database;
 use App\TemplateRenderer;
@@ -21,7 +8,6 @@ use App\ReportRepository;
 debugLog("Starting Export Statement Script...");
 
 try {
-    require_once __DIR__ . '/../../vendor/autoload.php';
     debugLog("Autoload loaded.");
 
     $db = new Database(__DIR__ . '/../../db/database.sqlite');

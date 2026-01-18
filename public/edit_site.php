@@ -1,15 +1,23 @@
 <?php
-require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/includes/init.php';
+
+debugLog("Loading edit_site.php...");
+
 use App\Database;
 
-$db = new Database(__DIR__ . '/../db/database.sqlite');
-$pdo = $db->getPdo();
+try {
+    require_once __DIR__ . '/../vendor/autoload.php';
+    
+    $db = new Database(__DIR__ . '/../db/database.sqlite');
+    $pdo = $db->getPdo();
+    debugLog("DB connected.");
 
-$id = $_GET['id'] ?? null;
-if (!$id) {
-    header('Location: index.php');
-    exit;
-}
+    $id = $_GET['id'] ?? null;
+    if (!$id) {
+        debugLog("No ID provided, redirecting.");
+        header('Location: index.php');
+        exit;
+    }
 
 // Handle POST actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -107,8 +115,17 @@ $stmt = $pdo->prepare("SELECT * FROM sites WHERE id = ?");
 $stmt->execute([$id]);
 $site = $stmt->fetch(PDO::FETCH_ASSOC);
 
-if (!$site) {
-    die("Site not found");
+    if (!$site) {
+        debugLog("Site not found in DB.");
+        die("Site not found");
+    }
+
+} catch (Throwable $e) {
+    debugLog("FATAL ERROR: " . $e->getMessage());
+    echo "<h1>500 Internal Server Error</h1>";
+    echo "<p>Error: " . htmlspecialchars($e->getMessage()) . "</p>";
+    echo "<p>Check db/debug_edit_site.log for details.</p>";
+    exit;
 }
 ?>
 <?php require_once __DIR__ . '/includes/header.php'; ?>
