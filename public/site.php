@@ -680,7 +680,7 @@ foreach ($wcagTags as $tag) {
                         display: true,
                         position: 'right',
                         min: 0,
-                        max: 100,
+                        suggestedMax: 100, // Allow scaling beyond 100 if Pages > 100
                         grid: { display: false },
                         title: { display: true, text: 'Score' }
                     },
