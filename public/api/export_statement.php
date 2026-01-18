@@ -126,6 +126,23 @@ try {
 
     $complianceStatus = count($issuesDisplay) === 0 ? "fully compliant" : "partially compliant";
 
+    // Prepare Dynamic Statement Data (with fallbacks)
+    $orgName = !empty($site['org_name']) ? htmlspecialchars($site['org_name']) : '[Organisation Name]';
+    $contactEmail = !empty($site['statement_contact_email']) ? htmlspecialchars($site['statement_contact_email']) : '[email address]';
+    $contactPhone = !empty($site['statement_contact_phone']) ? htmlspecialchars($site['statement_contact_phone']) : '[phone number]';
+    $responseDays = !empty($site['statement_response_days']) ? htmlspecialchars($site['statement_response_days']) : '[number]';
+    
+    // Feedback contact can default to generic or the specific email/phone if provided
+    $feedbackContactVal = '[contact details]';
+    if (!empty($site['statement_feedback_contact'])) {
+        $feedbackContactVal = htmlspecialchars($site['statement_feedback_contact']);
+    } elseif (!empty($site['statement_contact_email'])) {
+        // Fallback to email if dept not set
+        $feedbackContactVal = htmlspecialchars($site['statement_contact_email']); 
+    }
+    
+    $fixDate = !empty($site['statement_fix_date']) ? htmlspecialchars($site['statement_fix_date']) : '[Date]';
+
     // Prepare Data
     $data = [
         'site_name' => $site['name'],
@@ -135,7 +152,15 @@ try {
         'date_reviewed' => date('j F Y'),
         'date_tested' => date('j F Y'),
         'issues' => array_values($issuesDisplay),
-        'appendix_rows' => $appendixRows
+        'appendix_rows' => $appendixRows,
+        
+        // Statement Fields
+        'org_name' => $orgName,
+        'contact_email' => $contactEmail,
+        'contact_phone' => $contactPhone,
+        'response_days' => $responseDays,
+        'feedback_details' => $feedbackContactVal,
+        'fix_date' => $fixDate
     ];
 
     debugLog("Rendering template...");

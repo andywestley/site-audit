@@ -21,8 +21,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $frequency = $_POST['frequency'] ?? 'hourly';
         $scan_time = $_POST['scan_time'] ?? '00:00';
         
-        $stmt = $pdo->prepare("UPDATE sites SET name = ?, enabled = ?, frequency = ?, scan_time = ? WHERE id = ?");
-        $stmt->execute([$name, $enabled, $frequency, $scan_time, $id]);
+        // Statement Details
+        $org_name = $_POST['org_name'] ?? '';
+        $statement_contact_email = $_POST['statement_contact_email'] ?? '';
+        $statement_contact_phone = $_POST['statement_contact_phone'] ?? '';
+        $statement_response_days = $_POST['statement_response_days'] ?? '';
+        $statement_feedback_contact = $_POST['statement_feedback_contact'] ?? '';
+        $statement_fix_date = $_POST['statement_fix_date'] ?? '';
+        
+        $sql = "UPDATE sites SET 
+                name = ?, enabled = ?, frequency = ?, scan_time = ?,
+                org_name = ?, statement_contact_email = ?, statement_contact_phone = ?,
+                statement_response_days = ?, statement_feedback_contact = ?, statement_fix_date = ?
+                WHERE id = ?";
+                
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            $name, $enabled, $frequency, $scan_time,
+            $org_name, $statement_contact_email, $statement_contact_phone,
+            $statement_response_days, $statement_feedback_contact, $statement_fix_date,
+            $id
+        ]);
         
         $message = "Site updated successfully.";
     } elseif ($action === 'rescan_sitemap') {
@@ -144,6 +163,38 @@ if (!$site) {
                             <input type="checkbox" class="form-check-input" id="enabled" name="enabled" <?= $site['enabled'] ? 'checked' : '' ?>>
                             <label class="form-check-label" for="enabled">Enable Scanning</label>
                             <div class="form-text">Disable to prevent this site from being scanned by the background worker.</div>
+                        </div>
+
+                        <hr>
+                        <h5 class="mt-4 mb-3">Accessibility Statement Defaults</h5>
+                        <p class="text-muted small">Fill these in to pre-populate the Accessibility Statement. Leave blank to use placeholders.</p>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Organisation Name</label>
+                            <input type="text" class="form-control" name="org_name" value="<?= htmlspecialchars($site['org_name'] ?? '') ?>" placeholder="e.g. My Company Ltd">
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Status Contact Email</label>
+                                <input type="email" class="form-control" name="statement_contact_email" value="<?= htmlspecialchars($site['statement_contact_email'] ?? '') ?>" placeholder="accessibility@example.com">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Status Contact Phone</label>
+                                <input type="text" class="form-control" name="statement_contact_phone" value="<?= htmlspecialchars($site['statement_contact_phone'] ?? '') ?>" placeholder="+44 123 456 789">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                             <label class="form-label">Response Time (Days)</label>
+                             <input type="text" class="form-control" name="statement_response_days" value="<?= htmlspecialchars($site['statement_response_days'] ?? '') ?>" placeholder="e.g. 7">
+                        </div>
+                        <div class="mb-3">
+                             <label class="form-label">Feedback Contact (Dept/Role)</label>
+                             <input type="text" class="form-control" name="statement_feedback_contact" value="<?= htmlspecialchars($site['statement_feedback_contact'] ?? '') ?>" placeholder="e.g. The Digital Team">
+                             <div class="form-text">Or leave blank if same as email/phone above.</div>
+                        </div>
+                        <div class="mb-3">
+                             <label class="form-label">Planned Issue Fix Date</label>
+                             <input type="text" class="form-control" name="statement_fix_date" value="<?= htmlspecialchars($site['statement_fix_date'] ?? '') ?>" placeholder="e.g. 31st December 2024">
                         </div>
 
                         <div class="d-flex justify-content-end">
