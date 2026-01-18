@@ -246,31 +246,35 @@ foreach ($wcagTags as $tag) {
                              <label class="form-check-label small" for="toggleScore" style="color: #20c997">Score</label>
                         </div>
                         <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleTotal" checked onchange="toggleDataset(1)">
-                             <label class="form-check-label small" for="toggleTotal" style="color: #dc3545">Total</label>
+                             <input class="form-check-input" type="checkbox" id="togglePages" checked onchange="toggleDataset(1)">
+                             <label class="form-check-label small" for="togglePages" style="color: #212529">Pages</label>
+                        </div>
+                        <div class="form-check form-check-inline m-0">
+                             <input class="form-check-input" type="checkbox" id="toggleTotal" checked onchange="toggleDataset(2)">
+                             <label class="form-check-label small" for="toggleTotal" style="color: #dc3545">Total Issues</label>
                         </div>
                         <div class="form-check form-check-inline m-0 ms-2 border-start ps-2">
-                             <input class="form-check-input" type="checkbox" id="toggleA" onchange="toggleDataset(2)">
+                             <input class="form-check-input" type="checkbox" id="toggleA" checked onchange="toggleDataset(3)">
                              <label class="form-check-label small text-muted" for="toggleA">Level A</label>
                         </div>
                         <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleAA" onchange="toggleDataset(3)">
+                             <input class="form-check-input" type="checkbox" id="toggleAA" checked onchange="toggleDataset(4)">
                              <label class="form-check-label small text-muted" for="toggleAA">Level AA</label>
                         </div>
                         <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleAAA" onchange="toggleDataset(4)">
+                             <input class="form-check-input" type="checkbox" id="toggleAAA" onchange="toggleDataset(5)">
                              <label class="form-check-label small text-muted" for="toggleAAA">Level AAA</label>
                         </div>
                         <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggle508" onchange="toggleDataset(5)">
+                             <input class="form-check-input" type="checkbox" id="toggle508" onchange="toggleDataset(6)">
                              <label class="form-check-label small text-muted" for="toggle508">508</label>
                         </div>
                         <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleBP" onchange="toggleDataset(6)">
+                             <input class="form-check-input" type="checkbox" id="toggleBP" checked onchange="toggleDataset(7)">
                              <label class="form-check-label small text-muted" for="toggleBP">Best Practice</label>
                         </div>
                         <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleReview" onchange="toggleDataset(7)">
+                             <input class="form-check-input" type="checkbox" id="toggleReview" onchange="toggleDataset(8)">
                              <label class="form-check-label small text-muted" for="toggleReview">Review</label>
                         </div>
                     </div>
