@@ -390,24 +390,20 @@ foreach ($wcagTags as $tag) {
                             <tr>
                                 <td>
                                     <?php
-                                    // 1. Pre-process tags to find SC numbers and filter list
+                                    // 1. Pre-process tags 
                                     $tags = !empty($issue['wcag_criteria']) ? explode(',', $issue['wcag_criteria']) : [];
-                                    $scNumbers = [];
+                                    
+                                    // Use Repository for Consistent SC Numbering (e.g. 1.1.1)
+                                    $scNumbers = $repo->mapIssueToCriteria($issue['wcag_criteria']);
+                                    
+                                    // Filter tags for badges (exclude the specific SC tags like wcag111)
                                     $displayTags = [];
-                                    $seen = [];
-
                                     foreach ($tags as $t) {
                                         $t = trim($t);
-                                        if (empty($t) || in_array($t, $seen)) continue;
-                                        $seen[] = $t;
-
-                                        // Check for SC tags (wcag111 -> 1.1.1)
-                                        if (preg_match('/^wcag(\d)(\d)(\d)$/', $t, $matches)) {
-                                            $scNumbers[] = "{$matches[1]}.{$matches[2]}.{$matches[3]}";
-                                        } else {
-                                            // Keep other tags for badges
-                                            $displayTags[] = $t;
-                                        }
+                                        if (empty($t)) continue;
+                                        // If it looks like a specific SC tag (wcag123), skip it for badge display
+                                        if (preg_match('/^wcag\d{3}$/', $t)) continue;
+                                        if (!in_array($t, $displayTags)) $displayTags[] = $t;
                                     }
                                     ?>
                                     

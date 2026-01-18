@@ -26,17 +26,8 @@ if ($format === 'html') {
     $scoreColor = $score >= 80 ? '#198754' : ($score >= 50 ? '#ffc107' : '#dc3545');
     $scoreGrade = $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical'));
 
-    // Top Issues (Simplistic logic: most pages affected, then most occurrences)
-    $sql = "SELECT message, code, count(distinct page_id) as page_count, count(*) as total_count 
-            FROM issues i 
-            JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND i.type = 'error' 
-            GROUP BY message, code 
-            ORDER BY page_count DESC, total_count DESC 
-            LIMIT 5";
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute([$site_id]);
-    $topIssues = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    // Top Issues
+    $topIssues = $repo->getPriorityIssues($site_id, 5);
 
     // Enrich Top Issues with Level Badge logic
     foreach ($topIssues as &$i) {
@@ -71,7 +62,7 @@ if ($format === 'html') {
         // Grouping for the "Difficulty" grid - mocking for now or mapping levels
         'count_minor' => ($counts['BP'] ?? 0) + ($counts['Review'] ?? 0),
         'count_moderate' => $counts['AA'] ?? 0,
-        'count_complex' => ($counts['A'] ?? 0) + ($counts['AAA'] ?? 0) // Treat A and AAA as complex/critical
+        'count_complex' => ($counts['A'] ?? 0) + ($counts['AAA'] ?? 0) 
     ];
 
     $renderer = new TemplateRenderer(__DIR__ . '/../../templates');
@@ -89,15 +80,7 @@ if ($format === 'csv') {
     fputcsv($out, ['URL', 'Type', 'Code', 'Message', 'Selector', 'Context', 'WCAG Tags']);
 
     // Stream Rows
-    $sql = "SELECT p.url, i.type, i.code, i.message, i.selector, i.context, i.wcag_criteria
-            FROM issues i
-            JOIN pages p ON i.page_id = p.id
-            WHERE p.site_id = ?
-            ORDER BY p.url, i.type, i.code";
-            
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute([$site_id]);
-
+    $stmt = $repo->getAllIssuesIterator($site_id);
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
         fputcsv($out, $row);
     }
@@ -107,23 +90,7 @@ if ($format === 'csv') {
 }
 
 // --- FORMAT: MARKDOWN (LEGACY CRITERIA REPORT) ---
-// Fetch Aggregated Issues
-$sql = "
-    SELECT 
-        i.code as wcag_criteria,
-        i.message as issue_description,
-        count(distinct i.page_id) as affected_pages_count,
-        CASE WHEN i.type = 'error' THEN 'Fail' ELSE 'Warning' END as status
-    FROM issues i
-    JOIN pages p ON i.page_id = p.id
-    WHERE p.site_id = ?
-    GROUP BY i.code, i.message
-    ORDER BY status, i.code
-";
-
-$stmt = $pdo->prepare($sql);
-$stmt->execute([$site_id]);
-$rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$rows = $repo->getAggregatedIssues($site_id);
 
 $data = [
     'site_name' => $site['name'],

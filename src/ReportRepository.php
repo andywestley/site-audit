@@ -6,20 +6,11 @@ use PDO;
 class ReportRepository {
     private $pdo;
 
-    private $tagMapping = [
-        'wcag2a' => 'WCAG 2.2 Level A',
-        'wcag2aa' => 'WCAG 2.2 Level AA',
-        'wcag21a' => 'WCAG 2.1 Level A',
-        'wcag21aa' => 'WCAG 2.1 Level AA',
-        'wcag22a' => 'WCAG 2.2 Level A',
-        'wcag22aa' => 'WCAG 2.2 Level AA',
-        'best-practice' => 'Best Practices',
-        'section508' => 'Section 508',
-        'cat.color' => 'Category: Color',
-        'cat.text-alternatives' => 'Category: Text Alternatives',
-        'cat.forms' => 'Category: Forms',
-        'cat.keyboard' => 'Category: Keyboard'
-    ];
+    // Cached mapping from DB
+    private $tagMapping = null;
+    
+    // Cache definitions to avoid repeated DB calls
+    private $wcagDefinitions = null;
 
     public function __construct(Database $db) {
         $this->pdo = $db->getPdo();
@@ -33,6 +24,7 @@ class ReportRepository {
     }
 
     public function getUniqueWcagTags(int $siteId): array {
+        // Fetch used tags
         $sql = "
             SELECT DISTINCT i.wcag_criteria 
             FROM issues i 
@@ -50,33 +42,41 @@ class ReportRepository {
                 if ($t) $rawTags[] = $t;
             }
         }
-        
         $rawTags = array_unique($rawTags);
-        sort($rawTags);
         
+        // Fetch Definitions from DB
+        $defs = $this->getWcagDefinitions();
+        $defMap = [];
+        foreach ($defs as $d) {
+            $defMap[$d['id']] = $d['name']; // Map ID -> Name
+        }
+
         $formatted = [];
         foreach ($rawTags as $t) {
             $label = $t;
             
-            if (str_contains($t, 'wcag')) {
-                $ver = '2.2';
-                if (str_contains($t, '20')) $ver = '2.0';
-                if (str_contains($t, '21')) $ver = '2.1';
-                // if (str_contains($t, '22')) $ver = '2.2'; // Already default
+            // 1. Try DB Match
+            if (isset($defMap[$t])) {
+                $label = $defMap[$t];
+            } 
+            // 2. Fallback for specific WCAG tags "wcag111" -> "WCAG 2.2 Level A" (Approx)
+            elseif (str_contains($t, 'wcag')) {
+                // If it's a specific SC like wcag111, maybe we don't want it in the filter list? 
+                // Or map it to something generic?
+                // The dashboard filter usually wants generic tags "wcag2a", not "wcag111".
+                // Keep the heuristic for now if DB miss, OR skip it.
+                // Given the new "Unifying Labels" goal, let's rely on DB or generic fallback.
                 
-                if (str_ends_with($t, 'aaa')) $label = "WCAG $ver AAA";
-                elseif (str_ends_with($t, 'aa')) $label = "WCAG $ver AA";
-                elseif (str_ends_with($t, 'a')) $label = "WCAG $ver A";
-                else continue;
-                
-            } elseif ($t === 'best-practice') {
-                $label = 'Best Practice';
-            } elseif ($t === 'section508') {
-                $label = 'Section 508';
-            } elseif ($t === 'review-item') {
-                $label = 'Needs Review';
+                 $ver = '2.2';
+                 if (str_contains($t, '20')) $ver = '2.0';
+                 if (str_contains($t, '21')) $ver = '2.1';
+                 
+                 if (str_ends_with($t, 'aaa')) $label = "WCAG $ver AAA";
+                 elseif (str_ends_with($t, 'aa')) $label = "WCAG $ver AA";
+                 elseif (str_ends_with($t, 'a')) $label = "WCAG $ver A";
+                 else continue; // Skip unknown specific tags logic if not in DB?
             } else {
-                continue;
+                continue; 
             }
             
             $formatted[] = ['value' => $t, 'label' => $label];
@@ -394,5 +394,146 @@ class ReportRepository {
                 'Review' => $countReview
             ]
         ];
+    }
+    // --- WCAG & Helper Methods ---
+
+    public function getWcagDefinitions(): array {
+        if ($this->wcagDefinitions !== null) return $this->wcagDefinitions;
+        
+        // Try Fetch from DB
+        try {
+            $stmt = $this->pdo->query("SELECT * FROM wcag_definitions");
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $this->wcagDefinitions = $rows ?: [];
+        } catch (\PDOException $e) {
+            // Table might not exist if migration failed/not run
+            $this->wcagDefinitions = []; 
+        }
+        return $this->wcagDefinitions;
+    }
+
+    public function mapIssueToCriteria(string $wcagCriteriaString): array {
+        $tags = explode(',', $wcagCriteriaString);
+        $found = [];
+        
+        foreach ($tags as $t) {
+            $t = trim($t);
+            // Axe tag mapping: wcag111 -> 1.1.1
+            if (preg_match('/^wcag(\d)(\d)(\d)$/', $t, $m)) {
+                 $id = "{$m[1]}.{$m[2]}.{$m[3]}";
+                 $found[] = $id;
+            }
+        }
+        return array_unique($found);
+    }
+    
+    // --- Export Logic Moved from scripts ---
+    
+    public function getIssuesWithLocations(int $siteId): array {
+        // Fetch Issue Data joined with URLs
+        $sql = "
+            SELECT 
+                i.code, 
+                i.message, 
+                i.wcag_criteria,
+                p.url, 
+                count(*) as instance_count 
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ? AND i.type='error' 
+            GROUP BY i.code, i.message, p.url
+            ORDER BY i.code, p.url
+        ";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$siteId]);
+        $rawRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Aggregation Logic (Code + Message)
+        $aggregated = [];
+        foreach ($rawRows as $r) {
+            // Sanitize here too if we want safe data out of Repo? 
+            // Or keep repo returning raw data. Repository usually returns raw data.
+            // But we need to group by Message. If message varies by whitespace, we might have issues.
+            // Let's stick to strict grouping.
+            
+            $key = $r['code'] . '|' . $r['message'];
+            
+            if (!isset($aggregated[$key])) {
+                $aggregated[$key] = [
+                    'code' => $r['code'],
+                    'message' => $r['message'],
+                    'wcag_raw' => $r['wcag_criteria'],
+                    'urls' => [],
+                    'total_instances' => 0
+                ];
+            }
+            
+            if (!in_array($r['url'], $aggregated[$key]['urls'])) {
+                $aggregated[$key]['urls'][] = $r['url'];
+            }
+            $aggregated[$key]['total_instances'] += $r['instance_count'];
+        }
+        
+        // Final formatting of location text
+        $result = [];
+        foreach ($aggregated as $i) {
+            // Map Criteria
+            $ids = $this->mapIssueToCriteria($i['wcag_raw']);
+            $i['criterion'] = implode(', ', $ids); // e.g. "1.1.1, 1.2.1"
+            
+            // Format URL text
+            $count = count($i['urls']);
+            if ($count === 0) $txt = "Unknown location";
+            elseif ($count === 1) $txt = $i['urls'][0];
+            elseif ($count <= 3) $txt = implode(', ', $i['urls']);
+            else $txt = $i['urls'][0] . ', ' . $i['urls'][1] . ' (and ' . ($count - 2) . ' others)';
+            
+            $i['location_text'] = $txt;
+            $result[] = $i;
+        }
+        
+        return $result;
+    }
+
+    public function getPriorityIssues(int $siteId, int $limit = 5): array {
+        $sql = "SELECT message, code, count(distinct page_id) as page_count, count(*) as total_count 
+                FROM issues i 
+                JOIN pages p ON i.page_id = p.id 
+                WHERE p.site_id = ? AND i.type = 'error' 
+                GROUP BY message, code 
+                ORDER BY page_count DESC, total_count DESC 
+                LIMIT ?";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$siteId, $limit]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getAllIssuesIterator(int $siteId): \PDOStatement {
+        $sql = "SELECT p.url, i.type, i.code, i.message, i.selector, i.context, i.wcag_criteria
+                FROM issues i
+                JOIN pages p ON i.page_id = p.id
+                WHERE p.site_id = ?
+                ORDER BY p.url, i.type, i.code";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$siteId]);
+        return $stmt;
+    }
+
+    public function getAggregatedIssues(int $siteId): array {
+        $sql = "
+            SELECT 
+                i.code as wcag_criteria,
+                i.message as issue_description,
+                count(distinct i.page_id) as affected_pages_count,
+                CASE WHEN i.type = 'error' THEN 'Fail' ELSE 'Warning' END as status
+            FROM issues i
+            JOIN pages p ON i.page_id = p.id
+            WHERE p.site_id = ?
+            GROUP BY i.code, i.message
+            ORDER BY status, i.code
+        ";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$siteId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }

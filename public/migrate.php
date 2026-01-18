@@ -11,70 +11,69 @@ $pdo = $db->getPdo();
 $tables = $pdo->query("SELECT count(*) FROM sqlite_master WHERE type='table'")->fetchColumn();
 $isFreshInstall = ($tables == 0);
 
-// Only require login if NOT a fresh install
 if (!$isFreshInstall) {
     $auth = new Auth($db);
     $auth->requireLogin();
 }
 
-$schemaFile = __DIR__ . '/../db/schema.sql';
+// Locate Migration Scripts
+$rootDir = realpath(__DIR__ . '/../');
+$files = glob($rootDir . '/update_db_v*.php');
+natsort($files); // Sort by natural order (v2, v10, v11...)
 
-$message = "";
-$messageType = "info";
+$migrations = [];
+foreach ($files as $f) {
+    $migrations[] = [
+        'filename' => basename($f),
+        'path' => $f
+    ];
+}
 
-// Handle Migration
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['migrate'])) {
-    if (file_exists($schemaFile)) {
-        $sql = file_get_contents($schemaFile);
-        if ($sql) {
+$output = "";
+$status = "";
+
+// Handle Execution
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $script = $_POST['script'] ?? '';
+    if ($script === 'schema') {
+        // Run Base Schema
+        $schemaFile = $rootDir . '/db/schema.sql';
+        if (file_exists($schemaFile)) {
+            $sql = file_get_contents($schemaFile);
             try {
-                // Execute schema
-                // Split schema by simple semicolon to try avoiding multi-query issues if any
-                $commands = array_filter(array_map('trim', explode(';', $sql)));
-                foreach ($commands as $cmd) {
-                    if (!empty($cmd)) $pdo->exec($cmd);
-                }
-
-                // Manual Auto-Migration: check for new columns in existing tables
-                // 1. issues.line_number
-                try {
-                    $pdo->query("SELECT line_number FROM issues LIMIT 1");
-                } catch (Exception $e) {
-                    // Column missing, add it
-                    $pdo->exec("ALTER TABLE issues ADD COLUMN line_number INTEGER");
-                    $message .= "<br>Added missing column: <code>issues.line_number</code>";
-                }
-
-                // 2. site_stats_history.site_wide_issues
-                try {
-                    $pdo->query("SELECT site_wide_issues FROM site_stats_history LIMIT 1");
-                } catch (Exception $e) {
-                    $pdo->exec("ALTER TABLE site_stats_history ADD COLUMN site_wide_issues INTEGER DEFAULT 0");
-                    $message .= "<br>Added missing column: <code>site_stats_history.site_wide_issues</code>";
-                }
-                
-                $message = "Database schema updated successfully!";
-                $messageType = "success";
-
-                // Post-Migration: Create Default User if needed
-                $userCount = $pdo->query("SELECT count(*) FROM users")->fetchColumn();
-                if ($userCount == 0) {
-                    $auth = new Auth($db); // Use auth helper
-                    $auth->createUser('admin', 'password');
-                    $message .= "<br><strong>Default User Created:</strong><br>Username: <code>admin</code><br>Password: <code>password</code>";
-                }
-
+                // Execute schema safely (split by semicolon if needed, or just exec)
+                // SQLite PDO exec supports multiple statements usually
+                $pdo->exec($sql);
+                $output = "Base schema applied successfully.";
+                $status = "success";
             } catch (Exception $e) {
-                $message = "Migration Failed: " . $e->getMessage();
-                $messageType = "danger";
+                $output = "Schema Error: " . $e->getMessage();
+                $status = "danger";
             }
         } else {
-            $message = "Schema file is empty.";
-            $messageType = "warning";
+            $output = "Schema file not found.";
+            $status = "danger";
         }
-    } else {
-        $message = "Schema file not found: " . $schemaFile;
-        $messageType = "danger";
+    } elseif (!empty($script) && file_exists($rootDir . '/' . $script)) {
+        // Run specific migration script
+        // Security: Ensure script is one of the allowed files
+        if (in_array($rootDir . DIRECTORY_SEPARATOR . $script, $files) || in_array($rootDir . '/' . $script, $files)) {
+            // Execute via shell if possible for isolation, or include if not
+            // We'll use shell_exec to capture output nicely and avoid context pollution
+            $cmd = "cd " . escapeshellarg($rootDir) . " && php " . escapeshellarg($script) . " 2>&1";
+            $output = shell_exec($cmd);
+            $status = "info"; // Unknown success/fail from shell output alone, usually check text
+            if (empty($output)) $output = "(No output returned)";
+            
+            if (str_contains(strtolower($output), 'complete') || str_contains(strtolower($output), 'success')) {
+                $status = "success";
+            } elseif (str_contains(strtolower($output), 'error') || str_contains(strtolower($output), 'fail')) {
+                $status = "danger";
+            }
+        } else {
+            $output = "Invalid script selected.";
+            $status = "danger";
+        }
     }
 }
 
@@ -82,34 +81,60 @@ require_once __DIR__ . '/includes/header.php';
 ?>
 
 <div class="row justify-content-center">
-    <div class="col-md-8">
-        <div class="card shadow-sm">
-            <div class="card-header bg-warning text-dark">
-                <i class="bi bi-database-fill-gear me-2"></i> Database Migration
+    <div class="col-md-9">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-database-fill-gear me-2"></i> Database Migrations</span>
+                <a href="settings.php" class="btn btn-sm btn-outline-dark">Back to Settings</a>
             </div>
             <div class="card-body">
-                <p>Use this tool to apply the latest database structure (tables, columns) from <code>db/schema.sql</code> to your live database.</p>
-                <p class="text-muted small">
-                    Note: Your <code>schema.sql</code> uses <code>CREATE TABLE IF NOT EXISTS</code>, so this is safe to run multiple times. 
-                    It will <strong>not</strong> delete existing data unless your SQL file explicitly contains DROP commands.
-                </p>
+                <p>Manage database schema updates. Run the <strong>Base Schema</strong> for new installs, or individual <strong>Update Scripts</strong> for upgrades.</p>
 
-                <?php if ($message): ?>
-                    <div class="alert alert-<?= $messageType ?>"><?= htmlspecialchars($message) ?></div>
+                <?php if ($output): ?>
+                    <div class="alert alert-<?= $status ?> mb-4">
+                        <strong>Result:</strong>
+                        <pre class="mb-0 mt-2 p-2 bg-light border rounded" style="white-space: pre-wrap;"><?= htmlspecialchars($output) ?></pre>
+                    </div>
                 <?php endif; ?>
 
-                <hr>
-
-                <form method="post" onsubmit="return confirm('Are you sure you want to run the migration?');">
-                    <input type="hidden" name="migrate" value="1">
-                    <div class="d-grid gap-2">
-                         <button type="submit" class="btn btn-primary btn-lg">
-                            <i class="bi bi-play-circle me-2"></i> Run Migration
-                         </button>
-                         <a href="/" class="btn btn-outline-secondary">Cancel</a>
+                <div class="list-group mb-4">
+                    <div class="list-group-item d-flex justify-content-between align-items-center bg-light">
+                        <div>
+                            <strong>Base Schema</strong>
+                            <div class="small text-muted">db/schema.sql (Safe to run multiple times)</div>
+                        </div>
+                        <form method="post" onsubmit="return confirm('Run base schema check?');">
+                            <input type="hidden" name="script" value="schema">
+                            <button class="btn btn-primary btn-sm">Run Schema Check</button>
+                        </form>
                     </div>
-                </form>
+                </div>
+
+                <h6 class="border-bottom pb-2 mb-3">Available Update Scripts</h6>
+                
+                <?php if (empty($migrations)): ?>
+                    <div class="text-muted">No update scripts found in root directory.</div>
+                <?php else: ?>
+                    <div class="list-group">
+                        <?php foreach ($migrations as $m): ?>
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <code><?= htmlspecialchars($m['filename']) ?></code>
+                                </div>
+                                <form method="post" onsubmit="return confirm('Execute <?= htmlspecialchars($m['filename']) ?>?');">
+                                    <input type="hidden" name="script" value="<?= htmlspecialchars($m['filename']) ?>">
+                                    <button class="btn btn-outline-primary btn-sm">Run Script</button>
+                                </form>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+                
             </div>
+        </div>
+        
+        <div class="alert alert-info small">
+            <i class="bi bi-info-circle me-1"></i> <strong>Note:</strong> Update scripts are executed via PHP CLI in the root directory. Ensure <code>php</code> is in the system PATH.
         </div>
     </div>
 </div>

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,7 +18,8 @@
             line-height: 1.6;
             color: var(--text-color);
             background: var(--bg-color);
-            max-width: 800px;
+            max-width: 900px;
+            /* Increased max-width for table */
             margin: 0 auto;
             padding: 2rem;
         }
@@ -48,7 +50,8 @@
             color: #444;
         }
 
-        p, ul {
+        p,
+        ul {
             margin-bottom: 1.2rem;
         }
 
@@ -73,14 +76,70 @@
             font-weight: bold;
         }
 
+        /* Issue List Styling */
+        .issue-item {
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px dotted #eee;
+        }
+
+        .issue-criteria {
+            font-size: 0.85em;
+            color: #666;
+            background: #f8f9fa;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-right: 0.5rem;
+        }
+
+        .issue-location {
+            display: block;
+            font-size: 0.9em;
+            color: #555;
+            margin-top: 0.2rem;
+            font-style: italic;
+        }
+
+        /* Appendix Table */
+        .appendix-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            margin-top: 1rem;
+        }
+
+        .appendix-table th,
+        .appendix-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .appendix-table th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+
+        .status-pass {
+            color: #198754;
+            font-weight: bold;
+        }
+
+        .status-fail {
+            color: #dc3545;
+            font-weight: bold;
+        }
+
         .print-only {
             display: none;
         }
 
         @media print {
             body {
-                font-size: 12pt;
-                line-height: 1.5;
+                font-size: 11pt;
+                /* Slightly smaller for table fitting */
+                line-height: 1.4;
                 padding: 0;
                 margin: 0;
                 color: #000;
@@ -91,12 +150,15 @@
                 border-bottom: 2px solid #000;
             }
 
-            h1, h2, h3 {
+            h1,
+            h2,
+            h3 {
                 page-break-after: avoid;
                 color: #000;
             }
 
-            p, ul {
+            p,
+            ul {
                 page-break-inside: avoid;
             }
 
@@ -129,9 +191,19 @@
                 border-top: 1px solid #ccc;
                 padding-top: 1rem;
             }
+
+            .appendix-table th {
+                background-color: #ccc !important;
+                color: #000;
+            }
+
+            .issue-location {
+                color: #444;
+            }
         }
     </style>
 </head>
+
 <body>
 
     <header>
@@ -140,21 +212,25 @@
     </header>
 
     <main>
-        <p>This website is run by [Organisation Name]. We want as many people as possible to be able to use this website. For example, that means you should be able to:</p>
+        <p>This website is run by [Organisation Name]. We want as many people as possible to be able to use this
+            website. For example, that means you should be able to:</p>
         <ul>
             <li>change colours, contrast levels and fonts</li>
             <li>zoom in up to 300% without the text spilling off the screen</li>
             <li>navigate most of the website using just a keyboard</li>
             <li>navigate most of the website using speech recognition software</li>
-            <li>listen to most of the website using a screen reader (including the most recent versions of JAWS, NVDA and VoiceOver)</li>
+            <li>listen to most of the website using a screen reader (including the most recent versions of JAWS, NVDA
+                and VoiceOver)</li>
         </ul>
 
         <p>We've also made the website text as simple as possible to understand.</p>
 
-        <p><a href="https://mcmw.abilitynet.org.uk/">AbilityNet</a> has advice on making your device easier to use if you have a disability.</p>
+        <p><a href="https://mcmw.abilitynet.org.uk/">AbilityNet</a> has advice on making your device easier to use if
+            you have a disability.</p>
 
         <h2>Feedback and contact information</h2>
-        <p>If you need information on this website in a different format like accessible PDF, large print, easy read, audio recording or braille:</p>
+        <p>If you need information on this website in a different format like accessible PDF, large print, easy read,
+            audio recording or braille:</p>
         <ul>
             <li>email [email address]</li>
             <li>call [phone number]</li>
@@ -162,13 +238,19 @@
         <p>We'll consider your request and get back to you in [number] days.</p>
 
         <h2>Reporting accessibility problems with this website</h2>
-        <p>We're always looking to improve the accessibility of this website. If you find any problems not listed on this page or think we're not meeting accessibility requirements, contact: [contact details].</p>
+        <p>We're always looking to improve the accessibility of this website. If you find any problems not listed on
+            this page or think we're not meeting accessibility requirements, contact: [contact details].</p>
 
         <h2>Enforcement procedure</h2>
-        <p>The Equality and Human Rights Commission (EHRC) is responsible for enforcing the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018 (the 'accessibility regulations'). If you're not happy with how we respond to your complaint, <a href="https://www.equalityadvisoryservice.com/">contact the Equality Advisory and Support Service (EASS)</a>.</p>
+        <p>The Equality and Human Rights Commission (EHRC) is responsible for enforcing the Public Sector Bodies
+            (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018 (the 'accessibility regulations').
+            If you're not happy with how we respond to your complaint, <a
+                href="https://www.equalityadvisoryservice.com/">contact the Equality Advisory and Support Service
+                (EASS)</a>.</p>
 
         <h2>Technical information about this website's accessibility</h2>
-        <p>[Organisation Name] is committed to making its website accessible, in accordance with the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018.</p>
+        <p>[Organisation Name] is committed to making its website accessible, in accordance with the Public Sector
+            Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018.</p>
 
         <h2>Compliance status</h2>
         <div class="compliance-banner">
@@ -178,11 +260,15 @@
         {{#if issues}}
         <h2>Non-accessible content</h2>
         <p>The content listed below is non-accessible for the following reasons.</p>
-        
+
         <h3>Non-compliance with the accessibility regulations</h3>
         <ul>
             {{#foreach issues}}
-            <li><strong>{{message}}</strong> ({{code}}).</li>
+            <li class="issue-item">
+                {{#if criterion}}<span class="issue-criteria">WCAG {{criterion}}</span>{{/if}}
+                <strong>{{message}}</strong> ({{code}}).
+                {{#if location_text}}<span class="issue-location">Found on: {{location_text}}</span>{{/if}}
+            </li>
             {{/foreach}}
         </ul>
 
@@ -191,7 +277,45 @@
 
         <h2>Preparation of this accessibility statement</h2>
         <p>This statement was prepared on {{date_prepared}}. It was last reviewed on {{date_reviewed}}.</p>
-        <p>This website was last tested on {{date_tested}}. The test was carried out by [Organisation Name] using the Accessibility Analyser tool.</p>
+        <p>This website was last tested on {{date_tested}}. The test was carried out by [Organisation Name] using the
+            Accessibility Analyser tool.</p>
+
+        <!-- Appendix Section -->
+        <h2 style="page-break-before: always;">Appendix: WCAG 2.2 Compliance Checklist</h2>
+        <p>The following table lists the complete set of WCAG 2.2 Level A and AA criteria and their status for this
+            website based on the automated analysis.</p>
+
+        <table class="appendix-table">
+            <thead>
+                <tr>
+                    <th style="width: 10%">ID</th>
+                    <th style="width: 30%">Criterion</th>
+                    <th style="width: 10%">Level</th>
+                    <th style="width: 10%">Status</th>
+                    <th style="width: 40%">Notes / Issues Found</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#foreach appendix_rows}}
+                <tr>
+                    <td><strong>{{id}}</strong></td>
+                    <td>
+                        <strong>{{name}}</strong><br>
+                        <span style="font-size: 0.85em; color: #666;">{{desc}}</span>
+                    </td>
+                    <td style="text-align: center;">{{level}}</td>
+                    <td class="{{status_class}}">{{status}}</td>
+                    <td>
+                        {{#if issue_count}}
+                        Found {{issue_count}} issues.
+                        {{else}}
+                        No automated issues found.
+                        {{/if}}
+                    </td>
+                </tr>
+                {{/foreach}}
+            </tbody>
+        </table>
     </main>
 
     <footer class="print-only">
@@ -203,4 +327,5 @@
         // window.print();
     </script>
 </body>
+
 </html>
