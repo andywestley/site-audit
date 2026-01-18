@@ -441,7 +441,7 @@ class ReportRepository {
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
             WHERE p.site_id = ? AND i.type='error' 
-            GROUP BY i.code, i.message, p.url
+            GROUP BY i.code, i.message, p.url, i.wcag_criteria
             ORDER BY i.code, p.url
         ";
         $stmt = $this->pdo->prepare($sql);
