@@ -44,10 +44,24 @@ try {
     $issuesDisplay = $repo->getIssuesWithLocations($site_id);
     debugLog("Fetched " . count($issuesDisplay) . " issues.");
 
-    // Sanitize Logic
+    // Sanitize and Pre-render Logic for Template
     foreach ($issuesDisplay as &$i) {
         $i['message'] = htmlspecialchars($i['message']);
-        $i['location_text'] = htmlspecialchars($i['location_text']);
+        
+        // Fix: Do NOT escape location_text as it contains HTML links from Repo
+        // $i['location_text'] is already safe HTML from ReportRepository
+        
+        // Pre-render criteria badge
+        $i['criteria_badge'] = '';
+        if (!empty($i['criterion'])) {
+            $i['criteria_badge'] = '<span class="issue-criteria">WCAG ' . htmlspecialchars($i['criterion']) . '</span>';
+        }
+        
+        // Pre-render location line
+        $i['location_line'] = '';
+        if (!empty($i['location_text'])) {
+            $i['location_line'] = '<span class="issue-location">Found on: ' . $i['location_text'] . '</span>';
+        }
     }
     unset($i);
 
@@ -98,7 +112,7 @@ try {
             'level' => $c['level'],
             'status' => 'Pass', 
             'status_class' => 'status-pass',
-            'issue_count' => ''
+            'issue_count' => 'No issues found.' // Default text
         ];
         
         if ($instanceCount > 0) {

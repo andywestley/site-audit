@@ -254,7 +254,7 @@
 
         <h2>Compliance status</h2>
         <div class="compliance-banner">
-            This website is {{compliance_status}} with the Web Content Accessibility Guidelines version 2.1 AA standard.
+            This website is {{compliance_status}} with the Web Content Accessibility Guidelines version 2.2 AA standard.
         </div>
 
         {{#if issues}}
@@ -265,9 +265,9 @@
         <ul>
             {{#foreach issues}}
             <li class="issue-item">
-                {{#if criterion}}<span class="issue-criteria">WCAG {{criterion}}</span>{{/if}}
+                {{criteria_badge}}
                 <strong>{{message}}</strong> ({{code}}).
-                {{#if location_text}}<span class="issue-location">Found on: {{location_text}}</span>{{/if}}
+                {{location_line}}
             </li>
             {{/foreach}}
         </ul>
@@ -305,13 +305,7 @@
                     </td>
                     <td style="text-align: center;">{{level}}</td>
                     <td class="{{status_class}}">{{status}}</td>
-                    <td>
-                        {{#if issue_count}}
-                        Found {{issue_count}} issues.
-                        {{else}}
-                        No automated issues found.
-                        {{/if}}
-                    </td>
+                    <td>{{issue_count}}</td>
                 </tr>
                 {{/foreach}}
             </tbody>
