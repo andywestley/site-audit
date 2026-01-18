@@ -50,6 +50,13 @@
             color: #444;
         }
 
+        h4 {
+            font-size: 1.1rem;
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: #222;
+        }
+
         p,
         ul {
             margin-bottom: 1.2rem;
@@ -262,15 +269,14 @@
         <p>The content listed below is non-accessible for the following reasons.</p>
 
         <h3>Non-compliance with the accessibility regulations</h3>
-        <ul>
-            {{#foreach issues}}
-            <li class="issue-item">
-                {{criteria_badge}}
-                <strong>{{message}}</strong> ({{code}}).
+        {{#foreach issues}}
+        <div class="issue-item">
+            <h4>{{message}} ({{criteria_badge}})</h4>
+            <p>
                 {{location_line}}
-            </li>
-            {{/foreach}}
-        </ul>
+            </p>
+        </div>
+        {{/foreach}}
 
         <p>We plan to fix these issues by {{fix_date}}.</p>
         {{/if}}
