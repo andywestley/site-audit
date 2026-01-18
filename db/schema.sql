@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS site_stats_history (
     site_id INTEGER NOT NULL,
     total_issues INTEGER DEFAULT 0,
     total_pages INTEGER DEFAULT 0,
+    site_wide_issues INTEGER DEFAULT 0,
     issue_breakdown TEXT, -- JSON
     recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE

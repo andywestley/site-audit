@@ -44,6 +44,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['migrate'])) {
                     $pdo->exec("ALTER TABLE issues ADD COLUMN line_number INTEGER");
                     $message .= "<br>Added missing column: <code>issues.line_number</code>";
                 }
+
+                // 2. site_stats_history.site_wide_issues
+                try {
+                    $pdo->query("SELECT site_wide_issues FROM site_stats_history LIMIT 1");
+                } catch (Exception $e) {
+                    $pdo->exec("ALTER TABLE site_stats_history ADD COLUMN site_wide_issues INTEGER DEFAULT 0");
+                    $message .= "<br>Added missing column: <code>site_stats_history.site_wide_issues</code>";
+                }
                 
                 $message = "Database schema updated successfully!";
                 $messageType = "success";

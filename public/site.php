@@ -47,6 +47,7 @@ $score = $currentStats['score'];
 // Prepare Chart.js Data
 $chartLabels = [];
 $dataTotal = [];
+$dataSiteWide = [];
 $dataA = [];
 $dataAA = [];
 $dataAAA = [];
@@ -60,6 +61,7 @@ foreach ($historyData as $h) {
     // X Axis: "M d" (Jan 1) or "M d H:i" if needed
     $chartLabels[] = date('M d', strtotime($h['recorded_at']));
     $dataTotal[] = (int)$h['total_issues'];
+    $dataSiteWide[] = $h['site_wide_issues'] ?? 0;
     
     // Calculate historical score
     $histStats = $repo->calculateScore($h);
@@ -253,28 +255,32 @@ foreach ($wcagTags as $tag) {
                              <input class="form-check-input" type="checkbox" id="toggleTotal" checked onchange="toggleDataset(2)">
                              <label class="form-check-label small" for="toggleTotal" style="color: #dc3545">Total Issues</label>
                         </div>
+                        <div class="form-check form-check-inline m-0">
+                             <input class="form-check-input" type="checkbox" id="toggleSiteWide" checked onchange="toggleDataset(3)">
+                             <label class="form-check-label small" for="toggleSiteWide" style="color: #6f42c1">Site-Wide</label>
+                        </div>
                         <div class="form-check form-check-inline m-0 ms-2 border-start ps-2">
-                             <input class="form-check-input" type="checkbox" id="toggleA" checked onchange="toggleDataset(3)">
+                             <input class="form-check-input" type="checkbox" id="toggleA" checked onchange="toggleDataset(4)">
                              <label class="form-check-label small text-muted" for="toggleA">Level A</label>
                         </div>
                         <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleAA" checked onchange="toggleDataset(4)">
+                             <input class="form-check-input" type="checkbox" id="toggleAA" checked onchange="toggleDataset(5)">
                              <label class="form-check-label small text-muted" for="toggleAA">Level AA</label>
                         </div>
                         <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleAAA" onchange="toggleDataset(5)">
+                             <input class="form-check-input" type="checkbox" id="toggleAAA" onchange="toggleDataset(6)">
                              <label class="form-check-label small text-muted" for="toggleAAA">Level AAA</label>
                         </div>
                         <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggle508" onchange="toggleDataset(6)">
+                             <input class="form-check-input" type="checkbox" id="toggle508" onchange="toggleDataset(7)">
                              <label class="form-check-label small text-muted" for="toggle508">508</label>
                         </div>
                         <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleBP" checked onchange="toggleDataset(7)">
+                             <input class="form-check-input" type="checkbox" id="toggleBP" checked onchange="toggleDataset(8)">
                              <label class="form-check-label small text-muted" for="toggleBP">Best Practice</label>
                         </div>
                         <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleReview" onchange="toggleDataset(8)">
+                             <input class="form-check-input" type="checkbox" id="toggleReview" onchange="toggleDataset(9)">
                              <label class="form-check-label small text-muted" for="toggleReview">Review</label>
                         </div>
                     </div>
@@ -367,6 +373,7 @@ foreach ($wcagTags as $tag) {
                         <tr>
                             <th data-type="text">Issue</th>
                             <th data-type="text">Tags</th>
+                            <th data-type="text">Scope</th>
                             <th class="text-center" data-type="numeric">Pages Affected</th>
                             <th class="text-center" data-type="numeric">Total Instances</th>
                         </tr>
@@ -464,12 +471,22 @@ foreach ($wcagTags as $tag) {
                                     }
                                     ?>
                                 </td>
+                                <td class="text-center">
+                                    <?php 
+                                    // Scope Check: Does issue page count match total site pages?
+                                    if ($totalPages > 0 && $issue['page_count'] == $totalPages) {
+                                        echo '<span class="badge bg-purple text-white" style="background-color: #6f42c1;">Site-Wide</span>';
+                                    } else {
+                                        echo '<span class="text-muted small">-</span>';
+                                    }
+                                    ?>
+                                </td>
                                 <td class="text-center"><?= $issue['page_count'] ?></td>
                                 <td class="text-center"><?= $issue['total_count'] ?></td>
                             </tr>
                             <?php endforeach; ?>
                         <?php else: ?>
-                            <tr><td colspan="4" class="text-center py-5 text-success">No issues found! Great job.</td></tr>
+                            <tr><td colspan="5" class="text-center py-5 text-success">No issues found! Great job.</td></tr>
                         <?php endif; ?>
                     </tbody>
                 </table>
@@ -606,6 +623,15 @@ foreach ($wcagTags as $tag) {
                         tension: 0.4,
                         yAxisID: 'y',
                         fill: true
+                    },
+                    {
+                        label: 'Site-Wide',
+                        data: <?= json_encode($dataSiteWide) ?>,
+                        borderColor: '#6f42c1',
+                        borderDash: [],
+                        tension: 0.4,
+                        hidden: false,
+                        yAxisID: 'y'
                     },
                     {
                         label: 'Level A',

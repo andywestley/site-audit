@@ -249,17 +249,20 @@ class ReportRepository {
     // Live Snapshot for real-time score
     public function getLiveSnapshot(int $siteId): array {
         // 1. Calculate Totals
-        $stmt = $this->pdo->prepare("
-            SELECT COUNT(DISTINCT i.id) as total_issues, COUNT(DISTINCT p.id) as total_pages 
-            FROM pages p 
-            LEFT JOIN issues i ON p.id = i.page_id 
+        // Get Total Pages
+        $stmtPage = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND status = 'scanned'");
+        $stmtPage->execute([$siteId]);
+        $total_pages = (int)$stmtPage->fetchColumn();
+
+        // Get Total Issues
+        $stmtIssue = $this->pdo->prepare("
+            SELECT COUNT(i.id) 
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
             WHERE p.site_id = ? AND p.status = 'scanned'
         ");
-        $stmt->execute([$siteId]);
-        $stats = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        $issues = $stats['total_issues'] ?? 0;
-        $pages = $stats['total_pages'] ?? 0;
+        $stmtIssue->execute([$siteId]);
+        $total_issues = (int)$stmtIssue->fetchColumn();
 
         // 2. Breakdown by Tag (for correct weighting)
         $stmt2 = $this->pdo->prepare("
@@ -280,31 +283,52 @@ class ReportRepository {
             }
         }
 
+        // 3. Calculate Site-Wide Issues
+        $site_wide_issues = 0;
+        if ($total_pages > 0) {
+            // Get counts of each issue code across pages
+            $stmtSW = $this->pdo->prepare("
+                SELECT i.code, COUNT(DISTINCT i.page_id) as p_count 
+                FROM issues i 
+                JOIN pages p ON i.page_id = p.id 
+                WHERE p.site_id = ? AND p.status = 'scanned'
+                GROUP BY i.code
+            ");
+            $stmtSW->execute([$siteId]);
+            $issueCounts = $stmtSW->fetchAll(PDO::FETCH_ASSOC);
+            
+            foreach ($issueCounts as $ic) {
+                if ($ic['p_count'] == $total_pages) {
+                    $site_wide_issues++;
+                }
+            }
+        }
+
         return [
-            'total_issues' => $issues,
-            'total_pages' => $pages,
+            'total_issues' => $total_issues,
+            'total_pages' => $total_pages,
             'issue_breakdown' => json_encode($tagCounts),
+            'site_wide_issues' => $site_wide_issues,
             'recorded_at' => date('Y-m-d H:i:s')
         ];
     }
     
     public function captureSiteSnapshot(int $siteId): void {
-        // 1. Calculate Totals
+        $snapshot = $this->getLiveSnapshot($siteId);
+
+        // Insert Snapshot
         $stmt = $this->pdo->prepare("
-            SELECT COUNT(i.id) as total_issues, COUNT(DISTINCT p.id) as total_pages 
-            FROM pages p 
-            LEFT JOIN issues i ON p.id = i.page_id 
-            WHERE p.site_id = ? AND p.status = 'scanned'
+            INSERT INTO site_stats_history 
+            (site_id, total_issues, total_pages, site_wide_issues, issue_breakdown) 
+            VALUES (?, ?, ?, ?, ?)
         ");
-        $stmt->execute([$siteId]);
-        $stats = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        $issues = $stats['total_issues'] ?? 0;
-        $pages = $stats['total_pages'] ?? 0;
-
-        // 2. Insert Snapshot
-        $stmt = $this->pdo->prepare("INSERT INTO site_stats_history (site_id, total_issues, total_pages) VALUES (?, ?, ?)");
-        $stmt->execute([$siteId, $issues, $pages]);
+        $stmt->execute([
+            $siteId, 
+            $snapshot['total_issues'], 
+            $snapshot['total_pages'], 
+            $snapshot['site_wide_issues'], 
+            $snapshot['issue_breakdown']
+        ]);
     }
 
     public function getLastScanTime(int $siteId): ?string {
