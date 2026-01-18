@@ -7,8 +7,8 @@ class ReportRepository {
     private $pdo;
 
     private $tagMapping = [
-        'wcag2a' => 'WCAG 2.0 Level A',
-        'wcag2aa' => 'WCAG 2.0 Level AA',
+        'wcag2a' => 'WCAG 2.2 Level A',
+        'wcag2aa' => 'WCAG 2.2 Level AA',
         'wcag21a' => 'WCAG 2.1 Level A',
         'wcag21aa' => 'WCAG 2.1 Level AA',
         'wcag22a' => 'WCAG 2.2 Level A',
@@ -59,9 +59,10 @@ class ReportRepository {
             $label = $t;
             
             if (str_contains($t, 'wcag')) {
-                $ver = '2.0';
+                $ver = '2.2';
+                if (str_contains($t, '20')) $ver = '2.0';
                 if (str_contains($t, '21')) $ver = '2.1';
-                if (str_contains($t, '22')) $ver = '2.2';
+                // if (str_contains($t, '22')) $ver = '2.2'; // Already default
                 
                 if (str_ends_with($t, 'aaa')) $label = "WCAG $ver AAA";
                 elseif (str_ends_with($t, 'aa')) $label = "WCAG $ver AA";
