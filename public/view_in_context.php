@@ -86,6 +86,7 @@ if ($mode === 'source') {
         <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-numbers/prism-line-numbers.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-highlight/prism-line-highlight.min.js"></script>
+        <script src="js/logger.js"></script>
         
         <script>
             // Force scroll to highlight
@@ -99,7 +100,7 @@ if ($mode === 'source') {
                     
                     // If not found, manually trigger Prism plugin if available
                     if (!highlight && Prism && Prism.plugins && Prism.plugins.lineHighlight) {
-                        console.log("Manual trigger of Highlight...");
+                        Logger.info("Manual trigger of Highlight...");
                         Prism.plugins.lineHighlight.highlightLines(pre);
                         highlight = document.querySelector('.line-highlight');
                     }
@@ -107,9 +108,9 @@ if ($mode === 'source') {
                     // 3. Scroll Logic
                     if (highlight) {
                         highlight.scrollIntoView({behavior: 'auto', block: 'center'});
-                        console.log("Scrolled to highlight.");
+                        Logger.info("Scrolled to highlight.");
                     } else {
-                        console.warn("Unable to find or create highlight element.");
+                        Logger.debug("Unable to find or create highlight element.");
                     }
                 }, 500); // Small delay to allow Prism to render
             });
