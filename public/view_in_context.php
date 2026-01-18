@@ -62,6 +62,11 @@ if ($mode === 'source') {
             body { margin: 0; background: #fff; } 
             /* Fix tiny font in Coy */
             code, pre { font-size: 14px !important; line-height: 1.5 !important; }
+            /* Stronger highlight override */
+            .line-highlight {
+                background: linear-gradient(to right, rgba(255, 255, 0, 0.4) 70%, rgba(255, 255, 0, 0));
+                border-bottom: 2px solid #ffcc00;
+            }
         </style>
     </head>
     <body>
