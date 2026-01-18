@@ -73,14 +73,16 @@ if (!$site_id) die("Site ID required.");
                                 <tbody>
                                     <?php
                                     $db = new Database(__DIR__ . '/../db/database.sqlite');
-                                    $snaps = $db->getPdo()->prepare("SELECT * FROM snapshots WHERE site_id = ? ORDER BY created_at DESC");
+                                    $repo = new \App\ReportRepository($db);
+                                    $snaps = $db->getPdo()->prepare("SELECT * FROM site_stats_history WHERE site_id = ? ORDER BY recorded_at DESC");
                                     $snaps->execute([$site_id]);
                                     foreach ($snaps->fetchAll(PDO::FETCH_ASSOC) as $s): 
+                                        $stats = $repo->calculateScore($s);
                                     ?>
                                     <tr>
                                         <td><input type="checkbox" name="snapshot_ids[]" value="<?= $s['id'] ?>"></td>
-                                        <td><?= htmlspecialchars($s['created_at']) ?></td>
-                                        <td><?= $s['accessibility_score'] ?></td>
+                                        <td><?= htmlspecialchars($s['recorded_at']) ?></td>
+                                        <td><?= $stats['score'] ?></td>
                                         <td><?= $s['total_pages'] ?></td>
                                     </tr>
                                     <?php endforeach; ?>
@@ -213,7 +215,7 @@ function deleteSnapshots($siteId, $ids) {
         $pdo = $db->getPdo();
         
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = $pdo->prepare("DELETE FROM snapshots WHERE site_id = ? AND id IN ($placeholders)");
+        $stmt = $pdo->prepare("DELETE FROM site_stats_history WHERE site_id = ? AND id IN ($placeholders)");
         
         // Merge siteId with ids for execution
         $params = array_merge([$siteId], $ids);
