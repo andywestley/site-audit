@@ -161,9 +161,11 @@ $firstIssue = $issues[0];
                             $fgColor = $matches[1];
                             $bgColor = $matches[2];
                         }
-                        if (preg_match('/contrast of ([\d\.]+) \(expected ([\d\.]+)\)/i', $failureDetails, $matches)) {
+                        if (preg_match('/contrast (?:ratio )?of ([\d\.]+)/i', $failureDetails, $matches)) {
                             $ratio = $matches[1];
-                            $expected = $matches[2];
+                        }
+                        if (preg_match('/expected (?:contrast ratio of )?([\d\.]+)/i', $failureDetails, $matches)) {
+                            $expected = $matches[1];
                         }
                     }
                     ?>
