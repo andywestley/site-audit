@@ -56,22 +56,36 @@ try {
     $wcagCriteria = $repo->getWcagDefinitions();
     debugLog("Fetched " . count($wcagCriteria) . " definitions.");
 
-    // Determine Fail Counts based on repository mapping
-    $failingCriteriaCounts = [];
+    // Determine Fail Counts (Instances & Pages)
+    $failingStats = []; // [id => ['instances' => 0, 'pages' => []]]
+
     foreach ($issuesDisplay as $issue) {
         if (empty($issue['criterion'])) continue;
         $ids = explode(',', $issue['criterion']);
         foreach ($ids as $id) {
             $id = trim($id);
-            $failingCriteriaCounts[$id] = ($failingCriteriaCounts[$id] ?? 0) + $issue['total_instances'];
+            if (!isset($failingStats[$id])) {
+                $failingStats[$id] = ['instances' => 0, 'pages' => []];
+            }
+            $failingStats[$id]['instances'] += $issue['total_instances'];
+            // Merge page URLs to count unique pages later
+            $failingStats[$id]['pages'] = array_unique(array_merge($failingStats[$id]['pages'], $issue['urls']));
         }
     }
 
     // Build Appendix Rows
     $appendixRows = [];
     foreach ($wcagCriteria as $c) {
+        // 1. Filter: Only show A, AA, AAA
+        $lvl = strtoupper($c['level']);
+        if (!in_array($lvl, ['A', 'AA', 'AAA'])) {
+            continue;
+        }
+
         $id = $c['id'];
-        $failCount = $failingCriteriaCounts[$id] ?? 0;
+        $stats = $failingStats[$id] ?? ['instances' => 0, 'pages' => []];
+        $instanceCount = $stats['instances'];
+        $pageCount = count($stats['pages']);
         
         $row = [
             'id' => $id,
@@ -80,13 +94,13 @@ try {
             'level' => $c['level'],
             'status' => 'Pass', 
             'status_class' => 'status-pass',
-            'issue_count' => 0
+            'issue_count' => ''
         ];
         
-        if ($failCount > 0) {
+        if ($instanceCount > 0) {
             $row['status'] = 'Fail';
             $row['status_class'] = 'status-fail';
-            $row['issue_count'] = $failCount;
+            $row['issue_count'] = "$instanceCount instances on $pageCount page" . ($pageCount !== 1 ? 's' : '');
         }
         
         $appendixRows[] = $row;

@@ -484,9 +484,13 @@ class ReportRepository {
             // Format URL text
             $count = count($i['urls']);
             if ($count === 0) $txt = "Unknown location";
-            elseif ($count === 1) $txt = $i['urls'][0];
-            elseif ($count <= 3) $txt = implode(', ', $i['urls']);
-            else $txt = $i['urls'][0] . ', ' . $i['urls'][1] . ' (and ' . ($count - 2) . ' others)';
+            elseif ($count === 1) $txt = '<a href="'.$i['urls'][0].'">'.$i['urls'][0].'</a>';
+            elseif ($count <= 5) {
+                 // Convert URLs to links
+                 $links = array_map(fn($u) => '<a href="'.$u.'">'.$u.'</a>', $i['urls']);
+                 $txt = implode(', ', $links);
+            }
+            else $txt = '<a href="'.$i['urls'][0].'">'.$i['urls'][0].'</a> and ' . ($count - 1) . ' other pages';
             
             $i['location_text'] = $txt;
             $result[] = $i;
