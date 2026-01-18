@@ -71,6 +71,18 @@ if ($mode === 'source') {
         <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-numbers/prism-line-numbers.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-highlight/prism-line-highlight.min.js"></script>
+        
+        <script>
+            // Force scroll to highlight
+            window.addEventListener('load', function() {
+                setTimeout(function() {
+                    const highlight = document.querySelector('.line-highlight');
+                    if (highlight) {
+                        highlight.scrollIntoView({behavior: 'auto', block: 'center'});
+                    }
+                }, 500); // Small delay to allow Prism to render
+            });
+        </script>
     </body>
     </html>
     <?php
