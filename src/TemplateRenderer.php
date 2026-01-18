@@ -29,7 +29,9 @@ class TemplateRenderer {
                     $itemOutput = $block;
                     // Replace simple variables within the loop
                     foreach ($item as $k => $v) {
-                        $itemOutput = str_replace('{{' . $k . '}}', $v, $itemOutput);
+                        if (is_scalar($v)) {
+                            $itemOutput = str_replace('{{' . $k . '}}', (string)$v, $itemOutput);
+                        }
                     }
                     $output .= $itemOutput;
                 }
