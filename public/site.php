@@ -819,12 +819,13 @@ foreach ($wcagTags as $tag) {
 
                     <div class="alert alert-light border">
                         <small class="d-block text-muted text-uppercase fw-bold mb-1">Formula</small>
-                        <code>100 - ( (Weighted Issues / Pages) × 6 )</code>
+                        <code>100 / ( 1 + (Density / 40) )</code>
+                        <div class="mt-1 small text-muted">Logarithmic scale to handle high issue counts better.</div>
                     </div>
 
                     <p class="small text-muted">
                         <strong>Weights:</strong> Level A (3.0), Level AA (1.5), Level AAA (0.5), Best Practice (0.1), Needs Review (0.1).<br>
-                        <em>A perfect score requires 0 weighted issues. The score drops as the density of errors per page increases.</em>
+                        <em>A perfect score requires 0 weighted issues. The score decays as the density (issues per page) increases.</em>
                     </p>
                 </div>
             </div>

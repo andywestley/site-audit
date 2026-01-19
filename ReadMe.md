@@ -5,21 +5,22 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
 ## Features
 
 ### Scanning Engine (Node.js)
-*   **Powered by Axe-core**: Uses the industry-standard `axe-core` library via JSDOM for deep, accurate accessibility audits.
+*   **Powered by Puppeteer**: Uses **Headless Chrome** and `axe-core` to scan pages exactly as users see them, including full support for JavaScript-rendered content (SPA/React/Vue).
+*   **Logarithmic Scoring**: Uses a fair, density-based scoring algorithm (Logarithmic Decay) that doesn't penalize complex pages too harshly, allowing for meaningful progress tracking even on large sites.
 *   **Self-Healing Worker**: 
     *   **Auto-Reset**: Automatically clears "zombie" jobs if the worker crashes.
     *   **Auto-Import**: Automatically discovers new pages from sitemaps before every scan.
     *   **Anti-Hang**: Includes timeouts to prevent complex pages from stalling the queue.
-*   **Hybrid Architecture**: Node.js worker handles scanning; PHP handles reporting and simple UI.
+*   **Hybrid Architecture**: Node.js worker handles browsing/scanning; PHP handles reporting and UI.
 
 ### Dashboard & Reporting (PHP)
 *   **Site-Wide Summary**: Prioritizes issues that affect multiple pages.
 *   **Drill-Down**: Click violations to see affected pages; click pages to see specific code.
 *   **Detailed Context**:
     *   Exact HTML source code and CSS selectors.
+    *   **Smart Contrast Analysis**: extracted colors and expected ratios for contrast failures.
     *   **Line Number Detection**: Automatically pinpoints the line number of the error.
-    *   **Line Number Detection**: Automatically pinpoints the line number of the error.
-    *   remediation advice via Deque University links.
+    *   Remediation advice via Deque University links.
 *   **Exportable Accessibility Statements**:
     *   **Compliance Ready**: Generates formal statements (WCAG 2.2) with dynamic placeholders for organization details.
     *   **Print-Optimized**: Designed with CSS Print Media for perfect "Print to PDF" output.

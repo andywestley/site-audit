@@ -379,7 +379,13 @@ class ReportRepository {
         $density = $weightedCount / $snapshot['total_pages'];
         
         // Scoring Formula
-        $score = max(0, min(100, round(100 - ($density * 6))));
+        // Old Linear: $score = max(0, min(100, round(100 - ($density * 6))));
+        
+        // New Logarithmic Decay (Half-life at density ~40)
+        // This ensures the score never hits true zero and scales better with Puppeteer's high issue detection.
+        $k = 40; 
+        $score = $density > 0 ? (100 / (1 + ($density / $k))) : 100;
+        $score = round($score);
         
         return [
             'score' => $score,
