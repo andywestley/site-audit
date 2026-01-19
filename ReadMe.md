@@ -113,3 +113,20 @@ The following features are planned for future releases:
 
 5.  **Custom Rule Builder**:
     *   Interface to define custom organization-specific rules.
+
+6.  **Smart Issue Previews (Visual Context)**:
+    *   **Element Screenshots**: Capture small screenshots of failing elements during the scan to show exactly what the user sees.
+    *   **Image Asset Preview**: Automatically render the source image for "Missing Alt Text" errors to help editors identify the image instantly.
+    *   **Heading Hierarchy Map**: Visualize skipped heading levels by displaying a mini-outline of the surrounding headers.
+    *   **Focus Order Visualizer**: For tab-order issues, draw a path overlay on a screenshot to show the jumping cursor flow.
+    *   **Target Size Overlay (WCAG 2.2)**: For 2.5.8 (Target Size), draw a 24x24px semi-transparent red circle over elements that are too small to successfully tap, visually demonstrating the "fat finger" problem.
+    *   **Focus Occlusion Detector (WCAG 2.2)**: For 2.4.11 (Focus Not Obscured), take a screenshot with the element focused and highlight any sticky headers or footers that are physically covering the element.
+
+7.  **Comprehensive WCAG 2.2 Visualization Goals**:
+    *   **Dragging Movements (2.5.7)**: Detect drag-and-drop interfaces and overlay a "pointer path" simulation to show if single-pointer alternatives (taps/clicks) exist.
+    *   **Accessible Authentication (3.3.8)**: Identify login forms and highlight fields that block pasting or password managers, visually flagging them as "Cognitive Barriers".
+    *   **Redundant Entry (3.3.7)**: Detect multi-step forms and visually link repeated fields, verifying if the user has to re-type data.
+    *   **Text Spacing (1.4.12)**: Automatically inject the "text spacing stylesheet" properties and capture a "Before/After" screenshot comparison to reveal broken layouts/overlapping text.
+    *   **Non-Text Contrast (1.4.11)**: Auto-detect UI components (buttons, inputs) and draw bounding boxes with their calculated contrast checking against the background, similar to text contrast.
+    *   **Reflow (1.4.10)**: Capture a screenshot of the page at 320px width to instantly show if horizontal scrolling (the failure condition) occurs.
+    *   **Consistent Navigation (3.2.3)**: visually highlight the header/footer across multiple pages to detect shifts in order or layout.
