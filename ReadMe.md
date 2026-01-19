@@ -117,9 +117,9 @@ The following features are planned for future releases:
 6.  **Smart Issue Previews (Visual Context)**:
     *   **Element Screenshots**: Capture small screenshots of failing elements during the scan to show exactly what the user sees.
     *   **Image Asset Preview**: Automatically render the source image for "Missing Alt Text" errors to help editors identify the image instantly.
-    *   **Heading Hierarchy Map**: Visualize skipped heading levels by displaying a mini-outline of the surrounding headers.
+
     *   **Focus Order Visualizer**: For tab-order issues, draw a path overlay on a screenshot to show the jumping cursor flow.
-    *   **Target Size Overlay (WCAG 2.2)**: For 2.5.8 (Target Size), draw a 24x24px semi-transparent red circle over elements that are too small to successfully tap, visually demonstrating the "fat finger" problem.
+
     *   **Focus Occlusion Detector (WCAG 2.2)**: For 2.4.11 (Focus Not Obscured), take a screenshot with the element focused and highlight any sticky headers or footers that are physically covering the element.
 
 7.  **Comprehensive WCAG 2.2 Visualization Goals**:

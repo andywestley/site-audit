@@ -2,6 +2,7 @@
 // Simple proxy to show page content with injected highlighting script
 $url = $_GET['url'] ?? null;
 $selector = $_GET['selector'] ?? null;
+$code = $_GET['code'] ?? null;
 
 if (!$url) die("URL required");
 
@@ -146,6 +147,7 @@ $script = <<<JS
 <script>
     (function() {
         const selector = "$selector";
+        const code = "$code";
         if (!selector) return;
 
         // Wait for load in case content is dynamic
@@ -175,6 +177,29 @@ $script = <<<JS
                     overlay.style.left = (window.scrollX + rect.left) + 'px';
                     
                     document.body.appendChild(overlay);
+
+                    // Special Overlays based on Code
+                    if (code === 'target-size') {
+                        const circle = document.createElement('div');
+                        circle.style.position = 'absolute';
+                        circle.style.width = '24px';
+                        circle.style.height = '24px';
+                        circle.style.borderRadius = '50%';
+                        circle.style.backgroundColor = 'rgba(255, 0, 0, 0.4)';
+                        circle.style.border = '1px solid rgba(255, 0, 0, 0.8)';
+                        circle.style.zIndex = '1000000';
+                        circle.style.pointerEvents = 'none'; // Click through
+                        
+                        // Center on element
+                        // rect is already calculated
+                        const centerX = rect.left + (rect.width / 2);
+                        const centerY = rect.top + (rect.height / 2);
+                        
+                        circle.style.left = (window.scrollX + centerX - 12) + 'px';
+                        circle.style.top = (window.scrollY + centerY - 12) + 'px';
+
+                        document.body.appendChild(circle);
+                    }
                     
                 } else {
                     if (window.Logger) window.Logger.warn("Accessible Analyser: Element not found for selector", {selector: selector});

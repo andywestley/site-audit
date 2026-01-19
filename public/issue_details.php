@@ -270,7 +270,7 @@ $firstIssue = $issues[0];
                                     </button>
                                 </li>
                                 <li class="nav-item" role="presentation">
-                                    <button class="nav-link" id="visual-tab-<?= $index ?>" data-bs-toggle="tab" data-bs-target="#visual-<?= $index ?>" type="button" role="tab" onclick="loadIframe(<?= $index ?>, '<?= urlencode($page['url']) ?>', '<?= urlencode($issue['selector']) ?>')">
+                                    <button class="nav-link" id="visual-tab-<?= $index ?>" data-bs-toggle="tab" data-bs-target="#visual-<?= $index ?>" type="button" role="tab" onclick="loadIframe(<?= $index ?>, '<?= urlencode($page['url']) ?>', '<?= urlencode($issue['selector']) ?>', '<?= $issue['code'] ?>')">
                                         <i class="bi bi-eye"></i> Visual Preview
                                     </button>
                                 </li>
@@ -320,11 +320,11 @@ $firstIssue = $issues[0];
             if (loader) loader.classList.add('d-none');
         }
 
-        function loadIframe(index, urlEncoded, selectorEncoded) {
+        function loadIframe(index, urlEncoded, selectorEncoded, code) {
             const iframe = document.getElementById('iframe-' + index);
             if (iframe && iframe.src === 'about:blank') {
                 showLoader('visual', index);
-                iframe.src = 'view_in_context.php?url=' + urlEncoded + '&selector=' + selectorEncoded;
+                iframe.src = 'view_in_context.php?url=' + urlEncoded + '&selector=' + selectorEncoded + '&code=' + code;
             }
         }
         function loadSource(index, urlEncoded, lineNumber, snippetEncoded) {
