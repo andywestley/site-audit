@@ -203,6 +203,43 @@ $firstIssue = $issues[0];
                         </div>
                     </div>
                     <?php endif; ?>
+
+                    <!-- Heading Hierarchy Map -->
+                    <?php if ($code === 'heading-order'): ?>
+                        <?php
+                        // Fetch hierarchy
+                        // snippet might be partial, so we pass what we have
+                        $hierarchy = \App\HeadingMap::getHierarchy($page['url'], $htmlSnippet);
+                        ?>
+                        <?php if ($hierarchy): ?>
+                        <div class="card mb-4 shadow-sm border-start border-4 border-info">
+                            <div class="card-body">
+                                <h6 class="text-uppercase text-muted fw-bold small mb-3">Heading Hierarchy Map</h6>
+                                <p class="small text-muted mb-3">
+                                    The following outline shows the surrounding headings. 
+                                    A skipped level (e.g., H2 to H4) disrupts navigation for screen reader users.
+                                </p>
+                                <div class="bg-light p-3 rounded font-monospace" style="font-size: 0.9rem;">
+                                    <?php foreach ($hierarchy as $h): ?>
+                                        <?php 
+                                            $indent = ($h['level'] - 1) * 20; 
+                                            $isTarget = $h['is_target'];
+                                            $colorClass = $isTarget ? 'text-danger fw-bold' : 'text-dark';
+                                            $bgClass = $isTarget ? 'bg-white border rounded ps-2 pe-2 py-1 shadow-sm' : '';
+                                        ?>
+                                        <div class="d-flex align-items-center mb-1" style="margin-left: <?= $indent ?>px;">
+                                            <span class="badge bg-secondary me-2" style="font-size: 0.7rem;">H<?= $h['level'] ?></span>
+                                            <span class="<?= $colorClass ?> <?= $bgClass ?>">
+                                                <?php if ($isTarget): ?><i class="bi bi-exclamation-circle-fill me-1"></i><?php endif; ?>
+                                                <?= htmlspecialchars($h['text']) ?>
+                                            </span>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+                    <?php endif; ?>
                     
                     <?php if ($htmlSnippet): ?>
                         <div class="mb-3">
