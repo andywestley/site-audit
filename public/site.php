@@ -778,23 +778,34 @@ foreach ($wcagTags as $tag) {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p>The <strong>Accessibility Score (0-100)</strong> is based on the <em>density</em> of issues relative to the size of your site.</p>
+                    <p>The <strong>Accessibility Score (0-100)</strong> is a hybrid metric that weighs <strong>Compliance</strong> (Legal/Critical issues) more heavily than Best Practices.</p>
                     
-                    <h6>Current Stats:</h6>
-                    <ul>
-                        <li>Total Scanned Pages: <strong><?= $latestSnapshot['total_pages'] ?? 0 ?></strong></li>
-                        <li>Weighted Issues: <strong><?= number_format($currentStats['weighted'], 1) ?></strong></li>
-                    </ul>
+                    <h6>Score Breakdown:</h6>
+                    <div class="row text-center mb-3">
+                        <div class="col-4 border-end">
+                            <div class="h4 mb-0 text-danger"><?= $currentStats['breakdown']['compliance'] ?? 0 ?></div>
+                            <small class="text-muted">Compliance (60%)</small>
+                        </div>
+                        <div class="col-4 border-end">
+                            <div class="h4 mb-0 text-success"><?= $currentStats['breakdown']['best_practice'] ?? 0 ?></div>
+                            <small class="text-muted">Best Practice (20%)</small>
+                        </div>
+                        <div class="col-4">
+                            <div class="h4 mb-0 text-primary"><?= $currentStats['breakdown']['excellence'] ?? 0 ?></div>
+                            <small class="text-muted">Excellence (20%)</small>
+                        </div>
+                    </div>
 
                     <div class="alert alert-light border">
                         <small class="d-block text-muted text-uppercase fw-bold mb-1">Formula</small>
-                        <code>100 / ( 1 + (Density / 40) )</code>
-                        <div class="mt-1 small text-muted">Logarithmic scale to handle high issue counts better.</div>
+                        <code>(Compliance &times; 0.6) + (BestPractice &times; 0.2) + (Excellence &times; 0.2)</code>
+                        <div class="mt-1 small text-muted">Each component is calculated based on issue density per page.</div>
                     </div>
 
-                    <p class="small text-muted">
-                        <strong>Weights:</strong> Level A (3.0), Level AA (1.5), Level AAA (0.5), Best Practice (0.1), Needs Review (0.1).<br>
-                        <em>A perfect score requires 0 weighted issues. The score decays as the density (issues per page) increases.</em>
+                    <p class="small text-muted mb-0">
+                        <strong>Compliance:</strong> Tracks Level A, AA, and Section 508 deviations.<br>
+                        <strong>Best Practice:</strong> Tracks advisory techniques and review items.<br>
+                        <strong>Excellence:</strong> Tracks Level AAA features.
                     </p>
                 </div>
             </div>

@@ -340,57 +340,81 @@ class ReportRepository {
 
     public function calculateScore(array $snapshot): array {
         if (!$snapshot || ($snapshot['total_pages'] ?? 0) <= 0) {
-            return ['score' => 0, 'density' => 0, 'weighted' => 0];
+            return [
+                'score' => 0, 
+                'breakdown' => ['compliance' => 0, 'best_practice' => 0, 'excellence' => 0],
+                'counts' => ['A'=>0,'AA'=>0,'AAA'=>0,'508'=>0,'BP'=>0,'Review'=>0]
+            ];
         }
-    
+
         $bd = json_decode($snapshot['issue_breakdown'] ?? '{}', true);
         if (!is_array($bd)) $bd = [];
 
-        // Helper to robustly sum versions (2.0, 2.1, 2.2)
-        // We can just access the keys directly if we know the worker stores them as 'wcag2a', 'wcag21a' etc.
-        // Or strictly sum known keys.
-        
+        // 1. Consolidate Counts
         $countA = ($bd['wcag2a']??0) + ($bd['wcag21a']??0) + ($bd['wcag22a']??0);
         $countAA = ($bd['wcag2aa']??0) + ($bd['wcag21aa']??0) + ($bd['wcag22aa']??0);
         $countAAA = ($bd['wcag2aaa']??0) + ($bd['wcag21aaa']??0) + ($bd['wcag22aaa']??0);
         $countBP = $bd['best-practice'] ?? 0;
         $countReview = $bd['review-item'] ?? 0;
         $count508 = $bd['section508'] ?? 0;
-    
-        // Weights
-        $wA = 3.0;
-        $wAA = 1.5;
-        $wAAA = 0.5;
-        $wBP = 0.1;
-        $wReview = 0.1;
         
-        $weightedCount = 
-            ($countA * $wA) + 
-            ($countAA * $wAA) + 
-            ($countAAA * $wAAA) + 
-            ($countBP * $wBP) + 
-            ($countReview * $wReview);
-            
-        // Fallback
-        if ($weightedCount == 0 && ($snapshot['total_issues']??0) > 0) {
-            $weightedCount = $snapshot['total_issues'] * 1.5;
-        }
+        $totalPages = $snapshot['total_pages'];
+
+        // 2. Component 1: Compliance (60%)
+        // Tracks A, AA, 508. High impact, steep decay.
+        // We use a weighted sum of errors per page.
+        // Weights: A=3, AA=2, 508=2.
+        $wA = 3.0; 
+        $wAA = 2.0; 
+        $w508 = 2.0;
+
+        $complianceErrors = ($countA * $wA) + ($countAA * $wAA) + ($count508 * $w508);
+        $complianceDensity = $complianceErrors / $totalPages;
         
-        $density = $weightedCount / $snapshot['total_pages'];
+        // Logarithmic decay. Half-life at K errors/page.
+        // Strict: K=5. (5 weighted errors per page = 50% score)
+        $kCompliance = 5; 
+        $complianceScore = $complianceDensity > 0 ? (100 / (1 + ($complianceDensity / $kCompliance))) : 100;
+
+        // 3. Component 2: Best Practice (20%)
+        // Tracks BP, Review. Gentle decay.
+        // Weights: BP=1, Review=0.5
+        $wBP = 1.0;
+        $wReview = 0.5;
+
+        $bpErrors = ($countBP * $wBP) + ($countReview * $wReview);
+        $bpDensity = $bpErrors / $totalPages;
         
-        // Scoring Formula
-        // Old Linear: $score = max(0, min(100, round(100 - ($density * 6))));
+        // Gentle: K=30. (30 weighted notices per page = 50% score)
+        $kBp = 30;
+        $bpScore = $bpDensity > 0 ? (100 / (1 + ($bpDensity / $kBp))) : 100;
+
+        // 4. Component 3: Excellence (20%)
+        // Bonus for AAA.
+        // Calculation: Percentage of pages with NO AAA violations? No, that's hard to track with aggregate.
+        // Or: Simple density inverse? 
+        // Let's invert: Score starts at 100. AAA violations reduce it? 
+        // Or: Excellence is gained. 
+        // Actually, typically standard scoring starts at 100 and loses points.
+        // Let's treat AAA as "Advanced Compliance". Score 100 means "Minimal AAA issues".
+        // K=15 (Medium strictness)
+        $wAAA = 1.0;
+        $aaaErrors = ($countAAA * $wAAA);
+        $aaaDensity = $aaaErrors / $totalPages;
+        $kExcellence = 15;
+        $excellenceScore = $aaaDensity > 0 ? (100 / (1 + ($aaaDensity / $kExcellence))) : 100;
         
-        // New Logarithmic Decay (Half-life at density ~40)
-        // This ensures the score never hits true zero and scales better with Puppeteer's high issue detection.
-        $k = 40; 
-        $score = $density > 0 ? (100 / (1 + ($density / $k))) : 100;
-        $score = round($score);
-        
+        // 5. Final Hybrid Score
+        $finalScore = ($complianceScore * 0.60) + ($bpScore * 0.20) + ($excellenceScore * 0.20);
+        $finalScore = round($finalScore);
+
         return [
-            'score' => $score,
-            'density' => $density,
-            'weighted' => $weightedCount,
+            'score' => $finalScore,
+            'breakdown' => [
+                'compliance' => round($complianceScore),
+                'best_practice' => round($bpScore),
+                'excellence' => round($excellenceScore)
+            ],
             'counts' => [
                 'A' => $countA,
                 'AA' => $countAA,
