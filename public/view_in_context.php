@@ -179,24 +179,39 @@ $script = <<<JS
                     document.body.appendChild(overlay);
 
                     // Special Overlays based on Code
-                    if (code === 'target-size') {
+                    if (code === 'target-size' || code === 'target-size-minimum') {
+                        const size = (code === 'target-size') ? 44 : 24;
                         const circle = document.createElement('div');
                         circle.style.position = 'absolute';
-                        circle.style.width = '24px';
-                        circle.style.height = '24px';
+                        circle.style.width = size + 'px';
+                        circle.style.height = size + 'px';
                         circle.style.borderRadius = '50%';
-                        circle.style.backgroundColor = 'rgba(255, 0, 0, 0.4)';
-                        circle.style.border = '1px solid rgba(255, 0, 0, 0.8)';
+                        circle.style.backgroundColor = 'rgba(220, 53, 69, 0.2)'; // Use Bootstrap danger color (lighter)
+                        circle.style.border = '2px dashed #dc3545'; // Dashed border for visibility
                         circle.style.zIndex = '1000000';
                         circle.style.pointerEvents = 'none'; // Click through
+                        circle.style.boxSizing = 'border-box'; // Ensure border is included in size
                         
                         // Center on element
                         // rect is already calculated
                         const centerX = rect.left + (rect.width / 2);
                         const centerY = rect.top + (rect.height / 2);
                         
-                        circle.style.left = (window.scrollX + centerX - 12) + 'px';
-                        circle.style.top = (window.scrollY + centerY - 12) + 'px';
+                        circle.style.left = (window.scrollX + centerX - (size/2)) + 'px';
+                        circle.style.top = (window.scrollY + centerY - (size/2)) + 'px';
+                        
+                        // Add Label
+                        const label = document.createElement('div');
+                        label.innerText = (code === 'target-size') ? "44px (AAA)" : "24px Min";
+                        label.style.position = 'absolute';
+                        label.style.top = '-20px';
+                        label.style.left = '50%';
+                        label.style.transform = 'translateX(-50%)';
+                        label.style.fontSize = '10px';
+                        label.style.color = '#dc3545';
+                        label.style.fontWeight = 'bold';
+                        label.style.whiteSpace = 'nowrap';
+                        circle.appendChild(label);
 
                         document.body.appendChild(circle);
                     }
