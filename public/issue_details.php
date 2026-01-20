@@ -40,6 +40,32 @@ $firstIssue = $issues[0];
             overflow-y: auto;
         }
     </style>
+    <script>
+        function showLoader(type, index) {
+            const loader = document.getElementById('loader-' + type + '-' + index);
+            if (loader) loader.classList.remove('d-none');
+        }
+
+        function hideLoader(type, index) {
+            const loader = document.getElementById('loader-' + type + '-' + index);
+            if (loader) loader.classList.add('d-none');
+        }
+
+        function loadIframe(index, urlEncoded, selectorEncoded, code) {
+            const iframe = document.getElementById('iframe-' + index);
+            if (iframe && iframe.src === 'about:blank') {
+                showLoader('visual', index);
+                iframe.src = 'view_in_context.php?url=' + urlEncoded + '&selector=' + selectorEncoded + '&code=' + code;
+            }
+        }
+        function loadSource(index, urlEncoded, lineNumber, snippetEncoded) {
+            const iframe = document.getElementById('iframe-source-' + index);
+            if (iframe && iframe.src === 'about:blank') {
+                showLoader('source', index);
+                iframe.src = 'view_in_context.php?mode=source&url=' + urlEncoded + '&line=' + lineNumber + '&snippet=' + snippetEncoded;
+            }
+        }
+    </script>
 
     <!-- FULL WIDTH HEADER -->
     <nav aria-label="breadcrumb">
@@ -308,32 +334,7 @@ $firstIssue = $issues[0];
         </div>
     </div>
     
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
-    <script>
-        function showLoader(type, index) {
-            const loader = document.getElementById('loader-' + type + '-' + index);
-            if (loader) loader.classList.remove('d-none');
-        }
-
-        function hideLoader(type, index) {
-            const loader = document.getElementById('loader-' + type + '-' + index);
-            if (loader) loader.classList.add('d-none');
-        }
-
-        function loadIframe(index, urlEncoded, selectorEncoded, code) {
-            const iframe = document.getElementById('iframe-' + index);
-            if (iframe && iframe.src === 'about:blank') {
-                showLoader('visual', index);
-                iframe.src = 'view_in_context.php?url=' + urlEncoded + '&selector=' + selectorEncoded + '&code=' + code;
-            }
-        }
-        function loadSource(index, urlEncoded, lineNumber, snippetEncoded) {
-            const iframe = document.getElementById('iframe-source-' + index);
-            if (iframe && iframe.src === 'about:blank') {
-                showLoader('source', index);
-                iframe.src = 'view_in_context.php?mode=source&url=' + urlEncoded + '&line=' + lineNumber + '&snippet=' + snippetEncoded;
-            }
-        }
-    </script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

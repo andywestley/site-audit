@@ -146,8 +146,8 @@ $script = <<<JS
 </style>
 <script>
     (function() {
-        const selector = "$selector";
-        const code = "$code";
+        const selector = <?= json_encode($selector) ?>;
+        const code = <?= json_encode($code) ?>;
         if (!selector) return;
 
         // Wait for load in case content is dynamic
