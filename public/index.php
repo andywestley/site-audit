@@ -77,6 +77,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                         <thead>
                             <tr>
                                 <th>Site</th>
+                                <th class="text-center">Pages</th>
                                 <th class="text-center">Score</th>
                                 <th>Issue Breakdown</th>
                                 <th>Last Updated</th>
@@ -110,6 +111,9 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                             <?= htmlspecialchars($site['base_url']) ?> <i class="bi bi-box-arrow-up-right small"></i>
                                         </a>
                                     </small>
+                                </td>
+                                <td class="text-center align-middle">
+                                    <span class="fw-bold"><?= number_format($snapshot['total_pages'] ?? 0) ?></span>
                                 </td>
                                 <td class="text-center align-middle">
                                     <?php if($snapshot['total_pages'] > 0): ?>

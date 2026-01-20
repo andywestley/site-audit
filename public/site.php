@@ -174,46 +174,15 @@ foreach ($wcagTags as $tag) {
     <!-- ROW 2: Breakdown Cards (WCAG 2.2) -->
     <div class="row g-3 mb-4">
         <?php
-        $bd = json_decode($latestSnapshot['issue_breakdown'] ?? '{}', true);
+        $c = $currentStats['counts'];
         
-        // WCAG 2.2 Strict Sum: Only count if explicit 2.2 tags or falling back if consistent?
-        // Logic: Axe tags often include all versions 'wcag2a, wcag21a, wcag22a'. 
-        // We will sum based on the *primary* mapping in our system.
-        // Actually, to satisfy "Use only WCAG 2.2", we'll rename headers and target those tags.
-        // Note: 'wcag2a' is effectively 2.2 Level A too.
-        
-        $sumTags = function($pattern) use ($bd) {
-            $sum = 0;
-            foreach ($bd as $tag => $count) {
-                // Count any A/AA/AAA tag, but we will label them as 2.2
-                // Or strictly:
-                // if ($pattern === 'wcag22a' && $tag === 'wcag22a') ...
-                // BUT: Axe might only report 'wcag2a' for old rules.
-                // Safest approach to show "Issues": Count duplicate tags once? 
-                // Breakdown json keys are unique tags. an issue has multiple tags.
-                // The breakdown counts occurrences of tags.
-                // If an issue is 'wcag2a, wcag22a', it adds +1 to both bins.
-                // If we want total "Level A" issues, we should pick one representative tag or trust the 'A' aggregation.
-                
-                // Let's stick to the broad match but Label it 2.2
-                if ($pattern === 'A' && (str_ends_with($tag, 'a') && str_contains($tag, 'wcag'))) $sum += $count;
-                if ($pattern === 'AA' && (str_ends_with($tag, 'aa') && !str_ends_with($tag, 'aaa') && str_contains($tag, 'wcag'))) $sum += $count;
-                if ($pattern === 'AAA' && (str_ends_with($tag, 'aaa') && str_contains($tag, 'wcag'))) $sum += $count;
-                
-                if ($pattern === '508' && $tag === 'section508') $sum += $count;
-                if ($pattern === 'bp' && $tag === 'best-practice') $sum += $count;
-                if ($pattern === 'review' && $tag === 'review-item') $sum += $count;
-            }
-            return $sum;
-        };
-
         $cards = [
-            ['title' => 'WCAG 2.2 Level A', 'count' => $sumTags('A'), 'bg' => 'bg-danger', 'text' => 'text-white'],
-            ['title' => 'WCAG 2.2 Level AA', 'count' => $sumTags('AA'), 'bg' => 'bg-warning', 'text' => 'text-dark'],
-            ['title' => 'WCAG 2.2 Level AAA', 'count' => $sumTags('AAA'), 'bg' => 'bg-primary', 'text' => 'text-white'],
-            ['title' => 'Section 508', 'count' => $sumTags('508'), 'bg' => 'bg-secondary', 'text' => 'text-white'],
-            ['title' => 'Best Practice', 'count' => $sumTags('bp'), 'bg' => 'bg-success', 'text' => 'text-white'],
-            ['title' => 'Needs Review', 'count' => $sumTags('review'), 'bg' => 'bg-warning', 'text' => 'text-dark', 'border' => 'border-dark'],
+            ['title' => 'WCAG 2.2 Level A', 'count' => $c['A'], 'bg' => 'bg-danger', 'text' => 'text-white'],
+            ['title' => 'WCAG 2.2 Level AA', 'count' => $c['AA'], 'bg' => 'bg-warning', 'text' => 'text-dark'],
+            ['title' => 'WCAG 2.2 Level AAA', 'count' => $c['AAA'], 'bg' => 'bg-primary', 'text' => 'text-white'],
+            ['title' => 'Section 508', 'count' => $c['508'], 'bg' => 'bg-secondary', 'text' => 'text-white'],
+            ['title' => 'Best Practice', 'count' => $c['BP'], 'bg' => 'bg-success', 'text' => 'text-white'],
+            ['title' => 'Needs Review', 'count' => $c['Review'], 'bg' => 'bg-warning', 'text' => 'text-dark', 'border' => 'border-dark'],
         ];
         ?>
 
