@@ -6,7 +6,7 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
 
 ### Scanning Engine (Node.js)
 *   **Powered by Puppeteer**: Uses **Headless Chrome** and `axe-core` to scan pages exactly as users see them, including full support for JavaScript-rendered content (SPA/React/Vue).
-*   **Logarithmic Scoring**: Uses a fair, density-based scoring algorithm (Logarithmic Decay) that doesn't penalize complex pages too harshly, allowing for meaningful progress tracking even on large sites.
+*   **Hybrid Weighted Scoring**: Uses a sophisticated algorithm combining Compliance (60%), Best Practices (20%), and Excellence (20%). Critical errors (WCAG A/AA) carry heavy weight using logarithmic decay, ensuring a fair score that highlights serious issues without being skewed by minor suggestions.
 *   **Self-Healing Worker**: 
     *   **Auto-Reset**: Automatically clears "zombie" jobs if the worker crashes.
     *   **Auto-Import**: Automatically discovers new pages from sitemaps before every scan.
@@ -18,7 +18,9 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
 *   **Drill-Down**: Click violations to see affected pages; click pages to see specific code.
 *   **Detailed Context**:
     *   Exact HTML source code and CSS selectors.
-    *   **Smart Contrast Analysis**: extracted colors and expected ratios for contrast failures.
+    *   **Smart Contrast Analysis**: Visualizes foreground/background color combinations with pass/fail ratios.
+    *   **Touch Target Visualizer**: Dashed 24px/44px overlays to verify WCAG 2.5.8 (Target Size).
+    *   **Heading Hierarchy Map**: Visualizes the page structure to identify skipped heading levels.
     *   **Line Number Detection**: Automatically pinpoints the line number of the error.
     *   Remediation advice via Deque University links.
 *   **Exportable Accessibility Statements**:
