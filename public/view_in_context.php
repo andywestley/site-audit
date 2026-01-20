@@ -133,6 +133,9 @@ if (preg_match('/<head>/i', $html)) {
 }
 
 // Inject Highlighter Script
+$selJson = json_encode($selector);
+$codeJson = json_encode($code);
+
 $script = <<<JS
 <style>
     .a11y-highlight-box {
@@ -146,8 +149,8 @@ $script = <<<JS
 </style>
 <script>
     (function() {
-        const selector = <?= json_encode($selector) ?>;
-        const code = <?= json_encode($code) ?>;
+        const selector = $selJson;
+        const code = $codeJson;
         if (!selector) return;
 
         // Wait for load in case content is dynamic

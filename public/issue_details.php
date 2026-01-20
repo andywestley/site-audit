@@ -41,30 +41,31 @@ $firstIssue = $issues[0];
         }
     </style>
     <script>
-        function showLoader(type, index) {
+        window.showLoader = function(type, index) {
             const loader = document.getElementById('loader-' + type + '-' + index);
             if (loader) loader.classList.remove('d-none');
-        }
+        };
 
-        function hideLoader(type, index) {
+        window.hideLoader = function(type, index) {
             const loader = document.getElementById('loader-' + type + '-' + index);
             if (loader) loader.classList.add('d-none');
-        }
+        };
 
-        function loadIframe(index, urlEncoded, selectorEncoded, code) {
+        window.loadIframe = function(index, urlEncoded, selectorEncoded, code) {
             const iframe = document.getElementById('iframe-' + index);
             if (iframe && iframe.src === 'about:blank') {
                 showLoader('visual', index);
                 iframe.src = 'view_in_context.php?url=' + urlEncoded + '&selector=' + selectorEncoded + '&code=' + code;
             }
-        }
-        function loadSource(index, urlEncoded, lineNumber, snippetEncoded) {
+        };
+        
+        window.loadSource = function(index, urlEncoded, lineNumber, snippetEncoded) {
             const iframe = document.getElementById('iframe-source-' + index);
             if (iframe && iframe.src === 'about:blank') {
                 showLoader('source', index);
                 iframe.src = 'view_in_context.php?mode=source&url=' + urlEncoded + '&line=' + lineNumber + '&snippet=' + snippetEncoded;
             }
-        }
+        };
     </script>
 
     <!-- FULL WIDTH HEADER -->
