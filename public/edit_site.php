@@ -230,7 +230,7 @@ $site = $stmt->fetch(PDO::FETCH_ASSOC);
                     <form method="post" action="edit_site.php?id=<?= $id ?>" onsubmit="return confirm('This will SYNC your database with the sitemap.\n\n- New pages will be added.\n- Pages missing from the sitemap will be DELETED from the database.\n\nContinue?');">
                         <input type="hidden" name="action" value="rescan_sitemap">
                         <button type="submit" class="btn btn-outline-primary">
-                            <i class="bi bi-arrow-repeat"></i> Rescan & Sync Sitemap
+                            <i class="bi bi-arrow-repeat"></i> Import & Sync Pages from Sitemap
                         </button>
                     </form>
                 </div>

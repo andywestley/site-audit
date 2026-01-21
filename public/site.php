@@ -94,10 +94,20 @@ foreach ($wcagTags as $tag) {
         <h1><?= htmlspecialchars($site['name']) ?></h1>
         
         <div>
-            <a href="journeys.php?site_id=<?= $site_id ?>" class="btn btn-outline-primary me-1">User Journeys</a>
-            <a href="edit_site.php?id=<?= $site_id ?>" class="btn btn-outline-secondary me-1">Settings</a>
-            <a href="scan.php?site_id=<?= $site_id ?>" class="btn btn-outline-info me-1" title="Read sitemap to find new pages">Import New Pages</a>
-            <button id="queueScan" class="btn btn-warning">Request Manual Scan</button>
+            <!-- Actions Dropdown -->
+            <div class="btn-group">
+                <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    Actions
+                </button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item" href="journeys.php?site_id=<?= $site_id ?>"><i class="bi bi-diagram-3 me-2"></i>User Journeys</a></li>
+                    <li><a class="dropdown-item" href="edit_site.php?id=<?= $site_id ?>"><i class="bi bi-gear me-2"></i>Settings</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><button class="dropdown-item text-warning" id="queueScan"><i class="bi bi-arrow-clockwise me-2"></i>Request Manual Scan</button></li>
+                </ul>
+            </div>
+
+            <!-- Export Dropdown -->
             <div class="btn-group ms-2">
                 <button type="button" class="btn btn-outline-dark dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                     Export
@@ -113,6 +123,7 @@ foreach ($wcagTags as $tag) {
                     <li><a class="dropdown-menu-item dropdown-item" href="api/export_statement.php?id=<?= $site_id ?>" target="_blank">Generated Statement (Web)</a></li>
                 </ul>
             </div>
+            
             <a href="/" class="btn btn-secondary ms-2">Back</a>
         </div>
     </div>
