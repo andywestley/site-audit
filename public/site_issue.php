@@ -21,7 +21,6 @@ $pages = $repo->getPagesWithViolation($site_id, $code);
 
 // Get Issue Name
 $issueName = $repo->getIssueMessage($code);
-?>
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $site['name'], 'url' => "site.php?id=" . $site['id']],
@@ -29,6 +28,7 @@ $breadcrumbs = [
 ];
 
 require_once __DIR__ . '/includes/header.php';
+?>
 
     <div class="mb-4">
         <h1 class="h3 mb-3"><?= htmlspecialchars($issueName) ?></h1>

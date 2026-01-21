@@ -23,7 +23,6 @@ $groupedIssues = $repo->getPageIssuesSummary($page_id, $wcagFilter);
 // Probably best to show tags relevant to the site or just unique tags on this page. 
 // Let's reuse getUniqueWcagTags from site, which is technically broader but fine.)
 $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
-?>
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $page['site_name'], 'url' => "site.php?id=" . $page['site_id']],
