@@ -53,6 +53,13 @@ class Scanner {
 
     async scanJourney(journey) {
         logger.info(`Starting Journey Scan: ${journey.name}`);
+
+        // Ensure screenshot directory exists
+        const screenshotDir = path.join(__dirname, '../public/data/screenshots', String(journey.id));
+        if (!fs.existsSync(screenshotDir)) {
+            fs.mkdirSync(screenshotDir, { recursive: true });
+        }
+
         let browser = null;
         const allIssues = [];
 
@@ -81,6 +88,9 @@ class Scanner {
             const initialResults = await this.runAxeSafe(page);
             allIssues.push(...this.mapAxeResults(initialResults, null, `Step 0: Load ${journey.start_url}`));
 
+            // Capture Initial Screenshot
+            await page.screenshot({ path: path.join(screenshotDir, 'step_0.jpg') });
+
             // Replay Steps
             if (journey.steps && Array.isArray(journey.steps)) {
                 for (let i = 0; i < journey.steps.length; i++) {
@@ -94,6 +104,9 @@ class Scanner {
                         // Scan after step
                         const stepResults = await this.runAxeSafe(page);
                         allIssues.push(...this.mapAxeResults(stepResults, null, `Step ${stepNum}: ${stepDesc}`));
+
+                        // Capture Step Screenshot
+                        await page.screenshot({ path: path.join(screenshotDir, `step_${stepNum}.jpg`) });
                     } catch (stepError) {
                         logger.error(`Journey Step ${stepNum} Failed: ${stepError.message}`);
                         allIssues.push({
