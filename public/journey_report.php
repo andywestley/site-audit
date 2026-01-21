@@ -142,6 +142,10 @@ include 'includes/header.php';
         <div>
             <a href="journeys.php?site_id=<?= $site_id ?>" class="btn btn-outline-secondary">Back</a>
             
+            <button type="button" class="btn btn-success ms-2 btn-scan-journey" data-id="<?= $journeyId ?>">
+                <i class="bi bi-play-fill"></i> Scan Now
+            </button>
+
             <div class="btn-group ms-2">
                 <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
                    <i class="bi bi-download"></i> Export
@@ -348,5 +352,46 @@ include 'includes/header.php';
         </div>
     </div>
 </div>
+
+<script>
+document.querySelectorAll('.btn-scan-journey').forEach(btn => {
+    btn.addEventListener('click', function() {
+        if (!confirm('Queue this journey for immediate scanning?')) return;
+        
+        const id = this.getAttribute('data-id');
+        const origText = this.innerHTML;
+        this.disabled = true;
+        this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Scanning...';
+
+        if (window.Logger) window.Logger.info('Initiating manual journey scan', {journey_id: id});
+
+        fetch('api/queue_journey.php', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ journey_id: id })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                if (window.Logger) window.Logger.info('Journey queued successfully', {journey_id: id});
+                alert('Journey queued successfully! Reload page in a few moments to see results.');
+                // Optional: Auto-reload or poll? Simple alert is fine for now.
+            } else {
+                const errMsg = data.error || 'Unknown error';
+                if (window.Logger) window.Logger.error('Journey queue failed', {error: errMsg, journey_id: id});
+                alert('Error: ' + errMsg);
+            }
+            this.disabled = false;
+            this.innerHTML = origText;
+        })
+        .catch(err => {
+            console.error(err);
+            alert('Request failed. See logs for details.');
+            this.disabled = false;
+            this.innerHTML = origText;
+        });
+    });
+});
+</script>
 
 <?php include 'includes/footer.php'; ?>
