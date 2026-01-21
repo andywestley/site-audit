@@ -22,7 +22,6 @@ $issues = $repo->getIssueInstances($page_id, $code);
 if (count($issues) === 0) die("No issues found for this code.");
 
 $firstIssue = $issues[0];
-?>
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $page['site_name'], 'url' => "site.php?id=" . $page['site_id']],

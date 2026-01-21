@@ -140,15 +140,15 @@ include 'includes/header.php';
             <p class="text-muted">Last Scanned: <?= $lastScan ?></p>
         </div>
         <div>
-            <a href="journeys.php?site_id=<?= $site_id ?>" class="btn btn-outline-secondary">Back</a>
+            <a href="journeys.php?site_id=<?= $site_id ?>" class="btn btn-secondary">Back</a>
             
             <button type="button" class="btn btn-success ms-2 btn-scan-journey" data-id="<?= $journeyId ?>">
-                <i class="bi bi-play-fill"></i> Scan Now
+                Scan Now
             </button>
 
             <div class="btn-group ms-2">
                 <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
-                   <i class="bi bi-download"></i> Export
+                   Export
                 </button>
                 <ul class="dropdown-menu">
                     <li><h6 class="dropdown-header">Replay Data</h6></li>
@@ -160,11 +160,8 @@ include 'includes/header.php';
                         </a>
                     </li>
                 </ul>
+                </ul>
             </div>
-
-            <button class="btn btn-primary ms-2" data-bs-toggle="modal" data-bs-target="#replayModal">
-                <i class="bi bi-play-circle"></i> Visual Replay
-            </button>
         </div>
     </div>
 
@@ -265,44 +262,98 @@ include 'includes/header.php';
     </div>
 
     <!-- Issues List -->
-    <div class="card">
-        <div class="card-header">Issues by Journey Step</div>
-        <div class="card-body">
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">Issues by Journey Step</h5>
+        </div>
+        <div class="card-body bg-light">
             <?php if (empty($issues)): ?>
-                <div class="alert alert-success">No accessibility issues found in the last journey scan.</div>
+                <div class="alert alert-success text-center py-4">
+                    <i class="bi bi-check-circle-fill fs-1 text-success d-block mb-3"></i>
+                    No accessibility issues found in the last journey scan.
+                </div>
             <?php else: ?>
-                <div class="accordion" id="issuesAccordion">
-                    <?php for($i=0; $i <= $stepCount; $i++): 
-                        if (empty($issuesByStep[$i])) continue;
-                        $stepIssues = $issuesByStep[$i];
-                        $stepDesc = $i === 0 ? "Initial Load" : ($steps[$i-1]['type'] . " " . ($steps[$i-1]['selector'] ?? ''));
-                    ?>
-                        <div class="accordion-item">
-                            <h2 class="accordion-header" id="heading<?= $i ?>">
-                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse<?= $i ?>">
-                                    Step <?= $i ?>: <?= htmlspecialchars($stepDesc) ?> 
-                                    <span class="badge bg-danger ms-2"><?= count($stepIssues) ?> Issues</span>
-                                </button>
-                            </h2>
-                            <div id="collapse<?= $i ?>" class="accordion-collapse collapse" data-bs-parent="#issuesAccordion">
-                                <div class="accordion-body">
-                                    <table class="table table-sm">
-                                        <thead><tr><th>Impact</th><th>Issue</th><th>Selector</th></tr></thead>
-                                        <tbody>
-                                            <?php foreach ($stepIssues as $issue): ?>
-                                                <tr>
-                                                    <td><span class="badge bg-secondary"><?= $issue['type'] ?></span></td>
-                                                    <td><?= htmlspecialchars($issue['message']) ?></td>
-                                                    <td><code><?= htmlspecialchars($issue['selector']) ?></code></td>
-                                                </tr>
-                                            <?php endforeach; ?>
-                                        </tbody>
-                                    </table>
+                
+                <?php for($i=0; $i <= $stepCount; $i++): 
+                    if (empty($issuesByStep[$i])) continue;
+                    $stepIssues = $issuesByStep[$i];
+                    $stepDesc = $i === 0 ? "Initial Load" : ($steps[$i-1]['type'] . " " . ($steps[$i-1]['selector'] ?? ''));
+                    
+                    // Screenshot path
+                    $screenshotPath = "data/screenshots/$journeyId/step_$i.jpg";
+                ?>
+                    <div class="card mb-4 border-0 shadow-sm">
+                         <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                            <span>
+                                <span class="badge bg-secondary me-2">Step <?= $i ?></span>
+                                <span class="fw-bold"><?= htmlspecialchars($stepDesc) ?></span>
+                            </span>
+                            <span class="badge bg-danger"><?= count($stepIssues) ?> Issues</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <!-- Step Context (Optional Thumbnail) -->
+                                <div class="col-md-3 mb-3 mb-md-0 text-center">
+                                    <a href="<?= $screenshotPath ?>" target="_blank" title="View Full Screenshot">
+                                        <img src="<?= $screenshotPath ?>" class="img-fluid rounded border mb-2" style="max-height: 150px;" onerror="this.src='https://placehold.co/400x300?text=No+Screenshot'">
+                                    </a>
+                                    <div class="small text-muted">Screenshot at Step <?= $i ?></div>
+                                </div>
+                                <div class="col-md-9">
+                                    <div class="list-group list-group-flush">
+                                        <?php foreach ($stepIssues as $issue): ?>
+                                            <div class="list-group-item px-0">
+                                                <div class="d-flex justify-content-between align-items-start mb-1">
+                                                     <div>
+                                                        <span class="badge bg-<?= $issue['type'] === 'error' ? 'danger' : 'warning text-dark' ?> me-1"><?= $issue['type'] ?></span>
+                                                        <span class="fw-bold text-danger"><?= htmlspecialchars($issue['message']) ?></span>
+                                                     </div>
+                                                     <small class="text-muted font-monospace"><?= htmlspecialchars($issue['code']) ?></small>
+                                                </div>
+                                                
+                                                <div class="ms-1 ps-3 border-start border-3 border-light">
+                                                     <!-- Selector -->
+                                                     <div class="mb-1">
+                                                        <small class="text-muted fw-bold text-uppercase" style="font-size: 0.7rem;">Selector</small><br>
+                                                        <code class="text-break bg-light px-1 rounded"><?= htmlspecialchars($issue['selector']) ?></code>
+                                                     </div>
+                                                     
+                                                     <!-- Context Snippet -->
+                                                     <?php 
+                                                        // Parse Context (Snippet ||| Details)
+                                                        $parts = explode('|||', $issue['context']);
+                                                        $snippet = $parts[0] ?? '';
+                                                     ?>
+                                                     <?php if($snippet): ?>
+                                                     <div class="mb-2">
+                                                        <small class="text-muted fw-bold text-uppercase" style="font-size: 0.7rem;">Context</small><br>
+                                                        <pre class="bg-light p-2 rounded mb-0 text-wrap text-break" style="font-size: 0.8rem; border: 1px solid #dee2e6;"><code><?= htmlspecialchars(substr($snippet, 0, 300)) . (strlen($snippet)>300?'...':'') ?></code></pre>
+                                                     </div>
+                                                     <?php endif; ?>
+
+                                                     <!-- Actions -->
+                                                     <div class="mt-2">
+                                                         <a href="https://dequeuniversity.com/rules/axe/4.8/<?= $issue['code'] ?>" target="_blank" class="text-decoration-none small text-info">
+                                                            <i class="bi bi-info-circle me-1"></i> Fix Advice
+                                                         </a>
+                                                         <span class="mx-2 text-muted">|</span>
+                                                         <!-- Inspect Link (Needs Page ID, but journey pages are special. We can link to View Context if we have URL) -->
+                                                         <!-- Construct URL for View Context. Use current step URL if navigating? Or just page URL? -->
+                                                         <!-- Ideally we'd link to view_in_context.php but we need page_id. We have $pageRow['id'] -->
+                                                         <a href="view_in_context.php?url=<?= urlencode($pageRow['url']) ?>&selector=<?= urlencode($issue['selector']) ?>&code=<?= $issue['code'] ?>" target="_blank" class="text-decoration-none small text-primary">
+                                                            <i class="bi bi-eye me-1"></i> Inspect
+                                                         </a>
+                                                     </div>
+                                                </div>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    <?php endfor; ?>
-                </div>
+                    </div>
+                <?php endfor; ?>
+                
             <?php endif; ?>
         </div>
     </div>
@@ -310,48 +361,7 @@ include 'includes/header.php';
 </div>
 
 <!-- Replay Modal -->
-<div class="modal fade" id="replayModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Journey Replay</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-0 text-center bg-dark">
-                <div id="journeyCarousel" class="carousel slide" data-bs-ride="false">
-                    <div class="carousel-inner">
-                        <div class="carousel-item active">
-                            <img src="data/screenshots/<?= $journeyId ?>/step_0.jpg" class="d-block w-100" style="max-height: 80vh; object-fit: contain;" alt="Step 0" onerror="this.src='https://placehold.co/800x600?text=No+Screenshot'">
-                            <div class="carousel-caption d-none d-md-block bg-dark opacity-75">
-                                <h5>Step 0: Start</h5>
-                                <p><?= htmlspecialchars($journey['start_url'] ?? '') ?></p>
-                            </div>
-                        </div>
-                        <?php foreach ($steps as $idx => $step): 
-                            $stepN = $idx + 1;
-                        ?>
-                        <div class="carousel-item">
-                            <img src="data/screenshots/<?= $journeyId ?>/step_<?= $stepN ?>.jpg" class="d-block w-100" style="max-height: 80vh; object-fit: contain;" alt="Step <?= $stepN ?>" onerror="this.src='https://placehold.co/800x600?text=No+Screenshot'">
-                            <div class="carousel-caption d-none d-md-block bg-dark opacity-75">
-                                <h5>Step <?= $stepN ?>: <?= htmlspecialchars($step['type']) ?></h5>
-                                <p><?= htmlspecialchars($step['selector'] ?? '') ?></p>
-                            </div>
-                        </div>
-                        <?php endforeach; ?>
-                    </div>
-                    <button class="carousel-control-prev" type="button" data-bs-target="#journeyCarousel" data-bs-slide="prev">
-                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                        <span class="visually-hidden">Previous</span>
-                    </button>
-                    <button class="carousel-control-next" type="button" data-bs-target="#journeyCarousel" data-bs-slide="next">
-                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                        <span class="visually-hidden">Next</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+
 
 <script>
 document.querySelectorAll('.btn-scan-journey').forEach(btn => {
