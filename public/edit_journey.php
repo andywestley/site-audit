@@ -119,9 +119,22 @@ include 'includes/header.php';
                                 <li>Click the <strong>Download/Export</strong> icon and select <strong>Export as JSON</strong>.</li>
                                 <li>Open the JSON file and paste the content below.</li>
                             </ol>
+                            </ol>
                         </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Option 1: Upload File</label>
+                                <div class="input-group">
+                                    <input type="file" class="form-control" id="importFile" accept=".json">
+                                    <button class="btn btn-outline-secondary" type="button" id="btnLoadFile">Load</button>
+                                </div>
+                                <div class="form-text">Select your exported <code>.json</code> file.</div>
+                            </div>
+                        </div>
+
                         <div class="mb-3">
-                            <label class="form-label">Paste Chrome JSON here:</label>
+                            <label class="form-label fw-bold">Option 2: Paste Content</label>
                             <textarea id="chromeJsonInput" class="form-control font-monospace" rows="10" placeholder='{"title": "Recording...", "steps": [...]}'></textarea>
                         </div>
                         <button type="button" class="btn btn-success" onclick="importChromeJson()">Import & Convert</button>
@@ -337,6 +350,27 @@ document.getElementById('journeyForm').onsubmit = () => {
 };
 renderSteps();
 
+// File Import Handler
+document.getElementById('btnLoadFile')?.addEventListener('click', () => {
+    const fileInput = document.getElementById('importFile');
+    const file = fileInput.files[0];
+    if (!file) {
+        alert("Please select a file first.");
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        document.getElementById('chromeJsonInput').value = e.target.result;
+        // Optional: clear file input so same file can be re-selected if cleared manually?
+        // fileInput.value = ''; 
+        alert("File loaded into the text area below. Click 'Import & Convert' to parse it.");
+    };
+    reader.onerror = function() {
+        alert("Failed to read file!");
+    };
+    reader.readAsText(file);
+});
 </script>
 
 <?php include 'includes/footer.php'; ?>
