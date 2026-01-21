@@ -94,6 +94,7 @@ foreach ($wcagTags as $tag) {
         <h1><?= htmlspecialchars($site['name']) ?></h1>
         
         <div>
+            <a href="journeys.php?site_id=<?= $site_id ?>" class="btn btn-outline-primary me-1">User Journeys</a>
             <a href="edit_site.php?id=<?= $site_id ?>" class="btn btn-outline-secondary me-1">Settings</a>
             <a href="scan.php?site_id=<?= $site_id ?>" class="btn btn-outline-info me-1" title="Read sitemap to find new pages">Import New Pages</a>
             <button id="queueScan" class="btn btn-warning">Request Manual Scan</button>
