@@ -81,6 +81,31 @@ try {
     $stmt = $pdo->prepare("UPDATE pages SET status = 'queued' WHERE site_id = ?");
     $stmt->execute([$site_id]);
 
+    // 3. QUEUE ALL JOURNEYS
+    // Find all journeys for this site
+    $jStmt = $pdo->prepare("SELECT id FROM user_journeys WHERE site_id = ?");
+    $jStmt->execute([$site_id]);
+    $journeys = $jStmt->fetchAll(PDO::FETCH_COLUMN);
+
+    if (!empty($journeys)) {
+        // Ensure they exist in 'pages' table
+        $checkPage = $pdo->prepare("SELECT id FROM pages WHERE url = ? AND site_id = ?");
+        $insertPage = $pdo->prepare("INSERT INTO pages (site_id, url, status) VALUES (?, ?, 'queued')");
+        $updatePage = $pdo->prepare("UPDATE pages SET status = 'queued' WHERE id = ?");
+
+        foreach ($journeys as $jid) {
+            $url = 'JOURNEY:' . $jid;
+            $checkPage->execute([$url, $site_id]);
+            $pid = $checkPage->fetchColumn();
+            
+            if ($pid) {
+                $updatePage->execute([$pid]);
+            } else {
+                $insertPage->execute([$site_id, $url]);
+            }
+        }
+    }
+
     echo json_encode(['success' => true, 'message' => "Sitemap checked. All pages queued for background scanning."]);
 } catch (Exception $e) {
     http_response_code(500);

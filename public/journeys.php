@@ -55,6 +55,7 @@ include 'includes/header.php';
                             <small class="text-muted"><?= $stepCount ?> Steps</small>
                         </div>
                         <div>
+                            <button class="btn btn-sm btn-success text-white me-1 btn-scan-journey" data-id="<?= $j['id'] ?>"><i class="bi bi-play-fill"></i> Scan Now</button>
                             <a href="journey_report.php?id=<?= $j['id'] ?>" class="btn btn-sm btn-info text-white me-1">Report</a>
                             <a href="edit_journey.php?id=<?= $j['id'] ?>&site_id=<?= $site_id ?>" class="btn btn-sm btn-outline-primary">Edit</a>
                             <form method="post" class="d-inline" onsubmit="return confirm('Delete this journey?');">
@@ -70,3 +71,38 @@ include 'includes/header.php';
 </div>
 
 <?php include 'includes/footer.php'; ?>
+
+<script>
+document.querySelectorAll('.btn-scan-journey').forEach(btn => {
+    btn.addEventListener('click', function() {
+        if (!confirm('Queue this journey for immediate scanning?')) return;
+        
+        const id = this.getAttribute('data-id');
+        const origText = this.innerHTML;
+        this.disabled = true;
+        this.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+        fetch('api/queue_journey.php', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ journey_id: id })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                alert('Journey queued successfully!');
+            } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+            }
+            this.disabled = false;
+            this.innerHTML = origText;
+        })
+        .catch(err => {
+            alert('Request failed');
+            console.error(err);
+            this.disabled = false;
+            this.innerHTML = origText;
+        });
+    });
+});
+</script>
