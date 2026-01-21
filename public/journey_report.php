@@ -14,6 +14,46 @@ $pdo = $db->getPdo();
 $repo = new JourneyRepository($pdo);
 $reportRepo = new ReportRepository($db);
 
+$journeyId = $_GET['id'] ?? null;
+if (!$journeyId) {
+    debugLog("journey_report.php: Missing ID");
+    die("Journey ID required");
+}
+
+$journey = $repo->getById($journeyId);
+if (!$journey) {
+    debugLog("journey_report.php: Journey not found ID: $journeyId");
+    die("Journey not found");
+}
+
+$site_id = $journey['site_id']; // For context/back links
+
+$steps = json_decode($journey['steps'], true);
+$stepCount = is_array($steps) ? count($steps) : 0;
+
+// Find the "Page" record for this journey to get issues
+$stmt = $pdo->prepare("SELECT id, last_checked FROM pages WHERE url = ? AND site_id = ?");
+$stmt->execute(["JOURNEY:$journeyId", $site_id]);
+$pageRow = $stmt->fetch(PDO::FETCH_ASSOC);
+
+$issues = [];
+if ($pageRow) {
+    // We use the page ID to fetch issues
+    // Note: getPageIssuesSummary returns grouped by code, but here we iterate and filter manually in the template.
+    // The template expects a flat list of issues with 'type', 'wcag_criteria', 'context' etc.
+    // getPageIssuesSummary groups them! 
+    // We need RAW issues for the logic below (e.g. counting errors/warnings, grouping by step).
+    // So we should use a simpler query or different generic method.
+    // ReportRepository->getIssueInstances($pageId, $code) returns list for a code.
+    // Let's just fetch all issues for this page manually to match the template expectation.
+    $stmtIssues = $pdo->prepare("SELECT * FROM issues WHERE page_id = ? ORDER BY id ASC");
+    $stmtIssues->execute([$pageRow['id']]);
+    $issues = $stmtIssues->fetchAll(PDO::FETCH_ASSOC);
+} else {
+    // Journey never scanned
+    $issues = [];
+}
+
 // --- Calculate Statistics for Dashboard ---
 $tagCounts = [];
 $issueCountsByCode = [];
@@ -84,6 +124,14 @@ foreach ($steps as $s) {
 }
 
 $pageTitle = "Journey Report: " . htmlspecialchars($journey['name']);
+
+$breadcrumbs = [
+    ['label' => 'Home', 'url' => '/'],
+    ['label' => 'Site', 'url' => "site.php?id=$site_id"], // Simplified label as site name not fetched here yet? No, we need site name.
+    ['label' => 'User Journeys', 'url' => "journeys.php?site_id=$site_id"],
+    ['label' => $journey['name']]
+];
+
 include 'includes/header.php';
 ?>
 

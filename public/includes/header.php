@@ -57,3 +57,16 @@ $auth->requireLogin();
         </div>
     </nav>
     <main class="container">
+        <?php if (!empty($breadcrumbs)): ?>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mt-3 mb-0">
+                    <?php foreach ($breadcrumbs as $b): ?>
+                        <?php if (isset($b['url'])): ?>
+                            <li class="breadcrumb-item"><a href="<?= htmlspecialchars($b['url']) ?>"><?= htmlspecialchars($b['label']) ?></a></li>
+                        <?php else: ?>
+                            <li class="breadcrumb-item active" aria-current="page"><?= htmlspecialchars($b['label']) ?></li>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </ol>
+            </nav>
+        <?php endif; ?>

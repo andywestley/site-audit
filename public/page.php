@@ -24,15 +24,13 @@ $groupedIssues = $repo->getPageIssuesSummary($page_id, $wcagFilter);
 // Let's reuse getUniqueWcagTags from site, which is technically broader but fine.)
 $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
 ?>
+$breadcrumbs = [
+    ['label' => 'Home', 'url' => '/'],
+    ['label' => $page['site_name'], 'url' => "site.php?id=" . $page['site_id']],
+    ['label' => 'Page Report']
+];
+?>
 <?php require_once __DIR__ . '/includes/header.php'; ?>
-
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
-            <li class="breadcrumb-item"><a href="site.php?id=<?= $page['site_id'] ?>"><?= htmlspecialchars($page['site_name']) ?></a></li>
-            <li class="breadcrumb-item active" aria-current="page">Page Report</li>
-        </ol>
-    </nav>
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>

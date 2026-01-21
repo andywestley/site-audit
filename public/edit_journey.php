@@ -29,7 +29,7 @@ if (!$site_id) {
 // Handle Save
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $name = $_POST['name'] ?? 'Untitled Journey';
-    $desc = $_POST['description'] ?? '';
+    $description = $_POST['description'] ?? '';
     // Steps come as a JSON string from the frontend builder
     $stepsJson = $_POST['steps_json'] ?? '[]';
     
@@ -37,18 +37,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $steps = json_decode($stepsJson, true);
     if (json_last_error() !== JSON_ERROR_NONE) {
         $error = "Invalid JSON data.";
+        debugLog("Error saving journey: Invalid JSON data provided.");
     } else {
-        if ($id) {
-            $repo->update($id, $name, $desc, $steps);
-        } else {
-            $repo->create($site_id, $name, $desc, $steps);
+        try {
+            if ($id) {
+                $repo->update($id, $name, $description, $steps);
+                debugLog("Journey updated: ID $id, Name: $name");
+                header("Location: journeys.php?site_id=$site_id&msg=updated");
+            } else {
+                $repo->create($site_id, $name, $description, $steps);
+                debugLog("Journey created for Site $site_id, Name: $name");
+                header("Location: journeys.php?site_id=$site_id&msg=created");
+            }
+            exit;
+        } catch (Exception $e) {
+            debugLog("Error saving journey: " . $e->getMessage());
+            $error = "Error saving: " . $e->getMessage();
         }
-        header("Location: journeys.php?site_id=$site_id&msg=saved");
-        exit;
     }
 }
 
-$pageTitle = ($id ? "Edit" : "New") . " Journey";
+$pageTitle = $id ? "Edit Journey" : "New Journey";
+
+$breadcrumbs = [
+    ['label' => 'Home', 'url' => '/'],
+    ['label' => $site['name'] ?? 'Site', 'url' => "site.php?id=$site_id"],
+    ['label' => 'User Journeys', 'url' => "journeys.php?site_id=$site_id"],
+    ['label' => $id ? 'Edit' : 'New Journey']
+];
+
 include 'includes/header.php';
 ?>
 

@@ -23,7 +23,15 @@ if (count($issues) === 0) die("No issues found for this code.");
 
 $firstIssue = $issues[0];
 ?>
-<?php require_once __DIR__ . '/includes/header.php'; ?>
+$breadcrumbs = [
+    ['label' => 'Home', 'url' => '/'],
+    ['label' => $page['site_name'], 'url' => "site.php?id=" . $page['site_id']],
+    ['label' => 'Page Report', 'url' => "page.php?id=" . $page['id']],
+    ['label' => 'Issue Details']
+];
+
+require_once __DIR__ . '/includes/header.php';
+?>
 
     <!-- PrismJS for inline snippet (Coy theme) -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" rel="stylesheet" />
@@ -67,16 +75,6 @@ $firstIssue = $issues[0];
             }
         };
     </script>
-
-    <!-- FULL WIDTH HEADER -->
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
-            <li class="breadcrumb-item"><a href="site.php?id=<?= $page['site_id'] ?>"><?= htmlspecialchars($page['site_name']) ?></a></li>
-            <li class="breadcrumb-item"><a href="page.php?id=<?= $page['id'] ?>">Page Report</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Details</li>
-        </ol>
-    </nav>
 
     <div class="mb-4">
         <h1 class="h4 mb-2"><?= htmlspecialchars($firstIssue['message']) ?></h1>

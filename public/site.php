@@ -83,12 +83,17 @@ foreach ($historyData as $h) {
 }
 
 // Create Label Map for Filters
-$tagLabelMap = [];
 foreach ($wcagTags as $tag) {
     $tagLabelMap[$tag['value']] = $tag['label'];
 }
+
+$breadcrumbs = [
+    ['label' => 'Home', 'url' => '/'],
+    ['label' => $site['name']] // Active
+];
+
+require_once __DIR__ . '/includes/header.php';
 ?>
-<?php require_once __DIR__ . '/includes/header.php'; ?>
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1><?= htmlspecialchars($site['name']) ?></h1>

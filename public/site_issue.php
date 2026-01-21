@@ -22,15 +22,13 @@ $pages = $repo->getPagesWithViolation($site_id, $code);
 // Get Issue Name
 $issueName = $repo->getIssueMessage($code);
 ?>
-<?php require_once __DIR__ . '/includes/header.php'; ?>
+$breadcrumbs = [
+    ['label' => 'Home', 'url' => '/'],
+    ['label' => $site['name'], 'url' => "site.php?id=" . $site['id']],
+    ['label' => 'Issue Details']
+];
 
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/">Dashboard</a></li>
-            <li class="breadcrumb-item"><a href="site.php?id=<?= $site['id'] ?>"><?= htmlspecialchars($site['name']) ?></a></li>
-            <li class="breadcrumb-item active" aria-current="page">Issue Details</li>
-        </ol>
-    </nav>
+require_once __DIR__ . '/includes/header.php';
 
     <div class="mb-4">
         <h1 class="h3 mb-3"><?= htmlspecialchars($issueName) ?></h1>

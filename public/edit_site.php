@@ -128,14 +128,13 @@ $site = $stmt->fetch(PDO::FETCH_ASSOC);
     exit;
 }
 ?>
-<?php require_once __DIR__ . '/includes/header.php'; ?>
+$breadcrumbs = [
+    ['label' => 'Home', 'url' => '/'],
+    ['label' => $site['name'], 'url' => "site.php?id=$id"],
+    ['label' => 'Settings']
+];
 
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="index.php">Dashboard</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Edit Site</li>
-        </ol>
-    </nav>
+require_once __DIR__ . '/includes/header.php';
 
     <div class="row">
         <div class="col-md-8">
