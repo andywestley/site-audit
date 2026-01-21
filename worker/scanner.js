@@ -66,9 +66,16 @@ class Scanner {
             await page.setViewport({ width: 1280, height: 1024 });
             await page.setUserAgent('AccessibilityAnalyser/3.0 (Puppeteer-Journey)');
 
-            // Step 0: Start URL
-            logger.info(`Journey [${journey.name}]: Going to ${journey.start_url}`);
-            await page.goto(journey.start_url, { waitUntil: 'networkidle0', timeout: 60000 });
+            // Step 0: Determine Start URL
+            const startStep = journey.steps.find(s => s.type === 'navigate');
+            const startUrl = startStep ? (startStep.url || startStep.value) : null;
+
+            if (!startUrl) {
+                throw new Error("Journey has no 'navigate' step to determine start URL.");
+            }
+
+            logger.info(`Journey [${journey.name}]: Going to ${startUrl}`);
+            await page.goto(startUrl, { waitUntil: 'networkidle0', timeout: 60000 });
 
             // Initial Scan
             const initialResults = await this.runAxeSafe(page);
