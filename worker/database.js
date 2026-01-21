@@ -35,6 +35,25 @@ class Database {
         });
     }
 
+    getJourney(id) {
+        return new Promise((resolve, reject) => {
+            this.db.get("SELECT * FROM user_journeys WHERE id = ?", [id], (err, row) => {
+                if (err) reject(err);
+                else {
+                    // Parse steps if needed or return raw
+                    if (row && row.steps) {
+                        try {
+                            row.steps = JSON.parse(row.steps);
+                        } catch (e) {
+                            row.steps = [];
+                        }
+                    }
+                    resolve(row);
+                }
+            });
+        });
+    }
+
     updatePageStatus(id, status) {
         return new Promise((resolve, reject) => {
             const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');

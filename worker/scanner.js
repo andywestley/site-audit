@@ -4,6 +4,7 @@ const axios = require('axios');
 const https = require('https');
 const axeCore = require('axe-core');
 const fs = require('fs');
+const path = require('path');
 const Logger = require('../Logger');
 const logger = new Logger();
 
@@ -49,6 +50,100 @@ class Scanner {
             return await this.scanWithJsdom(url);
         }
     }
+
+    async scanJourney(journey) {
+        logger.info(`Starting Journey Scan: ${journey.name}`);
+        let browser = null;
+        const allIssues = [];
+
+        try {
+            browser = await puppeteer.launch({
+                headless: true,
+                args: ['--no-sandbox', '--disable-setuid-sandbox']
+            });
+
+            const page = await browser.newPage();
+            await page.setViewport({ width: 1280, height: 1024 });
+            await page.setUserAgent('AccessibilityAnalyser/3.0 (Puppeteer-Journey)');
+
+            // Step 0: Start URL
+            logger.info(`Journey [${journey.name}]: Going to ${journey.start_url}`);
+            await page.goto(journey.start_url, { waitUntil: 'networkidle0', timeout: 60000 });
+
+            // Initial Scan
+            const initialResults = await this.runAxeSafe(page);
+            allIssues.push(...this.mapAxeResults(initialResults, null, `Step 0: Load ${journey.start_url}`));
+
+            // Replay Steps
+            if (journey.steps && Array.isArray(journey.steps)) {
+                for (let i = 0; i < journey.steps.length; i++) {
+                    const step = journey.steps[i];
+                    const stepNum = i + 1;
+                    const stepDesc = step.description || step.type;
+                    logger.info(`Journey [${journey.name}]: Step ${stepNum} - ${step.type}`);
+
+                    try {
+                        await this.playStep(page, step);
+                        // Scan after step
+                        const stepResults = await this.runAxeSafe(page);
+                        allIssues.push(...this.mapAxeResults(stepResults, null, `Step ${stepNum}: ${stepDesc}`));
+                    } catch (stepError) {
+                        logger.error(`Journey Step ${stepNum} Failed: ${stepError.message}`);
+                        allIssues.push({
+                            code: 'JOURNEY_FAIL',
+                            message: `Journey stopped at step ${stepNum}: ${stepError.message}`,
+                            type: 'error',
+                            context: `Step ${stepNum}: ${stepDesc}`,
+                            selector: 'body',
+                            wcag: 'journey-error',
+                            lineNumber: 0
+                        });
+                        break; // Stop journey on failure
+                    }
+                }
+            }
+
+            return allIssues;
+
+        } catch (error) {
+            logger.error(`Journey Scan Critical Error: ${error.message}`);
+            throw error;
+        } finally {
+            if (browser) await browser.close();
+        }
+    }
+
+    async playStep(page, step) {
+        switch (step.type) {
+            case 'click':
+                await page.waitForSelector(step.selector, { visible: true, timeout: 5000 });
+                await page.click(step.selector);
+                // Wait for navigation or network idle? 
+                // Maybe configurable, but default to small wait or networkidle if specific
+                break;
+            case 'type':
+                await page.waitForSelector(step.selector, { visible: true, timeout: 5000 });
+                await page.type(step.selector, step.value);
+                break;
+            case 'wait':
+                await new Promise(r => setTimeout(r, step.duration || 1000));
+                break;
+            case 'scroll':
+                await page.evaluate(() => window.scrollBy(0, window.innerHeight));
+                break;
+            default:
+                logger.warn(`Unknown step type: ${step.type}`);
+        }
+    }
+
+    async runAxeSafe(page) {
+        await page.evaluate(axeSource);
+        return await page.evaluate(async (config) => {
+            if (typeof axe === 'undefined') throw new Error('Axe not loaded');
+            return await axe.run(document, config);
+        }, AXE_CONFIG);
+    }
+
 
     async scanWithPuppeteer(url) {
         let browser = null;
@@ -130,7 +225,7 @@ class Scanner {
         }
     }
 
-    mapAxeResults(results, rawHtml) {
+    mapAxeResults(results, rawHtml, stepContext = '') {
         const mappedIssues = [];
 
         const processViolation = (v, type) => {
@@ -160,6 +255,10 @@ class Scanner {
                 if (node.failureSummary) {
                     const cleanSummary = node.failureSummary.replace(/^Fix (any|all) of the following:\s*/i, '').trim();
                     context += '|||' + cleanSummary;
+                }
+
+                if (stepContext) {
+                    context = `[${stepContext}] ` + context;
                 }
 
                 mappedIssues.push({

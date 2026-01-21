@@ -61,7 +61,23 @@ async function processNextJob() {
         db.updateHeartbeat();
 
         try {
-            const issues = await scanner.scan(page.url);
+            let issues = [];
+
+            if (page.url.startsWith('JOURNEY:')) {
+                const journeyId = page.url.split(':')[1];
+                const journey = await db.getJourney(journeyId);
+
+                if (!journey) {
+                    throw new Error(`Journey definition not found for ID ${journeyId}`);
+                }
+
+                // Pass journey ID to scanner for screenshot path
+                journey.id = journeyId;
+                issues = await scanner.scanJourney(journey);
+
+            } else {
+                issues = await scanner.scan(page.url);
+            }
 
             await db.saveIssues(page.id, issues);
             await db.updatePageStatus(page.id, 'scanned');

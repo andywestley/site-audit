@@ -264,6 +264,19 @@
             This website is {{compliance_status}} with the Web Content Accessibility Guidelines version 2.2 AA standard.
         </div>
 
+        {{#if journeys}}
+        <h3>User Journey Testing</h3>
+        <p>In addition to automated page scanning, we have tested specific user journeys to ensure critical flows act as
+            expected:</p>
+        <ul>
+            {{#foreach journeys}}
+            <li>
+                <strong>{{name}}</strong>: {{description}} ({{step_count}} steps)
+            </li>
+            {{/foreach}}
+        </ul>
+        {{/if}}
+
         {{#if issues}}
         <h2>Non-accessible content</h2>
         <p>The content listed below is non-accessible for the following reasons.</p>

@@ -4,6 +4,7 @@ require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 use App\TemplateRenderer;
 use App\ReportRepository;
+use App\JourneyRepository;
 
 debugLog("Starting Export Statement Script...");
 
@@ -127,6 +128,18 @@ try {
         $feedbackContactVal = htmlspecialchars($site['statement_contact_email']); 
     }
     
+    
+    // --- 3. Fetch User Journeys ---
+    $journeyRepo = new JourneyRepository($pdo);
+    $journeys = $journeyRepo->getAllForSite($site_id);
+    foreach ($journeys as &$j) {
+        $steps = json_decode($j['steps'] ?? '[]', true);
+        $j['step_count'] = is_array($steps) ? count($steps) : 0;
+        $j['description'] = htmlspecialchars($j['description'] ?? '');
+        $j['name'] = htmlspecialchars($j['name']);
+    }
+    unset($j);
+
     $fixDate = !empty($site['statement_fix_date']) ? htmlspecialchars($site['statement_fix_date']) : '[Date]';
 
     // Prepare Data
@@ -138,6 +151,7 @@ try {
         'date_reviewed' => date('j F Y'),
         'date_tested' => date('j F Y'),
         'issues' => array_values($issuesDisplay),
+        'journeys' => $journeys,
         'appendix_rows' => $appendixRows,
         
         // Statement Fields

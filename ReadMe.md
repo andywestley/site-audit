@@ -99,9 +99,9 @@ Set up a **Cron Job** (Linux) or **Scheduled Task** (Plesk) to run the worker **
 The following features are planned for future releases:
 
 1.  **User Journey Recording**:
-    *   Ability to record a specific sequence of interactions (click, type, navigate).
-    *   Run accessibility scans on the dynamic state after each interaction.
-    *   Useful for scanning "Add to Cart" flows or multi-step forms.
+    *   **Phase 1**: Record single-site journeys (click, type, navigate) and scan dynamic states (e.g., "Add to Cart", multi-step forms).
+    *   **Phase 2**: Augment Accessibility Statements with user-focused journey descriptions.
+    *   **Long Term**: Support multi-site journeys (e.g., Federated SSO -> Sign Up).
 
 3.  **Remediation Workflow**:
     *   "Mark as Fixed" button for developers.

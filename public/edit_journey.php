@@ -1,0 +1,344 @@
+<?php
+require_once 'includes/init.php';
+
+use App\JourneyRepository;
+use App\Database;
+
+// Auth Check
+if (!isset($_SESSION['user_id'])) {
+    header('Location: login.php');
+    exit;
+}
+
+$db = new Database(__DIR__ . '/../db/database.sqlite');
+$repo = new JourneyRepository($db->getPdo());
+
+$site_id = filter_input(INPUT_GET, 'site_id', FILTER_SANITIZE_NUMBER_INT);
+$id = filter_input(INPUT_GET, 'id', FILTER_SANITIZE_NUMBER_INT);
+
+$journey = null;
+if ($id) {
+    $journey = $repo->getById($id);
+    if ($journey) {
+        $site_id = $journey['site_id'];
+    }
+}
+
+if (!$site_id) {
+    die("Site ID required");
+}
+
+// Handle Save
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $name = $_POST['name'] ?? 'Untitled Journey';
+    $desc = $_POST['description'] ?? '';
+    // Steps come as a JSON string from the frontend builder
+    $stepsJson = $_POST['steps_json'] ?? '[]';
+    
+    // Validate JSON
+    $steps = json_decode($stepsJson, true);
+    if (json_last_error() !== JSON_ERROR_NONE) {
+        $error = "Invalid JSON data.";
+    } else {
+        if ($id) {
+            $repo->update($id, $name, $desc, $steps);
+        } else {
+            $repo->create($site_id, $name, $desc, $steps);
+        }
+        header("Location: journeys.php?site_id=$site_id&msg=saved");
+        exit;
+    }
+}
+
+$pageTitle = ($id ? "Edit" : "New") . " Journey";
+include 'includes/header.php';
+?>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><?= $pageTitle ?></h1>
+        <a href="journeys.php?site_id=<?= $site_id ?>" class="btn btn-outline-secondary">Back to List</a>
+    </div>
+
+    <?php if (isset($error)): ?>
+        <div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
+    <?php endif; ?>
+
+    <form method="post" id="journeyForm">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card mb-3">
+                    <div class="card-header">Details</div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Name</label>
+                            <input type="text" name="name" class="form-control" required value="<?= htmlspecialchars($journey['name'] ?? '') ?>">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea name="description" class="form-control" rows="3"><?= htmlspecialchars($journey['description'] ?? '') ?></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Start URL</label>
+                            <input type="text" id="startUrlDisplay" class="form-control" readonly placeholder="Set via steps...">
+                            <small class="text-muted">Extracted from the first 'navigate' step.</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Save Journey</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <!-- Tabs -->
+                <ul class="nav nav-tabs mb-3" id="journeyTabs" role="tablist">
+                    <li class="nav-item">
+                        <button class="nav-link active" id="builder-tab" data-bs-toggle="tab" data-bs-target="#builder" type="button">Step Builder</button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" id="import-tab" data-bs-toggle="tab" data-bs-target="#import" type="button">Import from Chrome</button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <!-- Builder Tab -->
+                    <div class="tab-pane fade show active" id="builder">
+                        <div id="stepList" class="list-group mb-3">
+                            <!-- Steps injected by JS -->
+                        </div>
+                        <button type="button" class="btn btn-outline-primary" onclick="addStep()">+ Add Step</button>
+                    </div>
+
+                    <!-- Import Tab -->
+                    <div class="tab-pane fade" id="import">
+                        <div class="alert alert-info">
+                            <h5><i class="bi bi-info-circle"></i> How to Record a Journey</h5>
+                            <ol>
+                                <li>Open <strong>Chrome DevTools</strong> (F12).</li>
+                                <li>Go to the <strong>Recorder</strong> panel.</li>
+                                <li>Click <strong>Create new recording</strong> and give it a name.</li>
+                                <li>Click <strong>Start recording</strong> and perform your actions.</li>
+                                <li>Click <strong>End recording</strong> when done.</li>
+                                <li>Click the <strong>Download/Export</strong> icon and select <strong>Export as JSON</strong>.</li>
+                                <li>Open the JSON file and paste the content below.</li>
+                            </ol>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Paste Chrome JSON here:</label>
+                            <textarea id="chromeJsonInput" class="form-control font-monospace" rows="10" placeholder='{"title": "Recording...", "steps": [...]}'></textarea>
+                        </div>
+                        <button type="button" class="btn btn-success" onclick="importChromeJson()">Import & Convert</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Hidden input to store final JSON -->
+        <input type="hidden" name="steps_json" id="stepsJsonInput">
+    </form>
+</div>
+
+<!-- Template for a Step Item -->
+<template id="stepTemplate">
+    <div class="list-group-item">
+        <div class="d-flex w-100 justify-content-between align-items-center mb-2">
+            <h6 class="mb-1 step-title">Step #</h6>
+            <div>
+                <button type="button" class="btn btn-sm btn-outline-secondary btn-move-up" title="Move Up">&uarr;</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary btn-move-down" title="Move Down">&darr;</button>
+                <button type="button" class="btn btn-sm btn-outline-danger btn-delete" title="Delete">&times;</button>
+            </div>
+        </div>
+        <div class="row g-2">
+            <div class="col-md-3">
+                <select class="form-select form-select-sm step-type" onchange="updateStepInputs(this)">
+                    <option value="navigate">Navigate (Start)</option>
+                    <option value="click">Click</option>
+                    <option value="type">Type (Input)</option>
+                    <option value="wait">Wait</option>
+                    <option value="scroll">Scroll</option>
+                </select>
+            </div>
+            <div class="col-md-9 step-inputs">
+                <!-- Dynamic inputs based on type -->
+                <input type="text" class="form-control form-control-sm step-selector mb-1" placeholder="Selector (e.g. #submit-btn)">
+                <input type="text" class="form-control form-control-sm step-value" placeholder="Value (e.g. text to type)">
+            </div>
+        </div>
+    </div>
+</template>
+
+<script>
+let steps = <?= $journey['steps'] ?? '[]' ?>;
+
+// Normalize old/empty data
+if (!Array.isArray(steps)) steps = [];
+
+function renderSteps() {
+    const list = document.getElementById('stepList');
+    list.innerHTML = '';
+    const tmpl = document.getElementById('stepTemplate');
+
+    steps.forEach((step, index) => {
+        const clone = tmpl.content.cloneNode(true);
+        const item = clone.querySelector('.list-group-item');
+        
+        clone.querySelector('.step-title').textContent = `Step ${index + 1}`;
+        
+        // Populate fields
+        const typeSelect = clone.querySelector('.step-type');
+        typeSelect.value = step.type || 'click';
+        
+        // Listeners for updates
+        typeSelect.onchange = (e) => {
+            step.type = e.target.value;
+            renderSteps(); // Re-render to show correct inputs
+        };
+
+        const selectorInput = clone.querySelector('.step-selector');
+        selectorInput.value = step.selector || '';
+        selectorInput.oninput = (e) => step.selector = e.target.value;
+
+        const valueInput = clone.querySelector('.step-value');
+        valueInput.value = step.value || '';
+        valueInput.oninput = (e) => step.value = e.target.value;
+
+        // Visibility logic
+        if (step.type === 'navigate') {
+            selectorInput.style.display = 'none'; // Use value for URL
+            valueInput.placeholder = "URL (https://...)";
+            valueInput.value = step.url || step.value || ''; 
+            valueInput.oninput = (e) => { step.url = e.target.value; step.value = e.target.value; updateStartUrl(); };
+        } else if (step.type === 'wait') {
+            selectorInput.style.display = 'none';
+            valueInput.placeholder = "Duration (ms)";
+            valueInput.type = "number";
+            valueInput.value = step.duration || 1000;
+            valueInput.oninput = (e) => { step.duration = parseInt(e.target.value); };
+        } else if (step.type === 'scroll') {
+            selectorInput.style.display = 'none';
+            valueInput.style.display = 'none';
+        } else if (step.type === 'click') {
+             valueInput.style.display = 'none';
+        } else {
+             // Type
+             selectorInput.style.display = 'block';
+             valueInput.style.display = 'block';
+             valueInput.type = 'text';
+             valueInput.placeholder = "Text to type";
+        }
+
+        // Actions
+        clone.querySelector('.btn-delete').onclick = () => {
+            steps.splice(index, 1);
+            renderSteps();
+        };
+        clone.querySelector('.btn-move-up').onclick = () => {
+            if (index > 0) {
+                [steps[index], steps[index-1]] = [steps[index-1], steps[index]];
+                renderSteps();
+            }
+        };
+        clone.querySelector('.btn-move-down').onclick = () => {
+             if (index < steps.length - 1) {
+                [steps[index], steps[index+1]] = [steps[index+1], steps[index]];
+                renderSteps();
+            }
+        };
+
+        list.appendChild(clone);
+    });
+
+    updateStartUrl();
+    document.getElementById('stepsJsonInput').value = JSON.stringify(steps);
+}
+
+function addStep() {
+    steps.push({ type: 'click', selector: '', value: '' });
+    renderSteps();
+}
+
+function updateStartUrl() {
+    // Find first navigate step
+    const navStep = steps.find(s => s.type === 'navigate');
+    const display = document.getElementById('startUrlDisplay');
+    if (navStep) {
+        display.value = navStep.url || navStep.value;
+    } else {
+        display.value = "(No start URL set)";
+    }
+}
+
+function importChromeJson() {
+    const input = document.getElementById('chromeJsonInput').value;
+    try {
+        const json = JSON.parse(input);
+        
+        // Reset steps
+        const newSteps = [];
+        
+        // Chrome JSON usually has a 'steps' array
+        if (json.steps && Array.isArray(json.steps)) {
+            json.steps.forEach(s => {
+                if (s.type === 'navigate') {
+                    newSteps.push({ type: 'navigate', url: s.url, value: s.url });
+                } else if (s.type === 'click') {
+                    // Chrome provides multiple selectors, pick the first ID or valid CSS
+                    const selector = pickSelector(s.selectors);
+                    newSteps.push({ type: 'click', selector: selector });
+                } else if (s.type === 'change') {
+                    const selector = pickSelector(s.selectors);
+                    newSteps.push({ type: 'type', selector: selector, value: s.value });
+                } else if (s.type === 'keyDown') {
+                     // Often redundant with change, sometimes strictly needed. 
+                     // We might ignore simple key presses for now unless it's Enter?
+                } else if (s.type === 'waitForElement') {
+                     // Implicitly handled by click/type wait, but maybe useful?
+                }
+            });
+        }
+        
+        steps = newSteps;
+        renderSteps();
+        
+        // Fill name if empty
+        const nameInput = document.querySelector('input[name="name"]');
+        if (nameInput.value === 'Untitled Journey' && json.title) {
+            nameInput.value = json.title;
+        }
+
+        // Switch tab
+        const builderTab = new bootstrap.Tab(document.querySelector('#builder-tab'));
+        builderTab.show();
+
+        alert("Import successful! Please review the converted steps.");
+
+    } catch (e) {
+        alert("Error parsing JSON: " + e.message);
+    }
+}
+
+function pickSelector(selectors) {
+    if (!selectors || !selectors.length) return 'body';
+    // Chrome returns array of arrays (frames) or simple array of strings
+    // Flatten if needed
+    const flat = selectors.flat();
+    // Prefer ID
+    const idSel = flat.find(s => s.startsWith('#'));
+    if (idSel) return idSel;
+    // Prefer class
+    const classSel = flat.find(s => s.startsWith('.'));
+    if (classSel) return classSel;
+    // Fallback to first
+    return flat[0];
+}
+
+// Init
+document.getElementById('journeyForm').onsubmit = () => {
+    // Final sync
+    document.getElementById('stepsJsonInput').value = JSON.stringify(steps);
+};
+renderSteps();
+
+</script>
+
+<?php include 'includes/footer.php'; ?>
