@@ -57,6 +57,10 @@ class Logger {
     debug(message, context = {}) {
         this.log('DEBUG', message, context);
     }
+
+    warn(message, context = {}) {
+        this.log('WARN', message, context);
+    }
 }
 
 module.exports = Logger;

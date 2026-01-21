@@ -56,7 +56,6 @@ if ($pageRow) {
 
 // --- Calculate Statistics for Dashboard ---
 $tagCounts = [];
-$issueCountsByCode = [];
 foreach ($issues as $issue) {
     // 1. Tag Counts
     $tags = explode(',', $issue['wcag_criteria'] ?? '');
@@ -64,12 +63,10 @@ foreach ($issues as $issue) {
         $t = trim($t);
         if ($t) $tagCounts[$t] = ($tagCounts[$t] ?? 0) + 1;
     }
-    // 2. Code Counts
-    $code = $issue['code'] ?? 'unknown';
-    $issueCountsByCode[$code] = ($issueCountsByCode[$code] ?? 0) + 1;
 }
 
-// Construct pseudo-snapshot for score calculation
+// 2. Construct pseudo-snapshot for score calculation (Matches ReportRepository::calculateScore logic)
+// We need to ensure specific tag variants (wcag21aa, wcag2aa etc) are all captured in $tagCounts
 $snapshot = [
     'total_pages' => $stepCount > 0 ? $stepCount : 1, // Avoid division by zero
     'issue_breakdown' => json_encode($tagCounts),
@@ -167,66 +164,100 @@ include 'includes/header.php';
         </div>
     </div>
 
-    <!-- Dashboard Cards -->
+    <!-- Dashboard Cards (Replicating site.php style) -->
     <div class="row mb-4">
-        <!-- Card 1: Score -->
-        <div class="col-md-4">
-            <div class="card h-100 text-center">
-                <div class="card-header bg-light fw-bold">Journey Accessibility Score</div>
-                <div class="card-body d-flex flex-column justify-content-center align-items-center">
-                    <div style="font-size: 4rem; font-weight: bold; color: <?= $score >= 80 ? 'green' : ($score >= 50 ? 'orange' : 'red') ?>">
-                        <?= $score ?>
+        <!-- TOP ROW: Score & Overview -->
+        <div class="col-md-6">
+            <div class="row g-3 h-100">
+                <!-- SCORE CARD -->
+                <div class="col-md-6">
+                    <div class="card h-100 shadow-sm border-0">
+                        <div class="card-body text-center d-flex flex-column justify-content-center">
+                            <h5 class="card-title text-muted text-uppercase fs-6">
+                                Journey Score
+                            </h5>
+                            <?php 
+                                $textClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger'); 
+                                $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger'); 
+                            ?>
+                            <div class="display-1 fw-bold my-2 <?= $textClass ?>"><?= $score ?></div>
+                            <div>
+                                <span class="badge <?= $badgeClass ?> fw-normal fs-6">
+                                    <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- TOTAL ISSUES CARD -->
+                <div class="col-md-6">
+                    <div class="card h-100 shadow-sm border-danger border-2">
+                        <div class="card-body text-center d-flex flex-column justify-content-center">
+                             <h5 class="card-title text-muted text-uppercase fs-6">Total Issues</h5>
+                             <div class="display-1 fw-bold text-dark my-2"><?= $totalIssues ?></div>
+                             <?php 
+                                $errCount = count(array_filter($issues, fn($i) => $i['type'] === 'error'));
+                                $warnCount = count(array_filter($issues, fn($i) => $i['type'] !== 'error'));
+                             ?>
+                             <div class="small text-muted">
+                                <span class="text-danger fw-bold"><?= $errCount ?> Errors</span> / 
+                                <span class="text-warning fw-bold"><?= $warnCount ?> Warnings</span>
+                             </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-        <!-- Card 2: Counts -->
-        <div class="col-md-4">
-             <div class="card h-100">
-                <div class="card-header bg-light fw-bold">Overview</div>
-                <div class="card-body">
-                    <div class="d-flex justify-content-between mb-2 border-bottom pb-2">
-                        <span>Steps Tested:</span>
-                        <span class="fw-bold"><?= $stepCount ?></span>
+
+        <!-- METADATA CARD (Steps & Status) -->
+        <div class="col-md-6">
+             <div class="card h-100 shadow-sm">
+                <div class="card-body d-flex flex-column justify-content-center">
+                    <div class="d-flex justify-content-center align-items-center mb-3">
+                         <div class="text-center px-4 border-end">
+                            <div class="display-6 fw-bold"><?= $stepCount ?></div>
+                            <div class="small text-muted text-uppercase">Steps Tested</div>
+                         </div>
+                         <div class="text-center px-4">
+                            <div class="display-6 fw-bold"><?= count($issuesByStep) ?></div>
+                            <div class="small text-muted text-uppercase">Steps with Issues</div>
+                         </div>
                     </div>
-                    <div class="d-flex justify-content-between mb-2 border-bottom pb-2">
-                        <span>Total Issues:</span>
-                        <span class="fw-bold text-danger"><?= $totalIssues ?></span>
-                    </div>
-                    <?php 
-                        $errCount = count(array_filter($issues, fn($i) => $i['type'] === 'error'));
-                        $warnCount = count(array_filter($issues, fn($i) => $i['type'] !== 'error'));
-                    ?>
-                    <div class="d-flex justify-content-between">
-                        <span>Errors / Warnings:</span>
-                        <span>
-                            <span class="badge bg-danger"><?= $errCount ?></span> / 
-                            <span class="badge bg-warning text-dark"><?= $warnCount ?></span>
-                        </span>
+                    <div class="text-center">
+                        <small class="text-muted">Last Scanned: <?= $lastScan ?></small>
                     </div>
                 </div>
              </div>
         </div>
-        <!-- Card 3: Breakdown Table -->
-        <div class="col-md-4">
-             <div class="card h-100">
-                <div class="card-header bg-light fw-bold">Issue Breakdown</div>
-                <div class="card-body p-0">
-                    <table class="table table-sm table-borderless mb-0">
-                        <tbody>
-                            <?php foreach ($breakdown as $b): ?>
-                                <tr class="border-bottom">
-                                    <td class="ps-3"><?= $b['label'] ?> <small class="text-muted d-block"><?= $b['desc'] ?></small></td>
-                                    <td class="text-end pe-3 align-middle">
-                                        <span class="badge bg-<?= $b['color'] ?> rounded-pill"><?= $b['count'] ?></span>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
+    </div>
+
+    <!-- ROW 2: Breakdown Cards (WCAG 2.2) -->
+    <div class="row g-3 mb-4">
+        <?php
+        $cards = [
+            ['title' => 'WCAG 2.2 Level A', 'count' => $counts['A'], 'bg' => 'bg-danger', 'text' => 'text-white'],
+            ['title' => 'WCAG 2.2 Level AA', 'count' => $counts['AA'], 'bg' => 'bg-warning', 'text' => 'text-dark'],
+            ['title' => 'WCAG 2.2 Level AAA', 'count' => $counts['AAA'], 'bg' => 'bg-primary', 'text' => 'text-white'],
+            ['title' => 'Section 508', 'count' => $counts['508'], 'bg' => 'bg-secondary', 'text' => 'text-white'],
+            ['title' => 'Best Practice', 'count' => $counts['BP'], 'bg' => 'bg-success', 'text' => 'text-white'],
+            ['title' => 'Needs Review', 'count' => $counts['Review'], 'bg' => 'bg-warning', 'text' => 'text-dark', 'border' => 'border-dark'],
+        ];
+        ?>
+
+        <?php foreach ($cards as $c): ?>
+        <div class="col-md-2">
+            <div class="card h-100 shadow-sm border-0 <?= $c['border'] ?? '' ?>">
+                <div class="card-body text-center p-3">
+                     <h6 class="card-subtitle mb-2 text-muted text-uppercase" style="font-size: 0.75rem;"><?= $c['title'] ?></h6>
+                     <div class="display-6 fw-bold <?= $c['text'] === 'text-white' ? 'text-dark' : 'text-dark' ?>">
+                         <?= number_format($c['count']) ?>
+                     </div>
+                     <span class="badge rounded-pill <?= $c['bg'] ?> <?= $c['text'] ?>" style="font-size: 0.6rem;">Issues</span>
                 </div>
-             </div>
+            </div>
         </div>
+        <?php endforeach; ?>
     </div>
 
     <!-- Issues List -->
