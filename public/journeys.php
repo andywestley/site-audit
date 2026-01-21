@@ -3,14 +3,12 @@ require_once 'includes/init.php';
 
 use App\JourneyRepository;
 use App\Database;
-
-// Auth Check
-if (!isset($_SESSION['user_id'])) {
-    header('Location: login.php');
-    exit;
-}
+use App\Auth;
 
 $db = new Database(__DIR__ . '/../db/database.sqlite');
+$auth = new Auth($db);
+$auth->requireLogin();
+
 $repo = new JourneyRepository($db->getPdo());
 
 $site_id = filter_input(INPUT_GET, 'site_id', FILTER_SANITIZE_NUMBER_INT);

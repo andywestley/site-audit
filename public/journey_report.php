@@ -4,13 +4,12 @@ require_once 'includes/init.php';
 use App\JourneyRepository;
 use App\ReportRepository;
 use App\Database;
-
-if (!isset($_SESSION['user_id'])) {
-    header('Location: login.php');
-    exit;
-}
+use App\Auth;
 
 $db = new Database(__DIR__ . '/../db/database.sqlite');
+$auth = new Auth($db);
+$auth->requireLogin();
+
 $pdo = $db->getPdo();
 $repo = new JourneyRepository($pdo);
 $reportRepo = new ReportRepository($db);
