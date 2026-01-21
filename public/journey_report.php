@@ -14,32 +14,40 @@ $pdo = $db->getPdo();
 $repo = new JourneyRepository($pdo);
 $reportRepo = new ReportRepository($db);
 
-$journeyId = filter_input(INPUT_GET, 'id', FILTER_SANITIZE_NUMBER_INT);
-if (!$journeyId) die("Journey ID required");
+// --- Calculate Statistics for Dashboard ---
+$tagCounts = [];
+$issueCountsByCode = [];
+foreach ($issues as $issue) {
+    // 1. Tag Counts
+    $tags = explode(',', $issue['wcag_criteria'] ?? '');
+    foreach ($tags as $t) {
+        $t = trim($t);
+        if ($t) $tagCounts[$t] = ($tagCounts[$t] ?? 0) + 1;
+    }
+    // 2. Code Counts
+    $code = $issue['code'] ?? 'unknown';
+    $issueCountsByCode[$code] = ($issueCountsByCode[$code] ?? 0) + 1;
+}
 
-$journey = $repo->getById($journeyId);
-if (!$journey) die("Journey not found");
+// Construct pseudo-snapshot for score calculation
+$snapshot = [
+    'total_pages' => $stepCount > 0 ? $stepCount : 1, // Avoid division by zero
+    'issue_breakdown' => json_encode($tagCounts),
+    'site_wide_issues' => 0 
+];
 
-$site_id = $journey['site_id'];
-$steps = json_decode($journey['steps'] ?? '[]', true);
-$stepCount = count($steps);
+$stats = $reportRepo->calculateScore($snapshot);
+$score = $stats['score'];
+$counts = $stats['counts']; // A, AA, AAA, etc.
 
-// Fake "Page" ID for this Journey?
-// We need to find the page_id that corresponds to this journey in the pages table
-// But we didn't strictly link them in the DB yet, scanning creates a page entry
-// For now, let's look up issues by joining pages on url = 'JOURNEY:ID'
-// Or easier: add a helper to ReportRepo to getIssuesForJourney($journeyId)
-
-// Let's do a direct query for now to get stats
-$stmt = $pdo->prepare("
-    SELECT i.*, p.last_checked 
-    FROM issues i 
-    JOIN pages p ON i.page_id = p.id 
-    WHERE p.url = ? 
-    ORDER BY i.id ASC
-");
-$stmt->execute(['JOURNEY:' . $journeyId]);
-$issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
+// Labels for Breakdown
+$breakdown = [
+    ['label' => 'WCAG A', 'count' => $counts['A'], 'color' => 'danger', 'desc' => 'Must Fix'],
+    ['label' => 'WCAG AA', 'count' => $counts['AA'], 'color' => 'warning', 'desc' => 'Should Fix'],
+    ['label' => 'WCAG AAA', 'count' => $counts['AAA'], 'color' => 'info', 'desc' => 'Excellence'],
+    ['label' => 'Best Practice', 'count' => $counts['BP'], 'color' => 'success', 'desc' => 'Recommended'],
+    ['label' => 'Section 508', 'count' => $counts['508'], 'color' => 'secondary', 'desc' => 'US Federal'],
+];
 
 $totalIssues = count($issues);
 $lastScan = $issues[0]['last_checked'] ?? 'Never';
@@ -48,13 +56,11 @@ $lastScan = $issues[0]['last_checked'] ?? 'Never';
 $issuesByStep = [];
 foreach ($issues as $issue) {
     // Context starts with [Step X: Descr] ...
-    // Regex extract
     if (preg_match('/^\[Step (\d+):/', $issue['context'], $m)) {
         $sNum = $m[1];
         $issuesByStep[$sNum] = $issuesByStep[$sNum] ?? [];
         $issuesByStep[$sNum][] = $issue;
     } else {
-        // Step 0 or unknown
         $issuesByStep[0] = $issuesByStep[0] ?? [];
         $issuesByStep[0][] = $issue;
     }
@@ -72,8 +78,9 @@ foreach ($steps as $s) {
         $chromeJson['steps'][] = ['type' => 'click', 'selectors' => [[$s['selector']]]];
     } elseif ($s['type'] === 'type') {
          $chromeJson['steps'][] = ['type' => 'change', 'selectors' => [[$s['selector']]], 'value' => $s['value']];
+    } elseif ($s['type'] === 'wait') {
+         $chromeJson['steps'][] = ['type' => 'wait', 'duration' => (int)$s['value']];
     }
-    // simple mapping
 }
 
 $pageTitle = "Journey Report: " . htmlspecialchars($journey['name']);
@@ -81,6 +88,7 @@ include 'includes/header.php';
 ?>
 
 <div class="container mt-4">
+    <!-- Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h1 class="mb-0"><?= htmlspecialchars($journey['name']) ?></h1>
@@ -88,35 +96,88 @@ include 'includes/header.php';
         </div>
         <div>
             <a href="journeys.php?site_id=<?= $site_id ?>" class="btn btn-outline-secondary">Back</a>
-            <!-- Download JSON -->
-            <a href="data:text/json;charset=utf-8,<?= rawurlencode(json_encode($chromeJson, JSON_PRETTY_PRINT)) ?>" 
-               download="<?= htmlspecialchars($journey['name']) ?>.json" 
-               class="btn btn-outline-primary">
-               <i class="bi bi-download"></i> Download for Chrome
-            </a>
-            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#replayModal">
+            
+            <div class="btn-group ms-2">
+                <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                   <i class="bi bi-download"></i> Export
+                </button>
+                <ul class="dropdown-menu">
+                    <li><h6 class="dropdown-header">Replay Data</h6></li>
+                    <li>
+                        <a href="data:text/json;charset=utf-8,<?= rawurlencode(json_encode($chromeJson, JSON_PRETTY_PRINT)) ?>" 
+                           download="<?= htmlspecialchars($journey['name']) ?>.json" 
+                           class="dropdown-item">
+                           JSON (Chrome Recorder)
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <button class="btn btn-primary ms-2" data-bs-toggle="modal" data-bs-target="#replayModal">
                 <i class="bi bi-play-circle"></i> Visual Replay
             </button>
         </div>
     </div>
 
-    <!-- Stats -->
+    <!-- Dashboard Cards -->
     <div class="row mb-4">
-        <div class="col-md-3">
-            <div class="card text-center text-bg-light">
-                <div class="card-body">
-                    <h3 class="card-title"><?= $stepCount ?></h3>
-                    <p class="card-text">Interaction Steps</p>
+        <!-- Card 1: Score -->
+        <div class="col-md-4">
+            <div class="card h-100 text-center">
+                <div class="card-header bg-light fw-bold">Journey Accessibility Score</div>
+                <div class="card-body d-flex flex-column justify-content-center align-items-center">
+                    <div style="font-size: 4rem; font-weight: bold; color: <?= $score >= 80 ? 'green' : ($score >= 50 ? 'orange' : 'red') ?>">
+                        <?= $score ?>
+                    </div>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card text-center <?= $totalIssues > 0 ? 'text-bg-warning' : 'text-bg-success' ?>">
+        <!-- Card 2: Counts -->
+        <div class="col-md-4">
+             <div class="card h-100">
+                <div class="card-header bg-light fw-bold">Overview</div>
                 <div class="card-body">
-                    <h3 class="card-title"><?= $totalIssues ?></h3>
-                    <p class="card-text">Total Issues</p>
+                    <div class="d-flex justify-content-between mb-2 border-bottom pb-2">
+                        <span>Steps Tested:</span>
+                        <span class="fw-bold"><?= $stepCount ?></span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 border-bottom pb-2">
+                        <span>Total Issues:</span>
+                        <span class="fw-bold text-danger"><?= $totalIssues ?></span>
+                    </div>
+                    <?php 
+                        $errCount = count(array_filter($issues, fn($i) => $i['type'] === 'error'));
+                        $warnCount = count(array_filter($issues, fn($i) => $i['type'] !== 'error'));
+                    ?>
+                    <div class="d-flex justify-content-between">
+                        <span>Errors / Warnings:</span>
+                        <span>
+                            <span class="badge bg-danger"><?= $errCount ?></span> / 
+                            <span class="badge bg-warning text-dark"><?= $warnCount ?></span>
+                        </span>
+                    </div>
                 </div>
-            </div>
+             </div>
+        </div>
+        <!-- Card 3: Breakdown Table -->
+        <div class="col-md-4">
+             <div class="card h-100">
+                <div class="card-header bg-light fw-bold">Issue Breakdown</div>
+                <div class="card-body p-0">
+                    <table class="table table-sm table-borderless mb-0">
+                        <tbody>
+                            <?php foreach ($breakdown as $b): ?>
+                                <tr class="border-bottom">
+                                    <td class="ps-3"><?= $b['label'] ?> <small class="text-muted d-block"><?= $b['desc'] ?></small></td>
+                                    <td class="text-end pe-3 align-middle">
+                                        <span class="badge bg-<?= $b['color'] ?> rounded-pill"><?= $b['count'] ?></span>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+             </div>
         </div>
     </div>
 
