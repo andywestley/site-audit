@@ -1,6 +1,18 @@
 <?php
 header('Content-Type: application/json');
-require_once __DIR__ . '/../../includes/init.php';
+// Fix Path: public/api -> public/includes
+require_once __DIR__ . '/../includes/init.php';
+
+// Register Shutdown Handler for JSON errors
+register_shutdown_function(function() {
+    $error = error_get_last();
+    if ($error && ($error['type'] === E_ERROR || $error['type'] === E_PARSE || $error['type'] === E_CORE_ERROR)) {
+        http_response_code(500);
+        header('Content-Type: application/json');
+        echo json_encode(['error' => "Fatal Error: {$error['message']} in {$error['file']}:{$error['line']}"]);
+        exit;
+    }
+});
 
 use App\Database;
 use App\Auth;
