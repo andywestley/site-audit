@@ -464,6 +464,11 @@ include 'includes/header.php';
                                                                         <!-- Inspector Content -->
                                                                         <div class="collapse" id="inspect-<?= $uniqueInstId ?>">
                                                                             <div class="card card-body p-0 border-0">
+                                                                                <div class="px-3 pt-2">
+                                                                                    <div class="small text-muted text-truncate" title="<?= htmlspecialchars($stepUrl) ?>">
+                                                                                        <i class="bi bi-globe me-1"></i> <?= htmlspecialchars($stepUrl) ?>
+                                                                                    </div>
+                                                                                </div>
                                                                                 <ul class="nav nav-tabs nav-justified" id="tab-<?= $uniqueInstId ?>" role="tablist">
                                                                                     <li class="nav-item" role="presentation">
                                                                                         <button class="nav-link active small py-1" id="source-tab-<?= $uniqueInstId ?>" data-bs-toggle="tab" data-bs-target="#source-<?= $uniqueInstId ?>" type="button" role="tab"
@@ -552,6 +557,7 @@ include 'includes/header.php';
     };
 
     window.loadIframe = function(index, urlEncoded, selectorEncoded, code) {
+        console.log('loadIframe', {index, url: decodeURIComponent(urlEncoded), selector: decodeURIComponent(selectorEncoded), code});
         const iframe = document.getElementById('iframe-' + index);
         if (iframe && iframe.src === 'about:blank') {
             showLoader('visual', index);
@@ -560,6 +566,7 @@ include 'includes/header.php';
     };
     
     window.loadSource = function(index, urlEncoded, lineNumber, snippetEncoded) {
+        console.log('loadSource', {index, url: decodeURIComponent(urlEncoded), lineNumber});
         const iframe = document.getElementById('iframe-source-' + index);
         if (iframe && iframe.src === 'about:blank') {
             showLoader('source', index);
