@@ -28,6 +28,15 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
     *   **Print-Optimized**: Designed with CSS Print Media for perfect "Print to PDF" output.
     *   **Automated Appendices**: Builds accurate compliance checklists based on actual scan data.
 
+### User Journey Recording & Analysis
+*   **Interactive Logic**: Records and replays complex user flows (clicks, forms, navigation) to scan dynamic states.
+*   **Master-Detail Reporting**:
+    *   **Dashboard**: Fast, high-level overview of the entire journey score and step breakdown.
+    *   **Step Inspector**: Deep-dive into each interactions's state.
+*   **Visual Debugging**:
+    *   **Time-Travel Functionality**: Review screenshots and source code for every step.
+    *   **Live Inspector**: Interactive "Visual" and "Source" tabs for every issue, powered by PrismJS.
+
 ### Administration
 *   **Secure Authentication**:
     *   Multi-user support with hashed passwords.
@@ -99,7 +108,7 @@ Set up a **Cron Job** (Linux) or **Scheduled Task** (Plesk) to run the worker **
 The following features are planned for future releases:
 
 1.  **User Journey Recording**:
-    *   **Phase 1**: Record single-site journeys (click, type, navigate) and scan dynamic states (e.g., "Add to Cart", multi-step forms).
+    *   **Phase 1 (Completed)**: Record single-site journeys (click, type, navigate) and scan dynamic states.
     *   **Phase 2**: Augment Accessibility Statements with user-focused journey descriptions.
     *   **Long Term**: Support multi-site journeys (e.g., Federated SSO -> Sign Up).
 
