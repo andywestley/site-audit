@@ -177,6 +177,88 @@ include 'includes/header.php';
                     </div>
                 </div>
 
+                <!-- Focus Path Timeline -->
+                <?php
+                    // Find interaction log for this step
+                    $focusLogs = [];
+                    foreach ($stepIssues as $i) {
+                        if ($i['code'] === 'interaction-log' && $i['wcag'] === 'interaction-dynamics') {
+                            $parts = explode('|||', $i['context']);
+                            if (isset($parts[1])) {
+                                $focusLogs = json_decode($parts[1], true);
+                            }
+                            break;
+                        }
+                    }
+                ?>
+                
+                <?php if (!empty($focusLogs)): ?>
+                <div class="card mb-3 shadow-sm border-0">
+                    <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+                        <small class="fw-bold text-uppercase text-muted">Focus Path</small>
+                        <span class="badge bg-info text-dark"><?= count($focusLogs) ?> Events</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush small">
+                            <?php foreach ($focusLogs as $idx => $log): 
+                                $timeOffset = $idx === 0 ? 0 : ($log['timestamp'] - $focusLogs[0]['timestamp']);
+                                $isBody = strtolower($log['target']['tagName']) === 'body';
+                                $icon = $isBody ? 'bi-exclamation-triangle-fill text-warning' : 'bi-bullseye';
+                            ?>
+                            <div class="list-group-item d-flex align-items-start">
+                                <div class="me-2 text-muted" style="min-width: 40px; font-size: 0.7rem;">+<?= $timeOffset ?>ms</div>
+                                <div class="me-2"><i class="bi <?= $icon ?>"></i></div>
+                                <div class="text-break">
+                                    <div class="fw-bold <?= $isBody ? 'text-danger' : '' ?>">
+                                        <?= htmlspecialchars($log['target']['tagName']) ?> 
+                                        <?= $log['target']['id'] ? '#' . htmlspecialchars($log['target']['id']) : '' ?>
+                                    </div>
+                                    <div class="text-muted font-monospace super-small" style="font-size: 0.7rem;">
+                                        <?= htmlspecialchars($log['target']['selector']) ?>
+                                    </div>
+                                    <?php if($log['target']['text']): ?>
+                                        <div class="fst-italic text-secondary" style="font-size: 0.75rem;">"<?= htmlspecialchars($log['target']['text']) ?>"</div>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </div>
+                <?php endif; ?>
+
+
+
+                <!-- Live Region Logs -->
+                <?php
+                    // Extract live region events
+                    $liveLogs = array_filter($focusLogs ?? [], fn($l) => $l['type'] === 'live-region');
+                ?>
+                <?php if (!empty($liveLogs)): ?>
+                <div class="card mb-3 shadow-sm border-0 border-start border-4 border-success">
+                    <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+                        <small class="fw-bold text-uppercase text-muted">Speech Log</small>
+                        <span class="badge bg-success text-white"><?= count($liveLogs) ?> Announcements</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush small">
+                             <?php foreach ($liveLogs as $log): ?>
+                                <div class="list-group-item bg-light border-0 mb-1 rounded position-relative" style="margin: 5px;">
+                                    <div class="position-absolute top-0 start-0 translate-middle p-1 bg-success border border-light rounded-circle" style="transform: translate(50%, -50%) !important;">
+                                        <span class="visually-hidden">New Alert</span>
+                                    </div>
+                                    <div class="d-flex w-100 justify-content-between text-muted mb-1">
+                                        <small><?= htmlspecialchars($log['target']['selector']) ?></small>
+                                        <small><i class="bi bi-volume-up-fill"></i></small>
+                                    </div>
+                                    <p class="mb-1 text-dark fw-bold">"<?= htmlspecialchars($log['target']['text']) ?>"</p>
+                                </div>
+                             <?php endforeach; ?>
+                        </div>
+                    </div>
+                </div>
+                <?php endif; ?>
+
                 <!-- Issue Summary -->
                 <div class="list-group shadow-sm small">
                     <div class="list-group-item bg-dark text-white d-flex justify-content-between align-items-center">

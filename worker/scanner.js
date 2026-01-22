@@ -84,6 +84,11 @@ class Scanner {
             logger.info(`Journey [${journey.name}]: Going to ${startUrl}`);
             await page.goto(startUrl, { waitUntil: 'networkidle0', timeout: 60000 });
 
+            // INJECT INTERACTION OBSERVER
+            const observerScript = fs.readFileSync(path.join(__dirname, 'client-side/interaction-observer.js'), 'utf8');
+            await page.evaluateOnNewDocument(observerScript); // For future navigations
+            await page.evaluate(observerScript); // For current page
+
             // Initial Scan
             const initialResults = await this.runAxeSafe(page);
             allIssues.push(...this.mapAxeResults(initialResults, null, `Step 0: Load ${journey.start_url}`));
@@ -100,10 +105,34 @@ class Scanner {
                     logger.info(`Journey [${journey.name}]: Step ${stepNum} - ${step.type}`);
 
                     try {
+                        // Clear logs before action
+                        await page.evaluate(() => window.__interactionLogs = []);
+
                         await this.playStep(page, step);
+
+                        // Capture Interaction Logs
+                        const interactionLogs = await page.evaluate(() => window.__interactionLogs);
+
                         // Scan after step
                         const stepResults = await this.runAxeSafe(page);
-                        allIssues.push(...this.mapAxeResults(stepResults, null, `Step ${stepNum}: ${stepDesc}`));
+                        const mapped = this.mapAxeResults(stepResults, null, `Step ${stepNum}: ${stepDesc}`);
+
+                        // Attach interaction logs to the issues (as a special meta-issue or just logging?)
+                        // Current system structure is rigid (flat list of issues).
+                        // Let's create a special "info" issue that contains the logs in the 'context' or 'message' field.
+                        if (interactionLogs && interactionLogs.length > 0) {
+                            mapped.push({
+                                code: 'interaction-log',
+                                message: 'Interaction Focus Path',
+                                type: 'info',
+                                context: `[Step ${stepNum}] Focus Path Logs|||` + JSON.stringify(interactionLogs),
+                                selector: 'body',
+                                wcag: 'interaction-dynamics',
+                                lineNumber: 0
+                            });
+                        }
+
+                        allIssues.push(...mapped);
 
                         // Capture Step Screenshot
                         await page.screenshot({ path: path.join(screenshotDir, `step_${stepNum}.jpg`) });

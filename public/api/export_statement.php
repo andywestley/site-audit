@@ -129,14 +129,61 @@ try {
     }
     
     
-    // --- 3. Fetch User Journeys ---
+    // --- 3. Fetch User Journeys & Interaction Metrics ---
     $journeyRepo = new JourneyRepository($pdo);
     $journeys = $journeyRepo->getAllForSite($site_id);
+    
+    // Interaction Stats
+    $interactionStats = [
+        'total_interactions' => 0,
+        'focus_events' => 0,
+        'live_updates' => 0,
+        'focus_drops' => 0
+    ];
+
     foreach ($journeys as &$j) {
         $steps = json_decode($j['steps'] ?? '[]', true);
         $j['step_count'] = is_array($steps) ? count($steps) : 0;
         $j['description'] = htmlspecialchars($j['description'] ?? '');
         $j['name'] = htmlspecialchars($j['name']);
+
+        // Check for interaction logs in issues
+        // We need to fetch issues for this journey... simpler way might be to Query generic issues for site
+        // that have "JOURNEY:ID" in location, but Export script already fetched ALL issues for site.
+        // Let's filter $issuesDisplay for this journey.
+        // Format of location_text in Repo is usually "Journey: Name (Step X)".
+        
+        $j['focus_count'] = 0;
+        $j['live_count'] = 0;
+
+        // Iterate all site issues to find interaction logs for this journey
+        // This is a bit inefficient (O(N*M)) but dataset is small.
+        foreach ($issuesDisplay as $i) {
+             // Check if issue belongs to this journey
+             // The ReportRepository normalized location_text. 
+             // Ideally we'd have normalized structured location data, but string match works for now.
+             if (strpos($i['location_text'], $j['name']) !== false && $i['code'] === 'interaction-log') {
+                 $parts = explode('|||', htmlspecialchars_decode($i['context'])); // Decode to get JSON
+                 if (isset($parts[1])) {
+                     $logs = json_decode($parts[1], true);
+                     if (is_array($logs)) {
+                         foreach ($logs as $log) {
+                             if ($log['type'] === 'focus') {
+                                 $j['focus_count']++;
+                                 $interactionStats['focus_events']++;
+                                 if (strtolower($log['target']['tagName'] ?? '') === 'body') {
+                                     $interactionStats['focus_drops']++;
+                                 }
+                             } elseif ($log['type'] === 'live-region') {
+                                 $j['live_count']++;
+                                 $interactionStats['live_updates']++;
+                             }
+                         }
+                     }
+                 }
+             }
+        }
+        $interactionStats['total_interactions'] += $j['step_count'];
     }
     unset($j);
 
@@ -160,7 +207,8 @@ try {
         'contact_phone' => $contactPhone,
         'response_days' => $responseDays,
         'feedback_details' => $feedbackContactVal,
-        'fix_date' => $fixDate
+        'fix_date' => $fixDate,
+        'interaction_stats' => $interactionStats
     ];
 
     debugLog("Rendering template...");
