@@ -132,6 +132,13 @@ $breadcrumbs = [
 include 'includes/header.php';
 ?>
 
+    <!-- PrismJS for inline snippet (Coy theme) -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" rel="stylesheet" />
+    <style> 
+        /* Override Prism pre margin in cards */
+        pre[class*="language-"] { margin: 0; border-radius: 4px; } 
+    </style>
+
 <div class="container mt-4">
     <!-- Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -275,6 +282,14 @@ include 'includes/header.php';
             <?php else: ?>
                 
                 <?php for($i=0; $i <= $stepCount; $i++): 
+                    // Calculate expected URL for this step
+                    $stepUrl = $journey['start_url'] ?? 'about:blank';
+                    for($k=0; $k < $i; $k++) {
+                        if (($steps[$k]['type'] ?? '') === 'navigate') {
+                             $stepUrl = $steps[$k]['url'] ?? $steps[$k]['value'] ?? $stepUrl;
+                        }
+                    }
+
                     if (empty($issuesByStep[$i])) continue;
                     $stepIssues = $issuesByStep[$i];
                     $stepDesc = $i === 0 ? "Initial Load" : ($steps[$i-1]['type'] . " " . ($steps[$i-1]['selector'] ?? ''));
@@ -336,35 +351,167 @@ include 'includes/header.php';
                                                 <div id="collapse<?= $uniqueId ?>" class="accordion-collapse collapse" data-bs-parent="#accordionStep<?= $i ?>">
                                                     <div class="accordion-body bg-light p-2">
                                                         <div class="list-group list-group-flush">
-                                                            <?php foreach ($group['instances'] as $instIdx => $issue): ?>
-                                                                <div class="list-group-item bg-white border rounded mb-2 shadow-sm p-3">
-                                                                    <!-- Selector -->
-                                                                     <div class="mb-2">
-                                                                        <small class="text-muted fw-bold text-uppercase d-block" style="font-size: 0.7rem;">Selector</small>
-                                                                        <code class="text-break bg-light px-1 rounded d-block mt-1"><?= htmlspecialchars($issue['selector']) ?></code>
-                                                                     </div>
-                                                                     
-                                                                     <!-- Context Snippet -->
-                                                                     <?php 
-                                                                        $parts = explode('|||', $issue['context']);
-                                                                        $snippet = $parts[0] ?? '';
-                                                                     ?>
-                                                                     <?php if($snippet): ?>
-                                                                     <div class="mb-2">
-                                                                        <small class="text-muted fw-bold text-uppercase d-block" style="font-size: 0.7rem;">Context</small>
-                                                                        <pre class="bg-light p-2 rounded mb-0 text-wrap text-break mt-1" style="font-size: 0.8rem; border: 1px solid #dee2e6;"><code><?= htmlspecialchars(substr($snippet, 0, 300)) . (strlen($snippet)>300?'...':'') ?></code></pre>
-                                                                     </div>
-                                                                     <?php endif; ?>
+                                                            <?php foreach ($group['instances'] as $instIdx => $issue): 
+                                                                $uniqueInstId = $uniqueId . '_inst' . $instIdx;
+                                                            ?>
+                                                                <div class="card mb-3 shadow-sm border" id="<?= $uniqueInstId ?>">
+                                                                    <div class="card-header d-flex justify-content-between align-items-center bg-white px-3 py-2">
+                                                                        <span class="fw-bold small text-uppercase text-muted">Instance #<?= $instIdx + 1 ?></span>
+                                                                        <?php if (!empty($issue['line_number'])): ?>
+                                                                            <span class="badge bg-light text-dark border">Line <?= $issue['line_number'] ?></span>
+                                                                        <?php endif; ?>
+                                                                    </div>
+                                                                    <div class="card-body p-3">
+                                                                        
+                                                                        <?php 
+                                                                        // Contrast Logic
+                                                                        $code = $issue['code'];
+                                                                        $fgColor = null; $bgColor = null; $ratio = null; $expected = null;
+                                                                        $rawContext = $issue['context'];
+                                                                        $parts = explode('|||', $rawContext);
+                                                                        $htmlSnippet = $parts[0];
+                                                                        $failureDetails = $parts[1] ?? $issue['message'];
 
-                                                                     <!-- Actions -->
-                                                                     <div class="mt-2 text-end">
-                                                                         <a href="https://dequeuniversity.com/rules/axe/4.8/<?= $issue['code'] ?>" target="_blank" class="btn btn-sm btn-outline-info me-1">
-                                                                            <i class="bi bi-info-circle"></i> Advice
-                                                                         </a>
-                                                                         <a href="view_in_context.php?url=<?= urlencode($pageRow['url']) ?>&selector=<?= urlencode($issue['selector']) ?>&code=<?= $issue['code'] ?>" target="_blank" class="btn btn-sm btn-outline-primary">
-                                                                            <i class="bi bi-eye"></i> Inspect
-                                                                         </a>
-                                                                     </div>
+                                                                        if ($code === 'color-contrast') {
+                                                                            if (preg_match('/Foreground color: (#(?:[0-9a-fA-F]{3}){1,2})[^,]*, background color: (#(?:[0-9a-fA-F]{3}){1,2})/i', $failureDetails, $match)) {
+                                                                                $fgColor = $match[1]; $bgColor = $match[2];
+                                                                            }
+                                                                            if (preg_match('/contrast (?:ratio )?of ([\d\.]+)/i', $failureDetails, $match)) $ratio = $match[1];
+                                                                            if (preg_match('/expected (?:contrast ratio of )?([\d\.]+)/i', $failureDetails, $match)) $expected = $match[1];
+                                                                        }
+                                                                        ?>
+
+                                                                        <!-- Contrast Preview -->
+                                                                        <?php if ($fgColor && $bgColor): ?>
+                                                                        <div class="card mb-3 shadow-sm border-start border-4 border-warning">
+                                                                            <div class="card-body p-3">
+                                                                                <div class="row align-items-center">
+                                                                                    <div class="col-md-6">
+                                                                                        <label class="text-muted small fw-bold text-uppercase mb-1">Visual Preview</label>
+                                                                                        <div class="p-3 border rounded d-flex align-items-center justify-content-center" 
+                                                                                                style="background-color: <?= $bgColor ?>; color: <?= $fgColor ?>; min-height: 80px;">
+                                                                                            <span class="fs-5 fw-bold">Sample Text</span>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                    <div class="col-md-6 mt-2 mt-md-0">
+                                                                                         <div class="d-flex align-items-baseline mb-1">
+                                                                                            <span class="h4 fw-bold mb-0 <?= ($ratio < $expected) ? 'text-danger' : 'text-success' ?>">
+                                                                                                <?= $ratio ? $ratio . ':1' : '?' ?>
+                                                                                            </span>
+                                                                                            <?php if ($expected): ?>
+                                                                                                <span class="text-muted ms-2 small">(Target: <?= $expected ?>:1)</span>
+                                                                                            <?php endif; ?>
+                                                                                        </div>
+                                                                                        <div class="font-monospace super-small text-muted" style="font-size: 0.75rem;">
+                                                                                            FG: <span class="fw-bold text-dark"><?= $fgColor ?></span> | BG: <span class="fw-bold text-dark"><?= $bgColor ?></span>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                        <?php endif; ?>
+
+                                                                        <!-- Heading Map -->
+                                                                        <?php if ($code === 'heading-order'): 
+                                                                            $hierarchy = \App\HeadingMap::getHierarchy($stepUrl, $htmlSnippet);
+                                                                            if ($hierarchy):
+                                                                        ?>
+                                                                        <div class="card mb-3 shadow-sm border-start border-4 border-info">
+                                                                            <div class="card-body p-3">
+                                                                                <h6 class="text-uppercase text-muted fw-bold small mb-2">Heading Map</h6>
+                                                                                <div class="bg-light p-2 rounded font-monospace" style="font-size: 0.8rem;">
+                                                                                    <?php foreach ($hierarchy as $h): 
+                                                                                        $indent = ($h['level'] - 1) * 15; 
+                                                                                        $isTarget = $h['is_target'];
+                                                                                        $cClass = $isTarget ? 'text-danger fw-bold' : 'text-dark';
+                                                                                        $bClass = $isTarget ? 'bg-white border rounded px-1 shadow-sm' : '';
+                                                                                    ?>
+                                                                                        <div class="mb-1 text-truncate" style="margin-left: <?= $indent ?>px;">
+                                                                                            <span class="badge bg-secondary me-1" style="font-size: 0.65rem;">H<?= $h['level'] ?></span>
+                                                                                            <span class="<?= $cClass ?> <?= $bClass ?>"><?= htmlspecialchars($h['text']) ?></span>
+                                                                                        </div>
+                                                                                    <?php endforeach; ?>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                        <?php endif; endif; ?>
+
+                                                                        <!-- Code Snippet -->
+                                                                        <?php if($htmlSnippet): ?>
+                                                                        <div class="mb-3">
+                                                                            <label class="form-label text-muted small text-uppercase fw-bold mb-1">Code Snippet</label>
+                                                                            <pre><code class="language-html"><?= htmlspecialchars($htmlSnippet) ?></code></pre>
+                                                                        </div>
+                                                                        <?php endif; ?>
+
+                                                                        <!-- Selector -->
+                                                                        <div class="mb-3">
+                                                                            <label class="form-label text-muted small text-uppercase fw-bold mb-1">Selector</label>
+                                                                            <div class="input-group input-group-sm">
+                                                                                <input type="text" class="form-control font-monospace text-muted" value="<?= htmlspecialchars($issue['selector']) ?>" readonly>
+                                                                            </div>
+                                                                        </div>
+
+                                                                        <!-- Inspector Button -->
+                                                                        <div class="d-grid mb-2">
+                                                                            <button class="btn btn-sm btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#inspect-<?= $uniqueInstId ?>" 
+                                                                                aria-expanded="false" 
+                                                                                onclick="loadSource('<?= $uniqueInstId ?>', '<?= urlencode($stepUrl) ?>', '<?= $issue['line_number'] ?? 0 ?>', '<?= urlencode($htmlSnippet) ?>')">
+                                                                                <i class="bi bi-search me-1"></i> Inspect (Source & Visual)
+                                                                            </button>
+                                                                        </div>
+
+                                                                        <!-- Inspector Content -->
+                                                                        <div class="collapse" id="inspect-<?= $uniqueInstId ?>">
+                                                                            <div class="card card-body p-0 border-0">
+                                                                                <ul class="nav nav-tabs nav-justified" id="tab-<?= $uniqueInstId ?>" role="tablist">
+                                                                                    <li class="nav-item" role="presentation">
+                                                                                        <button class="nav-link active small py-1" id="source-tab-<?= $uniqueInstId ?>" data-bs-toggle="tab" data-bs-target="#source-<?= $uniqueInstId ?>" type="button" role="tab"
+                                                                                            onclick="loadSource('<?= $uniqueInstId ?>', '<?= urlencode($stepUrl) ?>', '<?= $issue['line_number'] ?? 0 ?>', '<?= urlencode($htmlSnippet) ?>')">
+                                                                                            <i class="bi bi-code-slash"></i> Source
+                                                                                        </button>
+                                                                                    </li>
+                                                                                    <li class="nav-item" role="presentation">
+                                                                                        <button class="nav-link small py-1" id="visual-tab-<?= $uniqueInstId ?>" data-bs-toggle="tab" data-bs-target="#visual-<?= $uniqueInstId ?>" type="button" role="tab"
+                                                                                            onclick="loadIframe('<?= $uniqueInstId ?>', '<?= urlencode($stepUrl) ?>', '<?= urlencode($issue['selector']) ?>', '<?= $issue['code'] ?>')">
+                                                                                            <i class="bi bi-eye"></i> Visual
+                                                                                        </button>
+                                                                                    </li>
+                                                                                </ul>
+                                                                                <div class="tab-content border-start border-end border-bottom p-2 bg-white" id="tabContent-<?= $uniqueInstId ?>">
+                                                                                    <!-- Source Pane -->
+                                                                                    <div class="tab-pane fade show active" id="source-<?= $uniqueInstId ?>" role="tabpanel" style="position: relative; min-height: 200px;">
+                                                                                        <div id="loader-source-<?= $uniqueInstId ?>" class="position-absolute top-50 start-50 translate-middle d-none">
+                                                                                            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                                                                        </div>
+                                                                                        <div class="ratio ratio-16x9">
+                                                                                            <iframe id="iframe-source-<?= $uniqueInstId ?>" src="about:blank" title="Page Source" class="border w-100 h-100" onload="hideLoader('source', '<?= $uniqueInstId ?>')"></iframe>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                    <!-- Visual Pane -->
+                                                                                    <div class="tab-pane fade" id="visual-<?= $uniqueInstId ?>" role="tabpanel" style="position: relative; min-height: 200px;">
+                                                                                        <div id="loader-visual-<?= $uniqueInstId ?>" class="position-absolute top-50 start-50 translate-middle d-none">
+                                                                                            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                                                                        </div>
+                                                                                        <div class="ratio ratio-16x9">
+                                                                                            <iframe id="iframe-<?= $uniqueInstId ?>" src="about:blank" title="Visual Preview" class="border w-100 h-100" onload="hideLoader('visual', '<?= $uniqueInstId ?>')"></iframe>
+                                                                                        </div>
+                                                                                        <div class="text-center mt-1 super-small text-muted" style="font-size:0.7rem;">
+                                                                                            <i class="bi bi-info-circle"></i> Element should be highlighted. <a href="view_in_context.php?url=<?= urlencode($stepUrl) ?>&selector=<?= urlencode($issue['selector']) ?>" target="_blank">Open New Tab</a>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                        
+                                                                        <!-- Fixed Advice Link (Bottom) -->
+                                                                        <div class="mt-2 text-end">
+                                                                             <a href="https://dequeuniversity.com/rules/axe/4.8/<?= $issue['code'] ?>" target="_blank" class="text-decoration-none small text-info">
+                                                                                <i class="bi bi-info-circle me-1"></i> Fix Advice (Deque)
+                                                                             </a>
+                                                                        </div>
+
+                                                                    </div>
                                                                 </div>
                                                             <?php endforeach; ?>
                                                         </div>
@@ -392,6 +539,34 @@ include 'includes/header.php';
 
 
 <script>
+
+    // Inspector Tab Helpers
+    window.showLoader = function(type, index) {
+        const loader = document.getElementById('loader-' + type + '-' + index);
+        if (loader) loader.classList.remove('d-none');
+    };
+
+    window.hideLoader = function(type, index) {
+        const loader = document.getElementById('loader-' + type + '-' + index);
+        if (loader) loader.classList.add('d-none');
+    };
+
+    window.loadIframe = function(index, urlEncoded, selectorEncoded, code) {
+        const iframe = document.getElementById('iframe-' + index);
+        if (iframe && iframe.src === 'about:blank') {
+            showLoader('visual', index);
+            iframe.src = 'view_in_context.php?url=' + urlEncoded + '&selector=' + selectorEncoded + '&code=' + code;
+        }
+    };
+    
+    window.loadSource = function(index, urlEncoded, lineNumber, snippetEncoded) {
+        const iframe = document.getElementById('iframe-source-' + index);
+        if (iframe && iframe.src === 'about:blank') {
+            showLoader('source', index);
+            iframe.src = 'view_in_context.php?mode=source&url=' + urlEncoded + '&line=' + lineNumber + '&snippet=' + snippetEncoded;
+        }
+    };
+
 document.querySelectorAll('.btn-scan-journey').forEach(btn => {
     btn.addEventListener('click', function() {
         if (!confirm('Queue this journey for immediate scanning?')) return;
@@ -431,5 +606,7 @@ document.querySelectorAll('.btn-scan-journey').forEach(btn => {
     });
 });
 </script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
 
 <?php include 'includes/footer.php'; ?>
