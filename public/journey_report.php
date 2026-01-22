@@ -300,50 +300,78 @@ include 'includes/header.php';
                                     <div class="small text-muted">Screenshot at Step <?= $i ?></div>
                                 </div>
                                 <div class="col-md-9">
-                                    <div class="list-group list-group-flush">
-                                        <?php foreach ($stepIssues as $issue): ?>
-                                            <div class="list-group-item px-0">
-                                                <div class="d-flex justify-content-between align-items-start mb-1">
-                                                     <div>
-                                                        <span class="badge bg-<?= $issue['type'] === 'error' ? 'danger' : 'warning text-dark' ?> me-1"><?= $issue['type'] ?></span>
-                                                        <span class="fw-bold text-danger"><?= htmlspecialchars($issue['message']) ?></span>
-                                                     </div>
-                                                     <small class="text-muted font-monospace"><?= htmlspecialchars($issue['code']) ?></small>
-                                                </div>
-                                                
-                                                <div class="ms-1 ps-3 border-start border-3 border-light">
-                                                     <!-- Selector -->
-                                                     <div class="mb-1">
-                                                        <small class="text-muted fw-bold text-uppercase" style="font-size: 0.7rem;">Selector</small><br>
-                                                        <code class="text-break bg-light px-1 rounded"><?= htmlspecialchars($issue['selector']) ?></code>
-                                                     </div>
-                                                     
-                                                     <!-- Context Snippet -->
-                                                     <?php 
-                                                        // Parse Context (Snippet ||| Details)
-                                                        $parts = explode('|||', $issue['context']);
-                                                        $snippet = $parts[0] ?? '';
-                                                     ?>
-                                                     <?php if($snippet): ?>
-                                                     <div class="mb-2">
-                                                        <small class="text-muted fw-bold text-uppercase" style="font-size: 0.7rem;">Context</small><br>
-                                                        <pre class="bg-light p-2 rounded mb-0 text-wrap text-break" style="font-size: 0.8rem; border: 1px solid #dee2e6;"><code><?= htmlspecialchars(substr($snippet, 0, 300)) . (strlen($snippet)>300?'...':'') ?></code></pre>
-                                                     </div>
-                                                     <?php endif; ?>
+                                    <div class="accordion" id="accordionStep<?= $i ?>">
+                                        <?php 
+                                            // Group issues by code for aggregation
+                                            $groupedStepIssues = [];
+                                            foreach ($stepIssues as $issue) {
+                                                $k = $issue['code'];
+                                                if (!isset($groupedStepIssues[$k])) {
+                                                    $groupedStepIssues[$k] = [
+                                                        'code' => $issue['code'],
+                                                        'message' => $issue['message'],
+                                                        'type' => $issue['type'],
+                                                        'instances' => []
+                                                    ];
+                                                }
+                                                $groupedStepIssues[$k]['instances'][] = $issue;
+                                            }
+                                        ?>
+                                        <?php foreach ($groupedStepIssues as $groupKey => $group): 
+                                            $uniqueId = "step{$i}_" . preg_replace('/[^a-z0-9]/i', '_', $group['code']);
+                                            $instanceCount = count($group['instances']);
+                                            $badgeClass = $group['type'] === 'error' ? 'bg-danger' : 'bg-warning text-dark';
+                                        ?>
+                                            <div class="accordion-item border-bottom mb-2 rounded">
+                                                <h2 class="accordion-header" id="heading<?= $uniqueId ?>">
+                                                    <button class="accordion-button collapsed py-2" type="button" data-bs-toggle="collapse" data-bs-target="#collapse<?= $uniqueId ?>">
+                                                        <div class="d-flex align-items-center w-100 me-3">
+                                                            <span class="badge <?= $badgeClass ?> me-2"><?= $instanceCount ?></span>
+                                                            <div class="text-truncate fw-bold text-dark" style="max-width: 80%;">
+                                                                <?= htmlspecialchars($group['message']) ?>
+                                                            </div>
+                                                        </div>
+                                                    </button>
+                                                </h2>
+                                                <div id="collapse<?= $uniqueId ?>" class="accordion-collapse collapse" data-bs-parent="#accordionStep<?= $i ?>">
+                                                    <div class="accordion-body bg-light p-2">
+                                                        <div class="list-group list-group-flush">
+                                                            <?php foreach ($group['instances'] as $instIdx => $issue): ?>
+                                                                <div class="list-group-item bg-white border rounded mb-2 shadow-sm p-3">
+                                                                    <!-- Selector -->
+                                                                     <div class="mb-2">
+                                                                        <small class="text-muted fw-bold text-uppercase d-block" style="font-size: 0.7rem;">Selector</small>
+                                                                        <code class="text-break bg-light px-1 rounded d-block mt-1"><?= htmlspecialchars($issue['selector']) ?></code>
+                                                                     </div>
+                                                                     
+                                                                     <!-- Context Snippet -->
+                                                                     <?php 
+                                                                        $parts = explode('|||', $issue['context']);
+                                                                        $snippet = $parts[0] ?? '';
+                                                                     ?>
+                                                                     <?php if($snippet): ?>
+                                                                     <div class="mb-2">
+                                                                        <small class="text-muted fw-bold text-uppercase d-block" style="font-size: 0.7rem;">Context</small>
+                                                                        <pre class="bg-light p-2 rounded mb-0 text-wrap text-break mt-1" style="font-size: 0.8rem; border: 1px solid #dee2e6;"><code><?= htmlspecialchars(substr($snippet, 0, 300)) . (strlen($snippet)>300?'...':'') ?></code></pre>
+                                                                     </div>
+                                                                     <?php endif; ?>
 
-                                                     <!-- Actions -->
-                                                     <div class="mt-2">
-                                                         <a href="https://dequeuniversity.com/rules/axe/4.8/<?= $issue['code'] ?>" target="_blank" class="text-decoration-none small text-info">
-                                                            <i class="bi bi-info-circle me-1"></i> Fix Advice
-                                                         </a>
-                                                         <span class="mx-2 text-muted">|</span>
-                                                         <!-- Inspect Link (Needs Page ID, but journey pages are special. We can link to View Context if we have URL) -->
-                                                         <!-- Construct URL for View Context. Use current step URL if navigating? Or just page URL? -->
-                                                         <!-- Ideally we'd link to view_in_context.php but we need page_id. We have $pageRow['id'] -->
-                                                         <a href="view_in_context.php?url=<?= urlencode($pageRow['url']) ?>&selector=<?= urlencode($issue['selector']) ?>&code=<?= $issue['code'] ?>" target="_blank" class="text-decoration-none small text-primary">
-                                                            <i class="bi bi-eye me-1"></i> Inspect
-                                                         </a>
-                                                     </div>
+                                                                     <!-- Actions -->
+                                                                     <div class="mt-2 text-end">
+                                                                         <a href="https://dequeuniversity.com/rules/axe/4.8/<?= $issue['code'] ?>" target="_blank" class="btn btn-sm btn-outline-info me-1">
+                                                                            <i class="bi bi-info-circle"></i> Advice
+                                                                         </a>
+                                                                         <a href="view_in_context.php?url=<?= urlencode($pageRow['url']) ?>&selector=<?= urlencode($issue['selector']) ?>&code=<?= $issue['code'] ?>" target="_blank" class="btn btn-sm btn-outline-primary">
+                                                                            <i class="bi bi-eye"></i> Inspect
+                                                                         </a>
+                                                                     </div>
+                                                                </div>
+                                                            <?php endforeach; ?>
+                                                        </div>
+                                                        <div class="text-end text-muted small px-2">
+                                                            Code: <span class="font-monospace"><?= htmlspecialchars($group['code']) ?></span>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         <?php endforeach; ?>
