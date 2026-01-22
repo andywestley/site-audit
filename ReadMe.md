@@ -108,9 +108,16 @@ Set up a **Cron Job** (Linux) or **Scheduled Task** (Plesk) to run the worker **
 The following features are planned for future releases:
 
 1.  **User Journey Recording**:
-    *   **Phase 1 (Completed)**: Record single-site journeys (click, type, navigate) and scan dynamic states.
-    *   **Phase 2**: Augment Accessibility Statements with user-focused journey descriptions.
-    *   **Long Term**: Support multi-site journeys (e.g., Federated SSO -> Sign Up).
+1.  **User Journey Recording & Deep Analysis**:
+    *   **Phase 1 (Completed)**: Record and replay usage flows (clicks, forms, navigation) with "Snapshot" accessibility analysis at every step.
+    *   **Phase 2: Interaction Dynamics (The "In-Between" Spaces)**:
+        *   **Focus Path Tracking**: Record the exact history of active elements during interactions to detect "Focus Drop" (reset to body) or unexpected jumping.
+        *   **Live Region Monitor**: Capture and log all `aria-live` announcements to verify that screen readers are alerted to dynamic content changes (e.g., "Item added to cart").
+        *   **State Integrity Check**: verify that ARIA states (`aria-expanded`, `aria-selected`) actually match the visible DOM state (e.g., did the menu *actually* appear when the button said `true`?).
+    *   **Phase 3: Advanced Heuristics**:
+        *   **Keyboard Trap Detection**: Auto-detect loops where focus cannot escape a container.
+        *   **Layout Shift Analysis (CLS)**: Measure layout instability triggered specifically by user interactions (disorienting movement).
+    *   **Long Term**: Federated SSO support and multi-site flows.
 
 3.  **Remediation Workflow**:
     *   "Mark as Fixed" button for developers.
