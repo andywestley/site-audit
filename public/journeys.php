@@ -65,10 +65,11 @@ include 'includes/header.php';
                 <table class="table table-hover mb-0 align-middle">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 40%;">Journey Name</th>
+                            <th style="width: 30%;">Journey Name</th>
+                            <th>Score</th>
+                            <th>Issues</th>
                             <th>Steps</th>
                             <th>Last Scanned</th>
-                            <th>Status</th>
                             <th class="text-end">Actions</th>
                         </tr>
                     </thead>
@@ -76,10 +77,58 @@ include 'includes/header.php';
                         <?php foreach ($journeys as $j): 
                             $steps = json_decode($j['steps'], true);
                             $stepCount = is_array($steps) ? count($steps) : 0;
-                            // Find status from pages table if possible, or just standard
-                            // Ideally we'd join with 'pages' to get last_checked status, but for now we have no status in journeys table.
-                            // We can check if file exists or check pages table. 
-                            // For simplicity, just use the scanned date or "Not Scanned".
+                            
+                            // Fetch Page & Stats
+                            // We need to match the journey to a 'page' record to get scan data
+                            $stmtPage = $db->getPdo()->prepare("SELECT id, last_checked FROM pages WHERE url = ? AND site_id = ?");
+                            $stmtPage->execute(["JOURNEY:" . $j['id'], $site_id]);
+                            $pageRow = $stmtPage->fetch(PDO::FETCH_ASSOC);
+
+                            $score = '-';
+                            $issueCount = '-';
+                            $stepsWithIssues = 0;
+                            $lastScanned = 'Never';
+                            $statusBadge = '<span class="badge bg-secondary">New</span>';
+
+                            if ($pageRow) {
+                                $lastScanned = $pageRow['last_checked'] ? date('M j, Y H:i', strtotime($pageRow['last_checked'])) : 'Never';
+                                
+                                // Get Issues
+                                $stmtIssues = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ?");
+                                $stmtIssues->execute([$pageRow['id']]);
+                                $allIssues = $stmtIssues->fetchAll(PDO::FETCH_ASSOC);
+
+                                // Calculate Score (Simplified logic similar to ReportRepository)
+                                $totalIssues = count($allIssues);
+                                $issueCount = $totalIssues;
+
+                                // Calc Score
+                                // Snapshot for simplified score: assume 1 page (the journey)
+                                $tagCounts = [];
+                                foreach ($allIssues as $i) {
+                                    $tags = explode(',', $i['wcag_criteria'] ?? '');
+                                    foreach($tags as $t) if(trim($t)) $tagCounts[trim($t)] = ($tagCounts[trim($t)] ?? 0) + 1;
+                                }
+                                $stats = $reportRepo->calculateScore([
+                                    'total_pages' => 1,
+                                    'issue_breakdown' => json_encode($tagCounts),
+                                    'site_wide_issues' => 0
+                                ]);
+                                $scoreVal = $stats['score'];
+                                $scoreClass = $scoreVal >= 80 ? 'text-success' : ($scoreVal >= 50 ? 'text-warning' : 'text-danger');
+                                $score = "<strong class='$scoreClass'>$scoreVal</strong>";
+
+                                // Steps with Issues
+                                $affectedSteps = [];
+                                foreach ($allIssues as $i) {
+                                    if (preg_match('/^\[Step (\d+):/', $i['context'], $m)) {
+                                        $affectedSteps[$m[1]] = true;
+                                    } else {
+                                        $affectedSteps[0] = true; // Step 0 (Load)
+                                    }
+                                }
+                                $stepsWithIssues = count($affectedSteps);
+                            }
                         ?>
                             <tr>
                                 <td>
@@ -90,26 +139,45 @@ include 'includes/header.php';
                                     </div>
                                     <small class="text-muted"><?= htmlspecialchars($j['description'] ?? '') ?></small>
                                 </td>
+                                <td><?= $score ?></td>
+                                <td><?= $issueCount ?></td>
                                 <td>
-                                    <span class="badge bg-light text-dark border"><?= $stepCount ?> Steps</span>
+                                    <div class="small">
+                                        <div>Tested: <strong><?= $stepCount ?></strong></div>
+                                        <div class="text-muted">Issues: <strong><?= $stepsWithIssues ?></strong></div>
+                                    </div>
                                 </td>
-                                <td>
-                                    <span class="text-muted">-</span>
-                                </td>
-                                <td>
-                                    <span class="badge bg-secondary">Ready</span>
+                                <td class="text-muted small">
+                                    <?= $lastScanned ?>
                                 </td>
                                 <td class="text-end">
-                                    <div class="btn-group">
-                                        <button type="button" class="btn btn-sm btn-outline-success btn-scan-journey" data-id="<?= $j['id'] ?>" title="Run Scan">
-                                            <i class="bi bi-play-fill"></i>
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                            Actions
                                         </button>
-                                        <a href="edit_journey.php?id=<?= $j['id'] ?>&site_id=<?= $site_id ?>" class="btn btn-sm btn-outline-primary" title="Edit">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="if(confirm('Delete journey?')) { var f = document.createElement('form'); f.method='POST'; f.innerHTML='<input type=hidden name=delete_id value=<?= $j['id'] ?>>'; document.body.appendChild(f); f.submit(); }" title="Delete">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li>
+                                                <a class="dropdown-item btn-scan-journey" href="#" data-id="<?= $j['id'] ?>">
+                                                    <i class="bi bi-play-circle me-2"></i> Scan Now
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item" href="journey_report.php?id=<?= $j['id'] ?>">
+                                                    <i class="bi bi-bar-chart me-2"></i> View Report
+                                                </a>
+                                            </li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <a class="dropdown-item" href="edit_journey.php?id=<?= $j['id'] ?>&site_id=<?= $site_id ?>">
+                                                    <i class="bi bi-pencil me-2"></i> Edit
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item text-danger" href="#" onclick="if(confirm('Delete journey?')) { var f = document.createElement('form'); f.method='POST'; f.innerHTML='<input type=hidden name=delete_id value=<?= $j['id'] ?>>'; document.body.appendChild(f); f.submit(); return false; }">
+                                                    <i class="bi bi-trash me-2"></i> Delete
+                                                </a>
+                                            </li>
+                                        </ul>
                                     </div>
                                 </td>
                             </tr>

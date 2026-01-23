@@ -19,15 +19,15 @@ if (!$page) die("Page not found");
 $stmt = $pdo->prepare("SELECT * FROM scan_history WHERE page_id = ? ORDER BY created_at DESC");
 $stmt->execute([$page_id]);
 $history = $stmt->fetchAll(PDO::FETCH_ASSOC);
-?>
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $page['site_name'], 'url' => "site.php?id=" . $page['site_id']],
     ['label' => 'Page Details', 'url' => "page.php?id=" . $page['id']],
     ['label' => 'Scan History']
 ];
+
+require_once __DIR__ . '/includes/header.php';
 ?>
-<?php require_once __DIR__ . '/includes/header.php'; ?>
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h3 text-break">Scan History: <?= htmlspecialchars($page['url']) ?></h1>
