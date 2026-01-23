@@ -31,12 +31,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
 }
 
 $journeys = $repo->getAllForSite($site_id);
-$pageTitle = "User Journeys";
+$pageTitle = "Journeys and interactivity";
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $site['name'], 'url' => "site.php?id=$site_id"],
-    ['label' => 'User Journeys'] // Active
+    ['label' => 'Journeys and interactivity'] // Active
 ];
 
 include 'includes/header.php';
@@ -44,7 +44,7 @@ include 'includes/header.php';
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1><?= htmlspecialchars($site['name']) ?>: User Journeys</h1>
+            <h1><?= htmlspecialchars($site['name']) ?>: Journeys and interactivity</h1>
             <p class="text-muted">Manage recorded user flows for accessibility testing.</p>
         </div>
         <div>
@@ -56,7 +56,7 @@ include 'includes/header.php';
     <?php if (empty($journeys)): ?>
         <div class="alert alert-info py-4 text-center">
             <h4 class="alert-heading"><i class="bi bi-diagram-3"></i> No Journeys Yet</h4>
-            <p>User Journeys allow you to test critical flows (like Login, Checkout) step-by-step.</p>
+            <p>Journeys and interactivity allow you to test critical flows (like Login, Checkout) step-by-step.</p>
             <a href="edit_journey.php?site_id=<?= $site_id ?>" class="btn btn-primary mt-2">Create First Journey</a>
         </div>
     <?php else: ?>
@@ -65,10 +65,10 @@ include 'includes/header.php';
                 <table class="table table-hover mb-0 align-middle">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 30%;">Journey Name</th>
-                            <th>Score</th>
-                            <th>Issues</th>
-                            <th>Steps</th>
+                            <th style="width: 25%;">Journey</th>
+                            <th class="text-center">Steps</th>
+                            <th class="text-center">Score</th>
+                            <th>Issue Breakdown</th>
                             <th>Last Scanned</th>
                             <th class="text-end">Actions</th>
                         </tr>
@@ -77,6 +77,8 @@ include 'includes/header.php';
                         <?php foreach ($journeys as $j): 
                             $steps = json_decode($j['steps'], true);
                             $stepCount = is_array($steps) ? count($steps) : 0;
+                            // Add Load step
+                            $displayStepCount = $stepCount + 1;
                             
                             // Fetch Page & Stats
                             // We need to match the journey to a 'page' record to get scan data
@@ -85,25 +87,23 @@ include 'includes/header.php';
                             $pageRow = $stmtPage->fetch(PDO::FETCH_ASSOC);
 
                             $score = '-';
-                            $issueCount = '-';
-                            $stepsWithIssues = 0;
+                            $scoreClass = 'text-muted';
+                            $scoreBadgeClass = 'bg-light text-muted border';
+                            $scoreLabel = 'Pending';
+                            $c = ['A'=>0, 'AA'=>0, 'AAA'=>0, 'BP'=>0, '508'=>0, 'Review'=>0, 'Total'=>0];
                             $lastScanned = 'Never';
-                            $statusBadge = '<span class="badge bg-secondary">New</span>';
+                            $hasData = false;
 
                             if ($pageRow) {
-                                $lastScanned = $pageRow['last_checked'] ? date('M j, Y H:i', strtotime($pageRow['last_checked'])) : 'Never';
-                                
+                                $lastScanned = $pageRow['last_checked'] ? date('M d, H:i', strtotime($pageRow['last_checked'])) : 'Never';
+                                $hasData = true;
+
                                 // Get Issues
                                 $stmtIssues = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ?");
                                 $stmtIssues->execute([$pageRow['id']]);
                                 $allIssues = $stmtIssues->fetchAll(PDO::FETCH_ASSOC);
 
-                                // Calculate Score (Simplified logic similar to ReportRepository)
-                                $totalIssues = count($allIssues);
-                                $issueCount = $totalIssues;
-
                                 // Calc Score
-                                // Snapshot for simplified score: assume 1 page (the journey)
                                 $tagCounts = [];
                                 foreach ($allIssues as $i) {
                                     $tags = explode(',', $i['wcag_criteria'] ?? '');
@@ -114,39 +114,76 @@ include 'includes/header.php';
                                     'issue_breakdown' => json_encode($tagCounts),
                                     'site_wide_issues' => 0
                                 ]);
-                                $scoreVal = $stats['score'];
-                                $scoreClass = $scoreVal >= 80 ? 'text-success' : ($scoreVal >= 50 ? 'text-warning' : 'text-danger');
-                                $score = "<strong class='$scoreClass'>$scoreVal</strong>";
-
-                                // Steps with Issues
-                                $affectedSteps = [];
-                                foreach ($allIssues as $i) {
-                                    if (preg_match('/^\[Step (\d+):/', $i['context'], $m)) {
-                                        $affectedSteps[$m[1]] = true;
-                                    } else {
-                                        $affectedSteps[0] = true; // Step 0 (Load)
-                                    }
-                                }
-                                $stepsWithIssues = count($affectedSteps);
+                                
+                                $score = $stats['score'];
+                                $c = $stats['counts'] ?? $c;
+                                
+                                $scoreClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger');
+                                $scoreBadgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger');
+                                $scoreLabel = $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical'));
                             }
                         ?>
                             <tr>
                                 <td>
-                                    <div class="fw-bold">
+                                    <h5 class="mb-0">
                                         <a href="journey_report.php?id=<?= $j['id'] ?>" class="text-decoration-none text-dark">
                                             <?= htmlspecialchars($j['name']) ?>
                                         </a>
-                                    </div>
-                                    <small class="text-muted"><?= htmlspecialchars($j['description'] ?? '') ?></small>
+                                    </h5>
+                                    <small class="text-muted d-block text-truncate" style="max-width: 300px;">
+                                        <?= htmlspecialchars($j['description'] ?? '') ?>
+                                    </small>
                                 </td>
-                                <td><?= $score ?></td>
-                                <td><?= $issueCount ?></td>
+                                
+                                <!-- Steps -->
+                                <td class="text-center">
+                                    <span class="fw-bold"><?= $displayStepCount ?></span>
+                                </td>
+                                
+                                <!-- Score -->
+                                <td class="text-center">
+                                    <?php if($hasData): ?>
+                                        <div class="d-flex flex-column align-items-center">
+                                            <span class="h4 mb-0 fw-bold <?= $scoreClass ?>"><?= $score ?></span>
+                                            <span class="badge rounded-pill <?= $scoreBadgeClass ?>" style="font-size: 0.6rem;">
+                                                <?= $scoreLabel ?>
+                                            </span>
+                                        </div>
+                                    <?php else: ?>
+                                        <span class="badge bg-light text-muted border">Pending</span>
+                                    <?php endif; ?>
+                                </td>
+                                
+                                <!-- Breakdown -->
                                 <td>
-                                    <div class="small">
-                                        <div>Tested: <strong><?= $stepCount ?></strong></div>
-                                        <div class="text-muted">Issues: <strong><?= $stepsWithIssues ?></strong></div>
-                                    </div>
+                                    <?php if($hasData): ?>
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <div class="text-center border rounded px-2 py-1 bg-light">
+                                                <div class="small text-muted" style="font-size: 0.65rem;">Level A</div>
+                                                <div class="fw-bold text-danger" style="font-size: 0.9rem;"><?= $c['A'] ?></div>
+                                            </div>
+                                            <div class="text-center border rounded px-2 py-1 bg-light">
+                                                <div class="small text-muted" style="font-size: 0.65rem;">Level AA</div>
+                                                <div class="fw-bold text-warning text-dark" style="font-size: 0.9rem;"><?= $c['AA'] ?></div>
+                                            </div>
+                                            <div class="text-center border rounded px-2 py-1 bg-light">
+                                                <div class="small text-muted" style="font-size: 0.65rem;">AAA</div>
+                                                <div class="fw-bold text-primary" style="font-size: 0.9rem;"><?= $c['AAA'] ?></div>
+                                            </div>
+                                            <div class="text-center border rounded px-2 py-1 bg-light">
+                                                <div class="small text-muted" style="font-size: 0.65rem;">508</div>
+                                                <div class="fw-bold text-secondary" style="font-size: 0.9rem;"><?= $c['508'] ?></div>
+                                            </div>
+                                            <div class="text-center border rounded px-2 py-1 bg-light">
+                                                <div class="small text-muted" style="font-size: 0.65rem;">Best Prac</div>
+                                                <div class="fw-bold text-success" style="font-size: 0.9rem;"><?= $c['BP'] ?></div>
+                                            </div>
+                                        </div>
+                                    <?php else: ?>
+                                        <span class="text-muted small">No data yet</span>
+                                    <?php endif; ?>
                                 </td>
+
                                 <td class="text-muted small">
                                     <?= $lastScanned ?>
                                 </td>

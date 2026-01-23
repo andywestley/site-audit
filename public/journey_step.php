@@ -109,7 +109,7 @@ $pageTitle = "Journey Step $currentStepIdx: " . htmlspecialchars($journey['name'
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => 'User Journeys', 'url' => "journeys.php?site_id=$site_id"],
+    ['label' => 'Journeys and interactivity', 'url' => "journeys.php?site_id=$site_id"],
     ['label' => $journey['name'], 'url' => "journey_report.php?id=$journeyId"],
     ['label' => "Step $currentStepIdx"]
 ];

@@ -62,7 +62,7 @@ $pageTitle = $id ? "Edit Journey" : "New Journey";
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $site['name'] ?? 'Site', 'url' => "site.php?id=$site_id"],
-    ['label' => 'User Journeys', 'url' => "journeys.php?site_id=$site_id"],
+    ['label' => 'Journeys and interactivity', 'url' => "journeys.php?site_id=$site_id"],
     ['label' => $id ? 'Edit' : 'New Journey']
 ];
 
