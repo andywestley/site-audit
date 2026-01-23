@@ -87,7 +87,7 @@ $breakdown = [
 ];
 
 $totalIssues = count($issues);
-$lastScan = $issues[0]['last_checked'] ?? 'Never';
+$lastScan = $pageRow['last_checked'] ? date('M j, Y H:i', strtotime($pageRow['last_checked'])) : 'Never';
 
 // Group by Step
 $issuesByStep = [];
@@ -102,6 +102,10 @@ foreach ($issues as $issue) {
         $issuesByStep[0][] = $issue;
     }
 }
+
+// ... (skipping chrome json prep for brevity of context match, but we need to match surrounding lines if we don't include it. 
+// Actually I can just target the block above and below if I include the middle unchanged or use multiple chunks.)
+// Let's use the $lastScan variable which was line 90.
 
 // Prepare Chrome JSON for download
 $chromeJson = [
@@ -124,7 +128,7 @@ $pageTitle = "Journey Report: " . htmlspecialchars($journey['name']);
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => 'Site', 'url' => "site.php?id=$site_id"], // Simplified label as site name not fetched here yet? No, we need site name.
+    ['label' => 'Site', 'url' => "site.php?id=$site_id"], 
     ['label' => 'User Journeys', 'url' => "journeys.php?site_id=$site_id"],
     ['label' => $journey['name']]
 ];
@@ -219,7 +223,8 @@ include 'includes/header.php';
                 <div class="card-body d-flex flex-column justify-content-center">
                     <div class="d-flex justify-content-center align-items-center mb-3">
                          <div class="text-center px-4 border-end">
-                            <div class="display-6 fw-bold"><?= $stepCount ?></div>
+                            <!-- We add +1 for the Initial Load step -->
+                            <div class="display-6 fw-bold"><?= $stepCount + 1 ?></div>
                             <div class="small text-muted text-uppercase">Steps Tested</div>
                          </div>
                          <div class="text-center px-4">
