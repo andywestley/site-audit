@@ -76,7 +76,19 @@ foreach ($issues as $issue) {
 }
 
 // Calculate URL for THIS step
-$stepUrl = $journey['start_url'] ?? 'about:blank';
+$stepUrl = $journey['start_url'] ?? '';
+
+// If no start_url in DB, try to find first navigate step
+if (empty($stepUrl) && is_array($steps)) {
+    foreach ($steps as $s) {
+        if (($s['type'] ?? '') === 'navigate') {
+            $stepUrl = $s['url'] ?? $s['value'] ?? '';
+            if ($stepUrl) break;
+        }
+    }
+}
+if (empty($stepUrl)) $stepUrl = 'about:blank';
+
 for($k=0; $k < $currentStepIdx; $k++) {
     if (($steps[$k]['type'] ?? '') === 'navigate') {
             $stepUrl = $steps[$k]['url'] ?? $steps[$k]['value'] ?? $stepUrl;
@@ -147,7 +159,7 @@ include 'includes/header.php';
             <div class="sticky-sidebar pe-lg-3 mb-4">
                 
                 <!-- Metadata Card -->
-                <div class="card mb-3 shadow-sm border-0 bg-light">
+                <div class="card mb-3 border-0 bg-light">
                     <div class="card-body">
                         <h6 class="text-uppercase text-muted fw-bold small mb-2">Step Details</h6>
                         <table class="table table-sm table-borderless small mb-0">
@@ -166,7 +178,7 @@ include 'includes/header.php';
                 </div>
 
                 <!-- Screenshot -->
-                <div class="card mb-3 shadow-sm">
+                <div class="card mb-3">
                     <div class="card-header bg-white py-2">
                         <small class="fw-bold text-uppercase text-muted">Screenshot</small>
                     </div>
@@ -193,7 +205,7 @@ include 'includes/header.php';
                 ?>
                 
                 <?php if (!empty($focusLogs)): ?>
-                <div class="card mb-3 shadow-sm border-0">
+                <div class="card mb-3 border-0">
                     <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
                         <small class="fw-bold text-uppercase text-muted">Focus Path</small>
                         <span class="badge bg-info text-dark"><?= count($focusLogs) ?> Events</span>
@@ -235,7 +247,7 @@ include 'includes/header.php';
                     $liveLogs = array_filter($focusLogs ?? [], fn($l) => $l['type'] === 'live-region');
                 ?>
                 <?php if (!empty($liveLogs)): ?>
-                <div class="card mb-3 shadow-sm border-0 border-start border-4 border-success">
+                <div class="card mb-3 border-0 border-start border-4 border-success">
                     <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
                         <small class="fw-bold text-uppercase text-muted">Speech Log</small>
                         <span class="badge bg-success text-white"><?= count($liveLogs) ?> Announcements</span>
@@ -260,7 +272,7 @@ include 'includes/header.php';
                 <?php endif; ?>
 
                 <!-- Issue Summary -->
-                <div class="list-group shadow-sm small">
+                <div class="list-group small">
                     <div class="list-group-item bg-dark text-white d-flex justify-content-between align-items-center">
                         <span class="fw-bold">Issues Found</span>
                         <span class="badge bg-danger"><?= count($stepIssues) ?></span>
@@ -291,7 +303,7 @@ include 'includes/header.php';
         <div class="col-lg-8">
             
             <?php if (empty($stepIssues)): ?>
-                <div class="alert alert-success text-center py-5 shadow-sm">
+                <div class="alert alert-success text-center py-5">
                     <i class="bi bi-check-circle-fill display-1 text-success mb-3"></i>
                     <h4 class="alert-heading">No Issues Found</h4>
                     <p>This step passed all accessibility checks.</p>
@@ -319,7 +331,7 @@ include 'includes/header.php';
                     $uniqueGroupId = "group-" . md5($group['code']);
                     $badgeClass = $group['type'] === 'error' ? 'bg-danger' : 'bg-warning text-dark';
                 ?>
-                    <div class="card mb-4 shadow-sm border-0" id="<?= $uniqueGroupId ?>">
+                    <div class="card mb-4 border-0" id="<?= $uniqueGroupId ?>">
                         <div class="card-header bg-white border-bottom py-3">
                              <div class="d-flex align-items-center">
                                 <span class="badge <?= $badgeClass ?> me-2"><?= count($group['instances']) ?></span>
@@ -332,7 +344,7 @@ include 'includes/header.php';
                             <?php foreach ($group['instances'] as $instIdx => $issue): 
                                 $uniqueInstId = $uniqueGroupId . '_inst' . $instIdx;
                             ?>
-                                <div class="card mb-3 shadow-sm border" id="<?= $uniqueInstId ?>">
+                                <div class="card mb-3 border" id="<?= $uniqueInstId ?>">
                                     <div class="card-header d-flex justify-content-between align-items-center bg-white px-3 py-2">
                                         <span class="fw-bold small text-uppercase text-muted">Instance #<?= $instIdx + 1 ?></span>
                                         <?php if (!empty($issue['line_number'])): ?>
@@ -347,7 +359,9 @@ include 'includes/header.php';
                                         $fgColor = null; $bgColor = null; $ratio = null; $expected = null;
                                         $rawContext = $issue['context'];
                                         $parts = explode('|||', $rawContext);
-                                        $htmlSnippet = $parts[0];
+                                        // CLEAN THE SNIPPET: Remove [Step X: ...] prefix
+                                        $htmlSnippet = preg_replace('/^\[Step \d+:.*?\]\s*/', '', $parts[0] ?? '');
+                                        
                                         $failureDetails = $parts[1] ?? $issue['message'];
 
                                         if ($code === 'color-contrast') {
@@ -361,7 +375,7 @@ include 'includes/header.php';
 
                                         <!-- Contrast Preview -->
                                         <?php if ($fgColor && $bgColor): ?>
-                                        <div class="card mb-3 shadow-sm border-start border-4 border-warning">
+                                        <div class="card mb-3 border-start border-4 border-warning">
                                             <div class="card-body p-3">
                                                 <div class="row align-items-center">
                                                     <div class="col-md-6">
@@ -394,7 +408,7 @@ include 'includes/header.php';
                                             $hierarchy = \App\HeadingMap::getHierarchy($stepUrl, $htmlSnippet);
                                             if ($hierarchy):
                                         ?>
-                                        <div class="card mb-3 shadow-sm border-start border-4 border-info">
+                                        <div class="card mb-3 border-start border-4 border-info">
                                             <div class="card-body p-3">
                                                 <h6 class="text-uppercase text-muted fw-bold small mb-2">Heading Map</h6>
                                                 <div class="bg-light p-2 rounded font-monospace" style="font-size: 0.8rem;">
@@ -402,7 +416,7 @@ include 'includes/header.php';
                                                         $indent = ($h['level'] - 1) * 15; 
                                                         $isTarget = $h['is_target'];
                                                         $cClass = $isTarget ? 'text-danger fw-bold' : 'text-dark';
-                                                        $bClass = $isTarget ? 'bg-white border rounded px-1 shadow-sm' : '';
+                                                        $bClass = $isTarget ? 'bg-white border rounded px-1' : '';
                                                     ?>
                                                         <div class="mb-1 text-truncate" style="margin-left: <?= $indent ?>px;">
                                                             <span class="badge bg-secondary me-1" style="font-size: 0.65rem;">H<?= $h['level'] ?></span>
@@ -414,8 +428,28 @@ include 'includes/header.php';
                                         </div>
                                         <?php endif; endif; ?>
 
+                                        <!-- ARIA Integrity Card -->
+                                        <?php if ($code === 'aria-integrity'): 
+                                            $details = json_decode($parts[1] ?? '{}', true);
+                                        ?>
+                                        <div class="card mb-3 border-start border-4 border-danger">
+                                            <div class="card-body p-3">
+                                                <h6 class="text-uppercase text-danger fw-bold small mb-2"><i class="bi bi-diagram-3-fill me-1"></i> ARIA State Mismatch</h6>
+                                                <p class="small mb-2"><?= htmlspecialchars($issue['message']) ?></p>
+                                                <div class="bg-light p-2 rounded small font-monospace text-muted">
+                                                    <div class="mb-1"><strong>Trigger:</strong> <span class="text-dark"><?= htmlspecialchars($details['trigger'] ?? 'Unknown') ?></span></div>
+                                                    <div class="mb-1"><strong>Controlled:</strong> <span class="text-dark"><?= htmlspecialchars($details['controlled'] ?? 'Unknown') ?></span></div>
+                                                    <div class="d-flex justify-content-between mt-2 pt-2 border-top">
+                                                        <span>aria-expanded: <strong><?= ($details['expanded'] ?? false) ? 'true' : 'false' ?></strong></span>
+                                                        <span>Visible: <strong><?= ($details['visible'] ?? false) ? 'Yes' : 'No' ?></strong></span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <?php endif; ?>
+
                                         <!-- Snippet -->
-                                        <?php if($htmlSnippet): ?>
+                                        <?php if($htmlSnippet && $code !== 'aria-integrity'): ?>
                                         <div class="mb-3">
                                             <label class="form-label text-muted small text-uppercase fw-bold mb-1">Code Snippet</label>
                                             <pre><code class="language-html"><?= htmlspecialchars($htmlSnippet) ?></code></pre>

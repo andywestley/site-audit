@@ -155,7 +155,7 @@ require_once __DIR__ . '/includes/header.php';
         <!-- RIGHT COLUMN: Instance Cards -->
         <div class="col-lg-8">
             <?php foreach ($issues as $index => $issue): ?>
-            <div class="card mb-4 shadow-sm" id="instance-<?= $index ?>">
+            <div class="card mb-4" id="instance-<?= $index ?>">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Instance #<?= $index + 1 ?></h5>
                     <?php if (!empty($issue['line_number'])): ?>
@@ -196,7 +196,7 @@ require_once __DIR__ . '/includes/header.php';
 
                     <!-- Contrast Preview Card -->
                     <?php if ($fgColor && $bgColor): ?>
-                    <div class="card mb-4 shadow-sm border-start border-4 border-warning">
+                    <div class="card mb-4 border-start border-4 border-warning">
                         <div class="card-body">
                             <div class="row align-items-center">
                                 <div class="col-md-6">
@@ -236,7 +236,7 @@ require_once __DIR__ . '/includes/header.php';
                         $hierarchy = \App\HeadingMap::getHierarchy($page['url'], $htmlSnippet);
                         ?>
                         <?php if ($hierarchy): ?>
-                        <div class="card mb-4 shadow-sm border-start border-4 border-info">
+                        <div class="card mb-4 border-start border-4 border-info">
                             <div class="card-body">
                                 <h6 class="text-uppercase text-muted fw-bold small mb-3">Heading Hierarchy Map</h6>
                                 <p class="small text-muted mb-3">

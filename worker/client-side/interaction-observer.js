@@ -77,5 +77,75 @@
         characterData: true
     });
 
+    // ARIA INTEGRITY MONITOR
+    function isVisible(el) {
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
+    window.addEventListener('click', (e) => {
+        const trigger = e.target.closest('[aria-expanded]');
+        if (!trigger) return;
+
+        const controlsId = trigger.getAttribute('aria-controls');
+        if (!controlsId) return;
+
+        const targetEl = document.getElementById(controlsId); // Handle single ID for now
+        if (!targetEl) return;
+
+        const wasExpanded = trigger.getAttribute('aria-expanded') === 'true';
+        const wasVisible = isVisible(targetEl);
+
+        // Wait for potential JS updates (React/Vue/Vanilla might verify on next tick or after animation)
+        setTimeout(() => {
+            const isExpanded = trigger.getAttribute('aria-expanded') === 'true';
+            const isVisibleNow = isVisible(targetEl);
+
+            let status = 'pass';
+            let message = '';
+
+            // CASE 1: Expanded went False -> True
+            if (!wasExpanded && isExpanded) {
+                if (!isVisibleNow) {
+                    status = 'fail';
+                    message = 'aria-expanded turned TRUE, but controlled element remains hidden.';
+                } else if (!wasVisible && isVisibleNow) {
+                    status = 'pass';
+                    message = 'Verified: Content revealed.';
+                }
+            }
+            // CASE 2: Expanded went True -> False
+            else if (wasExpanded && !isExpanded) {
+                if (isVisibleNow) {
+                    // It might be animating out, so this is a soft fail/warning
+                    status = 'warning';
+                    message = 'aria-expanded turned FALSE, but controlled element is still visible (possible animation?).';
+                }
+            }
+
+            if (status !== 'pass' || message.startsWith('Verified')) {
+                window.__interactionLogs.push({
+                    timestamp: Date.now(),
+                    type: 'integrity-check',
+                    status: status,
+                    message: message,
+                    target: {
+                        tagName: trigger.tagName,
+                        id: trigger.id || '',
+                        selector: getSelector(trigger),
+                        text: `Controls #${controlsId}`
+                    },
+                    details: {
+                        trigger: getSelector(trigger),
+                        controlled: getSelector(targetEl),
+                        expanded: isExpanded,
+                        visible: isVisibleNow
+                    }
+                });
+            }
+
+        }, 500); // 500ms delay to allow render
+
+    }, true);
+
     console.log("Interaction Observer Installed (Focus + Live Regions)");
 })();

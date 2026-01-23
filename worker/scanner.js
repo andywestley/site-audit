@@ -120,7 +120,24 @@ class Scanner {
                         // Attach interaction logs to the issues (as a special meta-issue or just logging?)
                         // Current system structure is rigid (flat list of issues).
                         // Let's create a special "info" issue that contains the logs in the 'context' or 'message' field.
+                        // Process Interaction Logs
                         if (interactionLogs && interactionLogs.length > 0) {
+                            // 1. Extract Integrity Failures
+                            const integrityFailures = interactionLogs.filter(l => l.type === 'integrity-check' && l.status !== 'pass');
+
+                            integrityFailures.forEach(fail => {
+                                mapped.push({
+                                    code: 'aria-integrity',
+                                    message: fail.message,
+                                    type: fail.status === 'fail' ? 'error' : 'warning',
+                                    context: `[Step ${stepNum}] ${fail.details?.trigger || 'Trigger'} state mismatch|||` + JSON.stringify(fail.details),
+                                    selector: fail.target.selector,
+                                    wcag: 'wcag412,wcag21a', // 4.1.2 Name, Role, Value
+                                    lineNumber: 0
+                                });
+                            });
+
+                            // 2. Store full logs (including passes) for the Timeline View
                             mapped.push({
                                 code: 'interaction-log',
                                 message: 'Interaction Focus Path',
@@ -167,18 +184,20 @@ class Scanner {
             case 'click':
                 await page.waitForSelector(step.selector, { visible: true, timeout: 5000 });
                 await page.click(step.selector);
-                // Wait for navigation or network idle? 
-                // Maybe configurable, but default to small wait or networkidle if specific
+                // Wait for potential JS updates/animations and our observer timeout (500ms)
+                await new Promise(r => setTimeout(r, 1000));
                 break;
             case 'type':
                 await page.waitForSelector(step.selector, { visible: true, timeout: 5000 });
                 await page.type(step.selector, step.value);
+                await new Promise(r => setTimeout(r, 500));
                 break;
             case 'wait':
                 await new Promise(r => setTimeout(r, step.duration || 1000));
                 break;
             case 'scroll':
                 await page.evaluate(() => window.scrollBy(0, window.innerHeight));
+                await new Promise(r => setTimeout(r, 500));
                 break;
             default:
                 logger.warn(`Unknown step type: ${step.type}`);
