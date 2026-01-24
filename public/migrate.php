@@ -54,17 +54,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $output = "Schema file not found.";
             $status = "danger";
         }
-    } elseif (!empty($script) && file_exists($rootDir . '/' . $script)) {
-        // Run specific migration script
-        // Security: Ensure script is one of the allowed files
-        if (in_array($rootDir . DIRECTORY_SEPARATOR . $script, $files) || in_array($rootDir . '/' . $script, $files)) {
+    } else {
+        // Resolve script path from the allowed list
+        $targetScript = null;
+        foreach ($migrations as $m) {
+            if ($m['filename'] === $script) {
+                $targetScript = $m['path'];
+                break;
+            }
+        }
+
+        if ($targetScript && file_exists($targetScript)) {
             // Execute via include() to avoid environment/PATH issues
             // This runs the script within the current PHP process, ensuring database access works
             ob_start();
             try {
-                // Determine path (ensure absolute)
-                $targetScript = $rootDir . DIRECTORY_SEPARATOR . $script;
-                
                 // Helper message to distinguish output
                 echo "Executing $script ...\n\n";
                 
@@ -93,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         } else {
-            $output = "Invalid script selected.";
+            $output = "Invalid or missing script selected.";
             $status = "danger";
         }
     }
