@@ -35,6 +35,22 @@ if ($view === 'pages') {
     $pages = $repo->getSitePages($site_id, $filter);
 }
 
+// --- Logic for JOURNEYS View ---
+$journeys = [];
+if ($view === 'journeys') {
+    $journeyRepo = new \App\JourneyRepository($db->getPdo());
+    $journeys = $journeyRepo->getAllForSite($site_id);
+    
+    // Handle Delete Action if in Journeys view (POST)
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_journey_id'])) {
+        $delId = $_POST['delete_journey_id'];
+        $journeyRepo->delete($delId);
+        debugLog("Journey deleted: ID $delId (Site ID: $site_id)");
+        header("Location: site.php?id=$site_id&view=journeys&msg=deleted");
+        exit;
+    }
+}
+
 // Fetch History for Chart
 $historyData = $repo->getSiteHistory($site_id);
 // Get Latest for Score (Always use Live Data for consistency with Issues table)
@@ -105,7 +121,6 @@ require_once __DIR__ . '/includes/header.php';
                     Actions
                 </button>
                 <ul class="dropdown-menu">
-                    <li><a class="dropdown-item" href="journeys.php?site_id=<?= $site_id ?>"><i class="bi bi-diagram-3 me-2"></i>Journeys and interactivity</a></li>
                     <li><a class="dropdown-item" href="edit_site.php?id=<?= $site_id ?>"><i class="bi bi-gear me-2"></i>Settings</a></li>
                     <li><hr class="dropdown-divider"></li>
                     <li><button class="dropdown-item text-warning" id="queueScan"><i class="bi bi-arrow-clockwise me-2"></i>Request Manual Scan</button></li>
@@ -144,7 +159,7 @@ require_once __DIR__ . '/includes/header.php';
                         <div class="card-body text-center d-flex flex-column justify-content-center">
                             <?php if (($latestSnapshot['total_pages'] ?? 0) > 0): ?>
                                 <h5 class="card-title text-muted text-uppercase fs-6">
-                                    Accessibility Score
+                                    Static Analysis Score
                                     <a href="#" class="text-muted ms-1" data-bs-toggle="modal" data-bs-target="#scoreExplainerModal"><small><i class="bi bi-info-circle"></i> (?)</small></a>
                                 </h5>
                                 <?php 
@@ -158,7 +173,7 @@ require_once __DIR__ . '/includes/header.php';
                                     </span>
                                 </div>
                             <?php else: ?>
-                                 <h5 class="card-title text-muted text-uppercase fs-6">Accessibility Score</h5>
+                                 <h5 class="card-title text-muted text-uppercase fs-6">Static Analysis Score</h5>
                                  <div class="display-4 fw-bold my-3 text-secondary opacity-50">--</div>
                                  <div><span class="badge bg-secondary fw-normal fs-6">Pending Scan</span></div>
                             <?php endif; ?>
@@ -171,11 +186,11 @@ require_once __DIR__ . '/includes/header.php';
                 <div class="col-md-6">
                     <div class="card h-100 shadow-sm border-primary border-2">
                         <div class="card-body text-center d-flex flex-column justify-content-center">
-                             <h5 class="card-title text-muted text-uppercase fs-6">Total Pages</h5>
-                             <div class="display-1 fw-bold text-dark my-2"><?= number_format($totalPages) ?></div>
-                             <div>
-                                <span class="badge rounded-pill bg-primary text-white fw-normal fs-6">Scanned</span>
-                             </div>
+                            <h5 class="card-title text-muted text-uppercase fs-6">Static Pages</h5>
+                            <div class="display-1 fw-bold text-dark my-2"><?= number_format($totalPages) ?></div>
+                            <div>
+                               <span class="badge rounded-pill bg-primary text-white fw-normal fs-6">Scanned</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -294,13 +309,16 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-        <div class="card-header">
+        <div class="card-header border-bottom-0 pb-0">
             <ul class="nav nav-tabs card-header-tabs">
                 <li class="nav-item">
-                    <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=issues">Issues</a>
+                    <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=issues">Static Issues</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link <?= $view === 'pages' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=pages">Pages</a>
+                    <a class="nav-link <?= $view === 'pages' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=pages">Static Pages</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link <?= $view === 'journeys' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=journeys"><i class="bi bi-diagram-3 me-2"></i>Interactive Journeys</a>
                 </li>
             </ul>
         </div>
@@ -566,6 +584,121 @@ require_once __DIR__ . '/includes/header.php';
                         <?php endif; ?>
                     </tbody>
                 </table>
+            </div>
+        <?php elseif ($view === 'journeys'): ?>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <p class="text-muted mb-0">Interactive flows allow you to script and test complex interactions (e.g. login, checkout).</p>
+                    <a href="edit_journey.php?site_id=<?= $site_id ?>" class="btn btn-primary">+ New Journey</a>
+                </div>
+
+                <?php if (empty($journeys)): ?>
+                    <div class="alert alert-info py-4 text-center">
+                        <h4 class="alert-heading"><i class="bi bi-diagram-3"></i> No Journeys Yet</h4>
+                        <p>Create your first journey to test interactive parts of your site.</p>
+                        <a href="edit_journey.php?site_id=<?= $site_id ?>" class="btn btn-primary mt-2">Create Journey</a>
+                    </div>
+                <?php else: ?>
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 25%;">Journey</th>
+                                <th class="text-center">Steps</th>
+                                <th class="text-center">Score</th>
+                                <th>Issue Breakdown</th>
+                                <th>Last Scanned</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($journeys as $j): 
+                                $steps = json_decode($j['steps'], true);
+                                $stepCount = is_array($steps) ? count($steps) : 0;
+                                $displayStepCount = $stepCount + 1; // + Load step
+                                
+                                // Fetch stats (similar to journeys.php)
+                                $stmtPage = $db->getPdo()->prepare("SELECT id, last_checked FROM pages WHERE url = ? AND site_id = ?");
+                                $stmtPage->execute(["JOURNEY:" . $j['id'], $site_id]);
+                                $pageRow = $stmtPage->fetch(PDO::FETCH_ASSOC);
+
+                                $score = '-';
+                                $scoreClass = 'text-muted';
+                                $scoreBadgeClass = 'bg-light text-muted border';
+                                $scoreLabel = 'Pending';
+                                $c = ['A'=>0, 'AA'=>0, 'AAA'=>0, 'BP'=>0, '508'=>0, 'Review'=>0, 'Total'=>0];
+                                $lastScanned = 'Never';
+                                $hasData = false;
+
+                                if ($pageRow) {
+                                    $lastScanned = $pageRow['last_checked'] ? date('M d, H:i', strtotime($pageRow['last_checked'])) : 'Never';
+                                    $hasData = true;
+
+                                    $stmtIssues = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ?");
+                                    $stmtIssues->execute([$pageRow['id']]);
+                                    $allIssues = $stmtIssues->fetchAll(PDO::FETCH_ASSOC);
+
+                                    $tagCounts = [];
+                                    foreach ($allIssues as $i) {
+                                        $tags = explode(',', $i['wcag_criteria'] ?? '');
+                                        foreach($tags as $t) if(trim($t)) $tagCounts[trim($t)] = ($tagCounts[trim($t)] ?? 0) + 1;
+                                    }
+                                    $stats = $repo->calculateScore([
+                                        'total_pages' => 1,
+                                        'issue_breakdown' => json_encode($tagCounts),
+                                        'site_wide_issues' => 0
+                                    ]);
+                                    
+                                    $score = $stats['score'];
+                                    $c = $stats['counts'] ?? $c;
+                                    $scoreClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger');
+                                    $scoreBadgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger');
+                                    $scoreLabel = $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical'));
+                                }
+                            ?>
+                                <tr>
+                                    <td>
+                                        <h5 class="mb-0">
+                                            <a href="journey_report.php?id=<?= $j['id'] ?>" class="text-decoration-none text-dark">
+                                                <?= htmlspecialchars($j['name']) ?>
+                                            </a>
+                                        </h5>
+                                        <small class="text-muted d-block text-truncate" style="max-width: 300px;">
+                                            <?= htmlspecialchars($j['description'] ?? '') ?>
+                                        </small>
+                                    </td>
+                                    <td class="text-center"><span class="fw-bold"><?= $displayStepCount ?></span></td>
+                                    <td class="text-center">
+                                        <?php if($hasData): ?>
+                                            <div class="d-flex flex-column align-items-center">
+                                                <span class="h4 mb-0 fw-bold <?= $scoreClass ?>"><?= $score ?></span>
+                                                <span class="badge rounded-pill <?= $scoreBadgeClass ?>" style="font-size: 0.6rem;"><?= $scoreLabel ?></span>
+                                            </div>
+                                        <?php else: ?>
+                                            <span class="badge bg-light text-muted border">Pending</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if($hasData): ?>
+                                            <div class="d-flex flex-wrap gap-2">
+                                                <span class="badge bg-danger" title="Level A">A: <?= $c['A'] ?></span>
+                                                <span class="badge bg-warning text-dark" title="Level AA">AA: <?= $c['AA'] ?></span>
+                                            </div>
+                                        <?php else: ?>
+                                            <span class="text-muted small">-</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="text-muted small"><?= $lastScanned ?></td>
+                                    <td class="text-end">
+                                        <div class="btn-group">
+                                            <a href="journey_report.php?id=<?= $j['id'] ?>" class="btn btn-sm btn-outline-secondary">Report</a>
+                                            <button class="btn btn-sm btn-outline-danger" onclick="if(confirm('Delete journey?')) { var f = document.createElement('form'); f.method='POST'; f.innerHTML='<input type=hidden name=delete_journey_id value=<?= $j['id'] ?>>'; document.body.appendChild(f); f.submit(); }"><i class="bi bi-trash"></i></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
     </div>
