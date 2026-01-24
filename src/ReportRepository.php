@@ -29,7 +29,7 @@ class ReportRepository {
             SELECT DISTINCT i.wcag_criteria 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ?
+            WHERE p.site_id = ? AND p.url NOT LIKE 'JOURNEY:%'
         ";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([$siteId]);
@@ -92,7 +92,7 @@ class ReportRepository {
             SELECT i.code, i.message, i.wcag_criteria, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? 
+            WHERE p.site_id = ? AND p.url NOT LIKE 'JOURNEY:%' 
         ";
         
         $params = [$siteId];
@@ -139,6 +139,8 @@ class ReportRepository {
         if ($filter === 'scannable') {
             $sql .= " AND p.status != 'excluded' AND p.status != 'error' AND p.status != 'unscannable'";
         }
+        
+        $sql .= " AND p.url NOT LIKE 'JOURNEY:%' ";
         
         // No GROUP BY needed with subqueries
 
@@ -198,7 +200,7 @@ class ReportRepository {
             SELECT MAX(p.id) as id, p.url, COUNT(i.id) as instance_count
             FROM pages p
             JOIN issues i ON p.id = i.page_id
-            WHERE p.site_id = ? AND i.code = ?
+            WHERE p.site_id = ? AND i.code = ? AND p.url NOT LIKE 'JOURNEY:%'
             GROUP BY p.url
             ORDER BY instance_count DESC
         ");
@@ -251,7 +253,7 @@ class ReportRepository {
     public function getLiveSnapshot(int $siteId): array {
         // 1. Calculate Totals
         // Get Total Pages
-        $stmtPage = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND status = 'scanned'");
+        $stmtPage = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND status = 'scanned' AND url NOT LIKE 'JOURNEY:%'");
         $stmtPage->execute([$siteId]);
         $total_pages = (int)$stmtPage->fetchColumn();
 
@@ -260,7 +262,7 @@ class ReportRepository {
             SELECT COUNT(i.id) 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND p.status = 'scanned'
+            WHERE p.site_id = ? AND p.status = 'scanned' AND p.url NOT LIKE 'JOURNEY:%'
         ");
         $stmtIssue->execute([$siteId]);
         $total_issues = (int)$stmtIssue->fetchColumn();
@@ -270,7 +272,7 @@ class ReportRepository {
             SELECT i.wcag_criteria 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND p.status = 'scanned'
+            WHERE p.site_id = ? AND p.status = 'scanned' AND p.url NOT LIKE 'JOURNEY:%'
         ");
         $stmt2->execute([$siteId]);
         $rows = $stmt2->fetchAll(PDO::FETCH_COLUMN);
@@ -292,7 +294,7 @@ class ReportRepository {
                 SELECT i.code, COUNT(DISTINCT i.page_id) as p_count 
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND p.status = 'scanned'
+                WHERE p.site_id = ? AND p.status = 'scanned' AND p.url NOT LIKE 'JOURNEY:%'
                 GROUP BY i.code
             ");
             $stmtSW->execute([$siteId]);
@@ -470,7 +472,7 @@ class ReportRepository {
                 count(*) as instance_count 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND i.type='error' 
+            WHERE p.site_id = ? AND i.type='error' AND p.url NOT LIKE 'JOURNEY:%' 
             GROUP BY i.code, i.message, p.url, i.wcag_criteria
             ORDER BY i.code, p.url
         ";
@@ -533,7 +535,7 @@ class ReportRepository {
         $sql = "SELECT message, code, count(distinct page_id) as page_count, count(*) as total_count 
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND i.type = 'error' 
+                WHERE p.site_id = ? AND i.type = 'error' AND p.url NOT LIKE 'JOURNEY:%' 
                 GROUP BY message, code 
                 ORDER BY page_count DESC, total_count DESC 
                 LIMIT ?";
@@ -546,7 +548,7 @@ class ReportRepository {
         $sql = "SELECT p.url, i.type, i.code, i.message, i.selector, i.context, i.wcag_criteria
                 FROM issues i
                 JOIN pages p ON i.page_id = p.id
-                WHERE p.site_id = ?
+                WHERE p.site_id = ? AND p.url NOT LIKE 'JOURNEY:%'
                 ORDER BY p.url, i.type, i.code";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([$siteId]);
@@ -562,7 +564,7 @@ class ReportRepository {
                 CASE WHEN i.type = 'error' THEN 'Fail' ELSE 'Warning' END as status
             FROM issues i
             JOIN pages p ON i.page_id = p.id
-            WHERE p.site_id = ?
+            WHERE p.site_id = ? AND p.url NOT LIKE 'JOURNEY:%'
             GROUP BY i.code, i.message
             ORDER BY status, i.code
         ";
