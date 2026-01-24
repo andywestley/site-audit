@@ -29,7 +29,35 @@ $pdo = $db->getPdo();
 
 echo "Starting Migration v16 (Cookie Settings)...\n";
 
-// Ensure sites table exists (Recovery)
+// 1. Verify Database Connection
+$dbPathUsing = 'Unknown (Passed via $db)';
+if (method_exists($db, 'getPdo')) {
+    // Try to inspect PDO DSN if possible, or just proceed.
+    // SQLite PDO doesn't easily expose the file path property publically without parsing DSN if available.
+    // But we can check the file in the fallback block above.
+}
+
+echo "Running Migration v16 on Database...\n";
+
+$errors = [];
+
+// Helper to add column safely
+function addColumn($pdo, $table, $column, $definition, &$errors) {
+    try {
+        $pdo->exec("ALTER TABLE $table ADD COLUMN $column $definition");
+        echo " - [SUCCESS] Added column: $column\n";
+    } catch (PDOException $e) {
+        if (strpos($e->getMessage(), 'duplicate column name') !== false) {
+            echo " - [info] Column $column already exists.\n";
+        } else {
+            $msg = "Allowed column $column failed: " . $e->getMessage();
+            echo " - [ERROR] $msg\n";
+            $errors[] = $msg;
+        }
+    }
+}
+
+// Ensure sites table exists
 $pdo->exec("CREATE TABLE IF NOT EXISTS sites (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -48,28 +76,30 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS sites (
     extra_css TEXT
 )");
 
-// Add cookie_selector column
-try {
-    $pdo->exec("ALTER TABLE sites ADD COLUMN cookie_selector TEXT DEFAULT NULL");
-    echo " - Added column: cookie_selector\n";
-} catch (PDOException $e) {
-    if (strpos($e->getMessage(), 'duplicate column name') !== false) {
-        echo " - Column cookie_selector already exists.\n";
-    } else {
-        echo " - Error adding cookie_selector: " . $e->getMessage() . "\n";
-    }
+// Add Columns
+addColumn($pdo, 'sites', 'cookie_selector', 'TEXT DEFAULT NULL', $errors);
+addColumn($pdo, 'sites', 'extra_css', 'TEXT DEFAULT NULL', $errors);
+
+// VERIFICATION STEP
+echo "Verifying schema...\n";
+$stmt = $pdo->query("PRAGMA table_info(sites)");
+$columns = $stmt->fetchAll(PDO::FETCH_COLUMN, 1); // Get names
+
+$missing = [];
+if (!in_array('cookie_selector', $columns)) $missing[] = 'cookie_selector';
+if (!in_array('extra_css', $columns)) $missing[] = 'extra_css';
+
+if (!empty($missing)) {
+    echo "CRITICAL VERIFICATION FAILURE: The following columns are MISSING after migration:\n";
+    foreach ($missing as $m) echo " - $m\n";
+    echo "Possible causes: Database locked, permissions issue, or wrong database file.\n";
+    throw new Exception("Migration v16 FAILED: Columns were not added.");
 }
 
-// Add extra_css column
-try {
-    $pdo->exec("ALTER TABLE sites ADD COLUMN extra_css TEXT DEFAULT NULL");
-    echo " - Added column: extra_css\n";
-} catch (PDOException $e) {
-    if (strpos($e->getMessage(), 'duplicate column name') !== false) {
-        echo " - Column extra_css already exists.\n";
-    } else {
-        echo " - Error adding extra_css: " . $e->getMessage() . "\n";
-    }
+if (!empty($errors)) {
+    echo "Migration completed with ERRORS (see above).\n";
+    // Throwing ensures migrate.php marks it as red/danger
+    throw new Exception("Migration v16 finished with errors.");
 }
 
-echo "Migration v16 completed.\n";
+echo "Migration v16 SUCCESS verified! Columns are present.\n";
