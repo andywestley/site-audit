@@ -73,10 +73,21 @@ async function processNextJob() {
 
                 // Pass journey ID to scanner for screenshot path
                 journey.id = journeyId;
-                issues = await scanner.scanJourney(journey);
+
+                // Extract options
+                const scanOptions = {
+                    cookieSelector: journey.cookie_selector,
+                    extraCss: journey.extra_css
+                };
+
+                issues = await scanner.scanJourney(journey, scanOptions);
 
             } else {
-                issues = await scanner.scan(page.url);
+                const scanOptions = {
+                    cookieSelector: page.cookie_selector,
+                    extraCss: page.extra_css
+                };
+                issues = await scanner.scan(page.url, scanOptions);
             }
 
             await db.saveIssues(page.id, issues);

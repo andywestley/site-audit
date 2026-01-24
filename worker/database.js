@@ -24,7 +24,15 @@ class Database {
     getQueuedJob() {
         return new Promise((resolve, reject) => {
             // Priority: processing (stuck?) > new > queued
-            const sql = `SELECT * FROM pages WHERE status IN ('new', 'queued') ORDER BY last_checked ASC LIMIT 1`;
+            // JOIN with sites to get configuration
+            const sql = `
+                SELECT p.*, s.cookie_selector, s.extra_css 
+                FROM pages p
+                JOIN sites s ON p.site_id = s.id
+                WHERE p.status IN ('new', 'queued') 
+                ORDER BY p.last_checked ASC 
+                LIMIT 1
+            `;
             this.db.get(sql, [], (err, row) => {
                 if (err) {
                     logger.error(err.message);
@@ -37,7 +45,14 @@ class Database {
 
     getJourney(id) {
         return new Promise((resolve, reject) => {
-            this.db.get("SELECT * FROM user_journeys WHERE id = ?", [id], (err, row) => {
+            // Updated to JOIN sites to get cookie settings
+            const sql = `
+                SELECT j.*, s.cookie_selector, s.extra_css 
+                FROM user_journeys j
+                JOIN sites s ON j.site_id = s.id
+                WHERE j.id = ?
+            `;
+            this.db.get(sql, [id], (err, row) => {
                 if (err) reject(err);
                 else {
                     // Parse steps if needed or return raw

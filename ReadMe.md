@@ -45,6 +45,9 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
     *   **Test Worker**: Debug Node.js startup issues directly from the browser.
     *   **Re-Install Dependencies**: Fix "Invalid ELF Header" errors caused by OS mismatches.
     *   **Migrate DB**: Safely update database schema without data loss.
+    *   **Scanner Configuration**:
+        *   **Cookie Consent**: Define a CSS selector (e.g., `#accept-cookies`) to automatically click cookie banners before scanning.
+        *   **Extra CSS**: Inject custom CSS to hide sticky headers, chatbots, or overlays that might block accessibility checks.
 
 ## Requirements
 

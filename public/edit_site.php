@@ -37,10 +37,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $statement_feedback_contact = $_POST['statement_feedback_contact'] ?? '';
         $statement_fix_date = $_POST['statement_fix_date'] ?? '';
         
+        $cookie_selector = $_POST['cookie_selector'] ?? null;
+        $extra_css = $_POST['extra_css'] ?? null;
+        
         $sql = "UPDATE sites SET 
                 name = ?, enabled = ?, frequency = ?, scan_time = ?,
                 org_name = ?, statement_contact_email = ?, statement_contact_phone = ?,
-                statement_response_days = ?, statement_feedback_contact = ?, statement_fix_date = ?
+                statement_response_days = ?, statement_feedback_contact = ?, statement_fix_date = ?,
+                cookie_selector = ?, extra_css = ?
                 WHERE id = ?";
                 
         $stmt = $pdo->prepare($sql);
@@ -48,6 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $name, $enabled, $frequency, $scan_time,
             $org_name, $statement_contact_email, $statement_contact_phone,
             $statement_response_days, $statement_feedback_contact, $statement_fix_date,
+            $cookie_selector, $extra_css,
             $id
         ]);
         
@@ -211,6 +216,23 @@ require_once __DIR__ . '/includes/header.php';
                         <div class="mb-3">
                              <label class="form-label">Planned Issue Fix Date</label>
                              <input type="text" class="form-control" name="statement_fix_date" value="<?= htmlspecialchars($site['statement_fix_date'] ?? '') ?>" placeholder="e.g. 31st December 2024">
+                        </div>
+
+                        <hr>
+                        <h5 class="mt-4 mb-3">Scanner Configuration</h5>
+                        <div class="mb-3">
+                            <label class="form-label">Cookie Consent Selector</label>
+                            <input type="text" class="form-control" name="cookie_selector" value="<?= htmlspecialchars($site['cookie_selector'] ?? '') ?>" placeholder="e.g. #accept-cookies-btn">
+                            <div class="form-text">
+                                CSS selector for the "Accept" button (e.g., <code>button#accept</code> or <code>.cookie-banner .btn-primary</code>).
+                                <br>
+                                <small class="text-muted"><i class="bi bi-info-circle"></i> Tip: Right-click the button in your browser, select <strong>Inspect</strong>, and copy its ID or class.</small>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Extra CSS (Hide Elements)</label>
+                            <textarea class="form-control font-monospace" name="extra_css" rows="3" placeholder="#cookie-banner { display: none !important; }"><?= htmlspecialchars($site['extra_css'] ?? '') ?></textarea>
+                            <div class="form-text">Inject generic CSS to hide sticky headers, chats, or overlays that might block tests (e.g., <code>.chat-widget { display: none !important; }</code>).</div>
                         </div>
 
                         <div class="d-flex justify-content-end">

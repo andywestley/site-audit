@@ -27,10 +27,10 @@ const AXE_CONFIG = {
 
 class Scanner {
 
-    async scan(url) {
+    async scan(url, options = {}) {
         try {
             logger.info(`Starting scan (Puppeteer) for: ${url}`);
-            return await this.scanWithPuppeteer(url);
+            return await this.scanWithPuppeteer(url, options);
         } catch (error) {
             // Check for known Puppeteer environment errors
             const isEnvError = error.message.includes('while loading shared libraries') ||
@@ -51,7 +51,7 @@ class Scanner {
         }
     }
 
-    async scanJourney(journey) {
+    async scanJourney(journey, options = {}) {
         logger.info(`Starting Journey Scan: ${journey.name}`);
 
         // Ensure screenshot directory exists
@@ -83,6 +83,25 @@ class Scanner {
 
             logger.info(`Journey [${journey.name}]: Going to ${startUrl}`);
             await page.goto(startUrl, { waitUntil: 'networkidle0', timeout: 60000 });
+
+            // HANDLE COOKIE CONSENT / EXTRA CSS
+            if (options.extraCss) {
+                logger.info("Injecting Extra CSS...");
+                await page.addStyleTag({ content: options.extraCss });
+            }
+
+            if (options.cookieSelector) {
+                try {
+                    logger.info(`Attempting to click cookie consent: ${options.cookieSelector}`);
+                    const cookieBtn = await page.waitForSelector(options.cookieSelector, { visible: true, timeout: 5000 });
+                    if (cookieBtn) {
+                        await cookieBtn.click();
+                        await new Promise(r => setTimeout(r, 2000)); // Wait for fade out
+                    }
+                } catch (e) {
+                    logger.warn(`Cookie consent click failed (or not found): ${e.message}`);
+                }
+            }
 
             // INJECT INTERACTION OBSERVER
             const observerScript = fs.readFileSync(path.join(__dirname, 'client-side/interaction-observer.js'), 'utf8');
@@ -230,7 +249,7 @@ class Scanner {
     }
 
 
-    async scanWithPuppeteer(url) {
+    async scanWithPuppeteer(url, options = {}) {
         let browser = null;
         try {
             browser = await puppeteer.launch({
@@ -243,6 +262,25 @@ class Scanner {
             await page.setUserAgent('AccessibilityAnalyser/3.0 (Puppeteer)');
 
             const response = await page.goto(url, { waitUntil: 'networkidle0', timeout: 60000 });
+
+            // HANDLE COOKIE CONSENT / EXTRA CSS
+            if (options.extraCss) {
+                logger.info("Injecting Extra CSS...");
+                await page.addStyleTag({ content: options.extraCss });
+            }
+
+            if (options.cookieSelector) {
+                try {
+                    logger.info(`Attempting to click cookie consent: ${options.cookieSelector}`);
+                    const cookieBtn = await page.waitForSelector(options.cookieSelector, { visible: true, timeout: 5000 });
+                    if (cookieBtn) {
+                        await cookieBtn.click();
+                        await new Promise(r => setTimeout(r, 2000)); // Wait for fade out
+                    }
+                } catch (e) {
+                    logger.warn(`Cookie consent click failed (or not found): ${e.message}`);
+                }
+            }
 
             const status = response ? response.status() : 0;
             if (status >= 400) {
