@@ -309,23 +309,24 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-        <div class="card-header border-bottom-0 pb-0">
-            <ul class="nav nav-tabs card-header-tabs">
-                <li class="nav-item">
-                    <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=issues">Static Issues</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link <?= $view === 'pages' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=pages">Static Pages</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link <?= $view === 'journeys' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=journeys"><i class="bi bi-diagram-3 me-2"></i>Interactive Journeys</a>
-                </li>
-            </ul>
-        </div>
+    <!-- Secondary Navigation -->
+    <ul class="nav nav-pills mb-3">
+        <li class="nav-item">
+            <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=issues">Static Issues</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link <?= $view === 'pages' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=pages">Static Pages</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link <?= $view === 'journeys' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=journeys"><i class="bi bi-diagram-3 me-2"></i>Interactive Journeys</a>
+        </li>
+    </ul>
+
+    <div class="card shadow-sm">
 
         <?php if ($view === 'issues'): ?>
             <!-- FILTER BAR -->
-            <div class="card-header bg-light border-top-0">
+            <div class="card-header bg-light">
                 <form method="get" class="row g-2 align-items-center">
                     <input type="hidden" name="id" value="<?= $site['id'] ?>">
                     <input type="hidden" name="view" value="issues">
@@ -701,7 +702,7 @@ require_once __DIR__ . '/includes/header.php';
                 <?php endif; ?>
             </div>
         <?php endif; ?>
-    </div>
+    </div><!-- End Content Card -->
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script type="text/javascript">
