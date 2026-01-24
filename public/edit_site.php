@@ -132,7 +132,6 @@ $site = $stmt->fetch(PDO::FETCH_ASSOC);
     echo "<p>Check db/debug_edit_site.log for details.</p>";
     exit;
 }
-?>
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $site['name'], 'url' => "site.php?id=$id"],
@@ -140,7 +139,7 @@ $breadcrumbs = [
 ];
 
 require_once __DIR__ . '/includes/header.php';
-
+?>
     <div class="row">
         <div class="col-md-8">
             <div class="card mb-4">
