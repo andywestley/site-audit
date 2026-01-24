@@ -129,7 +129,7 @@ $site = $stmt->fetch(PDO::FETCH_ASSOC);
     debugLog("FATAL ERROR: " . $e->getMessage());
     echo "<h1>500 Internal Server Error</h1>";
     echo "<p>Error: " . htmlspecialchars($e->getMessage()) . "</p>";
-    echo "<p>Check db/debug_edit_site.log for details.</p>";
+    echo "<p>Check logs/application.log for details.</p>";
     exit;
 }
 $breadcrumbs = [

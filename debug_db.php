@@ -6,19 +6,12 @@ echo "Size: " . filesize($path) . "\n";
 
 try {
     $db = new PDO('sqlite:' . $path);
-    echo "Querying sites count...\n";
-    $count = $db->query("SELECT count(*) FROM sites")->fetchColumn();
-    echo "Sites count: $count\n";
-} catch (Exception $e) {
-    echo "Error querying sites: " . $e->getMessage() . "\n";
-}
-
-try {
-    $rows = $db->query("SELECT name FROM sqlite_master WHERE type='table'")->fetchAll(PDO::FETCH_ASSOC);
-    echo "Tables found:\n";
-    foreach ($rows as $r) {
-        echo " - " . $r['name'] . "\n";
+    echo "Querying sites columns (PRAGMA table_info)...\n";
+    $stm = $db->query("PRAGMA table_info(sites)");
+    $cols = $stm->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($cols as $c) {
+        echo " - " . $c['name'] . " (" . $c['type'] . ")\n";
     }
 } catch (Exception $e) {
-    echo "Error listing tables: " . $e->getMessage() . "\n";
+    echo "Error querying schema: " . $e->getMessage() . "\n";
 }
