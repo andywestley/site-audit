@@ -18,7 +18,7 @@ if (!$isFreshInstall) {
 
 // Locate Migration Scripts
 $rootDir = realpath(__DIR__ . '/../');
-$files = glob($rootDir . '/update_db_v*.php');
+$files = glob($rootDir . '/db/updates/update_db_v*.php');
 natsort($files); // Sort by natural order (v2, v10, v11...)
 
 $migrations = [];

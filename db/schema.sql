@@ -9,7 +9,15 @@ CREATE TABLE IF NOT EXISTS sites (
     frequency TEXT DEFAULT 'hourly', -- hourly, daily, weekly, cron
     scan_time TEXT DEFAULT '00:00',
     last_scan_date DATETIME,
-    enabled INTEGER DEFAULT 1
+    enabled INTEGER DEFAULT 1,
+    org_name TEXT,
+    statement_contact_email TEXT,
+    statement_contact_phone TEXT,
+    statement_response_days TEXT,
+    statement_feedback_contact TEXT,
+    statement_fix_date TEXT,
+    cookie_selector TEXT,
+    extra_css TEXT
 );
 
 CREATE TABLE IF NOT EXISTS pages (
@@ -18,9 +26,10 @@ CREATE TABLE IF NOT EXISTS pages (
     url TEXT NOT NULL,
     status TEXT DEFAULT 'queued', -- queued, scanned, error, processing, excluded, unscannable
     last_checked DATETIME,
-    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE,
-    UNIQUE(site_id, url)
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
 );
+-- Unique index handling (previously done via constraint or index)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_pages_site_url ON pages (site_id, url);
 
 CREATE TABLE IF NOT EXISTS issues (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -58,6 +67,18 @@ CREATE TABLE IF NOT EXISTS site_stats_history (
     recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS user_journeys (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    site_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT,
+    steps TEXT NOT NULL, -- JSON array of steps
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_journeys_site_id ON user_journeys(site_id);
 
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

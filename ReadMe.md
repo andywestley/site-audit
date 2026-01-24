@@ -66,6 +66,8 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
 1.  Navigate to `/` in your browser.
 2.  If the database is missing, you will be redirected to the **Migration** tool.
 3.  Click **"Run Migrations"** to create the database and tables.
+    *   **Note**: The `db/schema.sql` file contains the latest aggregated database structure for fresh installs.
+    *   **Updates**: Incremental update scripts are stored in `db/updates/` and can be run via the **Admin -> Maintenance** panel to upgrade existing installations.
 4.  A default admin user will be created:
     *   **Username**: `admin`
     *   **Password**: `password` (Change this immediately in Admin -> Access Control!)
