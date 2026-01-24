@@ -181,7 +181,7 @@ require_once __DIR__ . '/includes/header.php';
                     $htmlSnippet = $parts[0];
                     $failureDetails = $parts[1] ?? $issue['message'];
 
-                    if ($code === 'color-contrast') {
+                    if ($code === 'color-contrast' || $code === 'color-contrast-enhanced') {
                         if (preg_match('/Foreground color: (#(?:[0-9a-fA-F]{3}){1,2})[^,]*, background color: (#(?:[0-9a-fA-F]{3}){1,2})/i', $failureDetails, $matches)) {
                             $fgColor = $matches[1];
                             $bgColor = $matches[2];

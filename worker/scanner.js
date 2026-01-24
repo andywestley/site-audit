@@ -137,6 +137,23 @@ class Scanner {
                                 });
                             });
 
+                            // 2. Check for Focus Reset
+                            const focusEvents = interactionLogs.filter(l => l.type === 'focus');
+                            if (focusEvents.length > 0) {
+                                const lastFocus = focusEvents[focusEvents.length - 1];
+                                if (lastFocus.target && lastFocus.target.tagName && lastFocus.target.tagName.toLowerCase() === 'body') {
+                                    mapped.push({
+                                        code: 'focus-reset',
+                                        message: 'Focus was reset to the document body (Keyboard trap risk / Loss of context).',
+                                        type: 'warning',
+                                        context: `[Step ${stepNum}] Focus dropped to <body> during this interaction.`,
+                                        selector: 'body',
+                                        wcag: 'wcag243,wcag21a',
+                                        lineNumber: 0
+                                    });
+                                }
+                            }
+
                             // 2. Store full logs (including passes) for the Timeline View
                             mapped.push({
                                 code: 'interaction-log',

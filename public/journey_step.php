@@ -365,7 +365,7 @@ include 'includes/header.php';
                                         
                                         $failureDetails = $parts[1] ?? $issue['message'];
 
-                                        if ($code === 'color-contrast') {
+                                        if ($code === 'color-contrast' || $code === 'color-contrast-enhanced') {
                                             if (preg_match('/Foreground color: (#(?:[0-9a-fA-F]{3}){1,2})[^,]*, background color: (#(?:[0-9a-fA-F]{3}){1,2})/i', $failureDetails, $match)) {
                                                 $fgColor = $match[1]; $bgColor = $match[2];
                                             }
