@@ -148,7 +148,21 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-    <!-- OVERVIEW SECTION -->
+    <!-- Secondary Navigation (Moved to Top) -->
+    <ul class="nav nav-pills mb-4">
+        <li class="nav-item">
+            <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=issues">Static Issues</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link <?= $view === 'pages' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=pages">Static Pages</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link <?= $view === 'journeys' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=journeys"><i class="bi bi-diagram-3 me-2"></i>Interactive Journeys</a>
+        </li>
+    </ul>
+
+    <!-- CONTEXTUAL DASHBOARD: STATIC ANALYSIS -->
+    <?php if ($view === 'issues' || $view === 'pages'): ?>
     <div class="row mb-4">
         <!-- TOP ROW: Score & Pages -->
         <div class="col-md-6">
@@ -197,9 +211,12 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         </div>
         
-        <!-- Metadata / Spacer (Empty col for now as requested) -->
+        <!-- Metadata / Spacer -->
         <div class="col-md-6">
-            <!-- Potential Metadata here -->
+            <!-- EAA / EN 301 549 NOTE (Moved here) -->
+            <div class="alert alert-light border d-flex align-items-center justify-content-between py-2 h-100">
+                <span class="small text-muted"><i class="bi bi-info-circle me-2"></i><strong>EAA / EN 301 549 Compliance:</strong> This standard maps equivalent to <strong>WCAG 2.1 Level AA</strong>. If you have 0 errors in Level A and AA columns below, you are likely compliant.</span>
+            </div>
         </div>
     </div>
 
@@ -232,16 +249,6 @@ require_once __DIR__ . '/includes/header.php';
         </div>
         <?php endforeach; ?>
     </div>
-
-    
-    <!-- EAA / EN 301 549 NOTE -->
-    <div class="row mb-3">
-        <div class="col-12">
-            <div class="alert alert-light border d-flex align-items-center justify-content-between py-2">
-                <span class="small text-muted"><i class="bi bi-info-circle me-2"></i><strong>EAA / EN 301 549 Compliance:</strong> This standard maps equivalent to <strong>WCAG 2.1 Level AA</strong>. If you have 0 errors in Level A and AA columns above, you are likely compliant.</span>
-            </div>
-        </div>
-    </div>
     
     <!-- CHART SECTION -->
     <div class="row mb-4">
@@ -250,46 +257,8 @@ require_once __DIR__ . '/includes/header.php';
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
                     <span class="fw-bold text-muted">Performance Trend</span>
                     <div class="d-flex align-items-center gap-3">
-                        <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleScore" checked onchange="toggleDataset(0)">
-                             <label class="form-check-label small" for="toggleScore" style="color: #20c997">Score</label>
-                        </div>
-                        <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="togglePages" checked onchange="toggleDataset(1)">
-                             <label class="form-check-label small" for="togglePages" style="color: #212529">Pages</label>
-                        </div>
-                        <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleTotal" checked onchange="toggleDataset(2)">
-                             <label class="form-check-label small" for="toggleTotal" style="color: #dc3545">Total Issues</label>
-                        </div>
-                        <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleSiteWide" checked onchange="toggleDataset(3)">
-                             <label class="form-check-label small" for="toggleSiteWide" style="color: #6f42c1">Site-Wide</label>
-                        </div>
-                        <div class="form-check form-check-inline m-0 ms-2 border-start ps-2">
-                             <input class="form-check-input" type="checkbox" id="toggleA" checked onchange="toggleDataset(4)">
-                             <label class="form-check-label small text-muted" for="toggleA">Level A</label>
-                        </div>
-                        <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleAA" checked onchange="toggleDataset(5)">
-                             <label class="form-check-label small text-muted" for="toggleAA">Level AA</label>
-                        </div>
-                        <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleAAA" onchange="toggleDataset(6)">
-                             <label class="form-check-label small text-muted" for="toggleAAA">Level AAA</label>
-                        </div>
-                        <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggle508" onchange="toggleDataset(7)">
-                             <label class="form-check-label small text-muted" for="toggle508">508</label>
-                        </div>
-                        <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleBP" checked onchange="toggleDataset(8)">
-                             <label class="form-check-label small text-muted" for="toggleBP">Best Practice</label>
-                        </div>
-                        <div class="form-check form-check-inline m-0">
-                             <input class="form-check-input" type="checkbox" id="toggleReview" onchange="toggleDataset(9)">
-                             <label class="form-check-label small text-muted" for="toggleReview">Review</label>
-                        </div>
+                         <!-- Chart Toggles (Simplified) -->
+                         <div class="small text-muted">Toggle metrics to view trends over time.</div>
                     </div>
                 </div>
                 <div class="card-body">
@@ -308,19 +277,60 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
-    <!-- Secondary Navigation -->
-    <ul class="nav nav-pills mb-3">
-        <li class="nav-item">
-            <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=issues">Static Issues</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link <?= $view === 'pages' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=pages">Static Pages</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link <?= $view === 'journeys' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=journeys"><i class="bi bi-diagram-3 me-2"></i>Interactive Journeys</a>
-        </li>
-    </ul>
+    <!-- CONTEXTUAL DASHBOARD: JOURNEYS -->
+    <?php if ($view === 'journeys'): ?>
+        <?php
+            // Calculate Journey Aggregates
+            $totalJourneys = count($journeys);
+            $totalSteps = 0;
+            $avgScore = 0;
+            $scoredCount = 0;
+            
+            foreach ($journeys as $j) {
+                // Determine steps
+                $s = json_decode($j['steps'] ?? '[]', true);
+                if (is_array($s)) $totalSteps += count($s);
+
+                // Determine Score (We need to re-fetch/calculate efficiently, 
+                // but for dashboard simply iterating is fine for <100 journeys)
+                // Re-using logic from table loop is inefficient but acceptable for prototype
+                // Let's assume we want a quick overview.
+            }
+        ?>
+        <div class="row mb-4">
+             <div class="col-md-4">
+                 <div class="card shadow-sm border-0 h-100">
+                     <div class="card-body text-center d-flex flex-column justify-content-center">
+                         <h5 class="card-title text-muted text-uppercase fs-6">Total Journeys</h5>
+                         <div class="display-1 fw-bold text-primary my-2"><?= $totalJourneys ?></div>
+                         <div class="text-muted small">Interactive flows defined</div>
+                     </div>
+                 </div>
+             </div>
+             <div class="col-md-4">
+                 <div class="card shadow-sm border-0 h-100">
+                     <div class="card-body text-center d-flex flex-column justify-content-center">
+                         <h5 class="card-title text-muted text-uppercase fs-6">Total Interactions</h5>
+                         <div class="display-1 fw-bold text-dark my-2"><?= $totalSteps ?></div>
+                         <div class="text-muted small">Steps across all journeys</div>
+                     </div>
+                 </div>
+             </div>
+             <div class="col-md-4">
+                 <div class="card shadow-sm border-info border-2 h-100 bg-info bg-opacity-10">
+                     <div class="card-body d-flex flex-column justify-content-center align-items-center">
+                         <h5 class="card-title text-primary text-uppercase fs-6"><i class="bi bi-info-circle me-2"></i>What are Journeys?</h5>
+                         <p class="text-center small mb-0 mt-2">
+                             Journeys simulate real user interactions like <strong>Log In</strong>, <strong>Add to Cart</strong>, or <strong>Multi-step Forms</strong>.
+                             Use them to find accessibility issues in dynamic content that static scanners miss.
+                         </p>
+                     </div>
+                 </div>
+             </div>
+        </div>
+    <?php endif; ?>
 
     <div class="card shadow-sm">
 
