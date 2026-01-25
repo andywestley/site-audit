@@ -22,7 +22,12 @@
                 tagName: target.tagName,
                 id: target.id || '',
                 selector: getSelector(target),
-                text: target.innerText ? target.innerText.substring(0, 30).trim() : ''
+                text: target.innerText ? target.innerText.substring(0, 30).trim() : '',
+                // Capture validation state
+                ariaInvalid: target.getAttribute('aria-invalid'),
+                ariaDescribedBy: target.getAttribute('aria-describedby'),
+                ariaErrorMessage: target.getAttribute('aria-errormessage'),
+                required: target.hasAttribute('required') || target.getAttribute('aria-required') === 'true'
             }
         });
     }
@@ -82,7 +87,35 @@
         return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
     }
 
+    // FORM SUBMISSION MONITOR
+    window.addEventListener('submit', (e) => {
+        const isBlocked = e.defaultPrevented;
+        const form = e.target;
+
+        logEvent('form-submission', form); // General log
+
+        if (isBlocked) {
+            logEvent('form-submission-blocked', form);
+
+            // Check focus after short delay to see where it moved
+            setTimeout(() => {
+                const active = document.activeElement;
+                if (active) {
+                    logEvent('focus-after-block', active);
+                }
+            }, 100);
+        }
+    }, true);
+
+    // BUTTON CLICK MONITOR (To detect attempts even if submit doesn't fire standardly)
     window.addEventListener('click', (e) => {
+        const btn = e.target.closest('button, input[type="submit"]');
+        if (btn && (btn.type === 'submit' || btn.tagName === 'BUTTON')) {
+            // Just log potential trigger, helpful for correlating
+            logEvent('action-trigger', btn);
+        }
+
+        // ... existing ARIA logic ...
         const trigger = e.target.closest('[aria-expanded]');
         if (!trigger) return;
 

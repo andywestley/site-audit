@@ -173,7 +173,57 @@ class Scanner {
                                 }
                             }
 
-                            // 2. Store full logs (including passes) for the Timeline View
+                            // 2.5 Form Validation Check (Blocking & Focus Management)
+                            const blockedSubmits = interactionLogs.filter(l => l.type === 'form-submission-blocked');
+                            if (blockedSubmits.length > 0) {
+                                blockedSubmits.forEach(sub => {
+                                    // Find focus event occurring AFTER this block
+                                    const postBlockFocus = interactionLogs.find(l => l.type === 'focus-after-block' && l.timestamp > sub.timestamp);
+
+                                    if (!postBlockFocus) {
+                                        // Case A: Focus didn't move at all (or moved too fast to track, but unlikely).
+                                        // Often means focus stayed on the submit button.
+                                        mapped.push({
+                                            code: 'validation-focus-fail',
+                                            message: 'Form submission was blocked, but focus did not move to an error or invalid field.',
+                                            type: 'error',
+                                            context: `[Step ${stepNum}] Submission blocked, but focus remained on sender (or body). User may not know why.`,
+                                            selector: sub.target.selector,
+                                            wcag: 'wcag331,wcag333,wcag413',
+                                            lineNumber: 0
+                                        });
+                                    } else {
+                                        // Case B: Focus MOVED. Check where.
+                                        const t = postBlockFocus.target;
+                                        const hasErrorState = t.ariaInvalid === 'true' || t.ariaErrorMessage || t.ariaDescribedBy;
+
+                                        if (!hasErrorState) {
+                                            mapped.push({
+                                                code: 'validation-association-fail',
+                                                message: 'Focus moved to a field after blocked submission, but the field lacks programmatic error association (aria-invalid/describedby).',
+                                                type: 'error',
+                                                context: `[Step ${stepNum}] Focus moved to ${t.selector}, but it has no aria-invalid="true" or description. Color-only validation risk.`,
+                                                selector: t.selector,
+                                                wcag: 'wcag331,wcag333,wcag413',
+                                                lineNumber: 0
+                                            });
+                                        } else {
+                                            // Verified Good Behavior
+                                            mapped.push({
+                                                code: 'validation-good',
+                                                message: 'Good Practice: Focus moved to invalid field with error association.',
+                                                type: 'info',
+                                                context: `[Step ${stepNum}] Focus moved to ${t.selector} (Invalid: ${t.ariaInvalid})`,
+                                                selector: t.selector,
+                                                wcag: 'best-practice',
+                                                lineNumber: 0
+                                            });
+                                        }
+                                    }
+                                });
+                            }
+
+                            // 3. Store full logs (including passes) for the Timeline View
                             mapped.push({
                                 code: 'interaction-log',
                                 message: 'Interaction Focus Path',
