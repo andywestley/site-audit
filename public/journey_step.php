@@ -115,6 +115,48 @@ $breadcrumbs = [
 ];
 
 include 'includes/header.php';
+
+// Helper for WCAG Mapping
+function getWcagTitle($code, $wcagRaw) {
+    if ($code === 'interaction-log') return 'Interaction Log';
+    
+    $tags = explode(',', $wcagRaw);
+    $scTags = [];
+    
+    $map = [
+        'wcag331' => ['3.3.1', 'Error Identification'],
+        'wcag333' => ['3.3.3', 'Error Suggestion'],
+        'wcag413' => ['4.1.3', 'Status Messages'],
+        'wcag412' => ['4.1.2', 'Name, Role, Value'],
+        'wcag243' => ['2.4.3', 'Focus Order'],
+        'wcag111' => ['1.1.1', 'Non-text Content'],
+        'wcag131' => ['1.3.1', 'Info and Relationships'],
+        'wcag143' => ['1.4.3', 'Contrast (Minimum)'],
+        'wcag141' => ['1.4.1', 'Use of Color'],
+        'wcag247' => ['2.4.7', 'Focus Visible'],
+        'wcag211' => ['2.1.1', 'Keyboard'],
+        // Add common ones (or fallback to regex)
+    ];
+
+    foreach ($tags as $t) {
+        $t = trim($t);
+        if (isset($map[$t])) {
+            $scTags[] = $map[$t];
+        } elseif (preg_match('/^wcag(\d)(\d)(\d)$/', $t, $m)) {
+            $scTags[] = ["{$m[1]}.{$m[2]}.{$m[3]}", 'Criteria ' . "{$m[1]}.{$m[2]}.{$m[3]}"];
+        }
+    }
+    
+    if (empty($scTags)) {
+        if (str_contains($wcagRaw, 'best-practice')) return "Best Practice - " . ucfirst(str_replace('-', ' ', $code));
+        return $code; // Fallback
+    }
+    
+    // Pick the first one or join? Usually one primary SC per rule in Axe, but sometimes multiple.
+    // User asked for "WCAG X.X.X - Label".
+    $first = $scTags[0];
+    return "WCAG {$first[0]} - {$first[1]}";
+}
 ?>
 
 <!-- PrismJS for inline snippet (Coy theme) -->
@@ -285,13 +327,22 @@ include 'includes/header.php';
                             // Group locally for TOC
                             $toc = [];
                             foreach ($stepIssues as $i) {
-                                $toc[$i['code']] = ($toc[$i['code']] ?? 0) + 1;
+                                $title = getWcagTitle($i['code'], $i['wcag_criteria'] ?? '');
+                                // Use code as fallback key if title collision? No, title grouping is what we want for sidebar?
+                                // User said "consistent with everywhere else".
+                                // Actually, sidebar usually links to groups. 
+                                $key = md5($i['code']); // Keep linking by code for now, but display title?
+                                // If we group by code in main view, we should use code here.
+                                // BUT if we want to display the Title, we need to map it.
+                                $toc[$i['code']] = ['count' => ($toc[$i['code']]['count'] ?? 0) + 1, 'title' => $title];
                             }
-                            foreach ($toc as $code => $count):
+                            foreach ($toc as $code => $data):
                         ?>
                             <a href="#group-<?= md5($code) ?>" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                                <span class="text-truncate font-monospace" style="max-width: 200px;"><?= $code ?></span>
-                                <span class="badge bg-secondary rounded-pill"><?= $count ?></span>
+                                <span class="text-truncate" style="max-width: 200px;" title="<?= htmlspecialchars($data['title']) ?>">
+                                    <?= htmlspecialchars($data['title']) ?>
+                                </span>
+                                <span class="badge bg-secondary rounded-pill"><?= $data['count'] ?></span>
                             </a>
                         <?php endforeach; ?>
                     <?php endif; ?>
@@ -331,55 +382,15 @@ include 'includes/header.php';
                 <?php foreach ($groupedStepIssues as $groupKey => $group): 
                     $uniqueGroupId = "group-" . md5($group['code']);
                     $badgeClass = $group['type'] === 'error' ? 'bg-danger' : 'bg-warning text-dark';
-                    
-                    // Helpers for WCAG Tags
-                    $wcagTagsRaw = $group['instances'][0]['wcag_criteria'] ?? ''; // Take from first instance
-                    $tags = explode(',', $wcagTagsRaw);
-                    $formattedTags = [];
-                    
-                    $wcagMap = [
-                        'wcag331' => 'Error Identification (3.3.1)',
-                        'wcag333' => 'Error Suggestion (3.3.3)',
-                        'wcag413' => 'Status Messages (4.1.3)',
-                        'wcag412' => 'Name, Role, Value (4.1.2)',
-                        'wcag2a'  => 'Level A',
-                        'wcag2aa' => 'Level AA', 
-                        'wcag2aaa'=> 'Level AAA',
-                        'wcag21a' => 'Level A (2.1)',
-                        'wcag21aa'=> 'Level AA (2.1)',
-                        'wcag21aaa'=> 'Level AAA (2.1)',
-                        'wcag22a' => 'Level A (2.2)',
-                        'wcag22aa'=> 'Level AA (2.2)',
-                        'wcag22aaa'=> 'Level AAA (2.2)',
-                        'best-practice' => 'Best Practice',
-                        'wcag243' => 'Focus Order (2.4.3)'
-                    ];
-                    
-                    foreach($tags as $t) {
-                        $t = trim($t);
-                        if (!$t) continue;
-                        if (isset($wcagMap[$t])) {
-                            $formattedTags[] = $wcagMap[$t];
-                        } elseif (preg_match('/wcag(\d)(\d)(\d)/', $t, $m)) {
-                            $formattedTags[] = "WCAG {$m[1]}.{$m[2]}.{$m[3]}";
-                        } else {
-                            $formattedTags[] = $t;
-                        }
-                    }
-                    $formattedTags = array_unique($formattedTags);
+                    $displayTitle = getWcagTitle($group['code'], $group['instances'][0]['wcag_criteria'] ?? '');
                 ?>
                     <div class="card mb-4 border-0" id="<?= $uniqueGroupId ?>">
                         <div class="card-header bg-white border-bottom py-3">
                              <div class="d-flex align-items-center">
                                 <span class="badge <?= $badgeClass ?> me-2"><?= count($group['instances']) ?></span>
-                                <h5 class="mb-0 text-break"><?= htmlspecialchars($group['message']) ?></h5>
+                                <h5 class="mb-0 text-break"><?= htmlspecialchars($displayTitle) ?></h5>
                             </div>
-                            <div class="d-flex flex-wrap gap-2 mt-2 ms-1">
-                                <span class="badge bg-light text-secondary border font-monospace"><?= htmlspecialchars($group['code']) ?></span>
-                                <?php foreach($formattedTags as $ft): ?>
-                                    <span class="badge bg-info text-dark border border-info-subtle"><?= htmlspecialchars($ft) ?></span>
-                                <?php endforeach; ?>
-                            </div>
+                            <div class="text-muted small mt-1 ms-1"><?= htmlspecialchars($group['message']) ?></div>
                         </div>
                         <div class="card-body bg-light">
                             <!-- Instance Loop -->
