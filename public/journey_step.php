@@ -339,9 +339,7 @@ function getWcagTitle($code, $wcagRaw) {
                             foreach ($toc as $code => $data):
                         ?>
                             <a href="#group-<?= md5($code) ?>" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                                <span class="text-truncate" style="max-width: 200px;" title="<?= htmlspecialchars($data['title']) ?>">
-                                    <?= htmlspecialchars($data['title']) ?>
-                                </span>
+                                <span class="me-2"><?= htmlspecialchars($data['title']) ?></span>
                                 <span class="badge bg-secondary rounded-pill"><?= $data['count'] ?></span>
                             </a>
                         <?php endforeach; ?>
