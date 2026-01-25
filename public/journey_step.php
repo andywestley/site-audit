@@ -331,6 +331,42 @@ include 'includes/header.php';
                 <?php foreach ($groupedStepIssues as $groupKey => $group): 
                     $uniqueGroupId = "group-" . md5($group['code']);
                     $badgeClass = $group['type'] === 'error' ? 'bg-danger' : 'bg-warning text-dark';
+                    
+                    // Helpers for WCAG Tags
+                    $wcagTagsRaw = $group['instances'][0]['wcag'] ?? ''; // Take from first instance
+                    $tags = explode(',', $wcagTagsRaw);
+                    $formattedTags = [];
+                    
+                    $wcagMap = [
+                        'wcag331' => 'Error Identification (3.3.1)',
+                        'wcag333' => 'Error Suggestion (3.3.3)',
+                        'wcag413' => 'Status Messages (4.1.3)',
+                        'wcag412' => 'Name, Role, Value (4.1.2)',
+                        'wcag2a'  => 'Level A',
+                        'wcag2aa' => 'Level AA', 
+                        'wcag2aaa'=> 'Level AAA',
+                        'wcag21a' => 'Level A (2.1)',
+                        'wcag21aa'=> 'Level AA (2.1)',
+                        'wcag21aaa'=> 'Level AAA (2.1)',
+                        'wcag22a' => 'Level A (2.2)',
+                        'wcag22aa'=> 'Level AA (2.2)',
+                        'wcag22aaa'=> 'Level AAA (2.2)',
+                        'best-practice' => 'Best Practice',
+                        'wcag243' => 'Focus Order (2.4.3)'
+                    ];
+                    
+                    foreach($tags as $t) {
+                        $t = trim($t);
+                        if (!$t) continue;
+                        if (isset($wcagMap[$t])) {
+                            $formattedTags[] = $wcagMap[$t];
+                        } elseif (preg_match('/wcag(\d)(\d)(\d)/', $t, $m)) {
+                            $formattedTags[] = "WCAG {$m[1]}.{$m[2]}.{$m[3]}";
+                        } else {
+                            $formattedTags[] = $t;
+                        }
+                    }
+                    $formattedTags = array_unique($formattedTags);
                 ?>
                     <div class="card mb-4 border-0" id="<?= $uniqueGroupId ?>">
                         <div class="card-header bg-white border-bottom py-3">
@@ -338,7 +374,12 @@ include 'includes/header.php';
                                 <span class="badge <?= $badgeClass ?> me-2"><?= count($group['instances']) ?></span>
                                 <h5 class="mb-0 text-break"><?= htmlspecialchars($group['message']) ?></h5>
                             </div>
-                            <div class="text-muted small mt-1 font-monospace ms-1"><?= htmlspecialchars($group['code']) ?></div>
+                            <div class="d-flex flex-wrap gap-2 mt-2 ms-1">
+                                <span class="badge bg-light text-secondary border font-monospace"><?= htmlspecialchars($group['code']) ?></span>
+                                <?php foreach($formattedTags as $ft): ?>
+                                    <span class="badge bg-info text-dark border border-info-subtle"><?= htmlspecialchars($ft) ?></span>
+                                <?php endforeach; ?>
+                            </div>
                         </div>
                         <div class="card-body bg-light">
                             <!-- Instance Loop -->
