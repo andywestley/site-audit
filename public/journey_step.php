@@ -323,6 +323,8 @@ function getWcagTitle($code, $wcagRaw) {
                     <?php if (empty($stepIssues)): ?>
                         <div class="list-group-item text-center text-muted py-3">No issues.</div>
                     <?php else: ?>
+                        <?php 
+                            $toc = [];
                             foreach ($stepIssues as $i) {
                                 // Extract WCAG Number for prefix (e.g. "3.3.1")
                                 $scTitle = getWcagTitle($i['code'], $i['wcag_criteria'] ?? '');
