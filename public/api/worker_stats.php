@@ -46,6 +46,60 @@ $recentJobs = $pdo->query("
     LIMIT 10
 ")->fetchAll(PDO::FETCH_ASSOC);
 
+// --- Resolve Journey Names ---
+// Collect all items that might be journeys
+$journeyIds = [];
+$itemsToResolve = []; // references
+
+// Helper to collect IDs from a list
+$collector = function(&$list) use (&$journeyIds, &$itemsToResolve) {
+    if (!$list) return;
+    // handle single item vs array of items
+    $arr = isset($list['id']) ? [&$list] : $list;
+    
+    foreach ($arr as &$item) { // Note reference
+        if (str_starts_with($item['url'], 'JOURNEY:')) {
+            $parts = explode(':', $item['url']);
+            if (isset($parts[1])) {
+                $jid = $parts[1];
+                $journeyIds[$jid] = true;
+                $itemsToResolve[] = &$item;
+            }
+        }
+    }
+};
+
+$collector($currentJob);
+$collector($queuedList);
+$collector($recentJobs);
+
+if (!empty($journeyIds)) {
+    $ids = array_keys($journeyIds);
+    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = $pdo->prepare("SELECT id, name FROM user_journeys WHERE id IN ($placeholders)");
+    $stmt->execute($ids);
+    $names = $stmt->fetchAll(PDO::FETCH_KEY_PAIR); // [id => name]
+
+    foreach ($itemsToResolve as &$item) {
+        $parts = explode(':', $item['url']);
+        $jid = $parts[1];
+        if (isset($names[$jid])) {
+            // Update the display URL to be the nice Name
+            // We can optionally keep the ID hidden or visible.
+            // User requested: "use the title capture".
+            $item['url'] = $names[$jid]; 
+            // Also adding a type flag might be nice for frontend, but keeping it simple for now implies just changing the text.
+            // Let's make it distinctive so it's clear it's a Journey.
+            // $item['url'] = "Journey: " . $names[$jid]; // Optional prefix? User said "use the title capture".
+            // Looking at screenshot "JOURNEY:3", replacing with "My Journey" is cleanest.
+            // Let's add a small icon/prefix if possible, but the frontend just displays text.
+            // Let's stick to just the Name for cleanliness, or "Journey: Name" if ambiguity is a risk.
+            // Given the context is mixed with URLs, "Journey: Name" is safer.
+            $item['url'] = "Journey: " . $names[$jid];
+        }
+    }
+}
+
 echo json_encode([
     'queued' => $queued,
     'processing_count' => $processing,

@@ -15,6 +15,18 @@ $page = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$page) die("Page not found");
 
+// Resolve Journey Name if applicable
+if (str_starts_with($page['url'], 'JOURNEY:')) {
+    $parts = explode(':', $page['url']);
+    if (isset($parts[1])) {
+        $stmtJ = $pdo->prepare("SELECT name FROM user_journeys WHERE id = ?");
+        $stmtJ->execute([$parts[1]]);
+        if ($jName = $stmtJ->fetchColumn()) {
+            $page['url'] = "Journey: " . $jName;
+        }
+    }
+}
+
 // Fetch Scan History
 $stmt = $pdo->prepare("SELECT * FROM scan_history WHERE page_id = ? ORDER BY created_at DESC");
 $stmt->execute([$page_id]);
