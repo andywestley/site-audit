@@ -333,7 +333,7 @@ include 'includes/header.php';
                     $badgeClass = $group['type'] === 'error' ? 'bg-danger' : 'bg-warning text-dark';
                     
                     // Helpers for WCAG Tags
-                    $wcagTagsRaw = $group['instances'][0]['wcag'] ?? ''; // Take from first instance
+                    $wcagTagsRaw = $group['instances'][0]['wcag_criteria'] ?? ''; // Take from first instance
                     $tags = explode(',', $wcagTagsRaw);
                     $formattedTags = [];
                     
