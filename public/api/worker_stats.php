@@ -53,17 +53,31 @@ $itemsToResolve = []; // references
 
 // Helper to collect IDs from a list
 $collector = function(&$list) use (&$journeyIds, &$itemsToResolve) {
-    if (!$list) return;
-    // handle single item vs array of items
-    $arr = isset($list['id']) ? [&$list] : $list;
+    if (empty($list)) return;
     
-    foreach ($arr as &$item) { // Note reference
-        if (str_starts_with($item['url'], 'JOURNEY:')) {
-            $parts = explode(':', $item['url']);
+    // Check if it's a single item (assoc array with 'id') or a list
+    // Note: $list could be $currentJob (assoc) or $queuedList (array of assoc)
+    
+    if (isset($list['id'])) {
+        // Single Item
+        if (str_starts_with($list['url'], 'JOURNEY:')) {
+            $parts = explode(':', $list['url']);
             if (isset($parts[1])) {
                 $jid = $parts[1];
                 $journeyIds[$jid] = true;
-                $itemsToResolve[] = &$item;
+                $itemsToResolve[] = &$list;
+            }
+        }
+    } else {
+        // Array of Items
+        foreach ($list as &$item) {
+            if (str_starts_with($item['url'], 'JOURNEY:')) {
+                $parts = explode(':', $item['url']);
+                if (isset($parts[1])) {
+                    $jid = $parts[1];
+                    $journeyIds[$jid] = true;
+                    $itemsToResolve[] = &$item;
+                }
             }
         }
     }
