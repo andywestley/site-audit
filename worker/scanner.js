@@ -168,7 +168,7 @@ class Scanner {
                                         type: 'warning',
                                         context: `[Step ${stepNum}] Focus dropped to <body> during this interaction.`,
                                         selector: 'body',
-                                        wcag: 'wcag243,wcag21a',
+                                        wcag: 'wcag2a,wcag243,wcag21a',
                                         lineNumber: 0
                                     });
                                 }
@@ -190,7 +190,7 @@ class Scanner {
                                             type: 'error',
                                             context: `[Step ${stepNum}] Submission blocked, but focus remained on sender (or body). User may not know why.`,
                                             selector: sub.target.selector,
-                                            wcag: 'wcag331,wcag333,wcag413',
+                                            wcag: 'wcag2a,wcag21aa,wcag331,wcag333,wcag413', // Include Level A/AA tags for scoring
                                             lineNumber: 0
                                         });
                                     } else {
@@ -205,7 +205,7 @@ class Scanner {
                                                 type: 'error',
                                                 context: `[Step ${stepNum}] Focus moved to ${t.selector}, but it has no aria-invalid="true" or description. Color-only validation risk.`,
                                                 selector: t.selector,
-                                                wcag: 'wcag331,wcag333,wcag413',
+                                                wcag: 'wcag2a,wcag21aa,wcag331,wcag333,wcag413',
                                                 lineNumber: 0
                                             });
                                         } else {
