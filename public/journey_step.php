@@ -381,20 +381,54 @@ function getWcagTitle($code, $wcagRaw) {
                 <?php foreach ($groupedStepIssues as $groupKey => $group): 
                     $uniqueGroupId = "group-" . md5($group['code']);
                     $badgeClass = $group['type'] === 'error' ? 'bg-danger' : 'bg-warning text-dark';
-                    $scInfo = getWcagTitle($group['code'], $group['instances'][0]['wcag_criteria'] ?? '');
+                    
+                    // Logic from site.php to combine WCAG SC and Message
+                    $scTitle = getWcagTitle($group['code'], $group['instances'][0]['wcag_criteria'] ?? '');
+                    $wcagPrefix = '';
+                    $cleanScTitle = $scTitle;
+                    
+                    if (preg_match('/WCAG ([\d\.]+)/', $scTitle, $m)) {
+                        $wcagPrefix = "WCAG {$m[1]} - ";
+                        // If scTitle was just "WCAG X.X.X - Label", we might want to drop the label from the prefix if the message covers it?
+                        // But site.php does: "WCAG 1.1.1 - [Message]"
+                        // Let's stick to the prefix "WCAG X.X.X - "
+                    }
+                    
+                    // Display Title: "WCAG X.X.X - Message"
+                    // If no WCAG number, just Message.
+                    $displayTitle = $wcagPrefix . $group['message'];
+                    
+                    // Extract Level Tags for Badges (A, AA, AAA)
+                    $wcagTagsRaw = $group['instances'][0]['wcag_criteria'] ?? '';
+                    $tags = explode(',', $wcagTagsRaw);
+                    $levelBadges = [];
+                    foreach($tags as $t) {
+                        $t = trim($t);
+                        if (str_ends_with($t, 'aaa')) $levelBadges[] = ['label' => 'Level AAA', 'class' => 'bg-primary'];
+                        elseif (str_ends_with($t, 'aa')) $levelBadges[] = ['label' => 'Level AA', 'class' => 'bg-warning text-dark'];
+                        elseif (str_ends_with($t, 'a') && !is_numeric(substr($t, -2, 1))) $levelBadges[] = ['label' => 'Level A', 'class' => 'bg-danger']; // Avoid specific SCs ending in a?
+                        // Actually our specific regex usually handles SCs. "wcag2a", "wcag21a" match this.
+                        elseif ($t === 'best-practice') $levelBadges[] = ['label' => 'Best Practice', 'class' => 'bg-success'];
+                    }
                 ?>
                     <div class="card mb-4 border-0" id="<?= $uniqueGroupId ?>">
                         <div class="card-header bg-white border-bottom py-3">
-                             <div class="d-flex align-items-center mb-2">
-                                <span class="badge <?= $badgeClass ?> me-2"><?= count($group['instances']) ?></span>
-                                 <!-- WCAG SC Badge -->
-                                <span class="badge bg-light text-dark border"><?= htmlspecialchars($scInfo) ?></span>
+                             <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h5 class="mb-1 text-break fw-bold text-dark">
+                                        <?= htmlspecialchars($displayTitle) ?>
+                                    </h5>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge <?= $badgeClass ?>"><?= count($group['instances']) ?> instances</span>
+                                        <small class="text-muted font-monospace"><?= htmlspecialchars($group['code']) ?></small>
+                                    </div>
+                                </div>
+                                <div>
+                                     <?php foreach($levelBadges as $lb): ?>
+                                        <span class="badge <?= $lb['class'] ?> ms-1"><?= $lb['label'] ?></span>
+                                     <?php endforeach; ?>
+                                </div>
                             </div>
-                            
-                            <!-- PRIMARY TITLE: The Real Message -->
-                            <h5 class="mb-0 text-break fw-bold text-dark"><?= htmlspecialchars($group['message']) ?></h5>
-                            
-                            <div class="text-muted small mt-2 font-monospace">Rule: <?= htmlspecialchars($group['code']) ?></div>
                         </div>
                         <div class="card-body bg-light">
                             <!-- Instance Loop -->
