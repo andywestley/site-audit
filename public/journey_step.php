@@ -323,18 +323,17 @@ function getWcagTitle($code, $wcagRaw) {
                     <?php if (empty($stepIssues)): ?>
                         <div class="list-group-item text-center text-muted py-3">No issues.</div>
                     <?php else: ?>
-                        <?php 
-                            // Group locally for TOC
-                            $toc = [];
                             foreach ($stepIssues as $i) {
-                                $title = getWcagTitle($i['code'], $i['wcag_criteria'] ?? '');
-                                // Use code as fallback key if title collision? No, title grouping is what we want for sidebar?
-                                // User said "consistent with everywhere else".
-                                // Actually, sidebar usually links to groups. 
-                                $key = md5($i['code']); // Keep linking by code for now, but display title?
-                                // If we group by code in main view, we should use code here.
-                                // BUT if we want to display the Title, we need to map it.
-                                $toc[$i['code']] = ['count' => ($toc[$i['code']]['count'] ?? 0) + 1, 'title' => $title];
+                                // Extract WCAG Number for prefix (e.g. "3.3.1")
+                                $scTitle = getWcagTitle($i['code'], $i['wcag_criteria'] ?? '');
+                                $wcagPrefix = '';
+                                if (preg_match('/WCAG ([\d\.]+)/', $scTitle, $m)) {
+                                    $wcagPrefix = $m[1] . ' - ';
+                                }
+                                
+                                $sidebarTitle = $wcagPrefix . $i['message'];
+                                $key = md5($i['code']);
+                                $toc[$i['code']] = ['count' => ($toc[$i['code']]['count'] ?? 0) + 1, 'title' => $sidebarTitle];
                             }
                             foreach ($toc as $code => $data):
                         ?>
@@ -380,15 +379,20 @@ function getWcagTitle($code, $wcagRaw) {
                 <?php foreach ($groupedStepIssues as $groupKey => $group): 
                     $uniqueGroupId = "group-" . md5($group['code']);
                     $badgeClass = $group['type'] === 'error' ? 'bg-danger' : 'bg-warning text-dark';
-                    $displayTitle = getWcagTitle($group['code'], $group['instances'][0]['wcag_criteria'] ?? '');
+                    $scInfo = getWcagTitle($group['code'], $group['instances'][0]['wcag_criteria'] ?? '');
                 ?>
                     <div class="card mb-4 border-0" id="<?= $uniqueGroupId ?>">
                         <div class="card-header bg-white border-bottom py-3">
-                             <div class="d-flex align-items-center">
+                             <div class="d-flex align-items-center mb-2">
                                 <span class="badge <?= $badgeClass ?> me-2"><?= count($group['instances']) ?></span>
-                                <h5 class="mb-0 text-break"><?= htmlspecialchars($displayTitle) ?></h5>
+                                 <!-- WCAG SC Badge -->
+                                <span class="badge bg-light text-dark border"><?= htmlspecialchars($scInfo) ?></span>
                             </div>
-                            <div class="text-muted small mt-1 ms-1"><?= htmlspecialchars($group['message']) ?></div>
+                            
+                            <!-- PRIMARY TITLE: The Real Message -->
+                            <h5 class="mb-0 text-break fw-bold text-dark"><?= htmlspecialchars($group['message']) ?></h5>
+                            
+                            <div class="text-muted small mt-2 font-monospace">Rule: <?= htmlspecialchars($group['code']) ?></div>
                         </div>
                         <div class="card-body bg-light">
                             <!-- Instance Loop -->
