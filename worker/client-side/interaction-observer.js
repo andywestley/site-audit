@@ -15,7 +15,7 @@
     }
 
     function logEvent(type, target) {
-        window.__interactionLogs.push({
+        const eventData = {
             timestamp: Date.now(),
             type: type,
             target: {
@@ -29,7 +29,8 @@
                 ariaErrorMessage: target.getAttribute('aria-errormessage'),
                 required: target.hasAttribute('required') || target.getAttribute('aria-required') === 'true'
             }
-        });
+        };
+        window.__interactionLogs.push(eventData);
     }
 
     window.addEventListener('focusin', (e) => {
@@ -89,44 +90,40 @@
 
     // FORM SUBMISSION MONITOR
     window.addEventListener('submit', (e) => {
-        const isBlocked = e.defaultPrevented;
         const form = e.target;
 
-        logEvent('form-submission', form); // General log
+        // We use capture=true, so we see this BEFORE the page's validation scripts run.
+        // We must check defaultPrevented asynchronously to see if it GETS blocked by the page.
+        setTimeout(() => {
+            const isBlocked = e.defaultPrevented;
 
-        if (isBlocked) {
-            logEvent('form-submission-blocked', form);
+            logEvent('form-submission', form);
 
-            // Check focus after short delay to see where it moved
-            setTimeout(() => {
-                const active = document.activeElement;
-                if (active) {
-                    logEvent('focus-after-block', active);
-                }
-            }, 100);
-        }
+            if (isBlocked) {
+                logEvent('form-submission-blocked', form);
+
+                // Track where focus goes after blocking (to check for error summaries)
+                setTimeout(() => {
+                    const active = document.activeElement;
+                    if (active) {
+                        logEvent('focus-after-block', active);
+                    }
+                }, 100);
+            }
+        }, 0);
     }, true);
 
-    // BUTTON CLICK MONITOR (To detect attempts even if submit doesn't fire standardly)
+    // BUTTON CLICK MONITOR
     window.addEventListener('click', (e) => {
         const btn = e.target.closest('button, input[type="submit"]');
         if (btn && (btn.type === 'submit' || btn.tagName === 'BUTTON')) {
-            // Just log potential trigger, helpful for correlating
             logEvent('action-trigger', btn);
         }
 
-        // ... existing ARIA logic ...
+        // Monitor for ARIA state changes on click
         const trigger = e.target.closest('[aria-expanded]');
         if (!trigger) return;
 
-        const controlsId = trigger.getAttribute('aria-controls');
-        if (!controlsId) return;
-
-        const targetEl = document.getElementById(controlsId); // Handle single ID for now
-        if (!targetEl) return;
-
-        const wasExpanded = trigger.getAttribute('aria-expanded') === 'true';
-        const wasVisible = isVisible(targetEl);
 
         // Wait for potential JS updates (React/Vue/Vanilla might verify on next tick or after animation)
         setTimeout(() => {

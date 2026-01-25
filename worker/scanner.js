@@ -70,6 +70,7 @@ class Scanner {
             });
 
             const page = await browser.newPage();
+
             await page.setViewport({ width: 1280, height: 1024 });
             await page.setUserAgent('AccessibilityAnalyser/3.0 (Puppeteer-Journey)');
 
@@ -284,6 +285,12 @@ class Scanner {
             case 'scroll':
                 await page.evaluate(() => window.scrollBy(0, window.innerHeight));
                 await new Promise(r => setTimeout(r, 500));
+                break;
+            case 'navigate':
+                // Already handled at start, but if it occurs mid-journey, execute it
+                if (step.url && step.url !== page.url()) {
+                    await page.goto(step.url, { waitUntil: 'networkidle0' });
+                }
                 break;
             default:
                 logger.warn(`Unknown step type: ${step.type}`);

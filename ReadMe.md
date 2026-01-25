@@ -108,6 +108,28 @@ Set up a **Cron Job** (Linux) or **Scheduled Task** (Plesk) to run the worker **
 *   Go to **Admin -> Maintenance -> Verify DB Schema**.
 *   Run **"Run Migrations"** to add any missing columns.
 
+### Debugging Journeys
+The project includes a standalone script to test and debug user journeys without running the full worker fleet.
+
+**Usage:**
+1.  **Prepare Input**: Create a JSON file (e.g., `debug_input.json`) with the journey steps you want to test.
+    ```json
+    {
+        "title": "My Test Journey",
+        "steps": [
+             { "type": "navigate", "url": "https://example.com" },
+             { "type": "click", "target": "main", "selectors": [["#submit"]] }
+        ]
+    }
+    ```
+2.  **Run Script**:
+    ```bash
+    node worker/debug_journey.js
+    ```
+    *   By default, it looks for `worker/debug_input.json`.
+    *   It mimics the full scanning process, including the `interaction-observer` and providing detailed logs to the console or `worker/output.txt`.
+    *   Useful for verifying selector logic, cookie consent handling, and event capture (clicks/submits) in a controlled environment.
+
 ## Future Roadmap
 
 The following features are planned for future releases:
