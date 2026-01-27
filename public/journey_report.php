@@ -370,10 +370,23 @@ include 'includes/header.php';
                                 
                                 // Extract WCAG for display (from first instance)
                                 $wcagRaw = $group['instances'][0]['wcag_criteria'] ?? '';
-                                // Re-use simplified WCAG parsing or raw tags?
-                                // Let's simplify tags for display
                                 $tags = explode(',', $wcagRaw);
-                                $displayTags = array_filter($tags, fn($t) => !str_starts_with($t, 'cat.')); // Hide categories if desired
+                                
+                                // Find primary WCAG SC
+                                $wcagPrefix = '';
+                                foreach ($tags as $t) {
+                                    $t = trim($t);
+                                    if (preg_match('/^wcag(\d)(\d)(\d)$/', $t, $m)) {
+                                        $wcagPrefix = "WCAG {$m[1]}.{$m[2]}.{$m[3]} - ";
+                                        break; 
+                                    } elseif (preg_match('/^wcag(\d)(\d)(\d)a+$/', $t, $m)) {
+                                         // match wcag21aa etc but getting the numbers
+                                        $wcagPrefix = "WCAG {$m[1]}.{$m[2]}.{$m[3]} - ";
+                                        break;
+                                    }
+                                }
+                                
+                                $displayTitle = $wcagPrefix . $group['message'];
                             ?>
                                 <div class="accordion-item mb-2 border rounded shadow-sm">
                                     <h2 class="accordion-header" id="heading-<?= $uniqueGroupId ?>">
@@ -381,7 +394,7 @@ include 'includes/header.php';
                                             <div class="d-flex align-items-center w-100 me-3">
                                                 <span class="badge <?= $badgeClass ?> me-3 rounded-pill" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;"><?= $count ?></span>
                                                 <div class="flex-grow-1">
-                                                    <div class="fw-bold mb-0 text-dark"><?= htmlspecialchars($group['message']) ?></div>
+                                                    <div class="fw-bold mb-0 text-dark"><?= htmlspecialchars($displayTitle) ?></div>
                                                     <small class="text-muted font-monospace"><?= htmlspecialchars($group['code']) ?></small>
                                                 </div>
                                             </div>
