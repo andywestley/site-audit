@@ -45,10 +45,24 @@ try {
         $count = $pdo->query("SELECT count(*) FROM issues")->fetchColumn();
         echo "<br>Total Issues recorded: $count";
         
-        $recent = $pdo->query("SELECT code, created_at FROM issues ORDER BY id DESC LIMIT 5")->fetchAll(PDO::FETCH_ASSOC);
+        // Remove 'created_at' as it is not in the schema
+        $recent = $pdo->query("SELECT code, message FROM issues ORDER BY id DESC LIMIT 5")->fetchAll(PDO::FETCH_ASSOC);
         if ($recent) {
-            echo "<br>Recent Issues:<br><pre>" . print_r($recent, true) . "</pre>";
+            echo "<br>Recent Issues (Last 5):<br><pre>" . print_r($recent, true) . "</pre>";
         }
+        
+        // Check for specific validation issues
+        $valCount = $pdo->query("SELECT count(*) FROM issues WHERE code IN ('validation-focus-fail', 'validation-association-fail')")->fetchColumn();
+        echo "<br><strong>Validation Issues Found:</strong> " . ($valCount > 0 ? "<span style='color:green'>$valCount</span>" : "<span style='color:red'>0 (Scanner not detecting them)</span>");
+        
+        // Check Page Status for blocked_form
+        $blockedPage = $pdo->query("SELECT url, status, last_checked FROM pages WHERE url LIKE '%blocked_form%'")->fetchAll(PDO::FETCH_ASSOC);
+        if ($blockedPage) {
+             echo "<br><strong>Blocked Form Page Status:</strong><br><pre>" . print_r($blockedPage, true) . "</pre>";
+        } else {
+             echo "<br><strong style='color:orange'>Blocked Form page not found in DB or URL mismatch.</strong>";
+        }
+
     }
 } catch (Exception $e) {
     echo "<strong style='color:red'>DB Error: " . $e->getMessage() . "</strong>";
