@@ -539,6 +539,30 @@ function getWcagTitle($code, $wcagRaw) {
                                         </div>
                                         <?php endif; ?>
 
+                                        <!-- Focus Reset Visualization -->
+                                        <?php if ($code === 'focus-reset'): ?>
+                                        <div class="card mb-3 border-start border-4 border-danger">
+                                            <div class="card-body p-3">
+                                                <h6 class="text-uppercase text-danger fw-bold small mb-2"><i class="bi bi-bullseye me-1"></i> Focus Management Failure</h6>
+                                                <p class="small mb-2">Focus was unexpectedly reset to the top of the document (<code>&lt;body&gt;</code>) after this interaction.</p>
+                                                
+                                                <div class="bg-light p-2 rounded small font-monospace text-muted">
+                                                    <div class="mb-1">
+                                                        <strong>Interaction Trigger:</strong> 
+                                                        <span class="text-dark">Button / Input</span>
+                                                    </div>
+                                                    <div class="mb-1">
+                                                        <strong>New Focus State:</strong> 
+                                                        <span class="text-danger fw-bold">&lt;body&gt;</span>
+                                                    </div>
+                                                    <div class="mt-2 pt-2 border-top text-secondary fst-italic">
+                                                        Result: User loses navigation context.
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <?php endif; ?>
+
                                         <!-- Snippet -->
                                         <?php if($htmlSnippet && $code !== 'aria-integrity'): ?>
                                         <div class="mb-3">
