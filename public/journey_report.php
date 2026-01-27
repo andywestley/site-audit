@@ -240,78 +240,198 @@ include 'includes/header.php';
         </div>
     </div>
 
-    <!-- Steps Overview -->
+    <!-- Tabbed Overview -->
     <div class="card shadow-sm">
-        <div class="card-header bg-white">
-            <h5 class="mb-0">Steps Overview</h5>
+        <div class="card-header bg-white p-0 border-bottom-0">
+             <ul class="nav nav-tabs card-header-tabs ps-3 pt-2" id="reportTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active fw-bold text-dark" id="steps-tab" data-bs-toggle="tab" data-bs-target="#steps-pane" type="button" role="tab" aria-selected="true">
+                        Steps Overview
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-bold text-dark" id="issues-tab" data-bs-toggle="tab" data-bs-target="#issues-pane" type="button" role="tab" aria-selected="false">
+                        Issues List <span class="badge bg-secondary rounded-pill ms-1"><?= $totalIssues ?></span>
+                    </button>
+                </li>
+            </ul>
         </div>
         <div class="card-body p-0">
-             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th class="ps-4">Step</th>
-                            <th>Action</th>
-                            <th>Issues</th>
-                            <th>Status</th>
-                            <th class="text-end pe-4">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php for($i=0; $i <= $stepCount; $i++): 
-                             $stepDesc = $i === 0 ? "Initial Load" : ($steps[$i-1]['type'] . " " . ($steps[$i-1]['selector'] ?? ''));
-                             $stepStartUrl = $journey['start_url'] ?? 'about:blank';
-                             // Calculate URL just for potential display if needed, though step desc covers it
-                             
-                             $localIssues = $issuesByStep[$i] ?? [];
-                             $errCount = count(array_filter($localIssues, fn($x) => $x['type'] === 'error'));
-                             $warnCount = count(array_filter($localIssues, fn($x) => $x['type'] !== 'error'));
-                             
-                             $thumb = "data/screenshots/$journeyId/step_$i.jpg";
+             <div class="tab-content" id="reportTabsContent">
+                
+                <!-- STEPS TAB -->
+                <div class="tab-pane fade show active" id="steps-pane" role="tabpanel" aria-labelledby="steps-tab">
+                     <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">Step</th>
+                                    <th>Action</th>
+                                    <th>Issues</th>
+                                    <th>Status</th>
+                                    <th class="text-end pe-4">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php for($i=0; $i <= $stepCount; $i++): 
+                                     $stepDesc = $i === 0 ? "Initial Load" : ($steps[$i-1]['type'] . " " . ($steps[$i-1]['selector'] ?? ''));
+                                     $localIssues = $issuesByStep[$i] ?? [];
+                                     $errCount = count(array_filter($localIssues, fn($x) => $x['type'] === 'error'));
+                                     $warnCount = count(array_filter($localIssues, fn($x) => $x['type'] !== 'error'));
+                                     
+                                     $thumb = "data/screenshots/$journeyId/step_$i.jpg";
+                                ?>
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="d-flex align-items-center">
+                                            <img src="<?= $thumb ?>" class="rounded border me-3" style="width: 60px; height: 40px; object-fit: cover;" onerror="this.src='https://placehold.co/60x40?text=...'">
+                                            <span class="badge bg-secondary rounded-pill">Step <?= $i ?></span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold text-dark"><?= htmlspecialchars($stepDesc) ?></div>
+                                        <small class="text-muted">
+                                            <?= $i === 0 ? 'Page Load' : 'Interaction' ?>
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <?php if (empty($localIssues)): ?>
+                                            <span class="text-success small"><i class="bi bi-check-circle-fill"></i> No Issues</span>
+                                        <?php else: ?>
+                                            <div class="d-flex gap-2">
+                                                <?php if($errCount): ?>
+                                                    <span class="badge bg-danger"><?= $errCount ?> Errors</span>
+                                                <?php endif; ?>
+                                                <?php if($warnCount): ?>
+                                                    <span class="badge bg-warning text-dark"><?= $warnCount ?> Warnings</span>
+                                                <?php endif; ?>
+                                            </div>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if (empty($localIssues)): ?>
+                                            <span class="badge bg-success-subtle text-success border border-success px-3">Pass</span>
+                                        <?php else: ?>
+                                            <span class="badge bg-danger-subtle text-danger border border-danger px-3">Fail</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <a href="journey_step.php?id=<?= $journeyId ?>&step=<?= $i ?>" class="btn btn-sm btn-primary">
+                                            View Details
+                                        </a>
+                                    </td>
+                                </tr>
+                                <?php endfor; ?>
+                            </tbody>
+                        </table>
+                     </div>
+                </div>
+
+                <!-- ISSUES TAB -->
+                <div class="tab-pane fade" id="issues-pane" role="tabpanel" aria-labelledby="issues-tab">
+                    <div class="p-3">
+                        <?php 
+                        // Group ALL issues by code
+                        $groupedIssues = [];
+                        foreach ($issues as $issue) {
+                            $k = $issue['code'] . '_' . $issue['type']; // Differentiate same code with different severity? Usually code maps to type, but safe side.
+                            if (!isset($groupedIssues[$k])) {
+                                $groupedIssues[$k] = [
+                                    'code' => $issue['code'],
+                                    'message' => $issue['message'], // Use first message found (usually generic help text)
+                                    'type' => $issue['type'],
+                                    'instances' => []
+                                ];
+                            }
+                            // Determine step info for this instance
+                            $stepNum = 0;
+                            if (preg_match('/^\[Step (\d+)[:\]]/', $issue['context'], $m)) {
+                                $stepNum = (int)$m[1];
+                            }
+                            $issue['step_num'] = $stepNum; // Add step num to instance data
+                            
+                            $groupedIssues[$k]['instances'][] = $issue;
+                        }
+                        ksort($groupedIssues); // Sort by code key
                         ?>
-                        <tr>
-                            <td class="ps-4">
-                                <div class="d-flex align-items-center">
-                                    <img src="<?= $thumb ?>" class="rounded border me-3" style="width: 60px; height: 40px; object-fit: cover;" onerror="this.src='https://placehold.co/60x40?text=...'">
-                                    <span class="badge bg-secondary rounded-pill">Step <?= $i ?></span>
-                                </div>
-                            </td>
-                            <td>
-                                <div class="fw-bold text-dark"><?= htmlspecialchars($stepDesc) ?></div>
-                                <small class="text-muted">
-                                    <?= $i === 0 ? 'Page Load' : 'Interaction' ?>
-                                </small>
-                            </td>
-                            <td>
-                                <?php if (empty($localIssues)): ?>
-                                    <span class="text-success small"><i class="bi bi-check-circle-fill"></i> No Issues</span>
-                                <?php else: ?>
-                                    <div class="d-flex gap-2">
-                                        <?php if($errCount): ?>
-                                            <span class="badge bg-danger"><?= $errCount ?> Errors</span>
-                                        <?php endif; ?>
-                                        <?php if($warnCount): ?>
-                                            <span class="badge bg-warning text-dark"><?= $warnCount ?> Warnings</span>
-                                        <?php endif; ?>
+
+                        <?php if (empty($groupedIssues)): ?>
+                            <div class="alert alert-success text-center py-5">
+                                <i class="bi bi-check-circle-fill display-1 text-success mb-3"></i>
+                                <h4 class="alert-heading">No Issues Found</h4>
+                                <p>This journey passed all accessibility checks.</p>
+                            </div>
+                        <?php else: ?>
+                            <div class="accordion" id="issuesAccordion">
+                            <?php foreach ($groupedIssues as $groupKey => $group): 
+                                $uniqueGroupId = "group-" . md5($groupKey);
+                                $badgeClass = $group['type'] === 'error' ? 'bg-danger' : 'bg-warning text-dark';
+                                $count = count($group['instances']);
+                                
+                                // Extract WCAG for display (from first instance)
+                                $wcagRaw = $group['instances'][0]['wcag_criteria'] ?? '';
+                                // Re-use simplified WCAG parsing or raw tags?
+                                // Let's simplify tags for display
+                                $tags = explode(',', $wcagRaw);
+                                $displayTags = array_filter($tags, fn($t) => !str_starts_with($t, 'cat.')); // Hide categories if desired
+                            ?>
+                                <div class="accordion-item mb-2 border rounded shadow-sm">
+                                    <h2 class="accordion-header" id="heading-<?= $uniqueGroupId ?>">
+                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-<?= $uniqueGroupId ?>" aria-expanded="false" aria-controls="collapse-<?= $uniqueGroupId ?>">
+                                            <div class="d-flex align-items-center w-100 me-3">
+                                                <span class="badge <?= $badgeClass ?> me-3 rounded-pill" style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;"><?= $count ?></span>
+                                                <div class="flex-grow-1">
+                                                    <div class="fw-bold mb-0 text-dark"><?= htmlspecialchars($group['message']) ?></div>
+                                                    <small class="text-muted font-monospace"><?= htmlspecialchars($group['code']) ?></small>
+                                                </div>
+                                            </div>
+                                        </button>
+                                    </h2>
+                                    <div id="collapse-<?= $uniqueGroupId ?>" class="accordion-collapse collapse" aria-labelledby="heading-<?= $uniqueGroupId ?>" data-bs-parent="#issuesAccordion">
+                                        <div class="accordion-body bg-light">
+                                            <div class="table-responsive">
+                                                <table class="table table-sm table-borderless mb-0 small">
+                                                    <thead class="text-muted text-uppercase">
+                                                        <tr>
+                                                            <th style="width: 100px;">Step</th>
+                                                            <th>Selector / Detail</th>
+                                                            <th class="text-end">Action</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <?php foreach ($group['instances'] as $inst): 
+                                                            $sNum = $inst['step_num'];
+                                                            // Context cleanup
+                                                            $cleanContext = preg_replace('/^\[Step \d+[:\]]\s*/', '', $inst['context']);
+                                                            $cleanContext = explode('|||', $cleanContext)[0];
+                                                        ?>
+                                                        <tr class="border-bottom bg-white">
+                                                            <td class="align-middle py-3">
+                                                                <a href="journey_step.php?id=<?= $journeyId ?>&step=<?= $sNum ?>" class="badge bg-secondary text-decoration-none">Step <?= $sNum ?></a>
+                                                            </td>
+                                                            <td class="align-middle py-3">
+                                                                <div class="font-monospace text-primary mb-1"><?= htmlspecialchars($inst['selector']) ?></div>
+                                                                <div class="text-muted"><?= htmlspecialchars($cleanContext) ?></div>
+                                                            </td>
+                                                            <td class="align-middle text-end py-3">
+                                                                <a href="journey_step.php?id=<?= $journeyId ?>&step=<?= $sNum ?>" class="btn btn-sm btn-outline-secondary">
+                                                                    View
+                                                                </a>
+                                                            </td>
+                                                        </tr>
+                                                        <?php endforeach; ?>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
                                     </div>
-                                <?php endif; ?>
-                            </td>
-                            <td>
-                                <?php if (empty($localIssues)): ?>
-                                    <span class="badge bg-success-subtle text-success border border-success px-3">Pass</span>
-                                <?php else: ?>
-                                    <span class="badge bg-danger-subtle text-danger border border-danger px-3">Fail</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="text-end pe-4">
-                                <a href="journey_step.php?id=<?= $journeyId ?>&step=<?= $i ?>" class="btn btn-sm btn-primary">
-                                    View Details
-                                </a>
-                            </td>
-                        </tr>
-                        <?php endfor; ?>
-                    </tbody>
-                </table>
+                                </div>
+                            <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
              </div>
         </div>
     </div>
