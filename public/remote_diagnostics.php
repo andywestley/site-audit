@@ -55,13 +55,21 @@ try {
         $valCount = $pdo->query("SELECT count(*) FROM issues WHERE code IN ('validation-focus-fail', 'validation-association-fail')")->fetchColumn();
         echo "<br><strong>Validation Issues Found:</strong> " . ($valCount > 0 ? "<span style='color:green'>$valCount</span>" : "<span style='color:red'>0 (Scanner not detecting them)</span>");
         
-        // Check Page Status for blocked_form
-        $blockedPage = $pdo->query("SELECT url, status, last_checked FROM pages WHERE url LIKE '%blocked_form%'")->fetchAll(PDO::FETCH_ASSOC);
-        if ($blockedPage) {
-             echo "<br><strong>Blocked Form Page Status:</strong><br><pre>" . print_r($blockedPage, true) . "</pre>";
-        } else {
-             echo "<br><strong style='color:orange'>Blocked Form page not found in DB or URL mismatch.</strong>";
+        if ($valCount > 0) {
+            $valIssues = $pdo->query("
+                SELECT i.code, i.message, p.url 
+                FROM issues i 
+                JOIN pages p ON i.page_id = p.id 
+                WHERE i.code IN ('validation-focus-fail', 'validation-association-fail')
+            ")->fetchAll(PDO::FETCH_ASSOC);
+             echo "<br><strong>Validation Issue Details:</strong><br><pre>" . print_r($valIssues, true) . "</pre>";
         }
+        
+        // List recent pages to find the blocked form URL
+        echo "<h2>Recent Pages Scanned</h2>";
+        $pages = $pdo->query("SELECT id, url, status, last_checked FROM pages ORDER BY last_checked DESC LIMIT 20")->fetchAll(PDO::FETCH_ASSOC);
+        echo "<pre>" . print_r($pages, true) . "</pre>";
+
 
     }
 } catch (Exception $e) {
