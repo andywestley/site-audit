@@ -1,58 +1,17 @@
 {
-    "title": "Blocked registration",
+    "title": "Blocked Form Test",
     "steps": [
         {
-            "type": "setViewport",
-            "width": 1366,
-            "height": 645,
-            "deviceScaleFactor": 1,
-            "isMobile": false,
-            "hasTouch": false,
-            "isLandscape": false
-        },
-        {
             "type": "navigate",
-            "url": "https://inaccessible.andrewwestley.co.uk/journeys/blocked_form.php",
-            "assertedEvents": [
-                {
-                    "type": "navigation",
-                    "url": "https://inaccessible.andrewwestley.co.uk/journeys/blocked_form.php",
-                    "title": "Registration (User Journey)"
-                }
-            ]
+            "url": "file:///c:/Users/Andrew/Documents/github/accessibility-analyser/public/test_blocked_form.html"
         },
         {
             "type": "click",
-            "target": "main",
             "selectors": [
                 [
-                    "aria/Create Account"
-                ],
-                [
-                    "div.container button"
-                ],
-                [
-                    "xpath///*[@id=\"regForm\"]/button"
-                ],
-                [
-                    "pierce/div.container button"
-                ],
-                [
-                    "text/Create Account"
+                    "#submitBtn"
                 ]
-            ],
-            "offsetY": 18,
-            "offsetX": 78
-        },
-        {
-            "type": "keyDown",
-            "target": "main",
-            "key": "Alt"
-        },
-        {
-            "type": "keyDown",
-            "target": "main",
-            "key": "Alt"
+            ]
         }
     ]
 }
