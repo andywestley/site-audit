@@ -4,7 +4,9 @@ ErrorDocument 404 /404.php
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteRule ^ index.php [L]
+    # Only rewrite if we specifically need routing (currently app is flat-file)
+    # The following ruled caused all 404s to load the homepage
+    # RewriteCond %{REQUEST_FILENAME} !-f
+    # RewriteCond %{REQUEST_FILENAME} !-d
+    # RewriteRule ^ index.php [L]
 </IfModule>
