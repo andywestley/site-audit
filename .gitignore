@@ -14,11 +14,4 @@ logs/*.log
 
 # Dependencies
 node_modules/
-public/data/screenshots/DEBUG_1769533428885/step_1.jpg
-public/data/screenshots/DEBUG_1769533428885/step_2.jpg
-public/data/screenshots/DEBUG_1769533458131/step_0.jpg
-public/data/screenshots/DEBUG_1769533458131/step_1.jpg
-public/data/screenshots/DEBUG_1769533458131/step_2.jpg
-public/data/screenshots/DEBUG_1769533367402/step_0.jpg
-public/data/screenshots/DEBUG_1769533367402/step_1.jpg
-public/data/screenshots/DEBUG_1769533428885/step_0.jpg
+public/data/screenshots/DEBUG*
