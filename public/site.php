@@ -257,8 +257,7 @@ require_once __DIR__ . '/includes/header.php';
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
                     <span class="fw-bold text-muted">Performance Trend</span>
                     <div class="d-flex align-items-center gap-3">
-                         <!-- Chart Toggles (Simplified) -->
-                         <div class="small text-muted">Toggle metrics to view trends over time.</div>
+                         <!-- Legend handles toggles now -->
                     </div>
                 </div>
                 <div class="card-body">
@@ -282,25 +281,43 @@ require_once __DIR__ . '/includes/header.php';
     <!-- CONTEXTUAL DASHBOARD: JOURNEYS -->
     <?php if ($view === 'journeys'): ?>
         <?php
-            // Calculate Journey Aggregates
+            // Calculate Journey Aggregates (Live)
             $totalJourneys = count($journeys);
             $totalSteps = 0;
-            $avgScore = 0;
-            $scoredCount = 0;
-            
             foreach ($journeys as $j) {
-                // Determine steps
                 $s = json_decode($j['steps'] ?? '[]', true);
                 if (is_array($s)) $totalSteps += count($s);
-
-                // Determine Score (We need to re-fetch/calculate efficiently, 
-                // but for dashboard simply iterating is fine for <100 journeys)
-                // Re-using logic from table loop is inefficient but acceptable for prototype
-                // Let's assume we want a quick overview.
+            }
+            
+            // Fetch History
+            $journeyHistory = $repo->getJourneyHistory($site_id);
+            
+            // Prepare Chart Data
+            $jLabels = [];
+            $jDataTotal = [];
+            $jDataJourneys = []; // replacing "Pages"
+            $jDataSteps = [];
+            $jDataA = [];
+            $jDataAA = [];
+            $jDataAAA = [];
+            // ... other tags if needed
+            
+            foreach ($journeyHistory as $h) {
+                $jLabels[] = date('M d', strtotime($h['recorded_at']));
+                $jDataTotal[] = $h['total_issues'];
+                $jDataJourneys[] = $h['total_journeys'];
+                $jDataSteps[] = $h['total_steps'];
+                
+                $bd = json_decode($h['issue_breakdown'] ?? '{}', true);
+                // Consolidate
+                $cntA = ($bd['wcag2a']??0) + ($bd['wcag21a']??0) + ($bd['wcag22a']??0);
+                $cntAA = ($bd['wcag2aa']??0) + ($bd['wcag21aa']??0) + ($bd['wcag22aa']??0);
+                $jDataA[] = $cntA;
+                $jDataAA[] = $cntAA;
             }
         ?>
         <div class="row mb-4">
-             <div class="col-md-4">
+             <div class="col-md-3">
                  <div class="card shadow-sm border-0 h-100">
                      <div class="card-body text-center d-flex flex-column justify-content-center">
                          <h5 class="card-title text-muted text-uppercase fs-6">Total Journeys</h5>
@@ -309,7 +326,7 @@ require_once __DIR__ . '/includes/header.php';
                      </div>
                  </div>
              </div>
-             <div class="col-md-4">
+             <div class="col-md-3">
                  <div class="card shadow-sm border-0 h-100">
                      <div class="card-body text-center d-flex flex-column justify-content-center">
                          <h5 class="card-title text-muted text-uppercase fs-6">Total Interactions</h5>
@@ -318,18 +335,103 @@ require_once __DIR__ . '/includes/header.php';
                      </div>
                  </div>
              </div>
-             <div class="col-md-4">
-                 <div class="card shadow-sm border-info border-2 h-100 bg-info bg-opacity-10">
-                     <div class="card-body d-flex flex-column justify-content-center align-items-center">
-                         <h5 class="card-title text-primary text-uppercase fs-6"><i class="bi bi-info-circle me-2"></i>What are Journeys?</h5>
-                         <p class="text-center small mb-0 mt-2">
-                             Journeys simulate real user interactions like <strong>Log In</strong>, <strong>Add to Cart</strong>, or <strong>Multi-step Forms</strong>.
-                             Use them to find accessibility issues in dynamic content that static scanners miss.
-                         </p>
-                     </div>
+             
+             <!-- CHART CARD -->
+             <div class="col-md-6">
+                 <div class="card h-100 shadow-sm">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-muted">Journey Trends</span>
+                    </div>
+                    <div class="card-body">
+                        <?php if (!empty($journeyHistory)): ?>
+                            <canvas id="journeyChart" style="width: 100%; height: 200px;"></canvas>
+                        <?php else: ?>
+                            <div class="d-flex align-items-center justify-content-center h-100 text-muted" style="min-height: 200px;">
+                                <div class="text-center">
+                                    <i class="bi bi-graph-up fs-1 opacity-25"></i>
+                                    <p class="mb-0 mt-2">No history yet.</p>
+                                    <small>Trends appear after multiple scans.</small>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                    </div>
                  </div>
              </div>
         </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <?php if (!empty($journeyHistory)): ?>
+        <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const ctxJ = document.getElementById('journeyChart').getContext('2d');
+            new Chart(ctxJ, {
+                type: 'line',
+                data: {
+                    labels: <?= json_encode($jLabels) ?>,
+                    datasets: [
+                        {
+                            label: 'Journeys',
+                            data: <?= json_encode($jDataJourneys) ?>,
+                            borderColor: '#0d6efd',
+                            backgroundColor: '#0d6efd',
+                            tension: 0.1,
+                            yAxisID: 'y1'
+                        },
+                        {
+                            label: 'Issues (A)',
+                            data: <?= json_encode($jDataA) ?>,
+                            borderColor: '#dc3545',
+                            borderDash: [5,5],
+                            tension: 0.4,
+                            yAxisID: 'y'
+                        },
+                         {
+                            label: 'Issues (AA)',
+                            data: <?= json_encode($jDataAA) ?>,
+                            borderColor: '#ffc107',
+                            tension: 0.4,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Total Issues',
+                            data: <?= json_encode($jDataTotal) ?>,
+                            borderColor: '#6c757d', // Grey
+                            backgroundColor: 'rgba(108, 117, 125, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 0,
+                            yAxisID: 'y'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: { display: true, text: 'Issues' },
+                            beginAtZero: true
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: { display: true, text: 'Count' },
+                            beginAtZero: true,
+                            grid: { drawOnChartArea: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        });
+        </script>
+        <?php endif; ?>
     <?php endif; ?>
 
     <div class="card shadow-sm">
@@ -825,7 +927,7 @@ require_once __DIR__ . '/includes/header.php';
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { display: false }, // HIDE DEFAULT LEGEND
+                    legend: { display: true, position: 'bottom' },
                     tooltip: { mode: 'index', intersect: false }
                 },
                 scales: {

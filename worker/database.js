@@ -140,49 +140,128 @@ class Database {
 
     async captureSnapshot(siteId) {
         return new Promise((resolve, reject) => {
-            // 1. Calculate Totals & Breakdown
-            // We fetch all issue criteria for scanned pages
-            const sql = `
-                SELECT i.wcag_criteria 
-                FROM pages p 
-                JOIN issues i ON p.id = i.page_id 
-                WHERE p.site_id = ? AND p.status = 'scanned'
-            `;
+            const that = this;
+            
+            // TASK 1: MAIN SITE STATS (Excluding Journeys)
+            function captureSiteStats() {
+                return new Promise((res, rej) => {
+                    const sql = `
+                        SELECT i.wcag_criteria 
+                        FROM pages p 
+                        JOIN issues i ON p.id = i.page_id 
+                        WHERE p.site_id = ? AND p.status = 'scanned' AND p.url NOT LIKE 'JOURNEY:%'
+                    `;
 
-            this.db.all(sql, [siteId], (err, rows) => {
-                if (err) return reject(err);
+                    that.db.all(sql, [siteId], (err, rows) => {
+                        if (err) return rej(err);
 
-                let totalIssues = 0;
-                let tagCounts = {};
+                        let totalIssues = 0;
+                        let tagCounts = {};
 
-                rows.forEach(row => {
-                    totalIssues++;
-                    if (row.wcag_criteria) {
-                        const tags = row.wcag_criteria.split(',');
-                        tags.forEach(tag => {
-                            const t = tag.trim();
-                            if (t) {
-                                tagCounts[t] = (tagCounts[t] || 0) + 1;
+                        rows.forEach(row => {
+                            totalIssues++;
+                            if (row.wcag_criteria) {
+                                const tags = row.wcag_criteria.split(',');
+                                tags.forEach(tag => {
+                                    const t = tag.trim();
+                                    if (t) {
+                                        tagCounts[t] = (tagCounts[t] || 0) + 1;
+                                    }
+                                });
                             }
                         });
-                    }
-                });
 
-                // Get page count separately
-                this.db.get("SELECT COUNT(DISTINCT id) as cnt FROM pages WHERE site_id = ? AND status = 'scanned'", [siteId], (err, row) => {
-                    if (err) return reject(err);
-                    const totalPages = row ? row.cnt : 0;
+                        that.db.get("SELECT COUNT(DISTINCT id) as cnt FROM pages WHERE site_id = ? AND status = 'scanned' AND url NOT LIKE 'JOURNEY:%'", [siteId], (err, row) => {
+                            if (err) return rej(err);
+                            const totalPages = row ? row.cnt : 0;
+                            
+                            // Check for site-wide (simplified logic for worker: simple count approximation or skip)
+                            // We'll skip site-wide calc for now or set to 0 to keep it fast, or replicate complex logic if needed.
+                            // The PHP side does complex logic. Let's stick to basics here.
+                            
+                            const breakdownJson = JSON.stringify(tagCounts);
+                            const insertSql = `INSERT INTO site_stats_history (site_id, total_issues, total_pages, issue_breakdown, site_wide_issues) VALUES (?, ?, ?, ?, 0)`;
 
-                    // 2. Insert Snapshot
-                    const breakdownJson = JSON.stringify(tagCounts);
-                    const insertSql = `INSERT INTO site_stats_history (site_id, total_issues, total_pages, issue_breakdown) VALUES (?, ?, ?, ?)`;
-
-                    this.db.run(insertSql, [siteId, totalIssues, totalPages, breakdownJson], (err) => {
-                        if (err) reject(err);
-                        else resolve();
+                            that.db.run(insertSql, [siteId, totalIssues, totalPages, breakdownJson], (err) => {
+                                if (err) rej(err);
+                                else res();
+                            });
+                        });
                     });
                 });
-            });
+            }
+
+            // TASK 2: JOURNEY STATS
+            function captureJourneyStats() {
+                return new Promise((res, rej) => {
+                    // Fetch journey pages
+                    const sql = `
+                        SELECT i.wcag_criteria, p.url 
+                        FROM pages p 
+                        JOIN issues i ON p.id = i.page_id 
+                        WHERE p.site_id = ? AND p.status = 'scanned' AND p.url LIKE 'JOURNEY:%'
+                    `;
+                    
+                    that.db.all(sql, [siteId], (err, rows) => {
+                        if (err) return rej(err);
+
+                        let totalIssues = 0;
+                        let tagCounts = {};
+                        
+                        rows.forEach(row => {
+                            totalIssues++;
+                             if (row.wcag_criteria) {
+                                const tags = row.wcag_criteria.split(',');
+                                tags.forEach(tag => {
+                                    const t = tag.trim();
+                                    if (t) tagCounts[t] = (tagCounts[t] || 0) + 1;
+                                });
+                            }
+                        });
+                        
+                        // Count Journeys
+                        that.db.get("SELECT COUNT(DISTINCT id) as cnt FROM pages WHERE site_id = ? AND status = 'scanned' AND url LIKE 'JOURNEY:%'", [siteId], (err, row) => {
+                            if (err) return rej(err);
+                            const totalJourneys = row ? row.cnt : 0;
+                            
+                            // Estimate total steps? We need to look up the journey definition or count "phantom" pages if we stored steps as pages?
+                            // Currently steps are just interactions within one "Page" record (the Journey record).
+                            // So we need to sum up step counts from UserJourneys table for these IDs? 
+                            // OR we just store 0 for now if complex.
+                            // Let's try to get total steps by joining.
+                            
+                            // We need real step counts. 
+                            // Map Page URL JOURNEY:ID to user_journeys.id
+                            // This is getting complex for a single query.
+                            // Let's do a separate query.
+                            
+                            that.db.all("SELECT steps FROM user_journeys WHERE site_id = ?", [siteId], (err, jRows) => {
+                                if (err) return rej(err);
+                                let totalSteps = 0;
+                                jRows.forEach(j => {
+                                    try {
+                                        const s = JSON.parse(j.steps);
+                                        if (Array.isArray(s)) totalSteps += s.length;
+                                    } catch(e) {}
+                                });
+                                
+                                const breakdownJson = JSON.stringify(tagCounts);
+                                const insertSql = `INSERT INTO journey_stats_history (site_id, total_issues, total_journeys, total_steps, issue_breakdown) VALUES (?, ?, ?, ?, ?)`;
+                                
+                                that.db.run(insertSql, [siteId, totalIssues, totalJourneys, totalSteps, breakdownJson], (err) => {
+                                    if (err) rej(err);
+                                    else res();
+                                });
+                            });
+                        });
+                    });
+                });
+            }
+
+            // Run both
+            Promise.all([captureSiteStats(), captureJourneyStats()])
+                .then(() => resolve())
+                .catch(err => reject(err));
         });
     }
 

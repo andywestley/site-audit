@@ -427,6 +427,65 @@ class ReportRepository {
             ]
         ];
     }
+    
+    // --- Journey Stats ---
+
+    public function getJourneyHistory(int $siteId, int $limit = 30): array {
+        $stmt = $this->pdo->prepare("
+            SELECT * FROM journey_stats_history 
+            WHERE site_id = ? 
+            ORDER BY recorded_at ASC 
+            LIMIT ?
+        ");
+        $stmt->execute([$siteId, $limit]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    
+    public function captureJourneySnapshot(int $siteId): void {
+        // 1. Calculate Journey Totals (Live)
+        $stmt = $this->pdo->prepare("
+            SELECT i.wcag_criteria, p.url 
+            FROM pages p 
+            JOIN issues i ON p.id = i.page_id 
+            WHERE p.site_id = ? AND p.status = 'scanned' AND p.url LIKE 'JOURNEY:%'
+        ");
+        $stmt->execute([$siteId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        
+        $totalIssues = 0;
+        $tagCounts = [];
+        foreach ($rows as $r) {
+            $totalIssues++;
+            $tags = explode(',', $r['wcag_criteria'] ?? '');
+            foreach ($tags as $t) {
+                $t = trim($t);
+                if ($t) $tagCounts[$t] = ($tagCounts[$t] ?? 0) + 1;
+            }
+        }
+        
+        // Count Journeys Scanned (via Pages)
+        $stmtCnt = $this->pdo->prepare("SELECT COUNT(DISTINCT id) FROM pages WHERE site_id = ? AND status = 'scanned' AND url LIKE 'JOURNEY:%'");
+        $stmtCnt->execute([$siteId]);
+        $totalJourneys = (int)$stmtCnt->fetchColumn();
+
+        // Count Total Steps (Approx from user_journeys or simpler approach)
+        // For accurate history, we should fetch UserJourneys as logic in worker.
+        $stmtSteps = $this->pdo->prepare("SELECT steps FROM user_journeys WHERE site_id = ?");
+        $stmtSteps->execute([$siteId]);
+        $jRows = $stmtSteps->fetchAll(PDO::FETCH_ASSOC);
+        
+        $totalSteps = 0;
+        foreach ($jRows as $j) {
+            $s = json_decode($j['steps'] ?? '[]', true);
+            if(is_array($s)) $totalSteps += count($s);
+        }
+        // Note: This counts ALL steps defined, not just scanned ones. Acceptable for high-level metric.
+
+        // Insert
+        $sql = "INSERT INTO journey_stats_history (site_id, total_issues, total_journeys, total_steps, issue_breakdown) VALUES (?, ?, ?, ?, ?)";
+        $stmtIns = $this->pdo->prepare($sql);
+        $stmtIns->execute([$siteId, $totalIssues, $totalJourneys, $totalSteps, json_encode($tagCounts)]);
+    }
     // --- WCAG & Helper Methods ---
 
     public function getWcagDefinitions(): array {
