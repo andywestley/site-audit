@@ -92,8 +92,8 @@ $lastScan = $pageRow['last_checked'] ? date('M j, Y H:i', strtotime($pageRow['la
 // Group by Step
 $issuesByStep = [];
 foreach ($issues as $issue) {
-    // Context starts with [Step X: Descr] ...
-    if (preg_match('/^\[Step (\d+):/', $issue['context'], $m)) {
+    // Context starts with [Step X: Descr] OR [Step X] ...
+    if (preg_match('/^\[Step (\d+)[:\]]/', $issue['context'], $m)) {
         $sNum = $m[1];
         $issuesByStep[$sNum] = $issuesByStep[$sNum] ?? [];
         $issuesByStep[$sNum][] = $issue;

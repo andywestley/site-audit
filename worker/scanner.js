@@ -150,7 +150,7 @@ class Scanner {
                                     code: 'aria-integrity',
                                     message: fail.message,
                                     type: fail.status === 'fail' ? 'error' : 'warning',
-                                    context: `[Step ${stepNum}] ${fail.details?.trigger || 'Trigger'} state mismatch|||` + JSON.stringify(fail.details),
+                                    context: `[Step ${stepNum}: Integrity] ${fail.details?.trigger || 'Trigger'} state mismatch|||` + JSON.stringify(fail.details),
                                     selector: fail.target.selector,
                                     wcag: 'wcag412,wcag21a', // 4.1.2 Name, Role, Value
                                     lineNumber: 0
@@ -166,7 +166,7 @@ class Scanner {
                                         code: 'focus-reset',
                                         message: 'Focus was reset to the document body (Keyboard trap risk / Loss of context).',
                                         type: 'warning',
-                                        context: `[Step ${stepNum}] Focus dropped to <body> during this interaction.`,
+                                        context: `[Step ${stepNum}: Focus] Focus dropped to <body> during this interaction.`,
                                         selector: 'body',
                                         wcag: 'wcag2a,wcag243,wcag21a',
                                         lineNumber: 0
@@ -188,7 +188,7 @@ class Scanner {
                                             code: 'validation-focus-fail',
                                             message: 'Form submission was blocked, but focus did not move to an error or invalid field.',
                                             type: 'error',
-                                            context: `[Step ${stepNum}] Submission blocked, but focus remained on sender (or body). User may not know why.`,
+                                            context: `[Step ${stepNum}: Validation] Submission blocked, but focus remained on sender (or body). User may not know why.`,
                                             selector: sub.target.selector,
                                             wcag: 'wcag2a,wcag21aa,wcag331,wcag333,wcag413', // Include Level A/AA tags for scoring
                                             lineNumber: 0
@@ -203,7 +203,7 @@ class Scanner {
                                                 code: 'validation-association-fail',
                                                 message: 'Focus moved to a field after blocked submission, but the field lacks programmatic error association (aria-invalid/describedby).',
                                                 type: 'error',
-                                                context: `[Step ${stepNum}] Focus moved to ${t.selector}, but it has no aria-invalid="true" or description. Color-only validation risk.`,
+                                                context: `[Step ${stepNum}: Validation] Focus moved to ${t.selector}, but it has no aria-invalid="true" or description. Color-only validation risk.`,
                                                 selector: t.selector,
                                                 wcag: 'wcag2a,wcag21aa,wcag331,wcag333,wcag413',
                                                 lineNumber: 0
@@ -214,7 +214,7 @@ class Scanner {
                                                 code: 'validation-good',
                                                 message: 'Good Practice: Focus moved to invalid field with error association.',
                                                 type: 'info',
-                                                context: `[Step ${stepNum}] Focus moved to ${t.selector} (Invalid: ${t.ariaInvalid})`,
+                                                context: `[Step ${stepNum}: Validation] Focus moved to ${t.selector} (Invalid: ${t.ariaInvalid})`,
                                                 selector: t.selector,
                                                 wcag: 'best-practice',
                                                 lineNumber: 0
@@ -229,7 +229,7 @@ class Scanner {
                                 code: 'interaction-log',
                                 message: 'Interaction Focus Path',
                                 type: 'info',
-                                context: `[Step ${stepNum}] Focus Path Logs|||` + JSON.stringify(interactionLogs),
+                                context: `[Step ${stepNum}: Context] Focus Path Logs|||` + JSON.stringify(interactionLogs),
                                 selector: 'body',
                                 wcag: 'interaction-dynamics',
                                 lineNumber: 0

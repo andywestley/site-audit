@@ -62,7 +62,7 @@ if ($currentStepIdx > $stepCount) $currentStepIdx = $stepCount;
 // Filter Issues
 $stepIssues = [];
 foreach ($issues as $issue) {
-    if (preg_match('/^\[Step (\d+):/', $issue['context'], $m)) {
+    if (preg_match('/^\[Step (\d+)[:\]]/', $issue['context'], $m)) {
         if ((int)$m[1] === $currentStepIdx) {
             $stepIssues[] = $issue;
         }
