@@ -1,0 +1,87 @@
+{
+    "title": "Focus Failure Journey",
+    "steps": [
+        {
+            "type": "setViewport",
+            "width": 1351,
+            "height": 645,
+            "deviceScaleFactor": 1,
+            "isMobile": false,
+            "hasTouch": false,
+            "isLandscape": false
+        },
+        {
+            "type": "navigate",
+            "url": "https://inaccessible.andrewwestley.co.uk/journeys/focus_failure.php",
+            "assertedEvents": [
+                {
+                    "type": "navigation",
+                    "url": "https://inaccessible.andrewwestley.co.uk/journeys/focus_failure.php",
+                    "title": "Focus Failure Journey"
+                }
+            ]
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "body"
+                ],
+                [
+                    "xpath//html/body"
+                ],
+                [
+                    "pierce/body"
+                ]
+            ],
+            "offsetY": 177,
+            "offsetX": 75
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "aria/Load More Results"
+                ],
+                [
+                    "#load-more-btn"
+                ],
+                [
+                    "xpath///*[@id=\"load-more-btn\"]"
+                ],
+                [
+                    "pierce/#load-more-btn"
+                ]
+            ],
+            "offsetY": 19.40625,
+            "offsetX": 81.5
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "aria/Load More Results"
+                ],
+                [
+                    "#load-more-btn"
+                ],
+                [
+                    "xpath///*[@id=\"load-more-btn\"]"
+                ],
+                [
+                    "pierce/#load-more-btn"
+                ]
+            ],
+            "offsetY": 19.40625,
+            "offsetX": 81.5
+        },
+        {
+            "type": "keyDown",
+            "target": "main",
+            "key": "Alt"
+        }
+    ]
+}
