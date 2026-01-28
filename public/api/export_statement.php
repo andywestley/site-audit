@@ -32,18 +32,13 @@ try {
     debugLog("Fetched " . count($staticIssues) . " static issues.");
 
     // Sanitize and Pre-render Logic for Template
+    // Sanitize and Pre-render Logic for Template
     // Sanitize and Pre-render Logic for Template (Static)
     foreach ($staticIssues as &$i) {
         $i['message'] = htmlspecialchars($i['message']);
         
-        // Fix: Do NOT escape location_text as it contains HTML links from Repo
-        // $i['location_text'] is already safe HTML from ReportRepository
-        
-        // Pre-render criteria badge
+        // Removed criteria badge HTML generation
         $i['criteria_badge'] = '';
-        if (!empty($i['criterion'])) {
-            $i['criteria_badge'] = '<span class="issue-criteria">WCAG ' . htmlspecialchars($i['criterion']) . '</span>';
-        }
         
         // Pre-render location line
         $i['location_line'] = '';
@@ -166,8 +161,17 @@ try {
             $rawIssues = $stmtIss->fetchAll(PDO::FETCH_ASSOC);
 
             foreach ($rawIssues as $ri) {
+                // Parse prefix using Repostiroy logic to match system consistency
+                // Use wcag_criteria to find prefix
+                $criteriaRef = $repo->mapIssueToCriteria($ri['wcag_criteria'] ?? '');
+                $prefix = '';
+                if (!empty($criteriaRef)) {
+                     $id = reset($criteriaRef);
+                     if (is_numeric($id[0])) $prefix = "WCAG $id";
+                     else $prefix = $id;
+                }
+                
                 // If it's an interaction log, parse stats but don't list as "Issue" unless we want to?
-                // Ideally we list real issues (errors).
                 if ($ri['code'] === 'interaction-log') {
                     $parts = explode('|||', htmlspecialchars_decode($ri['context']));
                     if (isset($parts[1])) {
@@ -191,6 +195,12 @@ try {
                 } elseif ($ri['type'] === 'error') {
                      // It is a real issue
                      $cleanMessage = htmlspecialchars($ri['message']);
+                     
+                     // ADD PREFIX if missing
+                     if ($prefix && !str_starts_with($cleanMessage, $prefix)) {
+                         $cleanMessage = "$prefix: $cleanMessage";
+                     }
+
                      // Attempt to extract context step
                      $stepContext = '';
                      if (preg_match('/^\[(Step \d+.*?)\]/', $ri['context'], $match)) {
@@ -216,32 +226,23 @@ try {
     // --- 4. Render HTML Sections (PHP-side rendering to avoid template limitations) ---
     
     // --- Helper for HTML Tables ---
+    // --- Helper for HTML Tables ---
     $fnRenderOverviewTable = function($counts) {
-        $html = '<table class="appendix-table" style="margin-bottom: 2rem; width: 100%;">';
-        $html .= '<thead><tr>
-            <th style="width: 16%">Level A</th>
-            <th style="width: 16%">Level AA</th>
-            <th style="width: 16%">Level AAA</th>
-            <th style="width: 16%">Best Practice</th>
-            <th style="width: 16%">Needs Review</th>
-            <th style="width: 16%">Section 508</th>
+        $html = '<table class="appendix-table" style="margin-bottom: 2rem; width: 100%; border: 1px solid #000;">';
+        $html .= '<thead><tr style="background:#f0f0f0;">
+            <th style="width: 16%; padding: 10px; border: 1px solid #000;">Level A</th>
+            <th style="width: 16%; padding: 10px; border: 1px solid #000;">Level AA</th>
+            <th style="width: 16%; padding: 10px; border: 1px solid #000;">Level AAA</th>
+            <th style="width: 16%; padding: 10px; border: 1px solid #000;">Best Practice</th>
+            <th style="width: 16%; padding: 10px; border: 1px solid #000;">Needs Review</th>
+            <th style="width: 16%; padding: 10px; border: 1px solid #000;">Section 508</th>
         </tr></thead><tbody><tr>';
         
-        $badges = [
-            'A' => ['bg'=>'#dc3545', 'fg'=>'#fff'],
-            'AA' => ['bg'=>'#ffc107', 'fg'=>'#000'],
-            'AAA' => ['bg'=>'#0d6efd', 'fg'=>'#fff'],
-            'BP' => ['bg'=>'#198754', 'fg'=>'#fff'],
-            'Review' => ['bg'=>'#ffc107', 'fg'=>'#000'], // Warning
-            '508' => ['bg'=>'#6c757d', 'fg'=>'#fff'],
-        ];
-
         foreach (['A', 'AA', 'AAA', 'BP', 'Review', '508'] as $k) {
             $c = $counts[$k] ?? 0;
-            $b = $badges[$k];
-            $html .= '<td style="text-align: center;">';
-            $html .= '<div style="font-size: 1.5rem; font-weight: bold;">' . number_format($c) . '</div>';
-            $html .= '<span style="display:inline-block; padding: 2px 6px; border-radius: 10px; font-size: 0.7em; background: '.$b['bg'].'; color: '.$b['fg'].';">Issues</span>';
+            $html .= '<td style="text-align: center; border: 1px solid #000; padding: 10px;">';
+            $html .= '<div style="font-size: 1.25em; font-weight: bold;">' . number_format($c) . '</div>';
+            $html .= '<div style="font-size: 0.85em; color: #444;">Issues</div>';
             $html .= '</td>';
         }
         $html .= '</tr></tbody></table>';
@@ -328,20 +329,20 @@ try {
     }
     $passedJ = $totalJ - $failedJ;
 
-    $journeyOverviewHtml = '<table class="appendix-table" style="margin-bottom: 2rem; width: 100%; text-align: center;">
-        <thead><tr>
-            <th style="width: 20%">Total Journeys</th>
-            <th style="width: 20%">Total Steps</th>
-            <th style="width: 20%">Passed</th>
-            <th style="width: 20%">Failed</th>
-            <th style="width: 20%">Total Issues</th>
+    $journeyOverviewHtml = '<table class="appendix-table" style="margin-bottom: 2rem; width: 100%; text-align: center; border: 1px solid #000;">
+        <thead><tr style="background:#f0f0f0;">
+            <th style="width: 20%; padding: 10px; border: 1px solid #000;">Total Journeys</th>
+            <th style="width: 20%; padding: 10px; border: 1px solid #000;">Total Steps</th>
+            <th style="width: 20%; padding: 10px; border: 1px solid #000;">Passed</th>
+            <th style="width: 20%; padding: 10px; border: 1px solid #000;">Failed</th>
+            <th style="width: 20%; padding: 10px; border: 1px solid #000;">Total Issues</th>
         </tr></thead>
         <tbody><tr>
-            <td><span class="display-6" style="font-weight:bold;">' . $totalJ . '</span></td>
-            <td><span class="display-6" style="font-weight:bold;">' . $totalSteps . '</span></td>
-            <td><span class="display-6 status-pass" style="font-weight:bold;">' . $passedJ . '</span></td>
-            <td><span class="display-6 status-fail" style="font-weight:bold;">' . $failedJ . '</span></td>
-            <td><span class="display-6 status-fail" style="font-weight:bold;">' . $totalJIssues . '</span></td>
+            <td style="border: 1px solid #000; padding: 10px;"><span style="font-weight:bold; font-size:1.2em;">' . $totalJ . '</span></td>
+            <td style="border: 1px solid #000; padding: 10px;"><span style="font-weight:bold; font-size:1.2em;">' . $totalSteps . '</span></td>
+            <td style="border: 1px solid #000; padding: 10px;"><span class="status-pass" style="font-weight:bold; font-size:1.2em;">' . $passedJ . '</span></td>
+            <td style="border: 1px solid #000; padding: 10px;"><span class="status-fail" style="font-weight:bold; font-size:1.2em;">' . $failedJ . '</span></td>
+            <td style="border: 1px solid #000; padding: 10px;"><span class="status-fail" style="font-weight:bold; font-size:1.2em;">' . $totalJIssues . '</span></td>
         </tr></tbody>
     </table>';
 
@@ -391,16 +392,15 @@ try {
                      // Issue Item Style (Matches Static)
                      $journeyDetailsHtml .= '<li class="issue-item">';
                      $journeyDetailsHtml .= '<strong>' . $gIss['message'] . '</strong> ';
-                     $journeyDetailsHtml .= '<span class="issue-criteria">'.htmlspecialchars($gIss['code']).'</span>';
                      
-                     // Simply show count (User request: "don't list every step")
-                     $journeyDetailsHtml .= '<span class="badge rounded-pill bg-secondary" style="font-size: 0.7em; margin-left: 0.5rem;">x' . $count . ' instances</span>';
+                     // Plain text count
+                     $journeyDetailsHtml .= '<span style="font-weight:bold; font-size: 0.9em; margin-left: 0.5rem;">(' . $count . ' instances)</span>';
                      
                      $journeyDetailsHtml .= '</li>';
                  }
                  $journeyDetailsHtml .= '</ul>';
              } else {
-                 $journeyDetailsHtml .= '<div class="status-pass" style="margin-top: 1rem;"><i class="bi bi-check-circle"></i> Pass (No issues found)</div>';
+                 $journeyDetailsHtml .= '<div class="status-pass" style="margin-top: 1rem;">Pass (No issues found)</div>';
              }
              
              $journeyDetailsHtml .= '</div>';
