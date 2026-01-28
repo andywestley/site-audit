@@ -478,7 +478,7 @@ try {
         $fileUrl = 'file:///' . str_replace('\\', '/', $tempHtml); // Windows friendly?
         
         // Execute Node Script
-        $cmd = "node " . escapeshellarg($scriptPath) . " " . escapeshellarg($fileUrl) . " " . escapeshellarg($tempPdf);
+        $cmd = "node " . escapeshellarg($scriptPath) . " " . escapeshellarg($fileUrl) . " " . escapeshellarg($tempPdf) . " 2>&1";
         exec($cmd, $output, $returnVar);
 
         if ($returnVar === 0 && file_exists($tempPdf)) {
@@ -493,7 +493,7 @@ try {
             exit;
         } else {
              // Fallback or error
-             echo "Error generating PDF. Debug: " . implode("\n", $output);
+             echo "Error generating PDF. Cmd: $cmd\nReturn: $returnVar\nOutput: " . implode("\n", $output);
              exit;
         }
 
@@ -508,7 +508,7 @@ try {
         $scriptPath = __DIR__ . '/../../worker/export_word.js';
         
         // Execute Node Script: node export_word.js <inputHtml> <outputDocx>
-        $cmd = "node " . escapeshellarg($scriptPath) . " " . escapeshellarg($tempHtml) . " " . escapeshellarg($tempDocx);
+        $cmd = "node " . escapeshellarg($scriptPath) . " " . escapeshellarg($tempHtml) . " " . escapeshellarg($tempDocx) . " 2>&1";
         exec($cmd, $output, $returnVar);
 
         if ($returnVar === 0 && file_exists($tempDocx)) {
@@ -523,7 +523,7 @@ try {
             @unlink($tempDocx);
             exit;
         } else {
-             echo "Error generating Word document. Debug: " . implode("\n", $output);
+             echo "Error generating Word document. Cmd: $cmd\nReturn: $returnVar\nOutput: " . implode("\n", $output);
              exit;
         }
 
