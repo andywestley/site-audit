@@ -456,14 +456,82 @@ try {
 
     debugLog("Rendering template...");
     
-    // Render
+    // Render Content
     $renderer = new TemplateRenderer(__DIR__ . '/../../templates');
     $content = $renderer->render('statement.html', $data);
 
-    debugLog("Render complete. Outputting...");
+    // --- Format Handling ---
+    $format = $_GET['format'] ?? 'html';
 
-    header('Content-Type: text/html; charset=utf-8');
-    echo $content;
+    if ($format === 'pdf') {
+        // PDF Export via Puppeteer
+        $tempPdf = tempnam(sys_get_temp_dir(), 'acc_stmt_') . '.pdf';
+        
+        // We need a URL for Puppeteer to visit. 
+        // 1. We could save HTML to a temp file and let Puppeteer open file://
+        // 2. Or point to the live URL if localhost is accessible.
+        // Saving HTML to temp file is safer for "current state".
+        $tempHtml = tempnam(sys_get_temp_dir(), 'acc_stmt_') . '.html';
+        file_put_contents($tempHtml, $content);
+        
+        $scriptPath = __DIR__ . '/../../worker/export_pdf.js';
+        $fileUrl = 'file:///' . str_replace('\\', '/', $tempHtml); // Windows friendly?
+        
+        // Execute Node Script
+        $cmd = "node " . escapeshellarg($scriptPath) . " " . escapeshellarg($fileUrl) . " " . escapeshellarg($tempPdf);
+        exec($cmd, $output, $returnVar);
+
+        if ($returnVar === 0 && file_exists($tempPdf)) {
+            // Stream PDF
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: attachment; filename="Accessibility-Statement-' . date('Y-m-d') . '.pdf"');
+            readfile($tempPdf);
+            
+            // Cleanup matches
+            @unlink($tempHtml);
+            @unlink($tempPdf);
+            exit;
+        } else {
+             // Fallback or error
+             echo "Error generating PDF. Debug: " . implode("\n", $output);
+             exit;
+        }
+
+    } elseif ($format === 'word') {
+        // MS Word Export (Native .docx via html-to-docx)
+        $tempDocx = tempnam(sys_get_temp_dir(), 'acc_stmt_') . '.docx';
+        $tempHtml = tempnam(sys_get_temp_dir(), 'acc_stmt_') . '.html';
+        
+        // Save HTML for the worker to read
+        file_put_contents($tempHtml, $content);
+
+        $scriptPath = __DIR__ . '/../../worker/export_word.js';
+        
+        // Execute Node Script: node export_word.js <inputHtml> <outputDocx>
+        $cmd = "node " . escapeshellarg($scriptPath) . " " . escapeshellarg($tempHtml) . " " . escapeshellarg($tempDocx);
+        exec($cmd, $output, $returnVar);
+
+        if ($returnVar === 0 && file_exists($tempDocx)) {
+            // Stream DOCX
+            header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+            header('Content-Disposition: attachment; filename="Accessibility-Statement-' . date('Y-m-d') . '.docx"');
+            header('Content-Length: ' . filesize($tempDocx));
+            readfile($tempDocx);
+
+            // Cleanup
+            @unlink($tempHtml);
+            @unlink($tempDocx);
+            exit;
+        } else {
+             echo "Error generating Word document. Debug: " . implode("\n", $output);
+             exit;
+        }
+
+    } else {
+        // Default HTML View
+        header('Content-Type: text/html; charset=utf-8');
+        echo $content;
+    }
 
 } catch (Throwable $e) {
     $err = "FATAL ERROR: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine();
