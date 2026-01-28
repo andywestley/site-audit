@@ -27,7 +27,12 @@
                 ariaInvalid: target.getAttribute('aria-invalid'),
                 ariaDescribedBy: target.getAttribute('aria-describedby'),
                 ariaErrorMessage: target.getAttribute('aria-errormessage'),
-                required: target.hasAttribute('required') || target.getAttribute('aria-required') === 'true'
+                required: target.hasAttribute('required') || target.getAttribute('aria-required') === 'true',
+                // Capture interactive state
+                ariaExpanded: target.getAttribute('aria-expanded'),
+                ariaPressed: target.getAttribute('aria-pressed'),
+                ariaSelected: target.getAttribute('aria-selected'),
+                ariaHidden: target.getAttribute('aria-hidden')
             }
         };
         window.__interactionLogs.push(eventData);

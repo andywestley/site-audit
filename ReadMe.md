@@ -38,6 +38,17 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
     *   **Time-Travel Functionality**: Review screenshots and source code for every step.
     *   **Live Inspector**: Interactive "Visual" and "Source" tabs for every issue, powered by PrismJS.
 
+### Interactivity Scanner Architecture
+The scanner's journey logic (`scanJourney`) has been modularized to allow for easier extension and robust testing. It orchestrates a series of specialized helper methods to validate different aspects of the user experience:
+
+1.  **`checkIntegrityFailures`**: Validates ARIA integrity based on real-time browser events (e.g., ensuring a button doesn't have invalid ARIA attributes).
+2.  **`checkFocusManagement`**: Verifies that focus is not lost to the document `<body>` after interactions, implementing a key accessibility test for keyboard users.
+3.  **`checkFormValidation`**: Ensures that if a form submission is blocked, focus moves to the error message or invalid field, rather than remaining static.
+4.  **`checkSilentUpdates`**: Uses an enhanced `MutationObserver` to detect if significant content changes occur without a corresponding `aria-live` announcement.
+5.  **`checkStateIntegrity`** (New): Verifies that interactive controls (like toggles or accordions) with state attributes (e.g., `aria-expanded`, `aria-pressed`) actually produce a visual change in the DOM when activated.
+
+All checks now utilize **Robust Selector Resolution**, iterating through every available selector captured by the Chrome Recorder (ID, CSS, XPath, ARIA) to ensure the correct element is targeted, even if the primary ID changes.
+
 ### Administration
 *   **Secure Authentication**:
     *   Multi-user support with hashed passwords.

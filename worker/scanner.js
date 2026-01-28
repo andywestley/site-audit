@@ -111,17 +111,14 @@ class Scanner {
                 await page.evaluate(observerScript);
 
                 const isInjected = await page.evaluate(() => window.__interactionObserverInstalled);
-                fs.appendFileSync('debug_internals.txt', `[Setup] Observer Installed Check: ${isInjected}\n`);
+                // fs.appendFileSync('debug_internals.txt', `[Setup] Observer Installed Check: ${isInjected}\n`);
             } catch (e) {
-                fs.appendFileSync('debug_internals.txt', `[Setup] Observer Injection FAILED: ${e.message}\n`);
+                // fs.appendFileSync('debug_internals.txt', `[Setup] Observer Injection FAILED: ${e.message}\n`);
             }
 
             page.on('console', msg => {
-                // const fs = require('fs');
-                // Log all console messages for debugging
-                // if (msg.text().includes('Observer') || msg.text().includes('mutation')) {
-                fs.appendFileSync('debug_internals.txt', `[Browser Console] ${msg.type().toUpperCase()}: ${msg.text()}\n`);
-                // }
+                // Log all console messages for debugging if needed
+                // logger.debug(`[Browser Console] ${msg.type().toUpperCase()}: ${msg.text()}`);
             });
 
             // Initial Scan
@@ -150,22 +147,9 @@ class Scanner {
 
                         // Capture Interaction Logs
                         // Debug: check existence of logs again
-                        const debugLogs = await page.evaluate(() => ({
-                            exists: !!window.__interactionLogs,
-                            length: window.__interactionLogs ? window.__interactionLogs.length : 0,
-                            installed: window.__interactionObserverInstalled
-                        }));
-
-                        fs.appendFileSync('debug_internals.txt', `[Step ${stepNum}] Debug State: ${JSON.stringify(debugLogs)}\n`);
 
                         const interactionLogs = await page.evaluate(() => window.__interactionLogs);
-                        // const fs = require('fs'); // Removed redundant require causing TDZ
-                        fs.appendFileSync('debug_internals.txt', `[Step ${stepNum}] interactionLogs: ${interactionLogs ? interactionLogs.length : 'null'}\n`);
-                        if (interactionLogs && interactionLogs.length > 0) {
-                            fs.appendFileSync('debug_internals.txt', `[Step ${stepNum}] Sample: ${JSON.stringify(interactionLogs[0])}\n`);
-                        } else {
-                            fs.appendFileSync('debug_internals.txt', `[Step ${stepNum}] Logs EMPTY. window.__interactionLogs in page: ${await page.evaluate(() => typeof window.__interactionLogs)}\n`);
-                        }
+
 
                         // Scan after step
                         const stepResults = await this.runAxeSafe(page);
@@ -177,134 +161,13 @@ class Scanner {
                             selector: document.activeElement ? (document.activeElement.id ? '#' + document.activeElement.id : document.activeElement.tagName) : ''
                         }));
 
-                        // Process Interaction Logs
+                        // Run Modular Interactivity Checks
                         if (interactionLogs && interactionLogs.length > 0) {
-                            // 1. Extract Integrity Failures
-                            const integrityFailures = interactionLogs.filter(l => l.type === 'integrity-check' && l.status !== 'pass');
-
-                            integrityFailures.forEach(fail => {
-                                mapped.push({
-                                    code: 'aria-integrity',
-                                    message: fail.message,
-                                    type: fail.status === 'fail' ? 'error' : 'warning',
-                                    context: `[Step ${stepNum}: Integrity] ${fail.details?.trigger || 'Trigger'} state mismatch |||` + JSON.stringify(fail.details),
-                                    selector: fail.target.selector,
-                                    wcag: 'wcag412,wcag21a',
-                                    lineNumber: 0
-                                });
-                            });
-
-                            // 2. Check for Focus Reset (Logs + Explicit Check)
-                            const focusEvents = interactionLogs.filter(l => l.type === 'focus');
-                            const lastFocus = focusEvents.length > 0 ? focusEvents[focusEvents.length - 1] : null;
-                            const explicitlyOnBody = activeState.tagName === 'body';
-
-                            // Determine if we INTENDED to click body (which makes this result valid)
-                            // We check the step target.
-                            const targetSelector = step.selector || (step.selectors && step.selectors[0] ? (Array.isArray(step.selectors[0]) ? step.selectors[0][0] : step.selectors[0]) : '');
-                            const targetIsBody = targetSelector.includes('body');
-
-                            if (!targetIsBody && (
-                                (lastFocus && lastFocus.target.tagName.toLowerCase() === 'body') ||
-                                (explicitlyOnBody && ['click', 'type', 'submit', 'keyDown'].includes(step.type))
-                            )) {
-                                mapped.push({
-                                    code: 'focus-reset',
-                                    message: 'Focus was reset to the document body (Keyboard trap risk / Loss of context).',
-                                    type: 'error', // Upgraded to error as this is usually critical
-                                    context: `[Step ${stepNum}: Focus] Focus dropped to <body> during this interaction (Active: ${activeState.tagName}).`,
-                                    selector: 'body',
-                                    wcag: 'wcag243,wcag21a,wcag2a',
-                                    lineNumber: 0
-                                });
-                            }
-
-                            // 2.5 Form Validation Check (Blocking & Focus Management)
-                            const blockedSubmits = interactionLogs.filter(l => l.type === 'form-submission-blocked');
-                            if (blockedSubmits.length > 0) {
-                                blockedSubmits.forEach(sub => {
-                                    const postBlockFocus = interactionLogs.find(l => l.type === 'focus-after-block' && l.timestamp > sub.timestamp);
-
-                                    if (!postBlockFocus) {
-                                        mapped.push({
-                                            code: 'validation-focus-fail',
-                                            message: 'Form submission was blocked, but focus did not move to an error or invalid field.',
-                                            type: 'error',
-                                            context: `[Step ${stepNum}: Validation] Submission blocked, but focus remained on sender.`,
-                                            selector: sub.target.selector,
-                                            wcag: 'wcag331,wcag333,wcag2a',
-                                            lineNumber: 0
-                                        });
-                                    } else {
-                                        const t = postBlockFocus.target;
-                                        const hasErrorState = t.ariaInvalid === 'true' || t.ariaErrorMessage || t.ariaDescribedBy;
-
-                                        if (!hasErrorState) {
-                                            mapped.push({
-                                                code: 'validation-association-fail',
-                                                message: 'Focus moved after blocked submission, but target lacks error association.',
-                                                type: 'error',
-                                                context: `[Step ${stepNum}: Validation] Focus moved to ${t.selector} without aria-invalid/describedby.`,
-                                                selector: t.selector,
-                                                wcag: 'wcag331,wcag333,wcag2a',
-                                                lineNumber: 0
-                                            });
-                                        } else {
-                                            mapped.push({
-                                                code: 'validation-good',
-                                                message: 'Good Practice: Focus moved to invalid field.',
-                                                type: 'info',
-                                                context: `[Step ${stepNum}: Validation] Correctly focused invalid field.`,
-                                                selector: t.selector,
-                                                wcag: 'best-practice',
-                                                lineNumber: 0
-                                            });
-                                        }
-                                    }
-                                });
-                            }
-
-                            // 3. Silent Update Detection
-                            // Check if action triggered mutation WITHOUT live region
-                            // Actions: click, type, submit.
-                            const actionTypes = ['click', 'type', 'submit', 'action-trigger'];
-                            const userActions = interactionLogs.filter(l => actionTypes.includes(l.type));
-
-                            userActions.forEach(action => {
-                                // Look for mutations AFTER this action
-                                const subsequentMutations = interactionLogs.filter(l =>
-                                    l.type === 'mutation-content' &&
-                                    l.timestamp > action.timestamp &&
-                                    l.timestamp < (action.timestamp + 2000) // Within 2s
-                                );
-
-                                if (subsequentMutations.length > 0) {
-                                    // Check if any live region event occurred in this window
-                                    const liveRegionEvents = interactionLogs.filter(l =>
-                                        l.type === 'live-region' &&
-                                        l.timestamp > action.timestamp &&
-                                        l.timestamp < (action.timestamp + 2500) // Slightly longer window for announcement
-                                    );
-
-                                    if (liveRegionEvents.length === 0) {
-                                        // Pick the most significant mutation (first visible)
-                                        const significant = subsequentMutations[0];
-
-                                        // Filter out mutations that are just focus rings or minor style changes?
-                                        // The observer tries to only log useful ones.
-
-                                        mapped.push({
-                                            code: 'silent-update',
-                                            message: 'Content updated dynamically without an ARIA live region announcement.',
-                                            type: 'error',
-                                            context: `[Step ${stepNum}: Silent Update] Action on ${action.target.tagName} triggered visible mutation on ${significant.target.tagName} without alert.`,
-                                            selector: significant.target.selector,
-                                            wcag: 'wcag413,wcag21a',
-                                            lineNumber: 0
-                                        });
-                                    }
-                                }
-                            });
+                            allIssues.push(...this.checkIntegrityFailures(interactionLogs, stepNum));
+                            allIssues.push(...this.checkFocusManagement(step, interactionLogs, activeState, stepNum));
+                            allIssues.push(...this.checkFormValidation(interactionLogs, stepNum));
+                            allIssues.push(...this.checkSilentUpdates(step, interactionLogs, stepNum));
+                            allIssues.push(...this.checkStateIntegrity(step, interactionLogs, stepNum));
 
                             // 4. Store logs
                             mapped.push({
@@ -605,6 +468,190 @@ class Scanner {
 
         logger.info(`Scan complete. Found ${mappedIssues.length} issues.`);
         return mappedIssues;
+    }
+
+
+    // --- Helper Check Methods ---
+
+    checkIntegrityFailures(logs, stepNum) {
+        const issues = [];
+        const integrityFailures = logs.filter(l => l.type === 'integrity-check' && l.status !== 'pass');
+
+        integrityFailures.forEach(fail => {
+            issues.push({
+                code: 'aria-integrity',
+                message: fail.message,
+                type: fail.status === 'fail' ? 'error' : 'warning',
+                context: `[Step ${stepNum}: Integrity] ${fail.details?.trigger || 'Trigger'} state mismatch |||` + JSON.stringify(fail.details),
+                selector: fail.target.selector,
+                wcag: 'wcag412,wcag21a',
+                lineNumber: 0
+            });
+        });
+        return issues;
+    }
+
+    checkFocusManagement(step, logs, activeState, stepNum) {
+        const issues = [];
+        const focusEvents = logs.filter(l => l.type === 'focus');
+        const lastFocus = focusEvents.length > 0 ? focusEvents[focusEvents.length - 1] : null;
+        const explicitlyOnBody = activeState.tagName === 'body';
+
+        // Flatten selectors to find if any target was body
+        const targetSelector = step.selector || '';
+        const allSelectors = (step.selectors || []).flat();
+        const targetIsBody = targetSelector.includes('body') || allSelectors.some(s => s && s.includes('body'));
+
+        if (!targetIsBody && (
+            (lastFocus && lastFocus.target.tagName.toLowerCase() === 'body') ||
+            (explicitlyOnBody && ['click', 'type', 'submit', 'keyDown'].includes(step.type))
+        )) {
+            issues.push({
+                code: 'focus-reset',
+                message: 'Focus was reset to the document body (Keyboard trap risk / Loss of context).',
+                type: 'error',
+                context: `[Step ${stepNum}: Focus] Focus dropped to <body> during this interaction (Active: ${activeState.tagName}).`,
+                selector: 'body',
+                wcag: 'wcag243,wcag21a,wcag2a',
+                lineNumber: 0
+            });
+        }
+        return issues;
+    }
+
+    checkFormValidation(logs, stepNum) {
+        const issues = [];
+        const blockedSubmits = logs.filter(l => l.type === 'form-submission-blocked');
+
+        blockedSubmits.forEach(sub => {
+            const postBlockFocus = logs.find(l => l.type === 'focus-after-block' && l.timestamp > sub.timestamp);
+
+            if (!postBlockFocus) {
+                issues.push({
+                    code: 'validation-focus-fail',
+                    message: 'Form submission was blocked, but focus did not move to an error or invalid field.',
+                    type: 'error',
+                    context: `[Step ${stepNum}: Validation] Submission blocked, but focus remained on sender.`,
+                    selector: sub.target.selector,
+                    wcag: 'wcag331,wcag333,wcag2a',
+                    lineNumber: 0
+                });
+            } else {
+                const t = postBlockFocus.target;
+                const hasErrorState = t.ariaInvalid === 'true' || t.ariaErrorMessage || t.ariaDescribedBy;
+
+                if (!hasErrorState) {
+                    issues.push({
+                        code: 'validation-association-fail',
+                        message: 'Focus moved after blocked submission, but target lacks error association.',
+                        type: 'error',
+                        context: `[Step ${stepNum}: Validation] Focus moved to ${t.selector} without aria-invalid/describedby.`,
+                        selector: t.selector,
+                        wcag: 'wcag331,wcag333,wcag2a',
+                        lineNumber: 0
+                    });
+                } else {
+                    issues.push({
+                        code: 'validation-good',
+                        message: 'Good Practice: Focus moved to invalid field.',
+                        type: 'info',
+                        context: `[Step ${stepNum}: Validation] Correctly focused invalid field.`,
+                        selector: t.selector,
+                        wcag: 'best-practice',
+                        lineNumber: 0
+                    });
+                }
+            }
+        });
+        return issues;
+    }
+
+    checkSilentUpdates(step, logs, stepNum) {
+        const issues = [];
+        const actionTypes = ['click', 'type', 'submit', 'action-trigger'];
+        const userActions = logs.filter(l => actionTypes.includes(l.type));
+
+        userActions.forEach(action => {
+            const subsequentMutations = logs.filter(l =>
+                l.type === 'mutation-content' &&
+                l.timestamp > action.timestamp &&
+                l.timestamp < (action.timestamp + 2000)
+            );
+
+            if (subsequentMutations.length > 0) {
+                const liveRegionEvents = logs.filter(l =>
+                    l.type === 'live-region' &&
+                    l.timestamp > action.timestamp &&
+                    l.timestamp < (action.timestamp + 2500)
+                );
+
+                if (liveRegionEvents.length === 0) {
+                    const significant = subsequentMutations[0];
+                    issues.push({
+                        code: 'silent-update',
+                        message: 'Content updated dynamically without an ARIA live region announcement.',
+                        type: 'error',
+                        context: `[Step ${stepNum}: Silent Update] Action on ${action.target.tagName} triggered visible mutation on ${significant.target.tagName} without alert.`,
+                        selector: significant.target.selector,
+                        wcag: 'wcag413,wcag21a',
+                        lineNumber: 0
+                    });
+                }
+            }
+        });
+        return issues;
+    }
+
+    checkStateIntegrity(step, logs, stepNum) {
+        const issues = [];
+        // Check for interactions with elements that imply state toggles
+        // e.g., aria-expanded, aria-pressed
+        const clicks = logs.filter(l => l.type === 'click');
+
+        clicks.forEach(click => {
+            const t = click.target;
+
+            // Check aria-expanded
+            if (t.ariaExpanded !== null) {
+                // If expanded matches a boolean, we expect it to toggle or trigger content
+                const wasExpanded = t.ariaExpanded === 'true';
+
+                // 1. Look for attribute change on the SAME element
+                // Note: The Observer logs 'mutation-attribute' if configured.
+                // We need to look for mutation events on this selector.
+                // However, our observer currently genericizes generic attribute mutations.
+                // We might need to assume that if valid logs exist, we can check.
+
+                // 2. Look for content mutation (if expanding) or disappearance (if collapsing)
+                // If expanding, we expect `mutation-content` or `mutation-attribute` (display)
+                const subsequentMutations = logs.filter(l =>
+                    (l.type === 'mutation-content' || l.type === 'mutation-attribute') &&
+                    l.timestamp > click.timestamp &&
+                    l.timestamp < (click.timestamp + 1000)
+                );
+
+                if (subsequentMutations.length === 0) {
+                    // No visual update detected. Detecting attribute failure is harder without specific 'attribute changed' log.
+                    // But if NOTHING happened, that's likely broken.
+
+                    // ISSUE: If it's a link to a new page, this shouldn't fire. But playStep handles navigation separately.
+                    // This is strictly for 'click' events on page.
+                    if (t.tagName === 'BUTTON' || t.tagName === 'A') {
+                        issues.push({
+                            code: 'state-mismatch',
+                            message: 'Interactive control state mismatch (No visual update detected).',
+                            type: 'warning',
+                            context: `[Step ${stepNum}: State] Clicked ${t.tagName} with aria-expanded="${t.ariaExpanded}" but no DOM mutation observed.`,
+                            selector: t.selector,
+                            wcag: 'wcag412,wcag21a',
+                            lineNumber: 0
+                        });
+                    }
+                }
+            }
+        });
+
+        return issues;
     }
 }
 
