@@ -362,6 +362,20 @@ include 'includes/header.php';
                                 <p>This journey passed all accessibility checks.</p>
                             </div>
                         <?php else: ?>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="mb-0 text-muted">Grouped by WCAG Criteria</h6>
+                                <div class="btn-group">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                        Sort by: <span id="currentSortLabel">Default (Code)</span>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><a class="dropdown-item sort-action" href="#" data-sort="code" data-label="Default (Code)">Default (Code)</a></li>
+                                        <li><a class="dropdown-item sort-action" href="#" data-sort="count" data-label="Count (High to Low)">Count (High to Low)</a></li>
+                                        <li><a class="dropdown-item sort-action" href="#" data-sort="title" data-label="Title (A-Z)">Title (A-Z)</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+
                             <div class="accordion" id="issuesAccordion">
                             <?php foreach ($groupedIssues as $groupKey => $group): 
                                 $uniqueGroupId = "group-" . md5($groupKey);
@@ -388,7 +402,10 @@ include 'includes/header.php';
                                 
                                 $displayTitle = $wcagPrefix . $group['message'];
                             ?>
-                                <div class="accordion-item mb-2 border rounded shadow-sm">
+                                <div class="accordion-item mb-2 border rounded shadow-sm" 
+                                     data-code="<?= htmlspecialchars($group['code']) ?>"
+                                     data-count="<?= $count ?>"
+                                     data-title="<?= htmlspecialchars(strtolower($displayTitle)) ?>">
                                     <h2 class="accordion-header" id="heading-<?= $uniqueGroupId ?>">
                                         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-<?= $uniqueGroupId ?>" aria-expanded="false" aria-controls="collapse-<?= $uniqueGroupId ?>">
                                             <div class="d-flex align-items-center w-100 me-3">
@@ -441,6 +458,33 @@ include 'includes/header.php';
                                 </div>
                             <?php endforeach; ?>
                             </div>
+
+                            <script>
+                            document.querySelectorAll('.sort-action').forEach(item => {
+                                item.addEventListener('click', function(e) {
+                                    e.preventDefault();
+                                    const sortType = this.getAttribute('data-sort');
+                                    const label = this.getAttribute('data-label');
+                                    document.getElementById('currentSortLabel').textContent = label;
+                                    
+                                    const container = document.getElementById('issuesAccordion');
+                                    const items = Array.from(container.querySelectorAll('.accordion-item'));
+                                    
+                                    items.sort((a, b) => {
+                                        if (sortType === 'count') {
+                                            return parseInt(b.getAttribute('data-count')) - parseInt(a.getAttribute('data-count'));
+                                        } else if (sortType === 'title') {
+                                            return a.getAttribute('data-title').localeCompare(b.getAttribute('data-title'));
+                                        } else {
+                                            // Default: code a-z
+                                            return a.getAttribute('data-code').localeCompare(b.getAttribute('data-code'));
+                                        }
+                                    });
+                                    
+                                    items.forEach(item => container.appendChild(item));
+                                });
+                            });
+                            </script>
                         <?php endif; ?>
                     </div>
                 </div>
