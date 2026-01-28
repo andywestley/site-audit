@@ -106,8 +106,23 @@ class Scanner {
 
             // INJECT INTERACTION OBSERVER
             const observerScript = fs.readFileSync(path.join(__dirname, 'client-side/interaction-observer.js'), 'utf8');
-            await page.evaluateOnNewDocument(observerScript); // For future navigations
-            await page.evaluate(observerScript); // For current page
+            try {
+                await page.evaluateOnNewDocument(observerScript);
+                await page.evaluate(observerScript);
+
+                const isInjected = await page.evaluate(() => window.__interactionObserverInstalled);
+                fs.appendFileSync('debug_internals.txt', `[Setup] Observer Installed Check: ${isInjected}\n`);
+            } catch (e) {
+                fs.appendFileSync('debug_internals.txt', `[Setup] Observer Injection FAILED: ${e.message}\n`);
+            }
+
+            page.on('console', msg => {
+                // const fs = require('fs');
+                // Log all console messages for debugging
+                // if (msg.text().includes('Observer') || msg.text().includes('mutation')) {
+                fs.appendFileSync('debug_internals.txt', `[Browser Console] ${msg.type().toUpperCase()}: ${msg.text()}\n`);
+                // }
+            });
 
             // Initial Scan
             const initialResults = await this.runAxeSafe(page);
@@ -130,8 +145,27 @@ class Scanner {
 
                         await this.playStep(page, step);
 
+                        // Wait for observer events to fire/settle
+                        await new Promise(r => setTimeout(r, 1000));
+
                         // Capture Interaction Logs
+                        // Debug: check existence of logs again
+                        const debugLogs = await page.evaluate(() => ({
+                            exists: !!window.__interactionLogs,
+                            length: window.__interactionLogs ? window.__interactionLogs.length : 0,
+                            installed: window.__interactionObserverInstalled
+                        }));
+
+                        fs.appendFileSync('debug_internals.txt', `[Step ${stepNum}] Debug State: ${JSON.stringify(debugLogs)}\n`);
+
                         const interactionLogs = await page.evaluate(() => window.__interactionLogs);
+                        // const fs = require('fs'); // Removed redundant require causing TDZ
+                        fs.appendFileSync('debug_internals.txt', `[Step ${stepNum}] interactionLogs: ${interactionLogs ? interactionLogs.length : 'null'}\n`);
+                        if (interactionLogs && interactionLogs.length > 0) {
+                            fs.appendFileSync('debug_internals.txt', `[Step ${stepNum}] Sample: ${JSON.stringify(interactionLogs[0])}\n`);
+                        } else {
+                            fs.appendFileSync('debug_internals.txt', `[Step ${stepNum}] Logs EMPTY. window.__interactionLogs in page: ${await page.evaluate(() => typeof window.__interactionLogs)}\n`);
+                        }
 
                         // Scan after step
                         const stepResults = await this.runAxeSafe(page);
@@ -230,7 +264,49 @@ class Scanner {
                                 });
                             }
 
-                            // 3. Store logs
+                            // 3. Silent Update Detection
+                            // Check if action triggered mutation WITHOUT live region
+                            // Actions: click, type, submit.
+                            const actionTypes = ['click', 'type', 'submit', 'action-trigger'];
+                            const userActions = interactionLogs.filter(l => actionTypes.includes(l.type));
+
+                            userActions.forEach(action => {
+                                // Look for mutations AFTER this action
+                                const subsequentMutations = interactionLogs.filter(l =>
+                                    l.type === 'mutation-content' &&
+                                    l.timestamp > action.timestamp &&
+                                    l.timestamp < (action.timestamp + 2000) // Within 2s
+                                );
+
+                                if (subsequentMutations.length > 0) {
+                                    // Check if any live region event occurred in this window
+                                    const liveRegionEvents = interactionLogs.filter(l =>
+                                        l.type === 'live-region' &&
+                                        l.timestamp > action.timestamp &&
+                                        l.timestamp < (action.timestamp + 2500) // Slightly longer window for announcement
+                                    );
+
+                                    if (liveRegionEvents.length === 0) {
+                                        // Pick the most significant mutation (first visible)
+                                        const significant = subsequentMutations[0];
+
+                                        // Filter out mutations that are just focus rings or minor style changes?
+                                        // The observer tries to only log useful ones.
+
+                                        mapped.push({
+                                            code: 'silent-update',
+                                            message: 'Content updated dynamically without an ARIA live region announcement.',
+                                            type: 'error',
+                                            context: `[Step ${stepNum}: Silent Update] Action on ${action.target.tagName} triggered visible mutation on ${significant.target.tagName} without alert.`,
+                                            selector: significant.target.selector,
+                                            wcag: 'wcag413,wcag21a',
+                                            lineNumber: 0
+                                        });
+                                    }
+                                }
+                            });
+
+                            // 4. Store logs
                             mapped.push({
                                 code: 'interaction-log',
                                 message: 'Interaction Focus Path',
@@ -271,39 +347,77 @@ class Scanner {
     }
 
     async playStep(page, step) {
-        // Resolve Selector (Handle Array format from Recorder: [['#id'], ['xpath']])
-        let selector = step.selector;
-        if (!selector && step.selectors && step.selectors.length > 0) {
-            // Pick first non-xpath, or just first? 
-            // Recorder often gives [['body'], ['xpath...']]
-            // We'll flatten the first inner array or string
-            const first = step.selectors[0];
-            selector = Array.isArray(first) ? first[0] : first;
+        // Collect all potential selectors
+        let candidates = [];
 
-            // Clean weird prefixes if present (e.g. 'aria/', 'pierce/', 'xpath/')
-            // Puppeteer needs standard CSS or xpath.
-            // If it starts with 'xpath/', use page.waitForXPath?
-            // Simple robust approach: Remove 'aria/' or 'css/' prefix if simple.
-            // But let's assume standard CSS first.
-            if (selector.startsWith('aria/')) {
-                // Convert aria label to selector? Too complex.
-                // Fallback to next if possible?
-                // For now, strip specific prefixes if standard puppeteer (which doesn't support 'aria/' prefix by default unless Pptr version is very new)
-                // Puppeteer v10+ supports aria handler. Check package.json? Assuming new.
-            }
+        // 1. Primary selector (Manual override or chosen default)
+        if (step.selector) candidates.push(step.selector);
+
+        // 2. Backup selectors from Chrome recording (if any)
+        if (step.selectors && Array.isArray(step.selectors)) {
+            // Flatten: Chrome selectors are often [['#id'], ['xpath...']]
+            const flat = step.selectors.flat();
+            flat.forEach(s => {
+                if (s && s !== step.selector) candidates.push(s);
+            });
         }
+
+        // If no selectors at all, we can't do much (unless it's wait/scroll)
+        if (candidates.length === 0 && ['click', 'type'].includes(step.type)) {
+            logger.warn(`Step ${step.type} has no selectors.`);
+        }
+
+        const tryAction = async (selector) => {
+            // Handle Puppeteer-specific selector cleaning
+            // e.g. 'aria/Name' is supported in newer Puppeteer, but 'pierce/' might not be.
+            // For now, we assume standard CSS/XPath or Puppeteeer's extended syntax if supported.
+            if (selector.startsWith('xpath/')) {
+                // Convert to pure xpath for Puppeteer 
+                // (Chrome Rec: xpath///*[@id="foo"]) -> //*[@id="foo"]
+                selector = selector.substring(6);
+                if (selector.startsWith('/')) {
+                    // Ensure it's treated as xpath
+                    // Puppeteer: page.waitForXPath(selector)
+                    // But simpler to just let the loop fail if we don't implement specific xpath logic here.
+                    // IMPORTANT: page.click(xpath) works if it starts with // in some versions, or needs specific handler.
+                    // We'll skip complex xpath conversion for now and rely on CSS selectors which are usually present.
+                    return false;
+                }
+            }
+
+            try {
+                if (step.type === 'click') {
+                    await page.waitForSelector(selector, { visible: true, timeout: 2000 }); // Short timeout for candidates
+                    await page.click(selector);
+                    return true;
+                } else if (step.type === 'type') {
+                    await page.waitForSelector(selector, { visible: true, timeout: 2000 });
+                    await page.type(selector, step.value);
+                    return true;
+                }
+            } catch (e) {
+                return false;
+            }
+        };
 
         switch (step.type) {
             case 'click':
-                await page.waitForSelector(selector, { visible: true, timeout: 5000 });
-                await page.click(selector);
-                await new Promise(r => setTimeout(r, 1000));
-                break;
             case 'type':
-                await page.waitForSelector(selector, { visible: true, timeout: 5000 });
-                await page.type(selector, step.value);
-                await new Promise(r => setTimeout(r, 500));
+                let success = false;
+                for (const sel of candidates) {
+                    if (await tryAction(sel)) {
+                        logger.info(`Step Success using selector: ${sel}`);
+                        success = true;
+                        break;
+                    }
+                }
+                if (!success) {
+                    throw new Error(`Failed to find element using candidates: ${candidates.join(', ')}`);
+                }
+                // Post-action wait
+                await new Promise(r => setTimeout(r, step.type === 'click' ? 1000 : 500));
                 break;
+
             case 'wait':
                 await new Promise(r => setTimeout(r, step.duration || 1000));
                 break;
@@ -316,11 +430,10 @@ class Scanner {
                     await page.goto(step.url, { waitUntil: 'networkidle0' });
                 }
                 break;
-            case 'setViewport': // Handle recorder event
+            case 'setViewport':
             case 'keyDown':
             case 'keyUp':
-            case 'change': // often redundant with type
-                // Minimal support for these to prevent crash
+            case 'change':
                 if (step.type === 'keyDown' && step.key) {
                     await page.keyboard.press(step.key);
                 }

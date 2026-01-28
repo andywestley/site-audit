@@ -224,7 +224,11 @@ function renderSteps() {
 
         const selectorInput = clone.querySelector('.step-selector');
         selectorInput.value = step.selector || '';
-        selectorInput.oninput = (e) => step.selector = e.target.value;
+        selectorInput.oninput = (e) => { 
+            step.selector = e.target.value; 
+            // If user manually edits, clear the hidden backup selectors to avoid desync
+            if(step.selectors) delete step.selectors; 
+        };
 
         const valueInput = clone.querySelector('.step-value');
         valueInput.value = step.value || '';
@@ -312,10 +316,11 @@ function importChromeJson() {
                 } else if (s.type === 'click') {
                     // Chrome provides multiple selectors, pick the first ID or valid CSS
                     const selector = pickSelector(s.selectors);
-                    newSteps.push({ type: 'click', selector: selector });
+                    // Store ALL selectors for the worker to attempt if the first one fails
+                    newSteps.push({ type: 'click', selector: selector, selectors: s.selectors });
                 } else if (s.type === 'change') {
                     const selector = pickSelector(s.selectors);
-                    newSteps.push({ type: 'type', selector: selector, value: s.value });
+                    newSteps.push({ type: 'type', selector: selector, value: s.value, selectors: s.selectors });
                 } else if (s.type === 'keyDown') {
                      // Often redundant with change, sometimes strictly needed. 
                      // We might ignore simple key presses for now unless it's Enter?

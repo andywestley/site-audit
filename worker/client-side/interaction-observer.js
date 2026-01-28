@@ -31,6 +31,7 @@
             }
         };
         window.__interactionLogs.push(eventData);
+        console.log(`[Observer] Logged ${type} on ${target.tagName}`); // Debug log
     }
 
     window.addEventListener('focusin', (e) => {
@@ -58,30 +59,72 @@
     }
 
     const observer = new MutationObserver((mutations) => {
+        const significantMutations = [];
+
         mutations.forEach(m => {
+            // Check for Live Regions (Existing Logic)
             if (m.type === 'childList') {
                 m.addedNodes.forEach(n => {
                     if (n.nodeType === 1) {
+                        // Check if this IS a live region or contains one
                         checkLiveRegion(n);
-                        // Also check descendants if it's a large tree addition?
-                        // For now, simple check.
                         const nested = n.querySelectorAll(liveSelectors);
                         nested.forEach(c => logEvent('live-region', c));
-                    } else if (n.nodeType === 3) { // Text node added
+
+                        // NEW: Log generic mutation for silent update detection
+                        // We filter for "Content" changes (Nodes added)
+                        if (!['SCRIPT', 'STYLE', 'LINK', 'META'].includes(n.tagName)) {
+                            // Mark this as a CONTENT mutation (potential silent update)
+                            n._mutationType = 'content';
+                            significantMutations.push(n);
+                        }
+                    } else if (n.nodeType === 3 && n.textContent.trim()) { // Text node added
                         checkLiveRegion(n.parentElement);
+                        n.parentElement._mutationType = 'content';
+                        significantMutations.push(n.parentElement);
                     }
                 });
             } else if (m.type === 'characterData') { // Text changed
                 checkLiveRegion(m.target.parentElement);
+                m.target.parentElement._mutationType = 'content';
+                significantMutations.push(m.target.parentElement);
+            } else if (m.type === 'attributes') {
+                if (['class', 'style', 'hidden'].includes(m.attributeName)) {
+                    // Check if it involved showing something?
+                    // For now, treat as 'attribute' type, less severe unless verified visible.
+                    m.target._mutationType = 'attribute';
+                    significantMutations.push(m.target);
+                }
+            }
+        });
+
+        // Throttle and Log Significant Mutations
+        const uniqueTargets = new Set();
+        significantMutations.forEach(t => {
+            if (t && isVisible(t)) {
+                if (!uniqueTargets.has(t)) {
+                    uniqueTargets.add(t);
+                    // Determine type based on what we tagged it with
+                    const mType = t._mutationType === 'content' ? 'mutation-content' : 'mutation-attribute';
+                    logEvent(mType, t);
+                }
             }
         });
     });
 
-    observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-        characterData: true
-    });
+    const targetNode = document.documentElement || document.body;
+    if (targetNode) {
+        observer.observe(targetNode, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: ['class', 'style', 'hidden']
+        });
+        console.log("Observer started on " + targetNode.tagName);
+    } else {
+        console.error("Observer failed: No target node (body/html) found.");
+    }
 
     // ARIA INTEGRITY MONITOR
     function isVisible(el) {
@@ -115,66 +158,18 @@
 
     // BUTTON CLICK MONITOR
     window.addEventListener('click', (e) => {
+        // Log every click so scanner knows an action occurred
+        logEvent('click', e.target);
+        console.log('[Observer] Click detected on ' + e.target.tagName);
+
         const btn = e.target.closest('button, input[type="submit"]');
         if (btn && (btn.type === 'submit' || btn.tagName === 'BUTTON')) {
             logEvent('action-trigger', btn);
         }
 
         // Monitor for ARIA state changes on click
-        const trigger = e.target.closest('[aria-expanded]');
-        if (!trigger) return;
-
-
-        // Wait for potential JS updates (React/Vue/Vanilla might verify on next tick or after animation)
-        setTimeout(() => {
-            const isExpanded = trigger.getAttribute('aria-expanded') === 'true';
-            const isVisibleNow = isVisible(targetEl);
-
-            let status = 'pass';
-            let message = '';
-
-            // CASE 1: Expanded went False -> True
-            if (!wasExpanded && isExpanded) {
-                if (!isVisibleNow) {
-                    status = 'fail';
-                    message = 'aria-expanded turned TRUE, but controlled element remains hidden.';
-                } else if (!wasVisible && isVisibleNow) {
-                    status = 'pass';
-                    message = 'Verified: Content revealed.';
-                }
-            }
-            // CASE 2: Expanded went True -> False
-            else if (wasExpanded && !isExpanded) {
-                if (isVisibleNow) {
-                    // It might be animating out, so this is a soft fail/warning
-                    status = 'warning';
-                    message = 'aria-expanded turned FALSE, but controlled element is still visible (possible animation?).';
-                }
-            }
-
-            if (status !== 'pass' || message.startsWith('Verified')) {
-                window.__interactionLogs.push({
-                    timestamp: Date.now(),
-                    type: 'integrity-check',
-                    status: status,
-                    message: message,
-                    target: {
-                        tagName: trigger.tagName,
-                        id: trigger.id || '',
-                        selector: getSelector(trigger),
-                        text: `Controls #${controlsId}`
-                    },
-                    details: {
-                        trigger: getSelector(trigger),
-                        controlled: getSelector(targetEl),
-                        expanded: isExpanded,
-                        visible: isVisibleNow
-                    }
-                });
-            }
-
-        }, 500); // 500ms delay to allow render
-
+        // Monitor for ARIA state changes on click (Removed broken legacy logic)
+        // If needed, we can re-implement check for aria-expanded toggles here.
     }, true);
 
     console.log("Interaction Observer Installed (Focus + Live Regions)");

@@ -562,6 +562,26 @@ function getWcagTitle($code, $wcagRaw) {
                                             </div>
                                         </div>
                                         <?php endif; ?>
+                                        
+                                        <!-- Silent Update Visualization -->
+                                        <?php if ($code === 'silent-update'): ?>
+                                        <div class="card mb-3 border-start border-4 border-danger">
+                                            <div class="card-body p-3">
+                                                <h6 class="text-uppercase text-danger fw-bold small mb-2"><i class="bi bi-volume-mute-fill me-1"></i> Silent Dynamic Update</h6>
+                                                <p class="small mb-2">Content on the page changed dynamically, but no screen reader announcement was made (missing <code>aria-live</code> region).</p>
+                                                
+                                                <div class="bg-light p-2 rounded small font-monospace text-muted">
+                                                    <div class="mb-1">
+                                                        <strong>Changed Element:</strong> 
+                                                        <span class="text-danger fw-bold"><?= htmlspecialchars($issue['selector']) ?></span>
+                                                    </div>
+                                                    <div class="mt-2 pt-2 border-top text-secondary fst-italic">
+                                                        Result: Screen reader users are unaware of the change.
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <?php endif; ?>
 
                                         <!-- Snippet -->
                                         <?php if($htmlSnippet && $code !== 'aria-integrity'): ?>
