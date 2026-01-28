@@ -393,12 +393,8 @@ try {
                      $journeyDetailsHtml .= '<strong>' . $gIss['message'] . '</strong> ';
                      $journeyDetailsHtml .= '<span class="issue-criteria">'.htmlspecialchars($gIss['code']).'</span>';
                      
-                     // List of Steps
-                     $journeyDetailsHtml .= '<ul style="margin-top: 0.5rem; font-size: 0.9em; color: #555;">';
-                     foreach ($gIss['contexts'] as $ctx) {
-                         $journeyDetailsHtml .= '<li>Found on: ' . htmlspecialchars($ctx) . '</li>';
-                     }
-                     $journeyDetailsHtml .= '</ul>';
+                     // Simply show count (User request: "don't list every step")
+                     $journeyDetailsHtml .= '<span class="badge rounded-pill bg-secondary" style="font-size: 0.7em; margin-left: 0.5rem;">x' . $count . ' instances</span>';
                      
                      $journeyDetailsHtml .= '</li>';
                  }
