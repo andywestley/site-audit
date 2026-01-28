@@ -213,6 +213,204 @@ try {
 
     $fixDate = !empty($site['statement_fix_date']) ? htmlspecialchars($site['statement_fix_date']) : '[Date]';
 
+    // --- 4. Render HTML Sections (PHP-side rendering to avoid template limitations) ---
+    
+    // --- Helper for HTML Tables ---
+    $fnRenderOverviewTable = function($counts) {
+        $html = '<table class="appendix-table" style="margin-bottom: 2rem; width: 100%;">';
+        $html .= '<thead><tr>
+            <th style="width: 16%">Level A</th>
+            <th style="width: 16%">Level AA</th>
+            <th style="width: 16%">Level AAA</th>
+            <th style="width: 16%">Best Practice</th>
+            <th style="width: 16%">Needs Review</th>
+            <th style="width: 16%">Section 508</th>
+        </tr></thead><tbody><tr>';
+        
+        $badges = [
+            'A' => ['bg'=>'#dc3545', 'fg'=>'#fff'],
+            'AA' => ['bg'=>'#ffc107', 'fg'=>'#000'],
+            'AAA' => ['bg'=>'#0d6efd', 'fg'=>'#fff'],
+            'BP' => ['bg'=>'#198754', 'fg'=>'#fff'],
+            'Review' => ['bg'=>'#ffc107', 'fg'=>'#000'], // Warning
+            '508' => ['bg'=>'#6c757d', 'fg'=>'#fff'],
+        ];
+
+        foreach (['A', 'AA', 'AAA', 'BP', 'Review', '508'] as $k) {
+            $c = $counts[$k] ?? 0;
+            $b = $badges[$k];
+            $html .= '<td style="text-align: center;">';
+            $html .= '<div style="font-size: 1.5rem; font-weight: bold;">' . number_format($c) . '</div>';
+            $html .= '<span style="display:inline-block; padding: 2px 6px; border-radius: 10px; font-size: 0.7em; background: '.$b['bg'].'; color: '.$b['fg'].';">Issues</span>';
+            $html .= '</td>';
+        }
+        $html .= '</tr></tbody></table>';
+        return $html;
+    };
+
+    // --- Static Analysis Section ---
+    
+    // 1. Overview
+    // Calculate counts for static issues (we can reuse Repo->calculateScore logic or sum manually)
+    // The issuesDisplay is flat list. We need to aggregate.
+    // Actually, simple count is fine for now but Overview usually means strict A/AA/AAA counts.
+    // Let's use getLiveSnapshot from repo to get accurate high-level counts, 
+    // OR just count the $staticIssues array if it contains everything.
+    // $staticIssues is "IssuesWithLocations" which groups by message. It's not a raw count.
+    
+    // Better to fetch the Score Snapshot for the counters
+    $snap = $repo->getLiveSnapshot($site_id);
+    $scoreStats = $repo->calculateScore($snap); 
+    $staticOverviewHtml = $fnRenderOverviewTable($scoreStats['counts']);
+
+    // 2. Details (Grouped by Criteria -> Subheadings)
+    $staticDetailsHtml = '';
+    if (empty($staticIssues)) {
+        $staticDetailsHtml = '<p>No static analysis issues were found.</p>';
+    } else {
+        // Group by Criteria ID (e.g. "WCAG 1.1.1")
+        // Issue['criterion'] string might be "1.1.1, 1.2.1". Split and duplicate? 
+        // Or just Group by the Primary criteria.
+        // Let's Group by the textual "Criterion Badge" or just the first ID.
+        
+        $groupedStatic = [];
+        foreach ($staticIssues as $i) {
+            $crit = $i['criterion'] ?: 'General';
+            // If multiple, just use full string key
+            if (!isset($groupedStatic[$crit])) $groupedStatic[$crit] = [];
+            $groupedStatic[$crit][] = $i;
+        }
+        // SC sort
+        ksort($groupedStatic, SORT_NATURAL);
+
+        foreach ($groupedStatic as $crit => $issues) {
+            $staticDetailsHtml .= '<h4>WCAG ' . htmlspecialchars($crit) . '</h4>';
+            $staticDetailsHtml .= '<ul class="issue-list">';
+            foreach ($issues as $i) {
+                // $i['location_text'] is already HTML linked
+                $staticDetailsHtml .= '<li class="issue-item">';
+                $staticDetailsHtml .= '<strong>' . $i['message'] . '</strong>';
+                // Bullet list of pages
+                // Parse location text? It's "Found on: <a...>...</a>"
+                // User wants "Lists of pages... bullet lists under subheadings".
+                // $i['urls'] is available in the raw data from `getIssuesWithLocations`? 
+                // formatted $staticIssues has 'urls' array! (See line 563 of Repo view)
+                
+                $pageList = '';
+                if (!empty($i['urls'])) {
+                     $pageList .= '<ul style="margin-top: 0.5rem; font-size: 0.9em; color: #555;">';
+                     foreach ($i['urls'] as $u) {
+                         $pageList .= '<li><a href="'.htmlspecialchars($u).'">'.htmlspecialchars($u).'</a></li>';
+                     }
+                     $pageList .= '</ul>';
+                } else {
+                     $pageList = '<div style="margin-top:0.2rem; font-style:italic;">' . $i['location_text'] . '</div>';
+                }
+                
+                $staticDetailsHtml .= $pageList;
+                $staticDetailsHtml .= '</li>';
+            }
+            $staticDetailsHtml .= '</ul>';
+        }
+    }
+
+
+    // --- Journey Section ---
+    
+    // 1. Overview
+    // Aggregate Journey stats
+    $jCounts = ['A'=>0,'AA'=>0,'AAA'=>0,'BP'=>0,'Review'=>0,'508'=>0];
+    // Need to sum up issues from ALL journeys.
+    foreach ($journeys as $j) {
+        if (!empty($j['issues'])) {
+            // We just have raw issues. We need their WCAG level to fill the overview properly.
+            // Currently $j['issues'] has 'code' (e.g. 'duplicate-id') but not level.
+            // We'd need to lookup metadata.
+            // For now, let's just count TOTAL issues in a generic way or skip the level-breakdown for Journey Overview?
+            // User requested "Overview table much like the headers on site.php".
+            // If we can't reliably get A/AA levels for journey issues without extra DB calls, 
+            // maybe just a simple "Total Issues" table is better.
+            // OR use the 'issue_count' sum.
+            
+            // Let's build a simpler Overview for Journeys: 
+            // Total Journeys | Total Steps | Total Issues | Passed | Failed
+        }
+    }
+    
+    // Simpler Journey Overview
+    $totalJ = count($journeys);
+    $totalSteps = $interactionStats['total_interactions'];
+    $failedJ = 0;
+    $totalJIssues = 0;
+    foreach($journeys as $j) {
+        if($j['issue_count'] > 0) { $failedJ++; $totalJIssues += $j['issue_count']; }
+    }
+    $passedJ = $totalJ - $failedJ;
+
+    $journeyOverviewHtml = '<table class="appendix-table" style="margin-bottom: 2rem; width: 100%; text-align: center;">
+        <thead><tr>
+            <th>Total Journeys</th>
+            <th>Total Steps</th>
+            <th>Journeys Passing</th>
+            <th>Journeys Failing</th>
+            <th>Total Issues</th>
+        </tr></thead>
+        <tbody><tr>
+            <td class="display-6">' . $totalJ . '</td>
+            <td class="display-6">' . $totalSteps . '</td>
+            <td class="display-6 status-pass">' . $passedJ . '</td>
+            <td class="display-6 status-fail">' . $failedJ . '</td>
+            <td class="display-6 status-fail">' . $totalJIssues . '</td>
+        </tr></tbody>
+    </table>';
+
+    // 2. Details
+    $journeyDetailsHtml = '';
+    if (empty($journeys)) {
+        $journeyDetailsHtml = '<p>No user journeys have been defined or tested.</p>';
+    } else {
+        foreach ($journeys as $j) {
+             $journeyDetailsHtml .= '<div class="journey-block" style="margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #eee;">';
+             // Heading: Journey Name
+             $journeyDetailsHtml .= '<h3>Journey: ' . $j['name'] . '</h3>';
+             
+             // Description & Steps
+             $journeyDetailsHtml .= '<p><strong>Description:</strong> ' . ($j['description'] ?: 'No description provided.') . '</p>';
+             $journeyDetailsHtml .= '<p><strong>Steps:</strong> ' . $j['step_count'] . '</p>';
+             
+             // Dynamic Updates (User asked about this column confusion, let's make it a text summary line instead)
+             if ($j['live_count'] > 0 || $j['focus_count'] > 0) {
+                 $journeyDetailsHtml .= '<p style="font-size: 0.9em; color: #666;">Interaction Audit: Verified <strong>'.$j['focus_count'].'</strong> focus moves and <strong>'.$j['live_count'].'</strong> dynamic updates.</p>';
+             }
+
+             // Sub-sub-heading: Issues
+             if ($j['issue_count'] > 0) {
+                 $journeyDetailsHtml .= '<h4>Issues Found (' . $j['issue_count'] . ')</h4>';
+                 $journeyDetailsHtml .= '<ul class="issue-list">';
+                 foreach ($j['issues'] as $iss) {
+                     // Issue Item
+                     $journeyDetailsHtml .= '<li style="margin-bottom: 1rem;">';
+                     // Title with Code
+                     $journeyDetailsHtml .= '<div style="font-weight: bold; color: #d63384;">' . $iss['code'] . '</div>';
+                     $journeyDetailsHtml .= '<div>' . $iss['message'] . '</div>';
+                     if (!empty($iss['context'])) {
+                         $journeyDetailsHtml .= '<div style="font-size: 0.85em; background: #f9f9f9; padding: 4px; border-left: 3px solid #ccc; margin-top: 4px;">';
+                         $journeyDetailsHtml .= 'Context: ' . $iss['context'];
+                         if (!empty($iss['selector'])) $journeyDetailsHtml .= '<br><code>' . $iss['selector'] . '</code>';
+                         $journeyDetailsHtml .= '</div>';
+                     }
+                     $journeyDetailsHtml .= '</li>';
+                 }
+                 $journeyDetailsHtml .= '</ul>';
+             } else {
+                 $journeyDetailsHtml .= '<div class="status-pass" style="margin-top: 1rem;"><i class="bi bi-check-circle"></i> No accessibility issues found in this journey.</div>';
+             }
+             
+             $journeyDetailsHtml .= '</div>';
+        }
+    }
+
+
     // Prepare Data
     $data = [
         'site_name' => $site['name'],
@@ -221,9 +419,13 @@ try {
         'date_prepared' => date('j F Y'),
         'date_reviewed' => date('j F Y'),
         'date_tested' => date('j F Y'),
-        'date_tested' => date('j F Y'),
-        'static_issues' => array_values($staticIssues), // Was 'issues'
-        'journeys' => $journeys,
+        
+        // Pass PRE-RENDERED HTML sections
+        'static_overview' => $staticOverviewHtml,
+        'static_details' => $staticDetailsHtml,
+        'journey_overview' => $journeyOverviewHtml,
+        'journey_details' => $journeyDetailsHtml,
+
         'appendix_rows' => $appendixRows,
         
         // Statement Fields
