@@ -463,6 +463,28 @@ try {
     // --- Format Handling ---
     $format = $_GET['format'] ?? 'html';
 
+    // Helper to find Node executable
+    $nodePath = 'node'; // Default fallback
+    $possiblePaths = [
+        '/usr/bin/node',
+        '/usr/local/bin/node',
+        '/bin/node',
+        '/var/www/.nvm/versions/node/v18.0.0/bin/node' // common hidden paths?
+    ];
+    
+    // Check if 'node' is in path via 'which'
+    $whichNode = shell_exec('which node');
+    if ($whichNode) {
+        $nodePath = trim($whichNode);
+    } else {
+        foreach ($possiblePaths as $p) {
+            if (file_exists($p) && is_executable($p)) {
+                $nodePath = $p;
+                break;
+            }
+        }
+    }
+
     if ($format === 'pdf') {
         // PDF Export via Puppeteer
         $tempPdf = tempnam(sys_get_temp_dir(), 'acc_stmt_') . '.pdf';
@@ -478,7 +500,7 @@ try {
         $fileUrl = 'file:///' . str_replace('\\', '/', $tempHtml); // Windows friendly?
         
         // Execute Node Script
-        $cmd = "node " . escapeshellarg($scriptPath) . " " . escapeshellarg($fileUrl) . " " . escapeshellarg($tempPdf) . " 2>&1";
+        $cmd = escapeshellcmd($nodePath) . " " . escapeshellarg($scriptPath) . " " . escapeshellarg($fileUrl) . " " . escapeshellarg($tempPdf) . " 2>&1";
         exec($cmd, $output, $returnVar);
 
         if ($returnVar === 0 && file_exists($tempPdf)) {
@@ -508,7 +530,7 @@ try {
         $scriptPath = __DIR__ . '/../../worker/export_word.js';
         
         // Execute Node Script: node export_word.js <inputHtml> <outputDocx>
-        $cmd = "node " . escapeshellarg($scriptPath) . " " . escapeshellarg($tempHtml) . " " . escapeshellarg($tempDocx) . " 2>&1";
+        $cmd = escapeshellcmd($nodePath) . " " . escapeshellarg($scriptPath) . " " . escapeshellarg($tempHtml) . " " . escapeshellarg($tempDocx) . " 2>&1";
         exec($cmd, $output, $returnVar);
 
         if ($returnVar === 0 && file_exists($tempDocx)) {
