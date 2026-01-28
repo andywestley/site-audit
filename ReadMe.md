@@ -30,6 +30,7 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
 
 ### User Journey Recording & Analysis
 *   **Interactive Logic**: Records and replays complex user flows (clicks, forms, navigation) to scan dynamic states.
+*   **Silent Update Detection**: Monitors the page for significant content changes (text updates, new elements) following user interactions. If dynamic content appears without an appropriate `aria-live` announcement, it is flagged as a critical accessibility failure.
 *   **Master-Detail Reporting**:
     *   **Dashboard**: Fast, high-level overview of the entire journey score and step breakdown.
     *   **Step Inspector**: Deep-dive into each interactions's state.
