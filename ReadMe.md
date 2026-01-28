@@ -39,6 +39,20 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
     *   **Time-Travel Functionality**: Review screenshots and source code for every step.
     *   **Live Inspector**: Interactive "Visual" and "Source" tabs for every issue, powered by PrismJS.
 
+### Analysis Types & Methodology
+
+The tool uses two distinct analysis methods that complement each other without double-counting scores:
+
+1.  **Static Analysis** (The "Breadth" Scan):
+    *   Crawls public, scannable pages from sitemaps/links.
+    *   Checks for purely technical compliance (HTML validation, ARIA syntax, contrast).
+    *   **Score Contribution**: 100% of the Site Score comes from these pages.
+
+2.  **Journey Analysis** (The "Depth" Scan):
+    *   Follows specific, scripted user paths (e.g., "Login -> Add to Cart -> Checkout").
+    *   Checks for interaction defects (Focus loss, Ghost States, Silent Updates).
+    *   **Score Contribution**: Scores are isolated to the specific Journey Report. *Issues found on pages typically "hidden" behind logins (e.g., Checkout) are NOT added to the global static issue list to prevent data pollution and double-counting.*
+
 ### Interactivity Scanner Architecture
 The scanner's journey logic (`scanJourney`) has been modularized to allow for easier extension and robust testing. It orchestrates a series of specialized helper methods to validate different aspects of the user experience:
 
@@ -167,7 +181,9 @@ The following features are planned for future releases:
 4.  **Advanced Crawler Features**:
     *   **Broken Link Checker**: Report 404s found during the crawl.
     *   **PDF Scanning**: Analyze PDF documents for accessibility tags (requires basic text extraction).
-    *   **Authenticated Scanning**: Allow the crawler to log in to the target site to scan behind-the-scenes pages.
+    *   **Deep Crawl (Authenticated Scan)**:
+186:         *   **Goal**: Safely merge "hidden" pages (Dashboard, Account Settings) into the global Site Score without manual Journey scripting.
+187:         *   **Mechanism**: Allow the crawler to login via a provided "Authentication Journey" cookie, then spider the authenticated area as if it were a static site. This solves the "Hidden Pages" gap in static analysis.
 
 5.  **Custom Rule Builder**:
     *   Interface to define custom organization-specific rules.
