@@ -318,26 +318,7 @@ try {
     // --- Journey Section ---
     
     // 1. Overview
-    // Aggregate Journey stats
-    $jCounts = ['A'=>0,'AA'=>0,'AAA'=>0,'BP'=>0,'Review'=>0,'508'=>0];
-    // Need to sum up issues from ALL journeys.
-    foreach ($journeys as $j) {
-        if (!empty($j['issues'])) {
-            // We just have raw issues. We need their WCAG level to fill the overview properly.
-            // Currently $j['issues'] has 'code' (e.g. 'duplicate-id') but not level.
-            // We'd need to lookup metadata.
-            // For now, let's just count TOTAL issues in a generic way or skip the level-breakdown for Journey Overview?
-            // User requested "Overview table much like the headers on site.php".
-            // If we can't reliably get A/AA levels for journey issues without extra DB calls, 
-            // maybe just a simple "Total Issues" table is better.
-            // OR use the 'issue_count' sum.
-            
-            // Let's build a simpler Overview for Journeys: 
-            // Total Journeys | Total Steps | Total Issues | Passed | Failed
-        }
-    }
-    
-    // Simpler Journey Overview
+    // Simple Journey Overview (Aligned with Static Header Style)
     $totalJ = count($journeys);
     $totalSteps = $interactionStats['total_interactions'];
     $failedJ = 0;
@@ -349,22 +330,22 @@ try {
 
     $journeyOverviewHtml = '<table class="appendix-table" style="margin-bottom: 2rem; width: 100%; text-align: center;">
         <thead><tr>
-            <th>Total Journeys</th>
-            <th>Total Steps</th>
-            <th>Journeys Passing</th>
-            <th>Journeys Failing</th>
-            <th>Total Issues</th>
+            <th style="width: 20%">Total Journeys</th>
+            <th style="width: 20%">Total Steps</th>
+            <th style="width: 20%">Passed</th>
+            <th style="width: 20%">Failed</th>
+            <th style="width: 20%">Total Issues</th>
         </tr></thead>
         <tbody><tr>
-            <td class="display-6">' . $totalJ . '</td>
-            <td class="display-6">' . $totalSteps . '</td>
-            <td class="display-6 status-pass">' . $passedJ . '</td>
-            <td class="display-6 status-fail">' . $failedJ . '</td>
-            <td class="display-6 status-fail">' . $totalJIssues . '</td>
+            <td><span class="display-6" style="font-weight:bold;">' . $totalJ . '</span></td>
+            <td><span class="display-6" style="font-weight:bold;">' . $totalSteps . '</span></td>
+            <td><span class="display-6 status-pass" style="font-weight:bold;">' . $passedJ . '</span></td>
+            <td><span class="display-6 status-fail" style="font-weight:bold;">' . $failedJ . '</span></td>
+            <td><span class="display-6 status-fail" style="font-weight:bold;">' . $totalJIssues . '</span></td>
         </tr></tbody>
     </table>';
 
-    // 2. Details
+    // 2. Details (Deduped)
     $journeyDetailsHtml = '';
     if (empty($journeys)) {
         $journeyDetailsHtml = '<p>No user journeys have been defined or tested.</p>';
@@ -374,36 +355,56 @@ try {
              // Heading: Journey Name
              $journeyDetailsHtml .= '<h3>Journey: ' . $j['name'] . '</h3>';
              
-             // Description & Steps
-             $journeyDetailsHtml .= '<p><strong>Description:</strong> ' . ($j['description'] ?: 'No description provided.') . '</p>';
-             $journeyDetailsHtml .= '<p><strong>Steps:</strong> ' . $j['step_count'] . '</p>';
-             
-             // Dynamic Updates (User asked about this column confusion, let's make it a text summary line instead)
-             if ($j['live_count'] > 0 || $j['focus_count'] > 0) {
-                 $journeyDetailsHtml .= '<p style="font-size: 0.9em; color: #666;">Interaction Audit: Verified <strong>'.$j['focus_count'].'</strong> focus moves and <strong>'.$j['live_count'].'</strong> dynamic updates.</p>';
+             // Description
+             if (!empty($j['description'])) {
+                 $journeyDetailsHtml .= '<p>' . $j['description'] . '</p>';
              }
-
+             
              // Sub-sub-heading: Issues
              if ($j['issue_count'] > 0) {
+                 // Group Issues by Message+Code to Dedupe
+                 $groupedIssues = [];
+                 foreach ($j['issues'] as $iss) {
+                     $key = $iss['code'] . '|' . $iss['message'];
+                     if (!isset($groupedIssues[$key])) {
+                         $groupedIssues[$key] = [
+                             'code' => $iss['code'],
+                             'message' => $iss['message'],
+                             'contexts' => []
+                         ];
+                     }
+                     // Add context (e.g. "Step 1", "Step 5")
+                     // Use selector if context is empty?
+                     // Context usually has "Step X: Title"
+                     $ctx = $iss['context'] ?: 'Unknown Step';
+                     if (!in_array($ctx, $groupedIssues[$key]['contexts'])) {
+                         $groupedIssues[$key]['contexts'][] = $ctx;
+                     }
+                 }
+
                  $journeyDetailsHtml .= '<h4>Issues Found (' . $j['issue_count'] . ')</h4>';
                  $journeyDetailsHtml .= '<ul class="issue-list">';
-                 foreach ($j['issues'] as $iss) {
-                     // Issue Item
-                     $journeyDetailsHtml .= '<li style="margin-bottom: 1rem;">';
-                     // Title with Code
-                     $journeyDetailsHtml .= '<div style="font-weight: bold; color: #d63384;">' . $iss['code'] . '</div>';
-                     $journeyDetailsHtml .= '<div>' . $iss['message'] . '</div>';
-                     if (!empty($iss['context'])) {
-                         $journeyDetailsHtml .= '<div style="font-size: 0.85em; background: #f9f9f9; padding: 4px; border-left: 3px solid #ccc; margin-top: 4px;">';
-                         $journeyDetailsHtml .= 'Context: ' . $iss['context'];
-                         if (!empty($iss['selector'])) $journeyDetailsHtml .= '<br><code>' . $iss['selector'] . '</code>';
-                         $journeyDetailsHtml .= '</div>';
+                 
+                 foreach ($groupedIssues as $gIss) {
+                     $count = count($gIss['contexts']);
+                     
+                     // Issue Item Style (Matches Static)
+                     $journeyDetailsHtml .= '<li class="issue-item">';
+                     $journeyDetailsHtml .= '<strong>' . $gIss['message'] . '</strong> ';
+                     $journeyDetailsHtml .= '<span class="issue-criteria">'.htmlspecialchars($gIss['code']).'</span>';
+                     
+                     // List of Steps
+                     $journeyDetailsHtml .= '<ul style="margin-top: 0.5rem; font-size: 0.9em; color: #555;">';
+                     foreach ($gIss['contexts'] as $ctx) {
+                         $journeyDetailsHtml .= '<li>Found on: ' . htmlspecialchars($ctx) . '</li>';
                      }
+                     $journeyDetailsHtml .= '</ul>';
+                     
                      $journeyDetailsHtml .= '</li>';
                  }
                  $journeyDetailsHtml .= '</ul>';
              } else {
-                 $journeyDetailsHtml .= '<div class="status-pass" style="margin-top: 1rem;"><i class="bi bi-check-circle"></i> No accessibility issues found in this journey.</div>';
+                 $journeyDetailsHtml .= '<div class="status-pass" style="margin-top: 1rem;"><i class="bi bi-check-circle"></i> Pass (No issues found)</div>';
              }
              
              $journeyDetailsHtml .= '</div>';
