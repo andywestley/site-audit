@@ -86,23 +86,7 @@ class Scanner {
             await page.goto(startUrl, { waitUntil: 'networkidle0', timeout: 60000 });
 
             // HANDLE COOKIE CONSENT / EXTRA CSS
-            if (options.extraCss) {
-                logger.info("Injecting Extra CSS...");
-                await page.addStyleTag({ content: options.extraCss });
-            }
-
-            if (options.cookieSelector) {
-                try {
-                    logger.info(`Attempting to click cookie consent: ${options.cookieSelector}`);
-                    const cookieBtn = await page.waitForSelector(options.cookieSelector, { visible: true, timeout: 5000 });
-                    if (cookieBtn) {
-                        await cookieBtn.click();
-                        await new Promise(r => setTimeout(r, 2000)); // Wait for fade out
-                    }
-                } catch (e) {
-                    logger.warn(`Cookie consent click failed (or not found): ${e.message}`);
-                }
-            }
+            await this.setupPage(page, options);
 
             // INJECT INTERACTION OBSERVER
             const observerScript = fs.readFileSync(path.join(__dirname, 'client-side/interaction-observer.js'), 'utf8');
@@ -331,23 +315,7 @@ class Scanner {
             const response = await page.goto(url, { waitUntil: 'networkidle0', timeout: 60000 });
 
             // HANDLE COOKIE CONSENT / EXTRA CSS
-            if (options.extraCss) {
-                logger.info("Injecting Extra CSS...");
-                await page.addStyleTag({ content: options.extraCss });
-            }
-
-            if (options.cookieSelector) {
-                try {
-                    logger.info(`Attempting to click cookie consent: ${options.cookieSelector}`);
-                    const cookieBtn = await page.waitForSelector(options.cookieSelector, { visible: true, timeout: 5000 });
-                    if (cookieBtn) {
-                        await cookieBtn.click();
-                        await new Promise(r => setTimeout(r, 2000)); // Wait for fade out
-                    }
-                } catch (e) {
-                    logger.warn(`Cookie consent click failed (or not found): ${e.message}`);
-                }
-            }
+            await this.setupPage(page, options);
 
             const status = response ? response.status() : 0;
             if (status >= 400) {
@@ -470,6 +438,31 @@ class Scanner {
         return mappedIssues;
     }
 
+
+
+    // --- Shared Helper Methods ---
+
+    async setupPage(page, options) {
+        if (options.extraCss) {
+            logger.info("Injecting Extra CSS...");
+            await page.addStyleTag({ content: options.extraCss });
+        }
+
+        if (options.cookieSelector) {
+            try {
+                logger.info(`Attempting to click cookie consent: ${options.cookieSelector}`);
+                // Wait for it to be visible
+                const cookieBtn = await page.waitForSelector(options.cookieSelector, { visible: true, timeout: 5000 });
+                if (cookieBtn) {
+                    await cookieBtn.click();
+                    // Wait for fade out / removal
+                    await new Promise(r => setTimeout(r, 2000));
+                }
+            } catch (e) {
+                logger.warn(`Cookie consent click failed (or not found): ${e.message}`);
+            }
+        }
+    }
 
     // --- Helper Check Methods ---
 
