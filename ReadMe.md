@@ -31,6 +31,7 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
 ### User Journey Recording & Analysis
 *   **Interactive Logic**: Records and replays complex user flows (clicks, forms, navigation) to scan dynamic states.
 *   **Silent Update Detection**: Monitors the page for significant content changes (text updates, new elements) following user interactions. If dynamic content appears without an appropriate `aria-live` announcement, it is flagged as a critical accessibility failure.
+*   **State Integrity Verification**: Detects "Ghost States" where interactive controls (e.g., toggles) update their ARIA state (`aria-expanded`) but fail to trigger any visible change in the page content.
 *   **Master-Detail Reporting**:
     *   **Dashboard**: Fast, high-level overview of the entire journey score and step breakdown.
     *   **Step Inspector**: Deep-dive into each interactions's state.
@@ -45,7 +46,7 @@ The scanner's journey logic (`scanJourney`) has been modularized to allow for ea
 2.  **`checkFocusManagement`**: Verifies that focus is not lost to the document `<body>` after interactions, implementing a key accessibility test for keyboard users.
 3.  **`checkFormValidation`**: Ensures that if a form submission is blocked, focus moves to the error message or invalid field, rather than remaining static.
 4.  **`checkSilentUpdates`**: Uses an enhanced `MutationObserver` to detect if significant content changes occur without a corresponding `aria-live` announcement.
-5.  **`checkStateIntegrity`** (New): Verifies that interactive controls (like toggles or accordions) with state attributes (e.g., `aria-expanded`, `aria-pressed`) actually produce a visual change in the DOM when activated.
+5.  **`checkStateIntegrity`** (New): Verifies that interactive controls (like toggles or accordions) with state attributes (e.g., `aria-expanded`, `aria-pressed`) actually produce a visual change in the DOM when activated. It distinguishes between **State Mutations** (ARIA changes) and **Visual Mutations** (content/style changes) to identify broken controls or misleading state indicators.
 
 All checks now utilize **Robust Selector Resolution**, iterating through every available selector captured by the Chrome Recorder (ID, CSS, XPath, ARIA) to ensure the correct element is targeted, even if the primary ID changes.
 

@@ -80,24 +80,27 @@
                         // We filter for "Content" changes (Nodes added)
                         if (!['SCRIPT', 'STYLE', 'LINK', 'META'].includes(n.tagName)) {
                             // Mark this as a CONTENT mutation (potential silent update)
-                            n._mutationType = 'content';
+                            n._mutationType = 'mutation-visual';
                             significantMutations.push(n);
                         }
                     } else if (n.nodeType === 3 && n.textContent.trim()) { // Text node added
                         checkLiveRegion(n.parentElement);
-                        n.parentElement._mutationType = 'content';
+                        n.parentElement._mutationType = 'mutation-visual';
                         significantMutations.push(n.parentElement);
                     }
                 });
             } else if (m.type === 'characterData') { // Text changed
                 checkLiveRegion(m.target.parentElement);
-                m.target.parentElement._mutationType = 'content';
+                m.target.parentElement._mutationType = 'mutation-visual';
                 significantMutations.push(m.target.parentElement);
             } else if (m.type === 'attributes') {
                 if (['class', 'style', 'hidden'].includes(m.attributeName)) {
-                    // Check if it involved showing something?
-                    // For now, treat as 'attribute' type, less severe unless verified visible.
-                    m.target._mutationType = 'attribute';
+                    // Visual Attribute Change
+                    m.target._mutationType = 'mutation-visual';
+                    significantMutations.push(m.target);
+                } else if (['aria-expanded', 'aria-pressed', 'aria-selected', 'aria-checked'].includes(m.attributeName)) {
+                    // State Attribute Change
+                    m.target._mutationType = 'mutation-state';
                     significantMutations.push(m.target);
                 }
             }
@@ -109,8 +112,8 @@
             if (t && isVisible(t)) {
                 if (!uniqueTargets.has(t)) {
                     uniqueTargets.add(t);
-                    // Determine type based on what we tagged it with
-                    const mType = t._mutationType === 'content' ? 'mutation-content' : 'mutation-attribute';
+                    // Use the specific type assigned above
+                    const mType = t._mutationType || 'mutation-visual';
                     logEvent(mType, t);
                 }
             }
@@ -124,7 +127,7 @@
             subtree: true,
             characterData: true,
             attributes: true,
-            attributeFilter: ['class', 'style', 'hidden']
+            attributeFilter: ['class', 'style', 'hidden', 'aria-expanded', 'aria-pressed', 'aria-selected', 'aria-checked']
         });
         console.log("Observer started on " + targetNode.tagName);
     } else {

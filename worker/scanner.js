@@ -573,7 +573,7 @@ class Scanner {
 
         userActions.forEach(action => {
             const subsequentMutations = logs.filter(l =>
-                l.type === 'mutation-content' &&
+                l.type === 'mutation-visual' &&
                 l.timestamp > action.timestamp &&
                 l.timestamp < (action.timestamp + 2000)
             );
@@ -604,50 +604,55 @@ class Scanner {
 
     checkStateIntegrity(step, logs, stepNum) {
         const issues = [];
-        // Check for interactions with elements that imply state toggles
-        // e.g., aria-expanded, aria-pressed
         const clicks = logs.filter(l => l.type === 'click');
 
         clicks.forEach(click => {
             const t = click.target;
 
-            // Check aria-expanded
-            if (t.ariaExpanded !== null) {
-                // If expanded matches a boolean, we expect it to toggle or trigger content
-                const wasExpanded = t.ariaExpanded === 'true';
+            // Only check elements bearing state attributes
+            const hasState = t.ariaExpanded !== null || t.ariaPressed !== null || t.ariaSelected !== null;
 
-                // 1. Look for attribute change on the SAME element
-                // Note: The Observer logs 'mutation-attribute' if configured.
-                // We need to look for mutation events on this selector.
-                // However, our observer currently genericizes generic attribute mutations.
-                // We might need to assume that if valid logs exist, we can check.
-
-                // 2. Look for content mutation (if expanding) or disappearance (if collapsing)
-                // If expanding, we expect `mutation-content` or `mutation-attribute` (display)
+            if (hasState) {
+                // Look for mutations AFTER the click
                 const subsequentMutations = logs.filter(l =>
-                    (l.type === 'mutation-content' || l.type === 'mutation-attribute') &&
                     l.timestamp > click.timestamp &&
                     l.timestamp < (click.timestamp + 1000)
                 );
 
-                if (subsequentMutations.length === 0) {
-                    // No visual update detected. Detecting attribute failure is harder without specific 'attribute changed' log.
-                    // But if NOTHING happened, that's likely broken.
+                const visualChanges = subsequentMutations.filter(l => l.type === 'mutation-visual').length > 0;
+                // We identify state attribute changes specifically on the clicked element or related controls
+                const stateChanges = subsequentMutations.filter(l => l.type === 'mutation-state').length > 0;
 
-                    // ISSUE: If it's a link to a new page, this shouldn't fire. But playStep handles navigation separately.
-                    // This is strictly for 'click' events on page.
-                    if (t.tagName === 'BUTTON' || t.tagName === 'A') {
-                        issues.push({
-                            code: 'state-mismatch',
-                            message: 'Interactive control state mismatch (No visual update detected).',
-                            type: 'warning',
-                            context: `[Step ${stepNum}: State] Clicked ${t.tagName} with aria-expanded="${t.ariaExpanded}" but no DOM mutation observed.`,
-                            selector: t.selector,
-                            wcag: 'wcag412,wcag21a',
-                            lineNumber: 0
-                        });
-                    }
+                if (stateChanges && !visualChanges) {
+                    issues.push({
+                        code: 'state-mismatch-ghost',
+                        message: 'State changed (ARIA) but no visual update occurred.',
+                        type: 'error',
+                        context: `[Step ${stepNum}: State] Control ${t.tagName} toggled ARIA state but no content changed.`,
+                        selector: t.selector,
+                        wcag: 'wcag412,wcag21a',
+                        lineNumber: 0
+                    });
+                } else if (visualChanges && !stateChanges) {
+                    // This is tricky: visual change without state change might be okay (e.g. valid expansion),
+                    // OR it might mean aria-expanded didn't toggle 'true' <-> 'false'.
+                    // Without tracking the 'before' and 'after' value, we can only guess.
+                    // But usually, if you click an accordion, aria-expanded SHOULD emit a mutation-state event.
+
+                    // Let's degrade this to a warning or skip if unsure. 
+                    // Better to flag "Silent Update" via checkSilentUpdates instead.
+                } else if (!stateChanges && !visualChanges) {
+                    issues.push({
+                        code: 'state-mismatch-broken',
+                        message: 'Interactive control failed to trigger any response (Broken?).',
+                        type: 'warning',
+                        context: `[Step ${stepNum}: State] Clicked ${t.tagName} (ARIA-enabled) but nothing happened.`,
+                        selector: t.selector,
+                        wcag: 'wcag412,wcag21a',
+                        lineNumber: 0
+                    });
                 }
+                // If (stateChanges && visualChanges) -> SUCCESS (Good Practice)
             }
         });
 

@@ -1,0 +1,168 @@
+{
+    "title": "State mismatch",
+    "steps": [
+        {
+            "type": "setViewport",
+            "width": 1351,
+            "height": 645,
+            "deviceScaleFactor": 1,
+            "isMobile": false,
+            "hasTouch": false,
+            "isLandscape": false
+        },
+        {
+            "type": "navigate",
+            "url": "https://inaccessible.andrewwestley.co.uk/journeys/state_mismatch.php",
+            "assertedEvents": [
+                {
+                    "type": "navigation",
+                    "url": "https://inaccessible.andrewwestley.co.uk/journeys/state_mismatch.php",
+                    "title": "State Mismatch Journey"
+                }
+            ]
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "aria/More Information (Click to Toggle)[role=\"button\"]"
+                ],
+                [
+                    "#accordion-btn"
+                ],
+                [
+                    "xpath///*[@id=\"accordion-btn\"]"
+                ],
+                [
+                    "pierce/#accordion-btn"
+                ],
+                [
+                    "text/More Information"
+                ]
+            ],
+            "offsetY": 15,
+            "offsetX": 131.5
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "aria/More Information (Click to Toggle)[role=\"button\"]"
+                ],
+                [
+                    "#accordion-btn"
+                ],
+                [
+                    "xpath///*[@id=\"accordion-btn\"]"
+                ],
+                [
+                    "pierce/#accordion-btn"
+                ],
+                [
+                    "text/More Information"
+                ]
+            ],
+            "offsetY": 19,
+            "offsetX": 124.5
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "aria/More Information (Click to Toggle)[role=\"button\"]"
+                ],
+                [
+                    "#accordion-btn"
+                ],
+                [
+                    "xpath///*[@id=\"accordion-btn\"]"
+                ],
+                [
+                    "pierce/#accordion-btn"
+                ],
+                [
+                    "text/More Information"
+                ]
+            ],
+            "offsetY": 19,
+            "offsetX": 146.5
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "aria/More Information (Click to Toggle)[role=\"button\"]"
+                ],
+                [
+                    "#accordion-btn"
+                ],
+                [
+                    "xpath///*[@id=\"accordion-btn\"]"
+                ],
+                [
+                    "pierce/#accordion-btn"
+                ],
+                [
+                    "text/More Information"
+                ]
+            ],
+            "offsetY": 12,
+            "offsetX": 145.5
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "aria/More Information (Click to Toggle)[role=\"button\"]"
+                ],
+                [
+                    "#accordion-btn"
+                ],
+                [
+                    "xpath///*[@id=\"accordion-btn\"]"
+                ],
+                [
+                    "pierce/#accordion-btn"
+                ],
+                [
+                    "text/More Information"
+                ]
+            ],
+            "offsetY": 24,
+            "offsetX": 178.5
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "aria/More Information (Click to Toggle)[role=\"button\"]"
+                ],
+                [
+                    "#accordion-btn"
+                ],
+                [
+                    "xpath///*[@id=\"accordion-btn\"]"
+                ],
+                [
+                    "pierce/#accordion-btn"
+                ],
+                [
+                    "text/More Information"
+                ]
+            ],
+            "offsetY": 13,
+            "offsetX": 156.5
+        },
+        {
+            "type": "keyDown",
+            "target": "main",
+            "key": "Alt"
+        }
+    ]
+}
