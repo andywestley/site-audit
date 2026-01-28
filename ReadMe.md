@@ -204,3 +204,7 @@ The following features are planned for future releases:
     *   **Non-Text Contrast (1.4.11)**: Auto-detect UI components (buttons, inputs) and draw bounding boxes with their calculated contrast checking against the background, similar to text contrast.
     *   **Reflow (1.4.10)**: Capture a screenshot of the page at 320px width to instantly show if horizontal scrolling (the failure condition) occurs.
     *   **Consistent Navigation (3.2.3)**: visually highlight the header/footer across multiple pages to detect shifts in order or layout.
+
+8.  **Statement Export Enhancements**:
+    *   **PDF & MS Word Export**: Ability to download the accessibility statement in portable formats (PDF, DOCX) for easier distribution.
+    *   **Table of Contents**: Auto-generated Table of Contents (TOC) for the accessibility statement to improve navigability of long reports.
