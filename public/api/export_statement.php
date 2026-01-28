@@ -225,27 +225,27 @@ try {
 
     // --- 4. Render HTML Sections (PHP-side rendering to avoid template limitations) ---
     
-    // --- Helper for HTML Tables ---
-    // --- Helper for HTML Tables ---
-    $fnRenderOverviewTable = function($counts) {
-        $html = '<table class="appendix-table" style="margin-bottom: 2rem; width: 100%; border: 1px solid #000;">';
-        $html .= '<thead><tr style="background:#f0f0f0;">
-            <th style="width: 16%; padding: 10px; border: 1px solid #000;">Level A</th>
-            <th style="width: 16%; padding: 10px; border: 1px solid #000;">Level AA</th>
-            <th style="width: 16%; padding: 10px; border: 1px solid #000;">Level AAA</th>
-            <th style="width: 16%; padding: 10px; border: 1px solid #000;">Best Practice</th>
-            <th style="width: 16%; padding: 10px; border: 1px solid #000;">Needs Review</th>
-            <th style="width: 16%; padding: 10px; border: 1px solid #000;">Section 508</th>
-        </tr></thead><tbody><tr>';
+    // --- Helper for HTML Stats Grid ---
+    $fnRenderOverviewStats = function($counts) {
+        $html = '<div class="stat-grid">';
         
-        foreach (['A', 'AA', 'AAA', 'BP', 'Review', '508'] as $k) {
+        $items = [
+            'A' => 'Level A Issues',
+            'AA' => 'Level AA Issues',
+            'AAA' => 'Level AAA Issues',
+            'BP' => 'Best Practice',
+            'Review' => 'Needs Review',
+            '508' => 'Section 508'
+        ];
+
+        foreach ($items as $k => $label) {
             $c = $counts[$k] ?? 0;
-            $html .= '<td style="text-align: center; border: 1px solid #000; padding: 10px;">';
-            $html .= '<div style="font-size: 1.25em; font-weight: bold;">' . number_format($c) . '</div>';
-            $html .= '<div style="font-size: 0.85em; color: #444;">Issues</div>';
-            $html .= '</td>';
+            $html .= '<div class="stat-block">';
+            $html .= '<span class="stat-label">'.htmlspecialchars($label).'</span>';
+            $html .= '<span class="stat-value">'.number_format($c).'</span>';
+            $html .= '</div>';
         }
-        $html .= '</tr></tbody></table>';
+        $html .= '</div>';
         return $html;
     };
 
@@ -262,7 +262,9 @@ try {
     // Better to fetch the Score Snapshot for the counters
     $snap = $repo->getLiveSnapshot($site_id);
     $scoreStats = $repo->calculateScore($snap); 
-    $staticOverviewHtml = $fnRenderOverviewTable($scoreStats['counts']);
+    $snap = $repo->getLiveSnapshot($site_id);
+    $scoreStats = $repo->calculateScore($snap); 
+    $staticOverviewHtml = $fnRenderOverviewStats($scoreStats['counts']);
 
     // 2. Details (Grouped by Criteria -> Subheadings)
     $staticDetailsHtml = '';
@@ -329,22 +331,39 @@ try {
     }
     $passedJ = $totalJ - $failedJ;
 
-    $journeyOverviewHtml = '<table class="appendix-table" style="margin-bottom: 2rem; width: 100%; text-align: center; border: 1px solid #000;">
-        <thead><tr style="background:#f0f0f0;">
-            <th style="width: 20%; padding: 10px; border: 1px solid #000;">Total Journeys</th>
-            <th style="width: 20%; padding: 10px; border: 1px solid #000;">Total Steps</th>
-            <th style="width: 20%; padding: 10px; border: 1px solid #000;">Passed</th>
-            <th style="width: 20%; padding: 10px; border: 1px solid #000;">Failed</th>
-            <th style="width: 20%; padding: 10px; border: 1px solid #000;">Total Issues</th>
-        </tr></thead>
-        <tbody><tr>
-            <td style="border: 1px solid #000; padding: 10px;"><span style="font-weight:bold; font-size:1.2em;">' . $totalJ . '</span></td>
-            <td style="border: 1px solid #000; padding: 10px;"><span style="font-weight:bold; font-size:1.2em;">' . $totalSteps . '</span></td>
-            <td style="border: 1px solid #000; padding: 10px;"><span class="status-pass" style="font-weight:bold; font-size:1.2em;">' . $passedJ . '</span></td>
-            <td style="border: 1px solid #000; padding: 10px;"><span class="status-fail" style="font-weight:bold; font-size:1.2em;">' . $failedJ . '</span></td>
-            <td style="border: 1px solid #000; padding: 10px;"><span class="status-fail" style="font-weight:bold; font-size:1.2em;">' . $totalJIssues . '</span></td>
-        </tr></tbody>
-    </table>';
+    $journeyOverviewHtml = '<div class="stat-grid">';
+    
+    // Total Journeys
+    $journeyOverviewHtml .= '<div class="stat-block">';
+    $journeyOverviewHtml .= '<span class="stat-label">Total Journeys</span>';
+    $journeyOverviewHtml .= '<span class="stat-value">'.$totalJ.'</span>';
+    $journeyOverviewHtml .= '</div>';
+
+    // Total Steps
+    $journeyOverviewHtml .= '<div class="stat-block">';
+    $journeyOverviewHtml .= '<span class="stat-label">Total Steps</span>';
+    $journeyOverviewHtml .= '<span class="stat-value">'.$totalSteps.'</span>';
+    $journeyOverviewHtml .= '</div>';
+    
+    // Passed
+    $journeyOverviewHtml .= '<div class="stat-block">';
+    $journeyOverviewHtml .= '<span class="stat-label">Passed</span>';
+    $journeyOverviewHtml .= '<span class="stat-value" style="color:var(--muted-color)">'.$passedJ.'</span>';
+    $journeyOverviewHtml .= '</div>';
+    
+    // Failed
+    $journeyOverviewHtml .= '<div class="stat-block">';
+    $journeyOverviewHtml .= '<span class="stat-label">Failed</span>';
+    $journeyOverviewHtml .= '<span class="stat-value status-fail">'.$failedJ.'</span>';
+    $journeyOverviewHtml .= '</div>';
+
+    // Total Issues
+    $journeyOverviewHtml .= '<div class="stat-block">';
+    $journeyOverviewHtml .= '<span class="stat-label">Total Issues</span>';
+    $journeyOverviewHtml .= '<span class="stat-value status-fail">'.$totalJIssues.'</span>';
+    $journeyOverviewHtml .= '</div>';
+    
+    $journeyOverviewHtml .= '</div>';
 
     // 2. Details (Deduped)
     $journeyDetailsHtml = '';
@@ -394,7 +413,7 @@ try {
                      $journeyDetailsHtml .= '<strong>' . $gIss['message'] . '</strong> ';
                      
                      // Plain text count
-                     $journeyDetailsHtml .= '<span style="font-weight:bold; font-size: 0.9em; margin-left: 0.5rem;">(' . $count . ' instances)</span>';
+                     $journeyDetailsHtml .= '<span style="color:var(--muted-color); font-size: 0.9em; margin-left: 0.5rem;">(' . $count . ' instances)</span>';
                      
                      $journeyDetailsHtml .= '</li>';
                  }
