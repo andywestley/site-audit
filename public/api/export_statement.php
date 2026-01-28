@@ -26,13 +26,14 @@ try {
     if (!$site) throw new Exception("Site not found for ID: $site_id");
     debugLog("Site fetched: " . $site['name']);
 
-    // --- 1. Fetch Issues with Location Data (Enhanced) ---
-    debugLog("Fetching IssuesWithLocations...");
-    $issuesDisplay = $repo->getIssuesWithLocations($site_id);
-    debugLog("Fetched " . count($issuesDisplay) . " issues.");
+    // --- 1. Fetch Static Issues (Enhanced) ---
+    debugLog("Fetching IssuesWithLocations (Static)...");
+    $staticIssues = $repo->getIssuesWithLocations($site_id);
+    debugLog("Fetched " . count($staticIssues) . " static issues.");
 
     // Sanitize and Pre-render Logic for Template
-    foreach ($issuesDisplay as &$i) {
+    // Sanitize and Pre-render Logic for Template (Static)
+    foreach ($staticIssues as &$i) {
         $i['message'] = htmlspecialchars($i['message']);
         
         // Fix: Do NOT escape location_text as it contains HTML links from Repo
@@ -60,7 +61,7 @@ try {
     // Determine Fail Counts (Instances & Pages)
     $failingStats = []; // [id => ['instances' => 0, 'pages' => []]]
 
-    foreach ($issuesDisplay as $issue) {
+    foreach ($staticIssues as $issue) {
         if (empty($issue['criterion'])) continue;
         $ids = explode(',', $issue['criterion']);
         foreach ($ids as $id) {
@@ -111,7 +112,7 @@ try {
         $appendixRows[] = $row;
     }
 
-    $complianceStatus = count($issuesDisplay) === 0 ? "fully compliant" : "partially compliant";
+    $complianceStatus = count($staticIssues) === 0 ? "fully compliant" : "partially compliant";
 
     // Prepare Dynamic Statement Data (with fallbacks)
     $orgName = !empty($site['org_name']) ? htmlspecialchars($site['org_name']) : '[Organisation Name]';
@@ -147,41 +148,64 @@ try {
         $j['description'] = htmlspecialchars($j['description'] ?? '');
         $j['name'] = htmlspecialchars($j['name']);
 
-        // Check for interaction logs in issues
-        // We need to fetch issues for this journey... simpler way might be to Query generic issues for site
-        // that have "JOURNEY:ID" in location, but Export script already fetched ALL issues for site.
-        // Let's filter $issuesDisplay for this journey.
-        // Format of location_text in Repo is usually "Journey: Name (Step X)".
-        
+        // Fetch Issues for this Journey
+        $j['issues'] = [];
+        $j['issue_count'] = 0;
         $j['focus_count'] = 0;
         $j['live_count'] = 0;
+        $j['focus_drops'] = 0;
 
-        // Iterate all site issues to find interaction logs for this journey
-        // This is a bit inefficient (O(N*M)) but dataset is small.
-        foreach ($issuesDisplay as $i) {
-             // Check if issue belongs to this journey
-             // The ReportRepository normalized location_text. 
-             // Ideally we'd have normalized structured location data, but string match works for now.
-             if (strpos($i['location_text'], $j['name']) !== false && $i['code'] === 'interaction-log') {
-                 $parts = explode('|||', htmlspecialchars_decode($i['context'])); // Decode to get JSON
-                 if (isset($parts[1])) {
-                     $logs = json_decode($parts[1], true);
-                     if (is_array($logs)) {
-                         foreach ($logs as $log) {
-                             if ($log['type'] === 'focus') {
-                                 $j['focus_count']++;
-                                 $interactionStats['focus_events']++;
-                                 if (strtolower($log['target']['tagName'] ?? '') === 'body') {
-                                     $interactionStats['focus_drops']++;
-                                 }
-                             } elseif ($log['type'] === 'live-region') {
-                                 $j['live_count']++;
-                                 $interactionStats['live_updates']++;
-                             }
-                         }
+        // Find the PAGE record for this journey
+        $stmtPg = $pdo->prepare("SELECT id FROM pages WHERE site_id = ? AND url = ?");
+        $stmtPg->execute([$site_id, "JOURNEY:" . $j['id']]);
+        $pageId = $stmtPg->fetchColumn();
+
+        if ($pageId) {
+            $stmtIss = $pdo->prepare("SELECT * FROM issues WHERE page_id = ?");
+            $stmtIss->execute([$pageId]);
+            $rawIssues = $stmtIss->fetchAll(PDO::FETCH_ASSOC);
+
+            foreach ($rawIssues as $ri) {
+                // If it's an interaction log, parse stats but don't list as "Issue" unless we want to?
+                // Ideally we list real issues (errors).
+                if ($ri['code'] === 'interaction-log') {
+                    $parts = explode('|||', htmlspecialchars_decode($ri['context']));
+                    if (isset($parts[1])) {
+                        $logs = json_decode($parts[1], true);
+                        if (is_array($logs)) {
+                            foreach ($logs as $log) {
+                                if ($log['type'] === 'focus') {
+                                    $j['focus_count']++;
+                                    $interactionStats['focus_events']++;
+                                    if (strtolower($log['target']['tagName'] ?? '') === 'body') {
+                                        $interactionStats['focus_drops']++;
+                                        $j['focus_drops']++;
+                                    }
+                                } elseif ($log['type'] === 'live-region') {
+                                    $j['live_count']++;
+                                    $interactionStats['live_updates']++;
+                                }
+                            }
+                        }
+                    }
+                } elseif ($ri['type'] === 'error') {
+                     // It is a real issue
+                     $cleanMessage = htmlspecialchars($ri['message']);
+                     // Attempt to extract context step
+                     $stepContext = '';
+                     if (preg_match('/^\[(Step \d+.*?)\]/', $ri['context'], $match)) {
+                         $stepContext = $match[1];
                      }
-                 }
-             }
+                     
+                     $j['issues'][] = [
+                         'code' => $ri['code'],
+                         'message' => $cleanMessage,
+                         'context' => $stepContext,
+                         'selector' => htmlspecialchars($ri['selector'])
+                     ];
+                     $j['issue_count']++;
+                }
+            }
         }
         $interactionStats['total_interactions'] += $j['step_count'];
     }
@@ -197,7 +221,8 @@ try {
         'date_prepared' => date('j F Y'),
         'date_reviewed' => date('j F Y'),
         'date_tested' => date('j F Y'),
-        'issues' => array_values($issuesDisplay),
+        'date_tested' => date('j F Y'),
+        'static_issues' => array_values($staticIssues), // Was 'issues'
         'journeys' => $journeys,
         'appendix_rows' => $appendixRows,
         
