@@ -116,47 +116,7 @@ $breadcrumbs = [
 
 include 'includes/header.php';
 
-// Helper for WCAG Mapping
-function getWcagTitle($code, $wcagRaw) {
-    if ($code === 'interaction-log') return 'Interaction Log';
-    
-    $tags = explode(',', $wcagRaw);
-    $scTags = [];
-    
-    $map = [
-        'wcag331' => ['3.3.1', 'Error Identification'],
-        'wcag333' => ['3.3.3', 'Error Suggestion'],
-        'wcag413' => ['4.1.3', 'Status Messages'],
-        'wcag412' => ['4.1.2', 'Name, Role, Value'],
-        'wcag243' => ['2.4.3', 'Focus Order'],
-        'wcag111' => ['1.1.1', 'Non-text Content'],
-        'wcag131' => ['1.3.1', 'Info and Relationships'],
-        'wcag143' => ['1.4.3', 'Contrast (Minimum)'],
-        'wcag141' => ['1.4.1', 'Use of Color'],
-        'wcag247' => ['2.4.7', 'Focus Visible'],
-        'wcag211' => ['2.1.1', 'Keyboard'],
-        // Add common ones (or fallback to regex)
-    ];
 
-    foreach ($tags as $t) {
-        $t = trim($t);
-        if (isset($map[$t])) {
-            $scTags[] = $map[$t];
-        } elseif (preg_match('/^wcag(\d)(\d)(\d)$/', $t, $m)) {
-            $scTags[] = ["{$m[1]}.{$m[2]}.{$m[3]}", 'Criteria ' . "{$m[1]}.{$m[2]}.{$m[3]}"];
-        }
-    }
-    
-    if (empty($scTags)) {
-        if (str_contains($wcagRaw, 'best-practice')) return "Best Practice - " . ucfirst(str_replace('-', ' ', $code));
-        return $code; // Fallback
-    }
-    
-    // Pick the first one or join? Usually one primary SC per rule in Axe, but sometimes multiple.
-    // User asked for "WCAG X.X.X - Label".
-    $first = $scTags[0];
-    return "WCAG {$first[0]} - {$first[1]}";
-}
 ?>
 
 <!-- PrismJS for inline snippet (Coy theme) -->
@@ -326,14 +286,8 @@ function getWcagTitle($code, $wcagRaw) {
                         <?php 
                             $toc = [];
                             foreach ($stepIssues as $i) {
-                                // Extract WCAG Number for prefix (e.g. "3.3.1")
-                                $scTitle = getWcagTitle($i['code'], $i['wcag_criteria'] ?? '');
-                                $wcagPrefix = '';
-                                if (preg_match('/WCAG ([\d\.]+)/', $scTitle, $m)) {
-                                    $wcagPrefix = $m[1] . ' - ';
-                                }
-                                
-                                $sidebarTitle = $wcagPrefix . $i['message'];
+                                // Title is already system-prefixed (ReportRepository)
+                                $sidebarTitle = $i['message'];
                                 $key = md5($i['code']);
                                 $toc[$i['code']] = ['count' => ($toc[$i['code']]['count'] ?? 0) + 1, 'title' => $sidebarTitle];
                             }
@@ -383,20 +337,10 @@ function getWcagTitle($code, $wcagRaw) {
                     $badgeClass = $group['type'] === 'error' ? 'bg-danger' : 'bg-warning text-dark';
                     
                     // Logic from site.php to combine WCAG SC and Message
-                    $scTitle = getWcagTitle($group['code'], $group['instances'][0]['wcag_criteria'] ?? '');
-                    $wcagPrefix = '';
-                    $cleanScTitle = $scTitle;
+                    // Removed local prefix logic; rely on system-wide Prefix from ReportRepository.
                     
-                    if (preg_match('/WCAG ([\d\.]+)/', $scTitle, $m)) {
-                        $wcagPrefix = "WCAG {$m[1]} - ";
-                        // If scTitle was just "WCAG X.X.X - Label", we might want to drop the label from the prefix if the message covers it?
-                        // But site.php does: "WCAG 1.1.1 - [Message]"
-                        // Let's stick to the prefix "WCAG X.X.X - "
-                    }
-                    
-                    // Display Title: "WCAG X.X.X - Message"
-                    // If no WCAG number, just Message.
-                    $displayTitle = $wcagPrefix . $group['message'];
+                    // Display Title: Messsage already has "WCAG X.X.X: ..."
+                    $displayTitle = $group['message'];
                     
                     // Extract Level Tags for Badges (A, AA, AAA)
                     $wcagTagsRaw = $group['instances'][0]['wcag_criteria'] ?? '';

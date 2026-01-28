@@ -147,9 +147,6 @@ $breadcrumbs = [
                                 ?>
                                 <div class="fw-bold">
                                     <a href="issue_details.php?page_id=<?= $page['id'] ?>&code=<?= $group['code'] ?>" class="text-decoration-none text-danger">
-                                        <?php if (!empty($scNumbers)): ?>
-                                            <span class="text-dark me-1">WCAG <?= implode(', ', $scNumbers) ?> -</span>
-                                        <?php endif; ?>
                                         <?= htmlspecialchars($group['message']) ?>
                                     </a>
                                 </div>

@@ -125,7 +125,31 @@ class ReportRepository {
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // System-wide Fix: Prepend Criteria to Message
+        foreach ($rows as &$row) {
+             $criteriaRef = $this->mapIssueToCriteria($row['wcag_criteria'] ?? '');
+             if (!empty($criteriaRef)) {
+                 $id = reset($criteriaRef);
+                 // Format: "WCAG 1.1.1" or "Section 508" or "Best Practice" or "Needs Review"
+                 // If ID starts with number, assume WCAG.
+                 if (is_numeric($id[0])) $prefix = "WCAG $id";
+                 else $prefix = $id; 
+                 
+                 // Check if already prefixed. We check identifying start of string.
+                 $currentMsg = $row['message'];
+                 // If the message definitely doesn't start with the prefix, add it.
+                 // We use a loose check for common prefixes to avoid double stamping "Best Practice: Best Practice..."
+                 // But simpler: Check if message starts with "$prefix:" or just "$prefix"
+                 if (!str_starts_with($currentMsg, $prefix)) {
+                      // Avoid "Best Practice: Best practice for..." duplication if the message text itself mimics the category
+                      $row['message'] = "$prefix: " . $row['message']; 
+                 }
+             }
+        }
+        
+        return $rows;
     }
 
     public function getSitePages(int $siteId, string $filter = 'scannable'): array {
@@ -512,7 +536,27 @@ class ReportRepository {
             // Axe tag mapping: wcag111 -> 1.1.1
             if (preg_match('/^wcag(\d)(\d)(\d)$/', $t, $m)) {
                  $id = "{$m[1]}.{$m[2]}.{$m[3]}";
-                 $found[] = $id;
+                 $found[] = $id; // Will become "WCAG X.X.X"
+            }
+            // Section 508
+            elseif (str_starts_with($t, 'section508')) {
+                 $found[] = 'Section 508';
+            }
+            // Best Practice
+            elseif ($t === 'best-practice') {
+                 $found[] = 'Best Practice';
+            }
+            // Needs Review (Common Axe tag)
+            elseif ($t === 'review-item') {
+                 $found[] = 'Needs Review';
+            }
+            // ACT Rules
+            elseif (str_starts_with($t, 'act')) {
+                 $found[] = 'ACT Rule';
+            }
+            // Experimental
+            elseif ($t === 'experimental') {
+                 $found[] = 'Experimental';
             }
         }
         return array_unique($found);
@@ -584,6 +628,20 @@ class ReportRepository {
             else $txt = '<a href="'.$i['urls'][0].'">'.$i['urls'][0].'</a> and ' . ($count - 1) . ' other pages';
             
             $i['location_text'] = $txt;
+            $i['location_text'] = $txt;
+            
+            // System-wide Fix: Prepend Criteria to Message
+            if (!empty($ids)) {
+                 // Format: "WCAG 1.1.1" or "Section 508" or "Best Practice"
+                 // If ID starts with number, assume WCAG.
+                 if (is_numeric($id[0])) $prefix = "WCAG $id";
+                 else $prefix = $id;
+
+                 if (!str_starts_with($i['message'], $prefix)) {
+                     $i['message'] = "$prefix: " . $i['message'];
+                 }
+            }
+
             $result[] = $i;
         }
         

@@ -526,9 +526,6 @@ require_once __DIR__ . '/includes/header.php';
                                     
                                     <!-- Violation Title + SC -->
                                     <div class="fw-bold">
-                                        <?php if (!empty($scNumbers)): ?>
-                                            <span class="text-dark me-1">WCAG <?= implode(', ', $scNumbers) ?> -</span>
-                                        <?php endif; ?>
                                         <a href="site_issue.php?site_id=<?= $site_id ?>&code=<?= $issue['code'] ?>" class="text-decoration-none text-danger">
                                             <?= htmlspecialchars($issue['message']) ?>
                                         </a>
