@@ -467,54 +467,44 @@ try {
     $nodePath = 'node'; // Default fallback
     $detectionLog = [];
     
-    // 1. Explicit Common Paths
-    $possiblePaths = [];
-
     // 0. Check Database Setting (Highest Priority)
     $stmtSet = $pdo->query("SELECT value FROM settings WHERE key='node_binary_path'");
     $dbNodePath = $stmtSet->fetchColumn();
+    
+    // Check if 'node' is in path via 'which' (Fallback 1)
+    $whichNode = shell_exec('which node'); // Often empty in restricted env
+
     if ($dbNodePath && !empty(trim($dbNodePath))) {
-        $possiblePaths[] = trim($dbNodePath);
-        $detectionLog[] = "Configured path from DB: " . trim($dbNodePath);
-    }
-
-    $possiblePaths = array_merge($possiblePaths, [
-        '/usr/bin/node',
-        '/usr/local/bin/node',
-        '/bin/node',
-        '/opt/plesk/node/24/bin/node', 
-        '/opt/plesk/node/22/bin/node',
-        '/opt/plesk/node/20/bin/node',
-        '/opt/plesk/node/18/bin/node',
-        '/var/www/.nvm/versions/node/v18.0.0/bin/node',
-        '/opt/cpanel/ea-nodejs16/bin/node',
-        '/opt/cpanel/ea-nodejs18/bin/node',
-        '/opt/cpanel/ea-nodejs20/bin/node'
-    ]);
-    
-    $detectionLog[] = "open_basedir: " . ini_get('open_basedir');
-
-    // 2. Glob for Dynamic Plesk/cPanel Versions (e.g. /opt/plesk/node/24/bin/node)
-    // Plesk (Subject to open_basedir, might fail)
-    $pleskPaths = glob('/opt/plesk/node/*/bin/node');
-    if ($pleskPaths) {
-        // Sort to get highest version first?
-        rsort($pleskPaths);
-        $possiblePaths = array_merge($pleskPaths, $possiblePaths);
-    }
-    
-    // Check if 'node' is in path via 'which'
-    $whichNode = shell_exec('which node');
-    if ($whichNode) {
+        // TRUST THE SETTING: open_basedir often blocks file_exists() on /opt/plesk, so we cannot validate it.
+        $nodePath = trim($dbNodePath);
+        $detectionLog[] = "Using Configured Path (Validation skipped due to open_basedir): $nodePath";
+        
+    } elseif ($whichNode) {
+        // Use 'which' result
         $found = trim($whichNode);
         $detectionLog[] = "'which node' found: $found";
         if (!empty($found)) $nodePath = $found;
+        
     } else {
         $detectionLog[] = "'which node' returned empty";
-    }
+        
+        // Auto-Detection Loop (Only works if paths are readable/within open_basedir)
+        $possiblePaths = [
+            '/usr/bin/node',
+            '/usr/local/bin/node',
+            '/bin/node',
+            '/var/www/.nvm/versions/node/v18.0.0/bin/node',
+            '/opt/cpanel/ea-nodejs16/bin/node',
+            '/opt/cpanel/ea-nodejs18/bin/node',
+            '/opt/cpanel/ea-nodejs20/bin/node'
+        ];
+        // Plesk Glob (Likely fails due to open_basedir, but try anyway)
+        $pleskPaths = @glob('/opt/plesk/node/*/bin/node'); 
+        if ($pleskPaths) {
+            rsort($pleskPaths);
+            $possiblePaths = array_merge($pleskPaths, $possiblePaths);
+        }
 
-    // If 'which' failed or returned just 'node', check explicit paths
-    if ($nodePath === 'node' || $nodePath === '') {
         $foundExplicit = false;
         foreach ($possiblePaths as $p) {
             if (file_exists($p) && is_executable($p)) {
@@ -525,10 +515,16 @@ try {
             }
         }
         if (!$foundExplicit) {
-            $detectionLog[] = "No executable found in explicit paths.";
+            $detectionLog[] = "No executable found in explicit paths (checked via file_exists).";
+            
+            // SECURITY FALLBACK: 
+            // If open_basedir is active, we couldn't check /opt/plesk/...
+            // If we are on Plesk (common paths), maybe just TRY one?
+            // But guessing is risky. We rely on the user setting it in DB for now.
         }
     }
     
+    $detectionLog[] = "open_basedir: " . ini_get('open_basedir');
     $detectionLog[] = "Final resolved nodePath: $nodePath";
 
     // Helper for Error Rendering
