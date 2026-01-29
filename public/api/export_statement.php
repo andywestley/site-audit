@@ -293,6 +293,18 @@ debugLog("Starting Export Statement Script...");
 
     // ... (Skipping to Journey Section) ...
     
+    // --- Journey Section ---
+    
+    // 1. Overview
+    // Calculate Stats for Journey Table
+    $totalJ = count($journeys);
+    $totalSteps = $interactionStats['total_interactions'];
+    $failedJ = 0;
+    
+    foreach($journeys as $j) {
+        if($j['issue_count'] > 0) { $failedJ++; }
+    }
+    
     // V2 Journey Overview (Clean Table)
     $journeyOverviewHtml = '<table class="data-table"><thead><tr>
         <th style="width: 25%">Metric</th>

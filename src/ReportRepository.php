@@ -631,14 +631,17 @@ class ReportRepository {
             $i['location_text'] = $txt;
             
             // System-wide Fix: Prepend Criteria to Message
+            // System-wide Fix: Prepend Criteria to Message
             if (!empty($ids)) {
-                 // Format: "WCAG 1.1.1" or "Section 508" or "Best Practice"
-                 // If ID starts with number, assume WCAG.
-                 if (is_numeric($id[0])) $prefix = "WCAG $id";
-                 else $prefix = $id;
-
-                 if (!str_starts_with($i['message'], $prefix)) {
-                     $i['message'] = "$prefix: " . $i['message'];
+                 $id = reset($ids); // Get first ID
+                 if ($id) {
+                     // If ID starts with number, assume WCAG.
+                     if (is_numeric($id[0])) $prefix = "WCAG $id";
+                     else $prefix = $id;
+    
+                     if (!str_starts_with($i['message'], $prefix)) {
+                         $i['message'] = "$prefix: " . $i['message'];
+                     }
                  }
             }
 
