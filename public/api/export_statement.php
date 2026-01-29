@@ -228,31 +228,35 @@ debugLog("Starting Export Statement Script...");
 
     // --- Helper for V2 "Summary Box" ---
     // This replaces the old Grid/Word-Table switch with a single consistent structure
+    // --- Helper for V2 "Summary Box" (Table-Based for Word Safety) ---
     $fnRenderOverviewStats = function($counts, $complianceStatus) {
         $totalIssues = array_sum($counts);
         
-        $html = '<div class="summary-box">';
-        $html .= '<div class="summary-grid">';
+        // Use a Table for the Summary Box to guarantee structure in Word/PDF
+        // Border: 1px solid black. 
+        $html = '<table width="100%" cellpadding="15" cellspacing="0" style="border: 1px solid #000; background-color: #fafafa; margin: 2rem 0; font-family: sans-serif; border-collapse: collapse;">';
+        $html .= '<tr>';
         
         // Col 1: Status
-        $html .= '<div class="summary-item">';
-        $html .= '<span class="summary-label">Compliance Status</span>';
-        $html .= '<span class="summary-value" style="font-size: 1.4rem;">'.$complianceStatus.'</span>';
-        $html .= '</div>';
+        $html .= '<td width="33%" valign="top" style="border-right: 1px solid #e0e0e0;">';
+        $html .= '<div style="font-size: 0.85rem; text-transform: uppercase; color: #666; margin-bottom: 5px;">Compliance Status</div>';
+        $html .= '<div style="font-size: 1.4rem; font-weight: bold; color: #222;">'.$complianceStatus.'</div>';
+        $html .= '</td>';
         
         // Col 2: Standard
-        $html .= '<div class="summary-item">';
-        $html .= '<span class="summary-label">WCAG Standard</span>';
-        $html .= '<span class="summary-value">Level AA (2.2)</span>';
-        $html .= '</div>';
+        $html .= '<td width="33%" valign="top" style="border-right: 1px solid #e0e0e0;">';
+        $html .= '<div style="font-size: 0.85rem; text-transform: uppercase; color: #666; margin-bottom: 5px;">WCAG Standard</div>';
+        $html .= '<div style="font-size: 1.4rem; font-weight: 300; color: #222;">Level AA (2.2)</div>';
+        $html .= '</td>';
         
         // Col 3: Issues
-        $html .= '<div class="summary-item">';
-        $html .= '<span class="summary-label">Issues Found</span>';
-        $html .= '<span class="summary-value">'.$totalIssues.'</span>';
-        $html .= '</div>';
+        $html .= '<td width="33%" valign="top">';
+        $html .= '<div style="font-size: 0.85rem; text-transform: uppercase; color: #666; margin-bottom: 5px;">Issues Found</div>';
+        $html .= '<div style="font-size: 1.4rem; font-weight: 300; color: #222;">'.$totalIssues.'</div>';
+        $html .= '</td>';
         
-        $html .= '</div></div>';
+        $html .= '</tr>';
+        $html .= '</table>';
         
         return $html;
     };
