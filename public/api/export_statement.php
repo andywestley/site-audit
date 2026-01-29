@@ -468,18 +468,34 @@ try {
     $detectionLog = [];
     
     // 1. Explicit Common Paths
-    $possiblePaths = [
+    $possiblePaths = [];
+
+    // 0. Check Database Setting (Highest Priority)
+    $stmtSet = $pdo->query("SELECT value FROM settings WHERE key='node_binary_path'");
+    $dbNodePath = $stmtSet->fetchColumn();
+    if ($dbNodePath && !empty(trim($dbNodePath))) {
+        $possiblePaths[] = trim($dbNodePath);
+        $detectionLog[] = "Configured path from DB: " . trim($dbNodePath);
+    }
+
+    $possiblePaths = array_merge($possiblePaths, [
         '/usr/bin/node',
         '/usr/local/bin/node',
         '/bin/node',
+        '/opt/plesk/node/24/bin/node', 
+        '/opt/plesk/node/22/bin/node',
+        '/opt/plesk/node/20/bin/node',
+        '/opt/plesk/node/18/bin/node',
         '/var/www/.nvm/versions/node/v18.0.0/bin/node',
         '/opt/cpanel/ea-nodejs16/bin/node',
         '/opt/cpanel/ea-nodejs18/bin/node',
         '/opt/cpanel/ea-nodejs20/bin/node'
-    ];
+    ]);
+    
+    $detectionLog[] = "open_basedir: " . ini_get('open_basedir');
 
     // 2. Glob for Dynamic Plesk/cPanel Versions (e.g. /opt/plesk/node/24/bin/node)
-    // Plesk
+    // Plesk (Subject to open_basedir, might fail)
     $pleskPaths = glob('/opt/plesk/node/*/bin/node');
     if ($pleskPaths) {
         // Sort to get highest version first?

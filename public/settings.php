@@ -39,6 +39,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['action'])) {
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('include_best_practices', ?)")->execute([$bestPractices]);
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('excluded_extensions', ?)")->execute([$exclusionString]);
     
+    $nodePath = trim($_POST['node_binary_path'] ?? '');
+    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('node_binary_path', ?)")->execute([$nodePath]);
+    
     // Password Update
     $pw = $_POST['new_password'] ?? '';
     $cpw = $_POST['confirm_password'] ?? '';
@@ -247,6 +250,11 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 
                                 <hr>
                                 <h5>Worker Settings</h5>
+                                <div class="mb-3">
+                                    <label class="form-label">Node Executable Path (Optional)</label>
+                                    <input type="text" name="node_binary_path" class="form-control" placeholder="e.g. /opt/plesk/node/24/bin/node" value="<?= htmlspecialchars($settings['node_binary_path'] ?? '') ?>">
+                                    <div class="form-text">Leave blank to attempt auto-detection. Specify full path if export fails.</div>
+                                </div>
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Batch Limit</label>
