@@ -191,13 +191,32 @@
     {{static_overview}}
 
     <main>
+        <!-- Table of Contents -->
+        <div class="toc no-print"
+            style="background: #f4f4f4; padding: 1.5rem; margin-bottom: 2rem; border-left: 5px solid var(--color-accent);">
+            <h2 style="margin-top:0; font-size: 1.3rem; border-bottom: none; margin-bottom: 1rem; padding-bottom: 0;">
+                Table of Contents</h2>
+            <ul style="list-style: none; padding-left: 0; margin-bottom: 0;">
+                <li><a href="#commitment" style="text-decoration: none;">Commitment to Accessibility</a></li>
+                <li><a href="#compliance" style="text-decoration: none;">Compliance Status</a></li>
+                <li><a href="#static-analysis" style="text-decoration: none;">Issues arising from static analysis</a>
+                </li>
+                <li><a href="#journey-analysis" style="text-decoration: none;">Issues arising from interactivity and
+                        user journey analysis</a></li>
+                <li><a href="#feedback" style="text-decoration: none;">Feedback and contact information</a></li>
+                <li><a href="#enforcement" style="text-decoration: none;">Enforcement procedure</a></li>
+                <li><a href="#preparation" style="text-decoration: none;">Preparation of this statement</a></li>
+                <li><a href="#appendix" style="text-decoration: none;">Appendix</a></li>
+            </ul>
+        </div>
+
         <!-- Intro Text -->
-        <h2>Commitment to Accessibility</h2>
+        <h2 id="commitment">Commitment to Accessibility</h2>
         <p>{{org_name}} is committed to making its website accessible, in accordance with the Public Sector
             Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018. We believe that the web
             should be accessible to everyone, regardless of ability or technology.</p>
 
-        <h2>Compliance Status</h2>
+        <h2 id="compliance">Compliance Status</h2>
         <p>This website is <strong>{{compliance_status}}</strong> with the Web Content Accessibility Guidelines version
             2.2 AA standard.</p>
 
@@ -212,10 +231,12 @@
             <li>listen to most of the website using a screen reader</li>
         </ul>
 
-        <h2>Non-Accessible Content</h2>
+        <h2 id="static-analysis">Issues arising from static analysis</h2>
+        <p>This section details specific compliance failures found via automated testing.</p>
+        {{static_stats}}
         {{static_details}}
 
-        <h2>User Journey Testing</h2>
+        <h2 id="journey-analysis">Issues arising from interactivity and user journey analysis</h2>
         <p>In addition to automated scanning, we have conducted manual verifications of key user journeys to ensure
             critical functionality is accessible.</p>
 
@@ -223,7 +244,7 @@
 
         {{journey_details}}
 
-        <h2>Feedback and contact information</h2>
+        <h2 id="feedback">Feedback and contact information</h2>
         <p>If you need information on this website in a different format like accessible PDF, large print, easy read,
             audio recording or braille:</p>
         <ul>
@@ -232,59 +253,27 @@
         </ul>
         <p>We'll consider your request and get back to you in {{response_days}} days.</p>
 
-        <h2>Reporting accessibility problems</h2>
+        <h2 id="reporting">Reporting accessibility problems</h2>
         <p>We're always looking to improve the accessibility of this website. If you find any problems not listed on
             this page or think we're not meeting accessibility requirements, contact: {{feedback_details}}.</p>
 
-        <h2>Enforcement procedure</h2>
+        <h2 id="enforcement">Enforcement procedure</h2>
         <p>The Equality and Human Rights Commission (EHRC) is responsible for enforcing the Public Sector Bodies
             (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018 (the 'accessibility regulations').
             If you're not happy with how we respond to your complaint, <a
                 href="https://www.equalityadvisoryservice.com/">contact the Equality Advisory and Support Service
                 (EASS)</a>.</p>
 
-        <h2>Technical information about this website's accessibility</h2>
-        <p>{{org_name}} is committed to making its website accessible, in accordance with the Public Sector
-            Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018.</p>
-
-        <h2>Compliance status</h2>
-        <div class="compliance-banner">
-            This website is {{compliance_status}} with the Web Content Accessibility Guidelines version 2.2 AA standard.
-        </div>
-
-        <!-- SECTION 1: Static Analysis -->
-        <h2>Static Analysis Findings</h2>
-        <p>The following issues were identified during automated static analysis of the website's pages.</p>
-
-        <!-- Overview Table -->
-        {{static_overview}}
-
-        <!-- Detailed Breakdown -->
-        <h3 class="no-print">Detailed Analysis</h3>
-        {{static_details}}
-
-
-        <!-- SECTION 2: User Journeys -->
-        <h2 style="margin-top: 3rem; page-break-before: always;">User Journey Testing (Interaction Compliance)</h2>
-        <p>In addition to automated page scanning, we have tested specific user journeys to ensure critical flows act as
-            expected. We monitor meaningful focus order (WCAG 2.4.3) and dynamic status messages (WCAG 4.1.3).</p>
-
-        <!-- Journey Overview -->
-        {{journey_overview}}
-
-        <!-- Journey Details -->
-        {{journey_details}}
-
 
         <p style="margin-top: 3rem;">We plan to fix these issues by {{fix_date}}.</p>
 
-        <h2>Preparation of this accessibility statement</h2>
+        <h2 id="preparation">Preparation of this accessibility statement</h2>
         <p>This statement was prepared on {{date_prepared}}. It was last reviewed on {{date_reviewed}}.</p>
         <p>This website was last tested on {{date_tested}}. The test was carried out by {{org_name}} using the
             Accessibility Analyser tool.</p>
 
         <!-- Appendix Section -->
-        <h2 style="page-break-before: always;">Appendix: WCAG 2.2 Compliance Checklist</h2>
+        <h2 id="appendix" style="page-break-before: always;">Appendix: WCAG 2.2 Compliance Checklist</h2>
         <p>The following table lists the complete set of WCAG 2.2 Level A and AA criteria and their status for this
             website based on the automated analysis.</p>
 

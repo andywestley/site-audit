@@ -282,10 +282,30 @@ debugLog("Starting Export Statement Script...");
     }
     ksort($groupedIssues, SORT_NATURAL);
 
-    // 1. Overview (Score Stats)
+    // 1. Overview (Score Stats) - GLOBAL SUMMARY
     $snap = $repo->getLiveSnapshot($site_id);
     $scoreStats = $repo->calculateScore($snap); 
     $staticOverviewHtml = $fnRenderOverviewStats($scoreStats['counts'], $complianceStatus);
+
+    // 1b. Static Specific Stats (Section Overview)
+    $stmtPages = $pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND url NOT LIKE 'JOURNEY:%'");
+    $stmtPages->execute([$site_id]);
+    $totalPages = $stmtPages->fetchColumn();
+    
+    $totalStaticIssues = array_sum($scoreStats['counts']); // Total from snapshot
+    $uniqueCriteria = count($groupedIssues);
+
+    $staticStatsHtml = '<table class="data-table"><thead><tr>
+        <th style="width: 25%">Metric</th>
+        <th style="width: 25%">Count</th>
+        <th style="width: 50%">Notes</th>
+    </tr></thead><tbody>';
+    
+    // Rows
+    $staticStatsHtml .= '<tr><td><strong>Pages Scanned</strong></td><td>'.$totalPages.'</td><td>Automated assessment</td></tr>';
+    $staticStatsHtml .= '<tr><td><strong>Total Issues</strong></td><td>'.$totalStaticIssues.'</td><td>Across all pages</td></tr>';
+    $staticStatsHtml .= '<tr><td><strong>Failed Criteria</strong></td><td>'.$uniqueCriteria.'</td><td>Unique WCAG criteria affecting the site</td></tr>';
+    $staticStatsHtml .= '</tbody></table>';
 
     // 2. Details Table
     // ... (Code exists below) ...
@@ -359,6 +379,7 @@ debugLog("Starting Export Statement Script...");
         
         // Pass PRE-RENDERED HTML sections
         'static_overview' => $staticOverviewHtml,
+        'static_stats' => $staticStatsHtml,
         'static_details' => $staticDetailsHtml,
         'journey_overview' => $journeyOverviewHtml,
         'journey_details' => $journeyDetailsHtml,
