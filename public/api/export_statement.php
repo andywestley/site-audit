@@ -263,68 +263,36 @@ debugLog("Starting Export Statement Script...");
 
     // --- Static Analysis Section ---
     
-    // 1. Overview
-    // Calculate counts for static issues (we can reuse Repo->calculateScore logic or sum manually)
-    // The issuesDisplay is flat list. We need to aggregate.
-    // Actually, simple count is fine for now but Overview usually means strict A/AA/AAA counts.
-    // Let's use getLiveSnapshot from repo to get accurate high-level counts, 
-    // OR just count the $staticIssues array if it contains everything.
-    // $staticIssues is "IssuesWithLocations" which groups by message. It's not a raw count.
-    
-    // Better to fetch the Score Snapshot for the counters
+    // PREPARE STATIC DATA (Missing in previous step)
+    // Group static issues by Criterion for the table
+    $groupedIssues = [];
+    foreach ($staticIssues as $i) {
+        $crit = $i['criterion'] ?: 'Best Practice';
+        $key = $crit . '_' . md5($i['message']); // Unique key per message+criterion
+        
+        if (!isset($groupedIssues[$key])) {
+            $groupedIssues[$key] = [
+                'criterion' => $crit,
+                'description' => $i['message'],
+                'pages' => $i['urls'] ?? []
+            ];
+        } else {
+             $groupedIssues[$key]['pages'] = array_unique(array_merge($groupedIssues[$key]['pages'], $i['urls'] ?? []));
+        }
+    }
+    ksort($groupedIssues, SORT_NATURAL);
+
+    // 1. Overview (Score Stats)
     $snap = $repo->getLiveSnapshot($site_id);
     $scoreStats = $repo->calculateScore($snap); 
     $staticOverviewHtml = $fnRenderOverviewStats($scoreStats['counts'], $complianceStatus);
 
-    // 2. Details (Grouped by Criteria -> Subheadings)
-    $staticDetailsHtml = '';
-    if (empty($staticIssues)) {
-        $staticDetailsHtml = '<p>No static analysis issues were found.</p>';
-    } else {
-        // V2 Clean Table "Non-Accessible Content"
-        $staticDetailsHtml = '<p>The content listed below is non-accessible for the following reasons:</p>';
-        $staticDetailsHtml .= '<table class="data-table"><thead><tr><th style="width: 25%">Criterion</th><th style="width: 50%">Description of Issue</th><th style="width: 25%">Affected Pages</th></tr></thead><tbody>';
-        
-        foreach ($groupedIssues as $g) {
-            $crit = $g['criterion'] ?? 'Unknown';
-            $desc = $g['description'];
-            $pages = $g['pages'];
-            
-            $pageLinks = '';
-            $pCount = 0;
-            foreach($pages as $p) {
-                if ($pCount < 3) {
-                    $disp = parse_url($p, PHP_URL_PATH) ?: $p; 
-                    // Use <br> instead of div to keep table cell clean
-                    $pageLinks .= '<div><a href="'.htmlspecialchars($p).'">'.htmlspecialchars($disp).'</a></div>';
-                }
-                $pCount++;
-            }
-            if ($pCount > 3) $pageLinks .= '<div><em>...and '.($pCount-3).' more</em></div>';
-            
-            $staticDetailsHtml .= '<tr>';
-            $staticDetailsHtml .= '<td><strong>'.htmlspecialchars($crit).'</strong></td>';
-            $staticDetailsHtml .= '<td>'.htmlspecialchars($desc).'</td>';
-            $staticDetailsHtml .= '<td>'.$pageLinks.'</td>';
-            $staticDetailsHtml .= '</tr>';
-        }
-        $staticDetailsHtml .= '</tbody></table>';
-    }
-
-
-    // --- Journey Section ---
+    // 2. Details Table
+    // ... (Code exists below) ...
     
-    // 1. Overview
-    // Simple Journey Overview (Aligned with Static Header Style)
-    $totalJ = count($journeys);
-    $totalSteps = $interactionStats['total_interactions'];
-    $failedJ = 0;
-    $totalJIssues = 0;
-    foreach($journeys as $j) {
-        if($j['issue_count'] > 0) { $failedJ++; $totalJIssues += $j['issue_count']; }
-    }
-    $passedJ = $totalJ - $failedJ;
 
+    // ... (Skipping to Journey Section) ...
+    
     // V2 Journey Overview (Clean Table)
     $journeyOverviewHtml = '<table class="data-table"><thead><tr>
         <th style="width: 25%">Metric</th>
@@ -345,7 +313,27 @@ debugLog("Starting Export Statement Script...");
     
     $journeyOverviewHtml .= '<tr><td><strong>Outcome</strong></td><td>'.($failedJ > 0 ? $failedJ.' Failed' : 'Pass').'</td><td>'.$statusHtml.'</td></tr>';
     $journeyOverviewHtml .= '</tbody></table>';
-    // (Legacy loop removed, replaced by V2 table logic above)
+
+    // 2. Journey Details (V2 Table - Restored)
+    $journeyDetailsHtml = '';
+    if (!empty($journeys)) {
+        $journeyDetailsHtml .= '<table class="data-table"><thead><tr><th style="width: 30%">Journey</th><th style="width: 20%">Steps</th><th style="width: 50%">Outcome</th></tr></thead><tbody>';
+    
+        foreach($journeys as $j) {
+            $status = ($j['issue_count'] > 0) 
+                ? '<span class="status-fail">Failed</span><br><small>'.$j['issue_count'].' Issues Found</small>' 
+                : '<span class="status-pass">Passed</span>';
+                
+            $journeyDetailsHtml .= '<tr>';
+            $journeyDetailsHtml .= '<td><strong>'.htmlspecialchars($j['title']).'</strong><br><small>'.htmlspecialchars($j['description']).'</small></td>';
+            $journeyDetailsHtml .= '<td>'.count($j['steps']).' Steps</td>';
+            $journeyDetailsHtml .= '<td>'.$status.'</td>';
+            $journeyDetailsHtml .= '</tr>';
+        }
+        $journeyDetailsHtml .= '</tbody></table>';
+    } else {
+        $journeyDetailsHtml = '<p>No user journeys have been defined.</p>';
+    }
 
 
     // Prepare Data
