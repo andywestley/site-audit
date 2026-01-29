@@ -467,18 +467,25 @@ try {
     $nodePath = 'node'; // Default fallback
     $detectionLog = [];
     
+    // 1. Explicit Common Paths
     $possiblePaths = [
         '/usr/bin/node',
         '/usr/local/bin/node',
         '/bin/node',
         '/var/www/.nvm/versions/node/v18.0.0/bin/node',
-        '/opt/plesk/node/18/bin/node',
-        '/opt/plesk/node/20/bin/node',
-        '/opt/plesk/node/22/bin/node',
         '/opt/cpanel/ea-nodejs16/bin/node',
         '/opt/cpanel/ea-nodejs18/bin/node',
         '/opt/cpanel/ea-nodejs20/bin/node'
     ];
+
+    // 2. Glob for Dynamic Plesk/cPanel Versions (e.g. /opt/plesk/node/24/bin/node)
+    // Plesk
+    $pleskPaths = glob('/opt/plesk/node/*/bin/node');
+    if ($pleskPaths) {
+        // Sort to get highest version first?
+        rsort($pleskPaths);
+        $possiblePaths = array_merge($pleskPaths, $possiblePaths);
+    }
     
     // Check if 'node' is in path via 'which'
     $whichNode = shell_exec('which node');
@@ -492,84 +499,84 @@ try {
 
     // If 'which' failed or returned just 'node', check explicit paths
     if ($nodePath === 'node' || $nodePath === '') {
+        $foundExplicit = false;
         foreach ($possiblePaths as $p) {
             if (file_exists($p) && is_executable($p)) {
                 $nodePath = $p;
                 $detectionLog[] = "Found executable at: $p";
+                $foundExplicit = true;
                 break;
             }
+        }
+        if (!$foundExplicit) {
+            $detectionLog[] = "No executable found in explicit paths.";
         }
     }
     
     $detectionLog[] = "Final resolved nodePath: $nodePath";
 
+    // Helper for Error Rendering
+    $fnRenderError = function($log, $cmd, $out) use ($renderer) {
+        $debugLog = implode("\n", $log);
+        $output = implode("\n", $out);
+        
+        // Load Error Template manually or via renderer if simple
+        // Since renderer expects data array, let's load file content and replace
+        $tpl = file_get_contents(__DIR__ . '/../../templates/error_export_node.html');
+        $tpl = str_replace('{{debug_log}}', htmlspecialchars($debugLog), $tpl);
+        $tpl = str_replace('{{cmd}}', htmlspecialchars($cmd), $tpl);
+        $tpl = str_replace('{{output}}', htmlspecialchars($output), $tpl);
+        echo $tpl;
+        exit;
+    };
+
     if ($format === 'pdf') {
         // PDF Export via Puppeteer
         $tempPdf = tempnam(sys_get_temp_dir(), 'acc_stmt_') . '.pdf';
-        
-        // We need a URL for Puppeteer to visit. 
-        // 1. We could save HTML to a temp file and let Puppeteer open file://
-        // 2. Or point to the live URL if localhost is accessible.
-        // Saving HTML to temp file is safer for "current state".
         $tempHtml = tempnam(sys_get_temp_dir(), 'acc_stmt_') . '.html';
         file_put_contents($tempHtml, $content);
         
         $scriptPath = __DIR__ . '/../../worker/export_pdf.js';
-        $fileUrl = 'file:///' . str_replace('\\', '/', $tempHtml); // Windows friendly?
+        $fileUrl = 'file:///' . str_replace('\\', '/', $tempHtml); 
         
-        // Execute Node Script
+        // Execute
         $cmd = escapeshellcmd($nodePath) . " " . escapeshellarg($scriptPath) . " " . escapeshellarg($fileUrl) . " " . escapeshellarg($tempPdf) . " 2>&1";
         exec($cmd, $output, $returnVar);
 
         if ($returnVar === 0 && file_exists($tempPdf)) {
-            // Stream PDF
-            header('Content-Type: application/pdf');
+            header('Content-Type: application/pdf'); // ... headers ...
             header('Content-Disposition: attachment; filename="Accessibility-Statement-' . date('Y-m-d') . '.pdf"');
             readfile($tempPdf);
-            
-            // Cleanup matches
-            @unlink($tempHtml);
-            @unlink($tempPdf);
+            @unlink($tempHtml); @unlink($tempPdf);
             exit;
         } else {
-             // Fallback or error
-             $debugStr = implode("\n", $output);
-             $logStr = implode("; ", $detectionLog);
-             echo "Error generating PDF.\nNode Detection: $logStr\nCmd: $cmd\nReturn: $returnVar\nOutput:\n$debugStr";
-             exit;
+             $fnRenderError($detectionLog, $cmd, $output);
         }
 
     } elseif ($format === 'word') {
-        // MS Word Export (Native .docx via html-to-docx)
+        // MS Word Export
         $tempDocx = tempnam(sys_get_temp_dir(), 'acc_stmt_') . '.docx';
         $tempHtml = tempnam(sys_get_temp_dir(), 'acc_stmt_') . '.html';
-        
-        // Save HTML for the worker to read
         file_put_contents($tempHtml, $content);
 
         $scriptPath = __DIR__ . '/../../worker/export_word.js';
         
-        // Execute Node Script: node export_word.js <inputHtml> <outputDocx>
+        // Execute
         $cmd = escapeshellcmd($nodePath) . " " . escapeshellarg($scriptPath) . " " . escapeshellarg($tempHtml) . " " . escapeshellarg($tempDocx) . " 2>&1";
         exec($cmd, $output, $returnVar);
 
         if ($returnVar === 0 && file_exists($tempDocx)) {
-            // Stream DOCX
-            header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+            header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document'); // ... headers ...
             header('Content-Disposition: attachment; filename="Accessibility-Statement-' . date('Y-m-d') . '.docx"');
             header('Content-Length: ' . filesize($tempDocx));
             readfile($tempDocx);
-
-            // Cleanup
-            @unlink($tempHtml);
-            @unlink($tempDocx);
+            @unlink($tempHtml); @unlink($tempDocx);
             exit;
         } else {
-             $debugStr = implode("\n", $output);
-             $logStr = implode("; ", $detectionLog);
-             echo "Error generating Word document.\nNode Detection: $logStr\nCmd: $cmd\nReturn: $returnVar\nOutput:\n$debugStr";
-             exit;
+             $fnRenderError($detectionLog, $cmd, $output);
         }
+
+    } else {
 
     } else {
         // Default HTML View
