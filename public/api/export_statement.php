@@ -337,8 +337,8 @@ debugLog("Starting Export Statement Script...");
                 : '<span class="status-pass">Passed</span>';
                 
             $journeyDetailsHtml .= '<tr>';
-            $journeyDetailsHtml .= '<td><strong>'.htmlspecialchars($j['title']).'</strong><br><small>'.htmlspecialchars($j['description']).'</small></td>';
-            $journeyDetailsHtml .= '<td>'.count($j['steps']).' Steps</td>';
+            $journeyDetailsHtml .= '<td><strong>'.$j['name'].'</strong><br><small>'.$j['description'].'</small></td>';
+            $journeyDetailsHtml .= '<td>'.$j['step_count'].' Steps</td>';
             $journeyDetailsHtml .= '<td>'.$status.'</td>';
             $journeyDetailsHtml .= '</tr>';
         }
