@@ -313,27 +313,32 @@ debugLog("Starting Export Statement Script...");
         $staticDetailsHtml = '<p>No static analysis issues were found.</p>';
     } else {
         // V2 Clean Table "Issues arising from static analysis"
-        $staticDetailsHtml = '<table class="data-table"><thead><tr><th style="width: 25%">Criterion</th><th style="width: 50%">Description of Issue</th><th style="width: 25%">Affected Pages</th></tr></thead><tbody>';
+        $staticDetailsHtml = '<table class="data-table"><thead><tr><th style="width: 60%">Description of Issue</th><th style="width: 40%">Affected Pages</th></tr></thead><tbody>';
         
         foreach ($groupedIssues as $g) {
-            $crit = $g['criterion'] ?? 'Unknown';
-            $desc = $g['description']; // This should now have the prefix from Repo
+            // Description might contain HTML entities (e.g. &lt;li&gt;). 
+            // We decode first to get clean text, then encode for safety, allowing browsers to render <, > if intended?
+            // User complained about "unescaped html tags" like "&lt;li&gt;". 
+            // This implies they see "&lt;li&gt;" in browser, which means source is "&amp;lt;li&amp;gt;"
+            // Decoding "<li>" -> "<li>". htmlspecialchars("<li>") -> "&lt;li&gt;". Browser shows "<li>".
+            // Decoding "&lt;li&gt;" -> "<li>". htmlspecialchars -> "&lt;li&gt;". Browser shows "<li>".
+            // So htmlspecialchars_decode() then htmlspecialchars() is the correct normalization chain.
+            $desc = htmlspecialchars(htmlspecialchars_decode($g['description']));
+            
             $pages = $g['pages'];
             
-            $pageLinks = '';
-            $pCount = 0;
+            // Bullet list of pages
+            $pageLinks = '<ul style="margin: 0; padding-left: 1.2rem;">';
             foreach($pages as $p) {
-                if ($pCount < 3) {
-                    $disp = parse_url($p, PHP_URL_PATH) ?: $p; 
-                    $pageLinks .= '<div><a href="'.htmlspecialchars($p).'">'.htmlspecialchars($disp).'</a></div>';
-                }
-                $pCount++;
+                // Parse URL path for display
+                $disp = parse_url($p, PHP_URL_PATH) ?: $p; 
+                $pageLinks .= '<li><a href="'.htmlspecialchars($p).'">'.htmlspecialchars($disp).'</a></li>';
             }
-            if ($pCount > 3) $pageLinks .= '<div><em>...and '.($pCount-3).' more</em></div>';
+            $pageLinks .= '</ul>';
             
             $staticDetailsHtml .= '<tr>';
-            $staticDetailsHtml .= '<td><strong>'.htmlspecialchars($crit).'</strong></td>';
-            $staticDetailsHtml .= '<td>'.htmlspecialchars($desc).'</td>';
+            // Removed separate Criterion column as per request (it is in description)
+            $staticDetailsHtml .= '<td>'.($desc).'</td>';
             $staticDetailsHtml .= '<td>'.$pageLinks.'</td>';
             $staticDetailsHtml .= '</tr>';
         }
