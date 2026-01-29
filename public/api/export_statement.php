@@ -465,25 +465,43 @@ try {
 
     // Helper to find Node executable
     $nodePath = 'node'; // Default fallback
+    $detectionLog = [];
+    
     $possiblePaths = [
         '/usr/bin/node',
         '/usr/local/bin/node',
         '/bin/node',
-        '/var/www/.nvm/versions/node/v18.0.0/bin/node' // common hidden paths?
+        '/var/www/.nvm/versions/node/v18.0.0/bin/node',
+        '/opt/plesk/node/18/bin/node',
+        '/opt/plesk/node/20/bin/node',
+        '/opt/plesk/node/22/bin/node',
+        '/opt/cpanel/ea-nodejs16/bin/node',
+        '/opt/cpanel/ea-nodejs18/bin/node',
+        '/opt/cpanel/ea-nodejs20/bin/node'
     ];
     
     // Check if 'node' is in path via 'which'
     $whichNode = shell_exec('which node');
     if ($whichNode) {
-        $nodePath = trim($whichNode);
+        $found = trim($whichNode);
+        $detectionLog[] = "'which node' found: $found";
+        if (!empty($found)) $nodePath = $found;
     } else {
+        $detectionLog[] = "'which node' returned empty";
+    }
+
+    // If 'which' failed or returned just 'node', check explicit paths
+    if ($nodePath === 'node' || $nodePath === '') {
         foreach ($possiblePaths as $p) {
             if (file_exists($p) && is_executable($p)) {
                 $nodePath = $p;
+                $detectionLog[] = "Found executable at: $p";
                 break;
             }
         }
     }
+    
+    $detectionLog[] = "Final resolved nodePath: $nodePath";
 
     if ($format === 'pdf') {
         // PDF Export via Puppeteer
@@ -515,7 +533,9 @@ try {
             exit;
         } else {
              // Fallback or error
-             echo "Error generating PDF. Cmd: $cmd\nReturn: $returnVar\nOutput: " . implode("\n", $output);
+             $debugStr = implode("\n", $output);
+             $logStr = implode("; ", $detectionLog);
+             echo "Error generating PDF.\nNode Detection: $logStr\nCmd: $cmd\nReturn: $returnVar\nOutput:\n$debugStr";
              exit;
         }
 
@@ -545,7 +565,9 @@ try {
             @unlink($tempDocx);
             exit;
         } else {
-             echo "Error generating Word document. Cmd: $cmd\nReturn: $returnVar\nOutput: " . implode("\n", $output);
+             $debugStr = implode("\n", $output);
+             $logStr = implode("; ", $detectionLog);
+             echo "Error generating Word document.\nNode Detection: $logStr\nCmd: $cmd\nReturn: $returnVar\nOutput:\n$debugStr";
              exit;
         }
 
