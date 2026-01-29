@@ -574,10 +574,6 @@ try {
             exit;
         } else {
              $fnRenderError($detectionLog, $cmd, $output);
-        }
-
-    } else {
-
     } else {
         // Default HTML View
         header('Content-Type: text/html; charset=utf-8');
