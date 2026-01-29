@@ -307,11 +307,38 @@ debugLog("Starting Export Statement Script...");
     $staticStatsHtml .= '<tr><td><strong>Failed Criteria</strong></td><td>'.$uniqueCriteria.'</td><td>Unique WCAG criteria affecting the site</td></tr>';
     $staticStatsHtml .= '</tbody></table>';
 
-    // 2. Details Table
-    // ... (Code exists below) ...
-    
-
-    // ... (Skipping to Journey Section) ...
+    // 2. Details (Grouped by Criteria -> Subheadings)
+    $staticDetailsHtml = '';
+    if (empty($groupedIssues)) {
+        $staticDetailsHtml = '<p>No static analysis issues were found.</p>';
+    } else {
+        // V2 Clean Table "Issues arising from static analysis"
+        $staticDetailsHtml = '<table class="data-table"><thead><tr><th style="width: 25%">Criterion</th><th style="width: 50%">Description of Issue</th><th style="width: 25%">Affected Pages</th></tr></thead><tbody>';
+        
+        foreach ($groupedIssues as $g) {
+            $crit = $g['criterion'] ?? 'Unknown';
+            $desc = $g['description']; // This should now have the prefix from Repo
+            $pages = $g['pages'];
+            
+            $pageLinks = '';
+            $pCount = 0;
+            foreach($pages as $p) {
+                if ($pCount < 3) {
+                    $disp = parse_url($p, PHP_URL_PATH) ?: $p; 
+                    $pageLinks .= '<div><a href="'.htmlspecialchars($p).'">'.htmlspecialchars($disp).'</a></div>';
+                }
+                $pCount++;
+            }
+            if ($pCount > 3) $pageLinks .= '<div><em>...and '.($pCount-3).' more</em></div>';
+            
+            $staticDetailsHtml .= '<tr>';
+            $staticDetailsHtml .= '<td><strong>'.htmlspecialchars($crit).'</strong></td>';
+            $staticDetailsHtml .= '<td>'.htmlspecialchars($desc).'</td>';
+            $staticDetailsHtml .= '<td>'.$pageLinks.'</td>';
+            $staticDetailsHtml .= '</tr>';
+        }
+        $staticDetailsHtml .= '</tbody></table>';
+    }
     
     // --- Journey Section ---
     
