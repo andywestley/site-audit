@@ -8,7 +8,7 @@ use App\JourneyRepository;
 
 debugLog("Starting Export Statement Script...");
 
-try {
+// try block removed for global handler
     debugLog("Autoload loaded.");
 
     $db = new Database(__DIR__ . '/../../db/database.sqlite');
@@ -270,9 +270,7 @@ try {
     // Better to fetch the Score Snapshot for the counters
     $snap = $repo->getLiveSnapshot($site_id);
     $scoreStats = $repo->calculateScore($snap); 
-    $snap = $repo->getLiveSnapshot($site_id);
-    $scoreStats = $repo->calculateScore($snap); 
-    $staticOverviewHtml = $fnRenderOverviewStats($scoreStats['counts']);
+    $staticOverviewHtml = $fnRenderOverviewStats($scoreStats['counts'], $complianceStatus);
 
     // 2. Details (Grouped by Criteria -> Subheadings)
     $staticDetailsHtml = '';
@@ -520,11 +518,4 @@ try {
         echo $content;
     }
 
-} catch (Throwable $e) {
-    $err = "FATAL ERROR: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine();
-    debugLog($err);
-    http_response_code(500);
-    echo "<h1>500 Internal Server Error</h1>";
-    echo "<p>Error logged to db/debug_export.log</p>";
-    echo "<pre>" . htmlspecialchars($e->getMessage()) . "</pre>";
-}
+// catch block removed to use global 500 handler
