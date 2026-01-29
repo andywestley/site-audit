@@ -225,27 +225,35 @@ try {
 
     // --- 4. Render HTML Sections (PHP-side rendering to avoid template limitations) ---
     
-    // --- Helper for HTML Stats Grid ---
-    $fnRenderOverviewStats = function($counts) {
-        $html = '<div class="stat-grid">';
-        
-        $items = [
-            'A' => 'Level A Issues',
-            'AA' => 'Level AA Issues',
-            'AAA' => 'Level AAA Issues',
-            'BP' => 'Best Practice',
-            'Review' => 'Needs Review',
-            '508' => 'Section 508'
-        ];
 
-        foreach ($items as $k => $label) {
-            $c = $counts[$k] ?? 0;
-            $html .= '<div class="stat-block">';
-            $html .= '<span class="stat-label">'.htmlspecialchars($label).'</span>';
-            $html .= '<span class="stat-value">'.number_format($c).'</span>';
-            $html .= '</div>';
-        }
+    // --- Helper for V2 "Summary Box" ---
+    // This replaces the old Grid/Word-Table switch with a single consistent structure
+    $fnRenderOverviewStats = function($counts, $complianceStatus) {
+        $totalIssues = array_sum($counts);
+        
+        $html = '<div class="summary-box">';
+        $html .= '<div class="summary-grid">';
+        
+        // Col 1: Status
+        $html .= '<div class="summary-item">';
+        $html .= '<span class="summary-label">Compliance Status</span>';
+        $html .= '<span class="summary-value" style="font-size: 1.4rem;">'.$complianceStatus.'</span>';
         $html .= '</div>';
+        
+        // Col 2: Standard
+        $html .= '<div class="summary-item">';
+        $html .= '<span class="summary-label">WCAG Standard</span>';
+        $html .= '<span class="summary-value">Level AA (2.2)</span>';
+        $html .= '</div>';
+        
+        // Col 3: Issues
+        $html .= '<div class="summary-item">';
+        $html .= '<span class="summary-label">Issues Found</span>';
+        $html .= '<span class="summary-value">'.$totalIssues.'</span>';
+        $html .= '</div>';
+        
+        $html .= '</div></div>';
+        
         return $html;
     };
 
@@ -271,50 +279,34 @@ try {
     if (empty($staticIssues)) {
         $staticDetailsHtml = '<p>No static analysis issues were found.</p>';
     } else {
-        // Group by Criteria ID (e.g. "WCAG 1.1.1")
-        // Issue['criterion'] string might be "1.1.1, 1.2.1". Split and duplicate? 
-        // Or just Group by the Primary criteria.
-        // Let's Group by the textual "Criterion Badge" or just the first ID.
+        // V2 Clean Table "Non-Accessible Content"
+        $staticDetailsHtml = '<p>The content listed below is non-accessible for the following reasons:</p>';
+        $staticDetailsHtml .= '<table class="data-table"><thead><tr><th style="width: 25%">Criterion</th><th style="width: 50%">Description of Issue</th><th style="width: 25%">Affected Pages</th></tr></thead><tbody>';
         
-        $groupedStatic = [];
-        foreach ($staticIssues as $i) {
-            $crit = $i['criterion'] ?: 'General';
-            // If multiple, just use full string key
-            if (!isset($groupedStatic[$crit])) $groupedStatic[$crit] = [];
-            $groupedStatic[$crit][] = $i;
-        }
-        // SC sort
-        ksort($groupedStatic, SORT_NATURAL);
-
-        foreach ($groupedStatic as $crit => $issues) {
-            $staticDetailsHtml .= '<h4>WCAG ' . htmlspecialchars($crit) . '</h4>';
-            $staticDetailsHtml .= '<ul class="issue-list">';
-            foreach ($issues as $i) {
-                // $i['location_text'] is already HTML linked
-                $staticDetailsHtml .= '<li class="issue-item">';
-                $staticDetailsHtml .= '<strong>' . $i['message'] . '</strong>';
-                // Bullet list of pages
-                // Parse location text? It's "Found on: <a...>...</a>"
-                // User wants "Lists of pages... bullet lists under subheadings".
-                // $i['urls'] is available in the raw data from `getIssuesWithLocations`? 
-                // formatted $staticIssues has 'urls' array! (See line 563 of Repo view)
-                
-                $pageList = '';
-                if (!empty($i['urls'])) {
-                     $pageList .= '<ul style="margin-top: 0.5rem; font-size: 0.9em; color: #555;">';
-                     foreach ($i['urls'] as $u) {
-                         $pageList .= '<li><a href="'.htmlspecialchars($u).'">'.htmlspecialchars($u).'</a></li>';
-                     }
-                     $pageList .= '</ul>';
-                } else {
-                     $pageList = '<div style="margin-top:0.2rem; font-style:italic;">' . $i['location_text'] . '</div>';
+        foreach ($groupedIssues as $g) {
+            $crit = $g['criterion'] ?? 'Unknown';
+            $desc = $g['description'];
+            $pages = $g['pages'];
+            
+            $pageLinks = '';
+            $pCount = 0;
+            foreach($pages as $p) {
+                if ($pCount < 3) {
+                    $disp = parse_url($p, PHP_URL_PATH) ?: $p; 
+                    // Use <br> instead of div to keep table cell clean
+                    $pageLinks .= '<div><a href="'.htmlspecialchars($p).'">'.htmlspecialchars($disp).'</a></div>';
                 }
-                
-                $staticDetailsHtml .= $pageList;
-                $staticDetailsHtml .= '</li>';
+                $pCount++;
             }
-            $staticDetailsHtml .= '</ul>';
+            if ($pCount > 3) $pageLinks .= '<div><em>...and '.($pCount-3).' more</em></div>';
+            
+            $staticDetailsHtml .= '<tr>';
+            $staticDetailsHtml .= '<td><strong>'.htmlspecialchars($crit).'</strong></td>';
+            $staticDetailsHtml .= '<td>'.htmlspecialchars($desc).'</td>';
+            $staticDetailsHtml .= '<td>'.$pageLinks.'</td>';
+            $staticDetailsHtml .= '</tr>';
         }
+        $staticDetailsHtml .= '</tbody></table>';
     }
 
 
@@ -331,100 +323,27 @@ try {
     }
     $passedJ = $totalJ - $failedJ;
 
-    $journeyOverviewHtml = '<div class="stat-grid">';
-    
-    // Total Journeys
-    $journeyOverviewHtml .= '<div class="stat-block">';
-    $journeyOverviewHtml .= '<span class="stat-label">Total Journeys</span>';
-    $journeyOverviewHtml .= '<span class="stat-value">'.$totalJ.'</span>';
-    $journeyOverviewHtml .= '</div>';
+    // V2 Journey Overview (Clean Table)
+    $journeyOverviewHtml = '<table class="data-table"><thead><tr>
+        <th style="width: 25%">Metric</th>
+        <th style="width: 25%">Count</th>
+        <th style="width: 50%">Status</th>
+    </tr></thead><tbody>';
 
-    // Total Steps
-    $journeyOverviewHtml .= '<div class="stat-block">';
-    $journeyOverviewHtml .= '<span class="stat-label">Total Steps</span>';
-    $journeyOverviewHtml .= '<span class="stat-value">'.$totalSteps.'</span>';
-    $journeyOverviewHtml .= '</div>';
+    // Row 1: Journeys
+    $journeyOverviewHtml .= '<tr><td><strong>Total Journeys Tested</strong></td><td>'.$totalJ.'</td><td>-</td></tr>';
     
-    // Passed
-    $journeyOverviewHtml .= '<div class="stat-block">';
-    $journeyOverviewHtml .= '<span class="stat-label">Passed</span>';
-    $journeyOverviewHtml .= '<span class="stat-value" style="color:var(--muted-color)">'.$passedJ.'</span>';
-    $journeyOverviewHtml .= '</div>';
+    // Row 2: Steps
+    $journeyOverviewHtml .= '<tr><td><strong>Total Interactive Steps</strong></td><td>'.$totalSteps.'</td><td>-</td></tr>';
+
+    // Row 3: Result
+    $statusHtml = ($failedJ > 0) 
+        ? '<span class="status-fail">'.$failedJ.' Failed Journeys</span>'
+        : '<span class="status-pass">All Passed</span>';
     
-    // Failed
-    $journeyOverviewHtml .= '<div class="stat-block">';
-    $journeyOverviewHtml .= '<span class="stat-label">Failed</span>';
-    $journeyOverviewHtml .= '<span class="stat-value status-fail">'.$failedJ.'</span>';
-    $journeyOverviewHtml .= '</div>';
-
-    // Total Issues
-    $journeyOverviewHtml .= '<div class="stat-block">';
-    $journeyOverviewHtml .= '<span class="stat-label">Total Issues</span>';
-    $journeyOverviewHtml .= '<span class="stat-value status-fail">'.$totalJIssues.'</span>';
-    $journeyOverviewHtml .= '</div>';
-    
-    $journeyOverviewHtml .= '</div>';
-
-    // 2. Details (Deduped)
-    $journeyDetailsHtml = '';
-    if (empty($journeys)) {
-        $journeyDetailsHtml = '<p>No user journeys have been defined or tested.</p>';
-    } else {
-        foreach ($journeys as $j) {
-             $journeyDetailsHtml .= '<div class="journey-block" style="margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #eee;">';
-             // Heading: Journey Name
-             $journeyDetailsHtml .= '<h3>Journey: ' . $j['name'] . '</h3>';
-             
-             // Description
-             if (!empty($j['description'])) {
-                 $journeyDetailsHtml .= '<p>' . $j['description'] . '</p>';
-             }
-             
-             // Sub-sub-heading: Issues
-             if ($j['issue_count'] > 0) {
-                 // Group Issues by Message+Code to Dedupe
-                 $groupedIssues = [];
-                 foreach ($j['issues'] as $iss) {
-                     $key = $iss['code'] . '|' . $iss['message'];
-                     if (!isset($groupedIssues[$key])) {
-                         $groupedIssues[$key] = [
-                             'code' => $iss['code'],
-                             'message' => $iss['message'],
-                             'contexts' => []
-                         ];
-                     }
-                     // Add context (e.g. "Step 1", "Step 5")
-                     // Use selector if context is empty?
-                     // Context usually has "Step X: Title"
-                     $ctx = $iss['context'] ?: 'Unknown Step';
-                     if (!in_array($ctx, $groupedIssues[$key]['contexts'])) {
-                         $groupedIssues[$key]['contexts'][] = $ctx;
-                     }
-                 }
-
-                 $journeyDetailsHtml .= '<h4>Issues Found (' . $j['issue_count'] . ')</h4>';
-                 $journeyDetailsHtml .= '<ul class="issue-list">';
-                 
-                 foreach ($groupedIssues as $gIss) {
-                     $count = count($gIss['contexts']);
-                     
-                     // Issue Item Style (Matches Static)
-                     $journeyDetailsHtml .= '<li class="issue-item">';
-                     $journeyDetailsHtml .= '<strong>' . $gIss['message'] . '</strong> ';
-                     
-                     // Plain text count
-                     $journeyDetailsHtml .= '<span style="color:var(--muted-color); font-size: 0.9em; margin-left: 0.5rem;">(' . $count . ' instances)</span>';
-                     
-                     $journeyDetailsHtml .= '</li>';
-                 }
-                 $journeyDetailsHtml .= '</ul>';
-             } else {
-                 $journeyDetailsHtml .= '<div class="status-pass" style="margin-top: 1rem;">Pass (No issues found)</div>';
-             }
-             
-             $journeyDetailsHtml .= '</div>';
-        }
-    }
+    $journeyOverviewHtml .= '<tr><td><strong>Outcome</strong></td><td>'.($failedJ > 0 ? $failedJ.' Failed' : 'Pass').'</td><td>'.$statusHtml.'</td></tr>';
+    $journeyOverviewHtml .= '</tbody></table>';
+    // (Legacy loop removed, replaced by V2 table logic above)
 
 
     // Prepare Data
