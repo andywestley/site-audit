@@ -569,7 +569,15 @@ try {
         // MS Word Export
         $tempDocx = tempnam(sys_get_temp_dir(), 'acc_stmt_') . '.docx';
         $tempHtml = tempnam(sys_get_temp_dir(), 'acc_stmt_') . '.html';
-        file_put_contents($tempHtml, $content);
+        
+        // Sanitize for html-to-docx:
+        // 1. Remove percentage widths from table headers (likely cause regarding @w error)
+        $wordContent = preg_replace('/style="width:\s*\d+%"/', '', $content);
+        // 2. Remove CSS variables usage (switch simple colors if needed, or just let it default)
+        // Actually, let's just strip the style block if it causes issues, but try stripping widths first.
+        // Also remove @media print blocks which might confuse it?
+        
+        file_put_contents($tempHtml, $wordContent);
 
         $scriptPath = __DIR__ . '/../../worker/export_word.js';
         
