@@ -74,8 +74,22 @@ if ($action === 'read') {
         exit;
     }
 
-    // Default to last 1000 lines? Or rely on client to handle streaming?
-    // Let's just output raw text content.
+    // Default to last 1000 lines if 'lines' param is set, or full file if not? 
+    // Let's support an optional lines param.
+
+    if (isset($_GET['lines'])) {
+         $lines = (int)$_GET['lines'];
+         // Read into array (careful with memory, but 10MB log is ~40MB RAM, accessible)
+         $content = file($path);
+         if ($content !== false) {
+             $chunk = array_slice($content, -$lines);
+             header('Content-Type: text/plain');
+             echo implode("", $chunk);
+             exit;
+         }
+    }
+
+    // Full read fallback
     header('Content-Type: text/plain');
     readfile($path);
     exit;
