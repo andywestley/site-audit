@@ -76,6 +76,10 @@ The scanner's journey logic (`scanJourney`) uses a modular "Plugin" system to va
     *   **Detection**: Identifies cyclic focus loops (e.g., A -> B -> A -> B) that prevent the user from escaping a component.
     *   **Support**: Fully supports `keyDown` events in the Journey Builder to simulate realistic keyboard navigation.
 
+6.  **Layout Shift Analysis (CLS)**
+    *   **Logic**: Uses a `PerformanceObserver` to capture `layout-shift` entries that occur > 500ms after an interaction.
+    *   **Detection**: Flags "Unexpected Layout Shifts" with a score > 0.005 (Warning) or > 0.1 (Error), indicating content moved disorientingly after the user thought the page was stable.
+
 All checks now utilize **Robust Selector Resolution**, iterating through every available selector captured by the Chrome Recorder (ID, CSS, XPath, ARIA) to ensure the correct element is targeted, even if the primary ID changes.
 
 ### Administration
@@ -176,9 +180,7 @@ The project includes a standalone script to test and debug user journeys without
 The following features are planned for future releases. Items are prioritized by technical feasibility and impact.
 
 ### Phase 3: Advanced Heuristics (In Progress)
-1.  **Layout Shift Analysis (CLS)**
-    *   **Goal**: Measure layout instability specifically triggered by user interactions (disorienting movement).
-2.  **Focus Occlusion (WCAG 2.4.11)**
+1.  **Focus Occlusion (WCAG 2.4.11)**
     *   **Goal**: Verify that the focused element is not physically obscured by sticky headers, footers, or cookie banners.
 
 ### Phase 4: Cognitive & Pattern Analysis
