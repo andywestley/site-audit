@@ -141,7 +141,7 @@ class Database {
     async captureSnapshot(siteId) {
         return new Promise((resolve, reject) => {
             const that = this;
-            
+
             // TASK 1: MAIN SITE STATS (Excluding Journeys)
             function captureSiteStats() {
                 return new Promise((res, rej) => {
@@ -174,16 +174,30 @@ class Database {
                         that.db.get("SELECT COUNT(DISTINCT id) as cnt FROM pages WHERE site_id = ? AND status = 'scanned' AND url NOT LIKE 'JOURNEY:%'", [siteId], (err, row) => {
                             if (err) return rej(err);
                             const totalPages = row ? row.cnt : 0;
-                            
+
                             // Check for site-wide (simplified logic for worker: simple count approximation or skip)
                             // We'll skip site-wide calc for now or set to 0 to keep it fast, or replicate complex logic if needed.
                             // The PHP side does complex logic. Let's stick to basics here.
-                            
+
+
                             const breakdownJson = JSON.stringify(tagCounts);
+                            // Attempt insert with site_wide_issues (v18+)
                             const insertSql = `INSERT INTO site_stats_history (site_id, total_issues, total_pages, issue_breakdown, site_wide_issues) VALUES (?, ?, ?, ?, 0)`;
 
                             that.db.run(insertSql, [siteId, totalIssues, totalPages, breakdownJson], (err) => {
-                                if (err) rej(err);
+                                if (err) {
+                                    // Fallback for v17- schema (missing site_wide_issues column)
+                                    if (err.message && err.message.includes('no such column')) {
+                                        logger.warn(`Schema mismatch: 'site_wide_issues' missing. Falling back to legacy insert.`);
+                                        const fallbackSql = `INSERT INTO site_stats_history (site_id, total_issues, total_pages, issue_breakdown) VALUES (?, ?, ?, ?)`;
+                                        that.db.run(fallbackSql, [siteId, totalIssues, totalPages, breakdownJson], (err2) => {
+                                            if (err2) rej(err2);
+                                            else res();
+                                        });
+                                    } else {
+                                        rej(err);
+                                    }
+                                }
                                 else res();
                             });
                         });
@@ -201,16 +215,16 @@ class Database {
                         JOIN issues i ON p.id = i.page_id 
                         WHERE p.site_id = ? AND p.status = 'scanned' AND p.url LIKE 'JOURNEY:%'
                     `;
-                    
+
                     that.db.all(sql, [siteId], (err, rows) => {
                         if (err) return rej(err);
 
                         let totalIssues = 0;
                         let tagCounts = {};
-                        
+
                         rows.forEach(row => {
                             totalIssues++;
-                             if (row.wcag_criteria) {
+                            if (row.wcag_criteria) {
                                 const tags = row.wcag_criteria.split(',');
                                 tags.forEach(tag => {
                                     const t = tag.trim();
@@ -218,23 +232,23 @@ class Database {
                                 });
                             }
                         });
-                        
+
                         // Count Journeys
                         that.db.get("SELECT COUNT(DISTINCT id) as cnt FROM pages WHERE site_id = ? AND status = 'scanned' AND url LIKE 'JOURNEY:%'", [siteId], (err, row) => {
                             if (err) return rej(err);
                             const totalJourneys = row ? row.cnt : 0;
-                            
+
                             // Estimate total steps? We need to look up the journey definition or count "phantom" pages if we stored steps as pages?
                             // Currently steps are just interactions within one "Page" record (the Journey record).
                             // So we need to sum up step counts from UserJourneys table for these IDs? 
                             // OR we just store 0 for now if complex.
                             // Let's try to get total steps by joining.
-                            
+
                             // We need real step counts. 
                             // Map Page URL JOURNEY:ID to user_journeys.id
                             // This is getting complex for a single query.
                             // Let's do a separate query.
-                            
+
                             that.db.all("SELECT steps FROM user_journeys WHERE site_id = ?", [siteId], (err, jRows) => {
                                 if (err) return rej(err);
                                 let totalSteps = 0;
@@ -242,12 +256,12 @@ class Database {
                                     try {
                                         const s = JSON.parse(j.steps);
                                         if (Array.isArray(s)) totalSteps += s.length;
-                                    } catch(e) {}
+                                    } catch (e) { }
                                 });
-                                
+
                                 const breakdownJson = JSON.stringify(tagCounts);
                                 const insertSql = `INSERT INTO journey_stats_history (site_id, total_issues, total_journeys, total_steps, issue_breakdown) VALUES (?, ?, ?, ?, ?)`;
-                                
+
                                 that.db.run(insertSql, [siteId, totalIssues, totalJourneys, totalSteps, breakdownJson], (err) => {
                                     if (err) rej(err);
                                     else res();
