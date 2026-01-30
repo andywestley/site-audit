@@ -168,9 +168,9 @@ class Scanner {
                         }));
 
                         // TRACK FOCUS HISTORY FOR TRAPS
-                        if (step.type === 'keyDown' && step.key === 'Tab') {
+                        if (step.type === 'keyDown' && step.key && step.key.toLowerCase() === 'tab') {
                             tabFocusHistory.push(activeState.selector);
-                        } else if (step.type === 'keyUp' && step.key === 'Tab') {
+                        } else if (step.type === 'keyUp' && step.key && step.key.toLowerCase() === 'tab') {
                             // Debounce/ignore keyUp if we track on keyDown, or vice versa. 
                             // Usually better to track ONCE per interaction.
                             // The journey has both keyDown and keyUp. We'll track on keyDown primarily.
