@@ -99,12 +99,15 @@ async function processNextJob() {
             await db.logHistory(page.id, 200, true, 'Scan successful', duration, issues.length, 0);
 
             const pending = await db.getPendingPageCount(page.site_id);
+            logger.debug(`[DEBUG] Site [${page.site_id}] Pending Pages: ${pending}`);
+
             if (pending === 0) {
                 logger.info(`Site [${page.site_id}] Scan Complete. Capturing Snapshot...`);
                 try {
                     await db.captureSnapshot(page.site_id);
+                    logger.info(`[DEBUG] Snapshot captured successfully for Site ${page.site_id}`);
                 } catch (snapErr) {
-                    logger.error(`Snapshot failed for Site ${page.site_id}: ${snapErr.message}`);
+                    logger.error(`[DEBUG] Snapshot failed for Site ${page.site_id}: ${snapErr.message}`);
                 }
             }
 

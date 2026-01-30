@@ -145,6 +145,7 @@ class Database {
             // TASK 1: MAIN SITE STATS (Excluding Journeys)
             function captureSiteStats() {
                 return new Promise((res, rej) => {
+                    logger.debug(`[DEBUG] captureSiteStats: Starting for Site ${siteId}`);
                     const sql = `
                         SELECT i.wcag_criteria 
                         FROM pages p 
@@ -153,7 +154,12 @@ class Database {
                     `;
 
                     that.db.all(sql, [siteId], (err, rows) => {
-                        if (err) return rej(err);
+                        if (err) {
+                            logger.error(`[DEBUG] captureSiteStats Query Error: ${err.message}`);
+                            return rej(err);
+                        }
+
+                        logger.debug(`[DEBUG] captureSiteStats: Found ${rows.length} issues in raw query`);
 
                         let totalIssues = 0;
                         let tagCounts = {};
@@ -175,6 +181,8 @@ class Database {
                             if (err) return rej(err);
                             const totalPages = row ? row.cnt : 0;
 
+                            logger.debug(`[DEBUG] captureSiteStats: Total Pages: ${totalPages}, Total Issues: ${totalIssues}`);
+
                             // Check for site-wide (simplified logic for worker: simple count approximation or skip)
                             // We'll skip site-wide calc for now or set to 0 to keep it fast, or replicate complex logic if needed.
                             // The PHP side does complex logic. Let's stick to basics here.
@@ -186,15 +194,19 @@ class Database {
 
                             that.db.run(insertSql, [siteId, totalIssues, totalPages, breakdownJson], function (err) { // Use function() to get this.changes?
                                 if (err) {
+                                    logger.warn(`[DEBUG] captureSiteStats Primary Insert Failed: ${err.message}`);
+
                                     // Fallback for v17- schema (missing site_wide_issues column)
                                     // Use looser check just in case message format varies
                                     if (err.message && (err.message.includes('no such column') || err.message.includes('has no column'))) {
-                                        logger.warn(`Schema mismatch: 'site_wide_issues' missing. Falling back to legacy insert.`);
+                                        logger.warn(`[DEBUG] Schema mismatch: 'site_wide_issues' missing. Falling back to legacy insert.`);
                                         const fallbackSql = `INSERT INTO site_stats_history (site_id, total_issues, total_pages, issue_breakdown) VALUES (?, ?, ?, ?)`;
                                         that.db.run(fallbackSql, [siteId, totalIssues, totalPages, breakdownJson], (err2) => {
                                             if (err2) {
+                                                logger.error(`[DEBUG] captureSiteStats Fallback Failed: ${err2.message}`);
                                                 rej(err2);
                                             } else {
+                                                logger.info(`[DEBUG] captureSiteStats Fallback Success`);
                                                 res();
                                             }
                                         });
@@ -203,6 +215,7 @@ class Database {
                                     }
                                 }
                                 else {
+                                    logger.info(`[DEBUG] captureSiteStats Primary Insert Success`);
                                     res();
                                 }
                             });
