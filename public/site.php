@@ -544,8 +544,8 @@ require_once __DIR__ . '/includes/header.php';
             <div class="card-body p-0">
                 <?php
                 // Calculate Header Counts
-                $uniqueIssuesCount = count($violations);
-                $totalInstancesCount = array_sum(array_column($violations, 'total_count'));
+                $uniqueIssuesCount = count($siteIssues);
+                $totalInstancesCount = array_sum(array_column($siteIssues, 'total_count'));
                 ?>
                 <table class="table table-hover mb-0">
                     <thead class="table-light">
