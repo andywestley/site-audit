@@ -119,7 +119,7 @@ class ReportRepository {
         }
 
         $sql .= "
-            GROUP BY i.code 
+            GROUP BY i.code, i.message 
             ORDER BY total_count DESC
         ";
 
@@ -182,7 +182,7 @@ class ReportRepository {
         }
 
         $sql .= "
-            GROUP BY i.code 
+            GROUP BY i.code, i.message 
             ORDER BY total_count DESC
         ";
 

@@ -12,6 +12,9 @@ if (!$site_id) die("ID required");
 $site = $repo->getSite($site_id);
 if (!$site) die("Site not found");
 
+// DB Schema Check for Settings
+$db->getPdo()->exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)");
+
 // Fetch Threshold Settings
 $stmtSettings = $db->getPdo()->query("SELECT key, value FROM settings WHERE key IN ('template_threshold', 'content_threshold')");
 $settingsMap = $stmtSettings->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -226,15 +229,18 @@ require_once __DIR__ . '/includes/header.php';
                 <!-- PAGES CARD -->
                 <?php $totalPages = $latestSnapshot['total_pages'] ?? 0; ?>
                 <div class="col-md-6">
-                    <div class="card h-100 shadow-sm border-primary border-2">
+                <!-- TOTAL INSTANCES CARD -->
+                <div class="col-md-6">
+                    <div class="card h-100 shadow-sm border-2 border-danger">
                         <div class="card-body text-center d-flex flex-column justify-content-center">
-                            <h5 class="card-title text-muted text-uppercase fs-6">Static Pages</h5>
-                            <div class="display-1 fw-bold text-dark my-2"><?= number_format($totalPages) ?></div>
-                            <div>
-                               <span class="badge rounded-pill bg-primary text-white fw-normal fs-6">Scanned</span>
+                            <h5 class="card-title text-muted text-uppercase fs-6">Total Instances</h5>
+                            <div class="display-1 fw-bold text-dark my-2"><?= number_format($latestSnapshot['total_issues'] ?? 0) ?></div>
+                            <div class="small text-muted">
+                                Across <span class="fw-bold"><?= number_format($latestSnapshot['total_pages'] ?? 0) ?></span> scanned pages
                             </div>
                         </div>
                     </div>
+                </div>
                 </div>
             </div>
         </div>
