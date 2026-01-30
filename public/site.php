@@ -38,6 +38,11 @@ if ($view === 'issues') {
     $siteIssues = $repo->getSiteViolations($site_id, $wcagFilter);
 }
 
+// Fetch Global Stats for Dashboard (Unfiltered)
+$allStats = $repo->getSiteViolations($site_id, null);
+$dashUnique = count($allStats);
+$dashInstances = array_sum(array_column($allStats, 'total_count'));
+
 // --- Logic for PAGES View ---
 $pages = [];
 if ($view === 'pages') {
@@ -194,61 +199,70 @@ require_once __DIR__ . '/includes/header.php';
 
     <!-- CONTEXTUAL DASHBOARD: STATIC ANALYSIS -->
     <?php if ($view === 'issues' || $view === 'pages'): ?>
-    <div class="row mb-4">
-        <!-- TOP ROW: Score & Pages -->
-        <div class="col-md-6">
-            <div class="row g-3 h-100">
-                <!-- SCORE CARD -->
-                <div class="col-md-6">
-                    <div class="card h-100 shadow-sm border-0">
-                        <div class="card-body text-center d-flex flex-column justify-content-center">
-                            <?php if (($latestSnapshot['total_pages'] ?? 0) > 0): ?>
-                                <h5 class="card-title text-muted text-uppercase fs-6">
-                                    Static Analysis Score
-                                    <a href="#" class="text-muted ms-1" data-bs-toggle="modal" data-bs-target="#scoreExplainerModal"><small><i class="bi bi-info-circle"></i> (?)</small></a>
-                                </h5>
-                                <?php 
-                                    $textClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger'); 
-                                    $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger'); 
-                                ?>
-                                <div class="display-1 fw-bold my-2 <?= $textClass ?>"><?= $score ?></div>
-                                <div>
-                                    <span class="badge <?= $badgeClass ?> fw-normal fs-6">
-                                        <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
-                                    </span>
-                                </div>
-                            <?php else: ?>
-                                 <h5 class="card-title text-muted text-uppercase fs-6">Static Analysis Score</h5>
-                                 <div class="display-4 fw-bold my-3 text-secondary opacity-50">--</div>
-                                 <div><span class="badge bg-secondary fw-normal fs-6">Pending Scan</span></div>
-                            <?php endif; ?>
+    <!-- CONTEXTUAL DASHBOARD: STATIC ANALYSIS -->
+    <?php if ($view === 'issues' || $view === 'pages'): ?>
+    <div class="row g-3 mb-4">
+        <!-- 1. SCORE -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <?php if (($latestSnapshot['total_pages'] ?? 0) > 0): ?>
+                        <h6 class="card-title text-muted text-uppercase small">Analysis Score</h6>
+                        <?php 
+                            $textClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger'); 
+                            $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger'); 
+                        ?>
+                        <div class="display-3 fw-bold my-1 <?= $textClass ?>"><?= $score ?></div>
+                        <div>
+                            <span class="badge <?= $badgeClass ?>"><?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?></span>
                         </div>
-                    </div>
-                </div>
-                
-                <!-- PAGES CARD -->
-                <?php $totalPages = $latestSnapshot['total_pages'] ?? 0; ?>
-                <div class="col-md-6">
-                <!-- TOTAL INSTANCES CARD -->
-                <div class="col-md-6">
-                    <div class="card h-100 shadow-sm border-2 border-danger">
-                        <div class="card-body text-center d-flex flex-column justify-content-center">
-                            <h5 class="card-title text-muted text-uppercase fs-6">Total Instances</h5>
-                            <div class="display-1 fw-bold text-dark my-2"><?= number_format($latestSnapshot['total_issues'] ?? 0) ?></div>
-                            <div class="small text-muted">
-                                Across <span class="fw-bold"><?= number_format($latestSnapshot['total_pages'] ?? 0) ?></span> scanned pages
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                    <?php else: ?>
+                            <h6 class="card-title text-muted text-uppercase small">Analysis Score</h6>
+                            <div class="display-4 fw-bold my-2 text-secondary opacity-50">--</div>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
         
-        <!-- Metadata / Spacer -->
-        <div class="col-md-6">
-            <!-- EAA / EN 301 549 NOTE (Moved here) -->
-            <div class="alert alert-light border d-flex align-items-center justify-content-between py-2 h-100">
+        <!-- 2. UNIQUE ISSUES -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-warning">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Unique Issues</h6>
+                    <div class="display-4 fw-bold text-dark my-2"><?= number_format($dashUnique) ?></div>
+                    <small class="text-muted">Distinct Violation Types</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. TOTAL INSTANCES -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Total Instances</h6>
+                    <div class="display-4 fw-bold text-dark my-2"><?= number_format($dashInstances) ?></div>
+                    <small class="text-muted">Total Occurrences Found</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. PAGES SCANNED -->
+        <?php $totalPages = $latestSnapshot['total_pages'] ?? 0; ?>
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-primary border-2">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Static Pages</h6>
+                    <div class="display-4 fw-bold text-dark my-2"><?= number_format($totalPages) ?></div>
+                    <div><span class="badge rounded-pill bg-primary">Scanned</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- EAA Info Row -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-light border d-flex align-items-center justify-content-between py-2 m-0 shadow-sm">
                 <span class="small text-muted"><i class="bi bi-info-circle me-2"></i><strong>EAA / EN 301 549 Compliance:</strong> This standard maps equivalent to <strong>WCAG 2.1 Level AA</strong>. If you have 0 errors in Level A and AA columns below, you are likely compliant.</span>
             </div>
         </div>

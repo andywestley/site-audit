@@ -172,71 +172,65 @@ include 'includes/header.php';
     </div>
 
     <!-- Dashboard Cards (Replicating site.php style) -->
-    <div class="row mb-4">
-        <!-- TOP ROW: Score & Overview -->
-        <div class="col-md-6">
-            <div class="row g-3 h-100">
-                <!-- SCORE CARD -->
-                <div class="col-md-6">
-                    <div class="card h-100 shadow-sm border-0">
-                        <div class="card-body text-center d-flex flex-column justify-content-center">
-                            <h5 class="card-title text-muted text-uppercase fs-6">
-                                Journey Score
-                            </h5>
-                            <?php 
-                                $textClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger'); 
-                                $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger'); 
-                            ?>
-                            <div class="display-1 fw-bold my-2 <?= $textClass ?>"><?= $score ?></div>
-                            <div>
-                                <span class="badge <?= $badgeClass ?> fw-normal fs-6">
-                                    <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
-                                </span>
-                            </div>
-                        </div>
+    <!-- Dashboard Cards (Refactored for Consistency) -->
+    <div class="row g-3 mb-4">
+        <!-- 1. SCORE -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Journey Score</h6>
+                    <?php 
+                        $textClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger'); 
+                        $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger'); 
+                    ?>
+                    <div class="display-3 fw-bold my-1 <?= $textClass ?>"><?= $score ?></div>
+                    <div>
+                        <span class="badge <?= $badgeClass ?>"><?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?></span>
                     </div>
                 </div>
-                
-                <!-- TOTAL ISSUES CARD -->
-                <div class="col-md-6">
-                    <div class="card h-100 shadow-sm border-danger border-2">
-                        <div class="card-body text-center d-flex flex-column justify-content-center">
-                             <h5 class="card-title text-muted text-uppercase fs-6">Total Issues</h5>
-                             <div class="display-1 fw-bold text-dark my-2"><?= $totalIssues ?></div>
-                             <?php 
-                                $errCount = count(array_filter($issues, fn($i) => $i['type'] === 'error'));
-                                $warnCount = count(array_filter($issues, fn($i) => $i['type'] !== 'error'));
-                             ?>
-                             <div class="small text-muted">
-                                <span class="text-danger fw-bold"><?= $errCount ?> Errors</span> / 
-                                <span class="text-warning fw-bold"><?= $warnCount ?> Warnings</span>
-                             </div>
-                        </div>
+            </div>
+        </div>
+        
+        <!-- 2. UNIQUE ISSUES -->
+        <?php $uniqueCodes = count(array_unique(array_column($issues, 'code'))); ?>
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-warning">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Unique Issues</h6>
+                    <div class="display-4 fw-bold text-dark my-2"><?= number_format($uniqueCodes) ?></div>
+                    <small class="text-muted">Distinct Violation Types</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. TOTAL INSTANCES -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Total Issues</h6>
+                    <div class="display-4 fw-bold text-dark my-2"><?= number_format($totalIssues) ?></div>
+                    <div class="small text-muted">
+                        <?php 
+                           $errCount = count(array_filter($issues, fn($i) => $i['type'] === 'error'));
+                           $warnCount = count(array_filter($issues, fn($i) => $i['type'] !== 'error'));
+                        ?>
+                        <span class="text-danger fw-bold"><?= $errCount ?> Errors</span> / 
+                        <span class="text-warning fw-bold"><?= $warnCount ?> Warnings</span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- METADATA CARD (Steps & Status) -->
-        <div class="col-md-6">
-             <div class="card h-100 shadow-sm">
-                <div class="card-body d-flex flex-column justify-content-center">
-                    <div class="d-flex justify-content-center align-items-center mb-3">
-                         <div class="text-center px-4 border-end">
-                            <!-- We add +1 for the Initial Load step -->
-                            <div class="display-6 fw-bold"><?= $stepCount + 1 ?></div>
-                            <div class="small text-muted text-uppercase">Steps Tested</div>
-                         </div>
-                         <div class="text-center px-4">
-                            <div class="display-6 fw-bold"><?= count($issuesByStep) ?></div>
-                            <div class="small text-muted text-uppercase">Steps with Issues</div>
-                         </div>
-                    </div>
-                    <div class="text-center">
-                        <small class="text-muted">Last Scanned: <?= $lastScan ?></small>
-                    </div>
+        <!-- 4. STEPS TESTED -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-primary border-2">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Steps Tested</h6>
+                    <!-- We add +1 for the Initial Load step -->
+                    <div class="display-4 fw-bold text-dark my-2"><?= $stepCount + 1 ?></div>
+                    <div><span class="badge rounded-pill bg-primary">With Issues: <?= count($issuesByStep) ?></span></div>
                 </div>
-             </div>
+            </div>
         </div>
     </div>
 

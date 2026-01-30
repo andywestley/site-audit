@@ -303,9 +303,9 @@ debugLog("Starting Export Statement Script...");
     $uniqueCriteria = count($groupedIssues);
 
     $staticStatsHtml = $fnRenderSummaryBox([
-        ['label' => 'Pages Scanned', 'value' => $totalPages, 'bold' => true, 'sub' => 'Automated assessment'],
-        ['label' => 'Total Violations', 'value' => $totalAllIssues, 'bold' => true, 'sub' => 'Static analysis issues'],
-        ['label' => 'Failed Criteria', 'value' => $uniqueCriteria, 'bold' => true, 'sub' => 'Unique WCAG criteria']
+        ['label' => 'Total Violations', 'value' => $totalAllIssues, 'bold' => true, 'sub' => 'Across '.$totalPages.' pages'],
+        ['label' => 'Unique Issues', 'value' => $uniqueCriteria, 'bold' => true, 'sub' => 'Distinct violation types'],
+        ['label' => 'Failed Criteria', 'value' => count($failingStats), 'bold' => false, 'sub' => 'WCAG Success Criteria']
     ]);
 
         ['label' => 'Failed Criteria', 'value' => $uniqueCriteria, 'bold' => true, 'sub' => 'Unique WCAG criteria']
