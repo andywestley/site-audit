@@ -251,7 +251,15 @@ include 'includes/header.php';
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link fw-bold text-dark" id="issues-tab" data-bs-toggle="tab" data-bs-target="#issues-pane" type="button" role="tab" aria-selected="false">
-                        Issue Description List <span class="badge bg-secondary rounded-pill ms-1"><?= $totalIssues ?> Instances</span>
+                        <?php 
+                        // Estimate Unique Issues Count
+                        // We need the grouped array to know unique count.
+                        // We can calculate it early or just use total instances.
+                        // Since groupedIssues is calculated inside the tab pane, we might need to hoist it or just count distinct codes.
+                        // Or we can just count distinct codes in $issues array.
+                        $uniqueCodes = count(array_unique(array_column($issues, 'code')));
+                        ?>
+                        Issue Description List <span class="badge bg-secondary rounded-pill ms-1"><?= $uniqueCodes ?> Issues</span> / <span class="badge bg-secondary rounded-pill ms-1"><?= $totalIssues ?> Instances</span>
                     </button>
                 </li>
             </ul>

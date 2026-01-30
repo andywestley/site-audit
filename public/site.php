@@ -542,14 +542,19 @@ require_once __DIR__ . '/includes/header.php';
 
             <!-- ISSUES VIEW -->
             <div class="card-body p-0">
+                <?php
+                // Calculate Header Counts
+                $uniqueIssuesCount = count($violations);
+                $totalInstancesCount = array_sum(array_column($violations, 'total_count'));
+                ?>
                 <table class="table table-hover mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th data-type="text">Issue Description</th>
+                            <th data-type="text">Issue Description <span class="badge bg-secondary rounded-pill ms-1"><?= $uniqueIssuesCount ?></span></th>
                             <th data-type="text">Tags</th>
                             <th data-type="text">Scope</th>
                             <th class="text-center" data-type="numeric">Pages Affected</th>
-                            <th class="text-center" data-type="numeric">Total Instances</th>
+                            <th class="text-center" data-type="numeric">Total Instances <span class="badge bg-secondary rounded-pill ms-1"><?= $totalInstancesCount ?></span></th>
                         </tr>
                     </thead>
                     <tbody>
