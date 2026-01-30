@@ -229,40 +229,37 @@ debugLog("Starting Export Statement Script...");
     // --- Helper for V2 "Summary Box" ---
     // This replaces the old Grid/Word-Table switch with a single consistent structure
     // --- Helper for V2 "Summary Box" (Table-Based for Word Safety) ---
-    $fnRenderOverviewStats = function($counts, $complianceStatus) {
-        $totalIssues = array_sum($counts);
-        
-        // Use a Table for the Summary Box to guarantee structure in Word/PDF
-        // Border: 1px solid black. 
+    // Generic generator for the 3-column Summary Box style
+    $fnRenderSummaryBox = function($columns) {
+        // use border-collapse to ensure clean lines
         $html = '<table width="100%" cellpadding="15" cellspacing="0" style="border: 1px solid #000; background-color: #fafafa; margin: 2rem 0; font-family: sans-serif; border-collapse: collapse;">';
         $html .= '<tr>';
         
-        // Col 1: Status
-        $html .= '<td width="33%" valign="top" style="border-right: 1px solid #e0e0e0;">';
-        $html .= '<div style="font-size: 0.85rem; text-transform: uppercase; color: #666; margin-bottom: 5px;">Compliance Status</div>';
-        $html .= '<div style="font-size: 1.4rem; font-weight: bold; color: #222;">'.$complianceStatus.'</div>';
-        $html .= '</td>';
-        
-        // Col 2: Standard
-        $html .= '<td width="33%" valign="top" style="border-right: 1px solid #e0e0e0;">';
-        $html .= '<div style="font-size: 0.85rem; text-transform: uppercase; color: #666; margin-bottom: 5px;">WCAG Standard</div>';
-        $html .= '<div style="font-size: 1.4rem; font-weight: 300; color: #222;">Level AA (2.2)</div>';
-        $html .= '</td>';
-        
-        // Col 3: Issues
-        $html .= '<td width="33%" valign="top">';
-        $html .= '<div style="font-size: 0.85rem; text-transform: uppercase; color: #666; margin-bottom: 5px;">Issues Found</div>';
-        $html .= '<div style="font-size: 1.4rem; font-weight: 300; color: #222;">'.$totalIssues.'</div>';
-        $html .= '</td>';
+        $count = count($columns);
+        $i = 0;
+        foreach ($columns as $col) {
+            $isLast = (++$i === $count);
+            $borderStyle = $isLast ? '' : 'border-right: 1px solid #e0e0e0;';
+            
+            $html .= '<td width="33%" valign="top" style="'.$borderStyle.'">';
+            $html .= '<div style="font-size: 0.85rem; text-transform: uppercase; color: #666; margin-bottom: 5px;">'. htmlspecialchars($col['label']) .'</div>';
+            
+            // Value styling: Bold for main stats, lighter for secondary
+            $weight = $col['bold'] ? 'bold' : '300';
+            $html .= '<div style="font-size: 1.4rem; font-weight: '.$weight.'; color: #222;">'. $col['value'] .'</div>';
+            
+            if (!empty($col['sub'])) {
+                 $html .= '<div style="font-size: 0.85rem; color: #666; margin-top: 5px;">'. $col['sub'] .'</div>';
+            }
+            $html .= '</td>';
+        }
         
         $html .= '</tr>';
         $html .= '</table>';
-        
         return $html;
     };
 
-    // --- Static Analysis Section ---
-    
+    // --- 1. Global Compliance Summary ---
     // PREPARE STATIC DATA (Missing in previous step)
     // Group static issues by Criterion for the table
     $groupedIssues = [];
@@ -282,32 +279,30 @@ debugLog("Starting Export Statement Script...");
     }
     ksort($groupedIssues, SORT_NATURAL);
 
-    // 1. Overview (Score Stats) - GLOBAL SUMMARY
     $snap = $repo->getLiveSnapshot($site_id);
     $scoreStats = $repo->calculateScore($snap); 
-    $staticOverviewHtml = $fnRenderOverviewStats($scoreStats['counts'], $complianceStatus);
+    $totalAllIssues = array_sum($scoreStats['counts']);
 
-    // 1b. Static Specific Stats (Section Overview)
+    $staticOverviewHtml = $fnRenderSummaryBox([
+        ['label' => 'Compliance Status', 'value' => $complianceStatus, 'bold' => true, 'sub' => ''],
+        ['label' => 'WCAG Standard', 'value' => 'Level AA (2.2)', 'bold' => false, 'sub' => ''],
+        ['label' => 'Issues Found', 'value' => $totalAllIssues, 'bold' => false, 'sub' => 'Across all pages']
+    ]);
+
+    // --- 2. Static Analysis Stats ---
     $stmtPages = $pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND url NOT LIKE 'JOURNEY:%'");
     $stmtPages->execute([$site_id]);
     $totalPages = $stmtPages->fetchColumn();
     
-    $totalStaticIssues = array_sum($scoreStats['counts']); // Total from snapshot
     $uniqueCriteria = count($groupedIssues);
 
-    $staticStatsHtml = '<table class="data-table"><thead><tr>
-        <th style="width: 25%">Metric</th>
-        <th style="width: 25%">Count</th>
-        <th style="width: 50%">Notes</th>
-    </tr></thead><tbody>';
-    
-    // Rows
-    $staticStatsHtml .= '<tr><td><strong>Pages Scanned</strong></td><td>'.$totalPages.'</td><td>Automated assessment</td></tr>';
-    $staticStatsHtml .= '<tr><td><strong>Total Issues</strong></td><td>'.$totalStaticIssues.'</td><td>Across all pages</td></tr>';
-    $staticStatsHtml .= '<tr><td><strong>Failed Criteria</strong></td><td>'.$uniqueCriteria.'</td><td>Unique WCAG criteria affecting the site</td></tr>';
-    $staticStatsHtml .= '</tbody></table>';
+    $staticStatsHtml = $fnRenderSummaryBox([
+        ['label' => 'Pages Scanned', 'value' => $totalPages, 'bold' => true, 'sub' => 'Automated assessment'],
+        ['label' => 'Total Violations', 'value' => $totalAllIssues, 'bold' => true, 'sub' => 'Static analysis issues'],
+        ['label' => 'Failed Criteria', 'value' => $uniqueCriteria, 'bold' => true, 'sub' => 'Unique WCAG criteria']
+    ]);
 
-    // 2. Details (Grouped by Criteria -> Subheadings)
+    // 2b. Details (Grouped by Criteria -> Subheadings)
     $staticDetailsHtml = '';
     if (empty($groupedIssues)) {
         $staticDetailsHtml = '<p>No static analysis issues were found.</p>';
@@ -316,15 +311,7 @@ debugLog("Starting Export Statement Script...");
         $staticDetailsHtml = '<table class="data-table"><thead><tr><th style="width: 60%">Description of Issue</th><th style="width: 40%">Affected Pages</th></tr></thead><tbody>';
         
         foreach ($groupedIssues as $g) {
-            // Description might contain HTML entities (e.g. &lt;li&gt;). 
-            // We decode first to get clean text, then encode for safety, allowing browsers to render <, > if intended?
-            // User complained about "unescaped html tags" like "&lt;li&gt;". 
-            // This implies they see "&lt;li&gt;" in browser, which means source is "&amp;lt;li&amp;gt;"
-            // Decoding "<li>" -> "<li>". htmlspecialchars("<li>") -> "&lt;li&gt;". Browser shows "<li>".
-            // Decoding "&lt;li&gt;" -> "<li>". htmlspecialchars -> "&lt;li&gt;". Browser shows "<li>".
-            // So htmlspecialchars_decode() then htmlspecialchars() is the correct normalization chain.
             $desc = htmlspecialchars(htmlspecialchars_decode($g['description']));
-            
             $pages = $g['pages'];
             
             // Bullet list of pages
@@ -337,7 +324,6 @@ debugLog("Starting Export Statement Script...");
             $pageLinks .= '</ul>';
             
             $staticDetailsHtml .= '<tr>';
-            // Removed separate Criterion column as per request (it is in description)
             $staticDetailsHtml .= '<td>'.($desc).'</td>';
             $staticDetailsHtml .= '<td>'.$pageLinks.'</td>';
             $staticDetailsHtml .= '</tr>';
@@ -357,26 +343,15 @@ debugLog("Starting Export Statement Script...");
         if($j['issue_count'] > 0) { $failedJ++; }
     }
     
-    // V2 Journey Overview (Clean Table)
-    $journeyOverviewHtml = '<table class="data-table"><thead><tr>
-        <th style="width: 25%">Metric</th>
-        <th style="width: 25%">Count</th>
-        <th style="width: 50%">Status</th>
-    </tr></thead><tbody>';
+    $journeyStatus = ($failedJ > 0) 
+        ? '<span style="color: #b00;">'.$failedJ.' Failed</span>'
+        : '<span style="color: #666;">All Passed</span>';
 
-    // Row 1: Journeys
-    $journeyOverviewHtml .= '<tr><td><strong>Total Journeys Tested</strong></td><td>'.$totalJ.'</td><td>-</td></tr>';
-    
-    // Row 2: Steps
-    $journeyOverviewHtml .= '<tr><td><strong>Total Interactive Steps</strong></td><td>'.$totalSteps.'</td><td>-</td></tr>';
-
-    // Row 3: Result
-    $statusHtml = ($failedJ > 0) 
-        ? '<span class="status-fail">'.$failedJ.' Failed Journeys</span>'
-        : '<span class="status-pass">All Passed</span>';
-    
-    $journeyOverviewHtml .= '<tr><td><strong>Outcome</strong></td><td>'.($failedJ > 0 ? $failedJ.' Failed' : 'Pass').'</td><td>'.$statusHtml.'</td></tr>';
-    $journeyOverviewHtml .= '</tbody></table>';
+    $journeyOverviewHtml = $fnRenderSummaryBox([
+        ['label' => 'Journeys Tested', 'value' => $totalJ, 'bold' => true, 'sub' => 'User Flows'],
+        ['label' => 'Interactive Steps', 'value' => $totalSteps, 'bold' => true, 'sub' => 'Clicks, inputs, navigations'],
+        ['label' => 'Outcome', 'value' => $journeyStatus, 'bold' => true, 'sub' => '']
+    ]);
 
     // 2. Journey Details (V2 Table - Restored)
     $journeyDetailsHtml = '';
