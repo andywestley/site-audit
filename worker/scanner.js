@@ -62,6 +62,7 @@ class Scanner {
 
         let browser = null;
         const allIssues = [];
+        const tabFocusHistory = [];
 
         try {
             browser = await puppeteer.launch({
@@ -166,6 +167,15 @@ class Scanner {
                             selector: document.activeElement ? (document.activeElement.id ? '#' + document.activeElement.id : document.activeElement.tagName) : ''
                         }));
 
+                        // TRACK FOCUS HISTORY FOR TRAPS
+                        if (step.type === 'keyDown' && step.key === 'Tab') {
+                            tabFocusHistory.push(activeState.selector);
+                        } else if (step.type === 'keyUp' && step.key === 'Tab') {
+                            // Debounce/ignore keyUp if we track on keyDown, or vice versa. 
+                            // Usually better to track ONCE per interaction.
+                            // The journey has both keyDown and keyUp. We'll track on keyDown primarily.
+                        }
+
                         // Run Modular Interactivity Checks
                         if (interactionLogs && interactionLogs.length > 0) {
                             allIssues.push(...this.checkIntegrityFailures(interactionLogs, stepNum));
@@ -173,6 +183,7 @@ class Scanner {
                             allIssues.push(...this.checkFormValidation(interactionLogs, stepNum));
                             allIssues.push(...this.checkSilentUpdates(step, interactionLogs, stepNum));
                             allIssues.push(...this.checkStateIntegrity(step, interactionLogs, stepNum));
+                            allIssues.push(...this.checkKeyboardTrap(tabFocusHistory, stepNum));
 
                             // 4. Store logs
                             mapped.push({
@@ -748,6 +759,57 @@ class Scanner {
             }
         });
 
+        return issues;
+    }
+
+    checkKeyboardTrap(history, stepNum) {
+        // Minimum cycle to detect (e.g. A -> B -> A -> B)
+        // We need at least 4 items to detect a 2-item cycle repeating twice, or 6 for a 3-item cycle.
+        if (history.length < 5) return [];
+
+        const issues = [];
+
+        // Simple Cycle Detection
+        // Look for the last N elements repeating
+        const detectCycle = (arr) => {
+            const len = arr.length;
+            // Max cycle length to check = floor(len / 2)
+            const maxCycleLen = Math.floor(len / 2);
+
+            for (let cycleLen = 2; cycleLen <= maxCycleLen; cycleLen++) {
+                // Check if the last chunk matches the one before it
+                const lastChunk = arr.slice(len - cycleLen, len);
+                const prevChunk = arr.slice(len - (2 * cycleLen), len - cycleLen);
+
+                // Compare strings
+                if (JSON.stringify(lastChunk) === JSON.stringify(prevChunk)) {
+                    // We found a cycle repetition!
+                    // Is it a strict trap? 
+                    // To be sure, we might want to check if we've seen this cycle MORE than once, 
+                    // but for now, 2 repetitions of a sequence is highly suspicious causing "Keyboard Trap"
+                    return { found: true, cycle: lastChunk };
+                }
+            }
+            return { found: false };
+        };
+
+        const result = detectCycle(history);
+        if (result.found) {
+            // Check if we already reported this specific trap signature to avoid spamming?
+            // For now, we return it, and let the UI handle deduplication or show it at the specific step it became obvious.
+
+            const cycleString = result.cycle.join(' -> ');
+
+            issues.push({
+                code: 'keyboard-trap',
+                message: 'Keyboard Trap detected: Focus is cycling between a limited set of elements.',
+                type: 'error',
+                context: `[Step ${stepNum}: Focus History] Focus stuck in loop: ${cycleString}...`,
+                selector: result.cycle[0], // Blame the first element in the cycle
+                wcag: 'wcag212,wcag21a',
+                lineNumber: 0
+            });
+        }
         return issues;
     }
 }

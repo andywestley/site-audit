@@ -184,21 +184,27 @@ class Database {
                             // Attempt insert with site_wide_issues (v18+)
                             const insertSql = `INSERT INTO site_stats_history (site_id, total_issues, total_pages, issue_breakdown, site_wide_issues) VALUES (?, ?, ?, ?, 0)`;
 
-                            that.db.run(insertSql, [siteId, totalIssues, totalPages, breakdownJson], (err) => {
+                            that.db.run(insertSql, [siteId, totalIssues, totalPages, breakdownJson], function (err) { // Use function() to get this.changes?
                                 if (err) {
                                     // Fallback for v17- schema (missing site_wide_issues column)
-                                    if (err.message && err.message.includes('no such column')) {
+                                    // Use looser check just in case message format varies
+                                    if (err.message && (err.message.includes('no such column') || err.message.includes('has no column'))) {
                                         logger.warn(`Schema mismatch: 'site_wide_issues' missing. Falling back to legacy insert.`);
                                         const fallbackSql = `INSERT INTO site_stats_history (site_id, total_issues, total_pages, issue_breakdown) VALUES (?, ?, ?, ?)`;
                                         that.db.run(fallbackSql, [siteId, totalIssues, totalPages, breakdownJson], (err2) => {
-                                            if (err2) rej(err2);
-                                            else res();
+                                            if (err2) {
+                                                rej(err2);
+                                            } else {
+                                                res();
+                                            }
                                         });
                                     } else {
                                         rej(err);
                                     }
                                 }
-                                else res();
+                                else {
+                                    res();
+                                }
                             });
                         });
                     });

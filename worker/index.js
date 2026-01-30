@@ -101,7 +101,11 @@ async function processNextJob() {
             const pending = await db.getPendingPageCount(page.site_id);
             if (pending === 0) {
                 logger.info(`Site [${page.site_id}] Scan Complete. Capturing Snapshot...`);
-                await db.captureSnapshot(page.site_id);
+                try {
+                    await db.captureSnapshot(page.site_id);
+                } catch (snapErr) {
+                    logger.error(`Snapshot failed for Site ${page.site_id}: ${snapErr.message}`);
+                }
             }
 
             jobsProcessed++;
