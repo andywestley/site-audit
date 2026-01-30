@@ -243,10 +243,13 @@ class ReportRepository {
 
     public function getSiteHistory(int $siteId, int $limit = 30): array {
         $stmt = $this->pdo->prepare("
-            SELECT * FROM site_stats_history 
-            WHERE site_id = ? 
-            ORDER BY recorded_at ASC 
-            LIMIT ?
+            SELECT * FROM (
+                SELECT * FROM site_stats_history 
+                WHERE site_id = ? 
+                ORDER BY recorded_at DESC 
+                LIMIT ?
+            ) sub
+            ORDER BY recorded_at ASC
         ");
         $stmt->execute([$siteId, $limit]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -456,10 +459,13 @@ class ReportRepository {
 
     public function getJourneyHistory(int $siteId, int $limit = 30): array {
         $stmt = $this->pdo->prepare("
-            SELECT * FROM journey_stats_history 
-            WHERE site_id = ? 
-            ORDER BY recorded_at ASC 
-            LIMIT ?
+            SELECT * FROM (
+                SELECT * FROM journey_stats_history 
+                WHERE site_id = ? 
+                ORDER BY recorded_at DESC 
+                LIMIT ?
+            ) sub
+            ORDER BY recorded_at ASC
         ");
         $stmt->execute([$siteId, $limit]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
