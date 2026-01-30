@@ -184,6 +184,7 @@ class Scanner {
                             allIssues.push(...this.checkSilentUpdates(step, interactionLogs, stepNum));
                             allIssues.push(...this.checkStateIntegrity(step, interactionLogs, stepNum));
                             allIssues.push(...this.checkKeyboardTrap(tabFocusHistory, stepNum));
+                            allIssues.push(...this.checkLayoutShift(interactionLogs, stepNum));
 
                             // 4. Store logs
                             mapped.push({
@@ -812,6 +813,34 @@ class Scanner {
                 lineNumber: 0
             });
         }
+        return issues;
+    }
+
+    checkLayoutShift(logs, stepNum) {
+        const issues = [];
+        // Filter for Layout Shift events
+        const shifts = logs.filter(l => l.type === 'layout-shift');
+
+        shifts.forEach(shift => {
+            // CLS Logic:
+            // "Unexpected" shifts (bad UX) have hadRecentInput = false.
+            const score = shift.details ? shift.details.score : 0;
+            const hadInput = shift.details ? shift.details.hadRecentInput : false;
+            const contextStr = shift.details ? shift.details.context : '';
+
+            if (!hadInput && score > 0.005) {
+                issues.push({
+                    code: 'layout-shift',
+                    message: `Unexpected Layout Shift detected (CLS: ${score.toFixed(3)})`,
+                    type: score > 0.1 ? 'error' : 'warning',
+                    context: `[Step ${stepNum}: Layout Shift] ${contextStr || 'Content'} shifted unexpectedly.`,
+                    selector: shift.target && shift.target.selector ? shift.target.selector : 'body',
+                    wcag: 'visual-stability',
+                    lineNumber: 0
+                });
+            }
+        });
+
         return issues;
     }
 }

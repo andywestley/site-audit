@@ -1,0 +1,67 @@
+{
+    "title": "Layout shift",
+    "steps": [
+        {
+            "type": "setViewport",
+            "width": 1333,
+            "height": 598,
+            "deviceScaleFactor": 1,
+            "isMobile": false,
+            "hasTouch": false,
+            "isLandscape": false
+        },
+        {
+            "type": "navigate",
+            "url": "https://inaccessible.andrewwestley.co.uk/journeys/layout_shift.php",
+            "assertedEvents": [
+                {
+                    "type": "navigation",
+                    "url": "https://inaccessible.andrewwestley.co.uk/journeys/layout_shift.php",
+                    "title": "Layout Shift Journey (CLS)"
+                }
+            ]
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "body"
+                ],
+                [
+                    "xpath//html/body"
+                ],
+                [
+                    "pierce/body"
+                ]
+            ],
+            "offsetY": 223,
+            "offsetX": 44
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "aria/Show Article Image"
+                ],
+                [
+                    "#load-ad-btn"
+                ],
+                [
+                    "xpath///*[@id=\"load-ad-btn\"]"
+                ],
+                [
+                    "pierce/#load-ad-btn"
+                ]
+            ],
+            "offsetY": 17,
+            "offsetX": 82.5
+        },
+        {
+            "type": "keyDown",
+            "target": "main",
+            "key": "Alt"
+        }
+    ]
+}

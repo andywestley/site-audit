@@ -14,7 +14,7 @@
         return str;
     }
 
-    function logEvent(type, target) {
+    function logEvent(type, target, extraData) {
         const eventData = {
             timestamp: Date.now(),
             type: type,
@@ -33,7 +33,8 @@
                 ariaPressed: target.getAttribute('aria-pressed'),
                 ariaSelected: target.getAttribute('aria-selected'),
                 ariaHidden: target.getAttribute('aria-hidden')
-            }
+            },
+            details: extraData || {}
         };
         window.__interactionLogs.push(eventData);
         console.log(`[Observer] Logged ${type} on ${target.tagName}`); // Debug log
@@ -180,5 +181,36 @@
         // If needed, we can re-implement check for aria-expanded toggles here.
     }, true);
 
-    console.log("Interaction Observer Installed (Focus + Live Regions)");
+    // LAYOUT SHIFT MONITOR
+    if (typeof PerformanceObserver === 'function') {
+        try {
+            const clsObserver = new PerformanceObserver((entryList) => {
+                for (const entry of entryList.getEntries()) {
+                    // Log all shifts that are not strictly recent input (within 500ms)
+                    // ACTUALLY: For accessibility/usability validation, we might want ALL shifts 
+                    // that occur AFTER our programmatic wait, but PerformanceObserver buffers everything.
+                    // We'll filter in the scanner.
+
+                    let targetNode = document.body;
+                    let context = "";
+                    if (entry.sources && entry.sources.length > 0) {
+                        const src = entry.sources[0];
+                        if (src.node) targetNode = src.node;
+                        context = `Shifted by ${src.node ? src.node.tagName : 'Unknown'}`;
+                    }
+
+                    logEvent('layout-shift', targetNode, {
+                        score: entry.value,
+                        hadRecentInput: entry.hadRecentInput,
+                        context: context
+                    });
+                }
+            });
+            clsObserver.observe({ type: 'layout-shift', buffered: true });
+        } catch (e) {
+            console.warn("[Observer] Layout Shift not supported:", e);
+        }
+    }
+
+    console.log("Interaction Observer Installed (Focus + Live Regions + CLS)");
 })();
