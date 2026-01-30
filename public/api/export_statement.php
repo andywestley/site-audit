@@ -26,6 +26,12 @@ debugLog("Starting Export Statement Script...");
     if (!$site) throw new Exception("Site not found for ID: $site_id");
     debugLog("Site fetched: " . $site['name']);
 
+    // --- 0. Fetch Settings for Thresholds ---
+    $stmtSettings = $pdo->query("SELECT key, value FROM settings WHERE key IN ('template_threshold', 'content_threshold')");
+    $settingsMap = $stmtSettings->fetchAll(PDO::FETCH_KEY_PAIR);
+    $tmplThresh = (int)($settingsMap['template_threshold'] ?? 80);
+    $contThresh = (int)($settingsMap['content_threshold'] ?? 10);
+
     // --- 1. Fetch Static Issues (Enhanced) ---
     debugLog("Fetching IssuesWithLocations (Static)...");
     $staticIssues = $repo->getIssuesWithLocations($site_id);
@@ -302,7 +308,22 @@ debugLog("Starting Export Statement Script...");
         ['label' => 'Failed Criteria', 'value' => $uniqueCriteria, 'bold' => true, 'sub' => 'Unique WCAG criteria']
     ]);
 
+        ['label' => 'Failed Criteria', 'value' => $uniqueCriteria, 'bold' => true, 'sub' => 'Unique WCAG criteria']
+    ]);
+    
+    // --- Helper: Badge Generator (Shared) ---
+    $fnGetImpactBadge = function($count, $total, $tThresh, $cThresh) {
+        if ($total <= 0) return '';
+        $pct = ($count / $total) * 100;
+        if ($pct >= $tThresh) return '<span class="badge" style="background:#6f42c1;color:#fff;padding:2px 6px;border-radius:4px;font-size:0.8em;vertical-align:middle;margin-left:5px;">Template</span>';
+        if ($pct <= $cThresh) return '<span class="badge" style="background:#0dcaf0;color:#000;padding:2px 6px;border-radius:4px;font-size:0.8em;vertical-align:middle;margin-left:5px;">Content</span>';
+        return '';
+    };
+
     // 2b. Details (Grouped by Criteria -> Subheadings)
+    // Refactored to use the grouped array for details, but we need page counts for badges.
+    // The groupedIssues array keys were 'criterion_md5'.
+    // Let's iterate groupedIssues and calculate page counts.
     $staticDetailsHtml = '';
     if (empty($groupedIssues)) {
         $staticDetailsHtml = '<p>No static analysis issues were found.</p>';
@@ -313,18 +334,27 @@ debugLog("Starting Export Statement Script...");
         foreach ($groupedIssues as $g) {
             $desc = htmlspecialchars(htmlspecialchars_decode($g['description']));
             $pages = $g['pages'];
+            $pCount = count($pages);
             
-            // Bullet list of pages
+            // Add Badge
+            $badge = $fnGetImpactBadge($pCount, $totalPages, $tmplThresh, $contThresh);
+            
+            // Bullet list of pages (Limit to 5 for statement readability, or show all?)
+            // Statements usually lists detailed evidence. Let's limit to 10.
             $pageLinks = '<ul style="margin: 0; padding-left: 1.2rem;">';
+            $shown = 0;
             foreach($pages as $p) {
-                // Parse URL path for display
+                if ($shown++ >= 10) {
+                    $pageLinks .= '<li><em>... and ' . (count($pages) - 10) . ' more</em></li>';
+                    break;
+                }
                 $disp = parse_url($p, PHP_URL_PATH) ?: $p; 
                 $pageLinks .= '<li><a href="'.htmlspecialchars($p).'">'.htmlspecialchars($disp).'</a></li>';
             }
             $pageLinks .= '</ul>';
             
             $staticDetailsHtml .= '<tr>';
-            $staticDetailsHtml .= '<td>'.($desc).'</td>';
+            $staticDetailsHtml .= '<td>'.($desc) . $badge . '</td>';
             $staticDetailsHtml .= '<td>'.$pageLinks.'</td>';
             $staticDetailsHtml .= '</tr>';
         }
@@ -372,6 +402,30 @@ debugLog("Starting Export Statement Script...");
         $journeyDetailsHtml .= '</tbody></table>';
     } else {
         $journeyDetailsHtml = '<p>No user journeys have been defined.</p>';
+    }
+    
+    // 3. Journey Interactive Issues (Aggregated)
+    $journeyViolations = $repo->getJourneyViolations($site_id);
+    if (!empty($journeyViolations)) {
+        $journeyDetailsHtml .= '<h4 style="margin-top:2rem;">Common Interactive Issues</h4>';
+        $journeyDetailsHtml .= '<p>Issues identified across multiple journeys, classified by impact.</p>';
+        $journeyDetailsHtml .= '<table class="data-table"><thead><tr><th style="width: 60%">Issue Description</th><th style="width: 20%">Journeys Affected</th><th style="width: 20%">Impact</th></tr></thead><tbody>';
+        
+        foreach ($journeyViolations as $jv) {
+            $jDesc = htmlspecialchars($jv['message']);
+            $jCount = $jv['journey_count'];
+            
+            // Badge
+            $jBadge = $fnGetImpactBadge($jCount, $totalJ, $tmplThresh, $contThresh);
+            $pct = round(($jCount / max(1, $totalJ)) * 100);
+            
+            $journeyDetailsHtml .= '<tr>';
+            $journeyDetailsHtml .= '<td>'.$jDesc . $jBadge . '</td>';
+            $journeyDetailsHtml .= '<td>'.$jCount.' / '.$totalJ.'</td>';
+            $journeyDetailsHtml .= '<td>'.$pct.'%</td>';
+            $journeyDetailsHtml .= '</tr>';
+        }
+        $journeyDetailsHtml .= '</tbody></table>';
     }
 
 

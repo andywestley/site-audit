@@ -12,6 +12,12 @@ if (!$site_id) die("ID required");
 $site = $repo->getSite($site_id);
 if (!$site) die("Site not found");
 
+// Fetch Threshold Settings
+$stmtSettings = $db->getPdo()->query("SELECT key, value FROM settings WHERE key IN ('template_threshold', 'content_threshold')");
+$settingsMap = $stmtSettings->fetchAll(PDO::FETCH_KEY_PAIR);
+$tmplThresh = (int)($settingsMap['template_threshold'] ?? 80);
+$contThresh = (int)($settingsMap['content_threshold'] ?? 10);
+
 $view = $_GET['view'] ?? 'issues'; // Default to Issues view
 $filter = $_GET['filter'] ?? 'scannable';
 
@@ -592,11 +598,23 @@ require_once __DIR__ . '/includes/header.php';
                                 </td>
                                 <td class="text-center">
                                     <?php 
-                                    // Scope Check: Does issue page count match total site pages?
-                                    if ($totalPages > 0 && $issue['page_count'] == $totalPages) {
-                                        echo '<span class="badge bg-purple text-white" style="background-color: #6f42c1;">Site-Wide</span>';
+                                    // Scope / Impact Calculation
+                                    $impactScore = 0;
+                                    $badge = '';
+                                    if ($totalPages > 0) {
+                                        $impactScore = ($issue['page_count'] / $totalPages) * 100;
+                                        
+                                        if ($impactScore >= $tmplThresh) {
+                                            $badge = '<span class="badge bg-purple text-white" style="background-color: #6f42c1;" title="Appears on >'.$tmplThresh.'% of pages">Template</span>';
+                                        } elseif ($impactScore <= $contThresh) {
+                                            $badge = '<span class="badge bg-info text-dark" title="Appears on <'.$contThresh.'% of pages">Content</span>';
+                                        }
+                                    }
+                                    
+                                    if ($badge) {
+                                        echo $badge . '<br><small class="text-muted">' . round($impactScore, 0) . '% impact</small>'; 
                                     } else {
-                                        echo '<span class="text-muted small">-</span>';
+                                        echo '<span class="text-muted small">Common</span><br><small class="text-muted">' . round($impactScore, 0) . '% impact</small>';
                                     }
                                     ?>
                                 </td>

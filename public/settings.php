@@ -42,6 +42,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['action'])) {
     $nodePath = trim($_POST['node_binary_path'] ?? '');
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('node_binary_path', ?)")->execute([$nodePath]);
     
+    // Heuristic Thresholds
+    $tmplThresh = (int) ($_POST['template_threshold'] ?? 80);
+    $contThresh = (int) ($_POST['content_threshold'] ?? 10);
+    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('template_threshold', ?)")->execute([$tmplThresh]);
+    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('content_threshold', ?)")->execute([$contThresh]);
+    
     // Password Update
     $pw = $_POST['new_password'] ?? '';
     $cpw = $_POST['confirm_password'] ?? '';
@@ -263,6 +269,28 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Scan Delay (sec)</label>
                                         <input type="number" name="scan_delay" class="form-control" value="<?= $settings['scan_delay'] ?>" min="0" max="10">
+                                    </div>
+                                </div>
+                                
+                                <hr>
+                                <h5>Reporting Thresholds</h5>
+                                <p class="text-muted small">Define when an issue is flagged as "Systemic / Template" vs "Isolated / Content".</p>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Template Threshold (%)</label>
+                                        <div class="input-group">
+                                            <input type="number" name="template_threshold" class="form-control" value="<?= $settings['template_threshold'] ?? 80 ?>" min="1" max="100">
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                        <div class="form-text">Issues appearing on more than this % of pages/journeys.</div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Content Threshold (%)</label>
+                                        <div class="input-group">
+                                            <input type="number" name="content_threshold" class="form-control" value="<?= $settings['content_threshold'] ?? 10 ?>" min="1" max="100">
+                                            <span class="input-group-text">%</span>
+                                        </div>
+                                        <div class="form-text">Issues appearing on fewer than this % of pages/journeys.</div>
                                     </div>
                                 </div>
 

@@ -152,6 +152,62 @@ class ReportRepository {
         return $rows;
     }
 
+    public function getJourneyViolations(int $siteId, $wcagFilter = null): array {
+        // Mirror logic of getSiteViolations but for JOURNEY:% URLs
+        $sql = "
+            SELECT i.code, i.message, i.wcag_criteria, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as journey_count 
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ? AND p.url LIKE 'JOURNEY:%' 
+        ";
+        
+        $params = [$siteId];
+
+        if ($wcagFilter) {
+            if (is_string($wcagFilter)) $wcagFilter = explode(',', $wcagFilter);
+            
+            if (is_array($wcagFilter) && !empty($wcagFilter)) {
+                $clauses = [];
+                foreach ($wcagFilter as $tag) {
+                    $tag = trim($tag);
+                    if ($tag) {
+                        $clauses[] = "i.wcag_criteria LIKE ?";
+                        $params[] = "%$tag%";
+                    }
+                }
+                if (!empty($clauses)) {
+                    $sql .= " AND (" . implode(' OR ', $clauses) . ") ";
+                }
+            }
+        }
+
+        $sql .= "
+            GROUP BY i.code 
+            ORDER BY total_count DESC
+        ";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Apply Message Prefix logic for consistency
+        foreach ($rows as &$row) {
+             $criteriaRef = $this->mapIssueToCriteria($row['wcag_criteria'] ?? '');
+             if (!empty($criteriaRef)) {
+                 $id = reset($criteriaRef);
+                 if (is_numeric($id[0])) $prefix = "WCAG $id";
+                 else $prefix = $id; 
+                 
+                 $currentMsg = $row['message'];
+                 if (!str_starts_with($currentMsg, $prefix)) {
+                      $row['message'] = "$prefix: " . $row['message']; 
+                 }
+             }
+        }
+        
+        return $rows;
+    }
+
     public function getSitePages(int $siteId, string $filter = 'scannable'): array {
         // Use subqueries to strict ensure 1 row per page (prevents join duplication)
         $sql = "SELECT p.*, 
