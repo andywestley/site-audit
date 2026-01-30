@@ -69,9 +69,12 @@ The scanner's journey logic (`scanJourney`) uses a modular "Plugin" system to va
     *   **Logic**: Correlates ARIA attribute changes (e.g., `aria-expanded="true"`) with visual DOM mutations.
     *   **Detection**: Flags "Ghost States" where a screen reader is told a widget opened, but no visual change occurred (or vice versa).
 
-4.  **Form Validation Focus (WCAG 3.3.1)**
-    *   **Logic**: Detects when a `submit` event is blocked (prevented).
     *   **Detection**: Checks if focus was programmatically moved to an error message or invalid input. Fails if focus remains on the submit button.
+
+5.  **Keyboard Trap Detection (WCAG 2.1.2)**
+    *   **Logic**: Tracks the history of focused elements during `keyDown` (Tab) sequences.
+    *   **Detection**: Identifies cyclic focus loops (e.g., A -> B -> A -> B) that prevent the user from escaping a component.
+    *   **Support**: Fully supports `keyDown` events in the Journey Builder to simulate realistic keyboard navigation.
 
 All checks now utilize **Robust Selector Resolution**, iterating through every available selector captured by the Chrome Recorder (ID, CSS, XPath, ARIA) to ensure the correct element is targeted, even if the primary ID changes.
 
@@ -173,11 +176,9 @@ The project includes a standalone script to test and debug user journeys without
 The following features are planned for future releases. Items are prioritized by technical feasibility and impact.
 
 ### Phase 3: Advanced Heuristics (In Progress)
-1.  **Keyboard Trap Detection (WCAG 2.1.2)**
-    *   **Goal**: Auto-detect focus loops where focus cannot escape a container.
-2.  **Layout Shift Analysis (CLS)**
+1.  **Layout Shift Analysis (CLS)**
     *   **Goal**: Measure layout instability specifically triggered by user interactions (disorienting movement).
-3.  **Focus Occlusion (WCAG 2.4.11)**
+2.  **Focus Occlusion (WCAG 2.4.11)**
     *   **Goal**: Verify that the focused element is not physically obscured by sticky headers, footers, or cookie banners.
 
 ### Phase 4: Cognitive & Pattern Analysis
