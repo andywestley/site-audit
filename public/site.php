@@ -394,7 +394,6 @@ require_once __DIR__ . '/includes/header.php';
                     <div class="card-header bg-white d-flex justify-content-between align-items-center">
                         <span class="fw-bold text-muted">Journey Trends</span>
                     </div>
-                     </div>
                      <div class="card-body">
                         <?php if (!empty($journeyHistory)): ?>
                              <!-- Radio Toggles for Journey Chart -->
@@ -425,9 +424,10 @@ require_once __DIR__ . '/includes/header.php';
         <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
         <?php if (!empty($journeyHistory)): ?>
         <script>
+
         document.addEventListener('DOMContentLoaded', function() {
             const ctxJ = document.getElementById('journeyChart').getContext('2d');
-            new Chart(ctxJ, {
+            const jChart = new Chart(ctxJ, {
                 type: 'line',
                 data: {
                     labels: <?= json_encode($jLabels) ?>,
@@ -438,7 +438,16 @@ require_once __DIR__ . '/includes/header.php';
                             borderColor: '#0d6efd',
                             backgroundColor: '#0d6efd',
                             tension: 0.1,
-                            yAxisID: 'y1'
+                            yAxisID: 'y1',
+                            hidden: true 
+                        },
+                        {
+                            label: 'Interactions (Steps)',
+                            data: <?= json_encode($jDataSteps) ?>,
+                            borderColor: '#198754',
+                            tension: 0.1,
+                            yAxisID: 'y1',
+                            hidden: true
                         },
                         {
                             label: 'Issues (A)',
@@ -458,7 +467,7 @@ require_once __DIR__ . '/includes/header.php';
                         {
                             label: 'Total Issues',
                             data: <?= json_encode($jDataTotal) ?>,
-                            borderColor: '#6c757d', // Grey
+                            borderColor: '#6c757d',
                             backgroundColor: 'rgba(108, 117, 125, 0.1)',
                             fill: true,
                             tension: 0.4,
@@ -471,26 +480,35 @@ require_once __DIR__ . '/includes/header.php';
                     responsive: true,
                     interaction: { mode: 'index', intersect: false },
                     scales: {
-                        y: {
-                            type: 'linear',
-                            display: true,
-                            position: 'left',
-                            title: { display: true, text: 'Issues' },
-                            beginAtZero: true
-                        },
-                        y1: {
-                            type: 'linear',
-                            display: true,
-                            position: 'right',
-                            title: { display: true, text: 'Count' },
-                            beginAtZero: true,
-                            grid: { drawOnChartArea: false }
-                        }
+                        y: { type: 'linear', display: true, position: 'left', title: {display:true, text:'Issues'}, beginAtZero: true },
+                        y1: { type: 'linear', display: true, position: 'right', title: {display:true, text:'Count'}, beginAtZero: true, grid: {drawOnChartArea: false} }
                     },
-                    plugins: {
-                        legend: { position: 'bottom' }
-                    }
+                    plugins: { legend: { position: 'bottom' } }
                 }
+            });
+
+            // Toggle Listener
+            document.querySelectorAll('input[name="jChartMetric"]').forEach(radio => {
+                radio.addEventListener('change', function(e) {
+                    const isSteps = e.target.id === 'jMetricSteps';
+                    
+                    // Issues View: Show Issues (2,3,4), Hide Journeys/Steps (0,1)
+                    // Steps View: Show Journeys/Steps (0,1), Hide Issues (2,3,4)
+                    
+                    if (isSteps) {
+                         jChart.show(0); // Journeys
+                         jChart.show(1); // Steps
+                         jChart.hide(2); // A
+                         jChart.hide(3); // AA
+                         jChart.hide(4); // Total
+                    } else {
+                         jChart.hide(0);
+                         jChart.hide(1);
+                         jChart.show(2);
+                         jChart.show(3);
+                         jChart.show(4);
+                    }
+                });
             });
         });
         </script>
@@ -1029,6 +1047,29 @@ require_once __DIR__ . '/includes/header.php';
                 }
             }
         });
+
+        // Static Chart Toggle Logic
+        const toggleStatic = () => {
+            const isScore = document.getElementById('metricScore').checked;
+            // 0:Score, 1:Pages, 2:Total, 3:SiteWide, 4:A, 5:AA, 6:AAA, 7:508, 8:BP, 9:Review
+            if (isScore) {
+                chart.show(0); // Score
+                // Hide Issue Breakdown
+                [2,3,4,5,6,7,8,9].forEach(i => chart.hide(i));
+            } else {
+                chart.hide(0); // Score
+                // Show Main Issues
+                [2,3,4,5,8].forEach(i => chart.show(i));
+                // Keep noisy ones hidden
+                [6,7,9].forEach(i => chart.hide(i)); 
+            }
+        };
+        
+        document.querySelectorAll('input[name="chartMetric"]').forEach(el => {
+            el.addEventListener('change', toggleStatic);
+        });
+        // Initialize state
+        toggleStatic();
 
         // Function to toggle datasets via checkboxes
         function toggleDataset(index) {
