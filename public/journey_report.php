@@ -251,7 +251,7 @@ include 'includes/header.php';
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link fw-bold text-dark" id="issues-tab" data-bs-toggle="tab" data-bs-target="#issues-pane" type="button" role="tab" aria-selected="false">
-                        Issues List <span class="badge bg-secondary rounded-pill ms-1"><?= $totalIssues ?></span>
+                        Issue Description List <span class="badge bg-secondary rounded-pill ms-1"><?= $totalIssues ?> Instances</span>
                     </button>
                 </li>
             </ul>
@@ -370,8 +370,8 @@ include 'includes/header.php';
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><a class="dropdown-item sort-action" href="#" data-sort="code" data-label="Default (Code)">Default (Code)</a></li>
-                                        <li><a class="dropdown-item sort-action" href="#" data-sort="count" data-label="Count (High to Low)">Count (High to Low)</a></li>
-                                        <li><a class="dropdown-item sort-action" href="#" data-sort="title" data-label="Title (A-Z)">Title (A-Z)</a></li>
+                                        <li><a class="dropdown-item sort-action" href="#" data-sort="count" data-label="Total Instances (High to Low)">Total Instances (High to Low)</a></li>
+                                        <li><a class="dropdown-item sort-action" href="#" data-sort="title" data-label="Issue Description (A-Z)">Issue Description (A-Z)</a></li>
                                     </ul>
                                 </div>
                             </div>

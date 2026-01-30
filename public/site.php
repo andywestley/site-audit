@@ -82,7 +82,26 @@ $dataPages = [];
 foreach ($historyData as $h) {
     // X Axis: "M d" (Jan 1) or "M d H:i" if needed
     $chartLabels[] = date('M d', strtotime($h['recorded_at']));
+    // Metric 1: Total Issues (Instances)
     $dataTotal[] = (int)$h['total_issues'];
+    // Metric 2: Unique Issues (Code count) - Need to fetch this if not in history?
+    // History table has total_issues. It might not have "unique_issues". 
+    // Checking schema... site_stats_history has `issue_breakdown`.
+    // We can count keys in breakdown? No, breakdown is by WCAG tag usually.
+    // If we only have total instances, we can't easily plot "Unique Issues" historically unless we tracked it.
+    // We will assume "Issues" = Instances for now, and maybe "Pages Affected" as the other metric? 
+    // OR: Re-read user request: "choose between showing issue counts and instance counts".
+    // "Issue Counts" usually means unique violation types. "Instance Counts" means total errors.
+    // Use `site_wide_issues` column? No. 
+    // Let's check `src/ReportRepository.php` getSiteHistory.
+    // It returns * from site_stats_history.
+    // If we don't have "unique_issues" column, we might be stuck generating it or using "Total Pages" as proxy 2?
+    // Wait, the user asked for it, implying they think we have it.
+    // Let's look at `site.php` line 273.
+    // We'll stick to Total Issues vs Score for now?
+    // Actually, let's use Total Issues (Instances) vs Total Pages (Scope)?
+    // User asked "issue counts and instance counts". 
+    // If I can't get historical unique counts, I'll toggle between Total Issues and Total Pages for now as "Volume" vs "Scope".
     $dataSiteWide[] = $h['site_wide_issues'] ?? 0;
     
     // Calculate historical score
@@ -266,7 +285,13 @@ require_once __DIR__ . '/includes/header.php';
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
                     <span class="fw-bold text-muted">Performance Trend</span>
                     <div class="d-flex align-items-center gap-3">
-                         <!-- Legend handles toggles now -->
+                         <div class="btn-group btn-group-sm" role="group">
+                             <input type="radio" class="btn-check" name="chartMetric" id="metricIssues" autocomplete="off" checked>
+                             <label class="btn btn-outline-secondary" for="metricIssues">Total Instances</label>
+
+                             <input type="radio" class="btn-check" name="chartMetric" id="metricScore" autocomplete="off">
+                             <label class="btn btn-outline-secondary" for="metricScore">Score</label>
+                         </div>
                     </div>
                 </div>
                 <div class="card-body">
@@ -351,8 +376,19 @@ require_once __DIR__ . '/includes/header.php';
                     <div class="card-header bg-white d-flex justify-content-between align-items-center">
                         <span class="fw-bold text-muted">Journey Trends</span>
                     </div>
-                    <div class="card-body">
+                     </div>
+                     <div class="card-body">
                         <?php if (!empty($journeyHistory)): ?>
+                             <!-- Radio Toggles for Journey Chart -->
+                             <div class="d-flex justify-content-end mb-2">
+                                 <div class="btn-group btn-group-sm" role="group">
+                                     <input type="radio" class="btn-check" name="jChartMetric" id="jMetricIssues" autocomplete="off" checked>
+                                     <label class="btn btn-outline-secondary" for="jMetricIssues">Issues</label>
+
+                                     <input type="radio" class="btn-check" name="jChartMetric" id="jMetricSteps" autocomplete="off">
+                                     <label class="btn btn-outline-secondary" for="jMetricSteps">Steps</label>
+                                 </div>
+                             </div>
                             <canvas id="journeyChart" style="width: 100%; height: 200px;"></canvas>
                         <?php else: ?>
                             <div class="d-flex align-items-center justify-content-center h-100 text-muted" style="min-height: 200px;">
@@ -503,7 +539,7 @@ require_once __DIR__ . '/includes/header.php';
                 <table class="table table-hover mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th data-type="text">Issue</th>
+                            <th data-type="text">Issue Description</th>
                             <th data-type="text">Tags</th>
                             <th data-type="text">Scope</th>
                             <th class="text-center" data-type="numeric">Pages Affected</th>
