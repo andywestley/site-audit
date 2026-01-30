@@ -184,6 +184,7 @@ include 'includes/header.php';
                     <option value="type">Type (Input)</option>
                     <option value="wait">Wait</option>
                     <option value="scroll">Scroll</option>
+                    <option value="keyDown">Key Press</option>
                 </select>
             </div>
             <div class="col-md-9 step-inputs">
@@ -249,6 +250,12 @@ function renderSteps() {
         } else if (step.type === 'scroll') {
             selectorInput.style.display = 'none';
             valueInput.style.display = 'none';
+        } else if (step.type === 'keyDown') {
+             selectorInput.style.display = 'none';
+             valueInput.style.display = 'block';
+             valueInput.placeholder = "Key (e.g. Tab, Enter)";
+             valueInput.value = step.key || step.value || '';
+             valueInput.oninput = (e) => { step.key = e.target.value; step.value = e.target.value; };
         } else if (step.type === 'click') {
              valueInput.style.display = 'none';
         } else {
@@ -322,8 +329,10 @@ function importChromeJson() {
                     const selector = pickSelector(s.selectors);
                     newSteps.push({ type: 'type', selector: selector, value: s.value, selectors: s.selectors });
                 } else if (s.type === 'keyDown') {
-                     // Often redundant with change, sometimes strictly needed. 
-                     // We might ignore simple key presses for now unless it's Enter?
+                     // Support key presses (e.g. Tab, Enter)
+                     if (s.key) {
+                        newSteps.push({ type: 'keyDown', key: s.key, value: s.key });
+                     }
                 } else if (s.type === 'waitForElement') {
                      // Implicitly handled by click/type wait, but maybe useful?
                 }
