@@ -167,6 +167,10 @@ class Scanner {
                             selector: document.activeElement ? (document.activeElement.id ? '#' + document.activeElement.id : document.activeElement.tagName) : ''
                         }));
 
+                        // Run Visual Heuristics (Ghost Modal Check)
+                        const visualIssues = await this.checkVisualHeuristics(page, stepNum);
+                        allIssues.push(...visualIssues);
+
                         // TRACK FOCUS HISTORY FOR TRAPS
                         if (step.type === 'keyDown' && step.key && step.key.toLowerCase() === 'tab') {
                             logger.info(`[Focus Track] Tab pressed at Step ${stepNum}. Active Element: ${activeState.selector} (${activeState.tagName})`);
@@ -813,6 +817,77 @@ class Scanner {
                 lineNumber: 0
             });
         }
+        return issues;
+    }
+
+    async checkVisualHeuristics(page, stepNum) {
+        const issues = [];
+
+        try {
+            const detectedModals = await page.evaluate(() => {
+                const candidates = [];
+                const all = document.querySelectorAll('div, section, article, aside');
+
+                const cx = window.innerWidth / 2;
+                const cy = window.innerHeight / 2;
+
+                all.forEach(el => {
+                    // Quick filter by size (must be decent size)
+                    if (el.offsetWidth < 200 || el.offsetHeight < 100) return;
+
+                    const style = window.getComputedStyle(el);
+                    // Filter by Position: must be fixed/absolute
+                    if (style.position !== 'fixed' && style.position !== 'absolute') return;
+
+                    // Filter by Z-Index: must be somewhat high
+                    const z = parseInt(style.zIndex, 10);
+                    if (isNaN(z) || z < 10) return;
+
+                    // Filter by Visibility
+                    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return;
+
+                    // Check Overlap with Center (Strong indicator of Modal)
+                    const rect = el.getBoundingClientRect();
+                    if (rect.left < cx && rect.right > cx && rect.top < cy && rect.bottom > cy) {
+
+                        // It covers the center. Now check semantics.
+                        const role = el.getAttribute('role');
+                        const ariaModal = el.getAttribute('aria-modal');
+                        const isDialog = role === 'dialog' || role === 'alertdialog';
+                        const isModal = ariaModal === 'true';
+
+                        candidates.push({
+                            selector: (el.id ? '#' + el.id : (el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase())),
+                            zIndex: z,
+                            isDialog: isDialog,
+                            isModal: isModal,
+                            tagName: el.tagName
+                        });
+                    }
+                });
+                return candidates;
+            });
+
+            // Analyze Results
+            for (const modal of detectedModals) {
+                // Heuristic: If it looks like a modal but lacks semantics
+                if (!modal.isDialog && !modal.isModal) {
+                    issues.push({
+                        code: 'ghost-modal',
+                        message: `Ghost Modal Detected: Visual overlay found without 'dialog' role or 'aria-modal'`,
+                        type: 'error',
+                        context: `[Step ${stepNum}: Visual Heuristics] Element '${modal.selector}' appears to be a modal (Fixed pos, Z-index ${modal.zIndex}, Centered) but lacks accessibility semantics.`,
+                        selector: modal.selector,
+                        wcag: 'wcag412,wcag2a', // Name, Role, Value (Level A)
+                        lineNumber: 0
+                    });
+                }
+            }
+
+        } catch (e) {
+            console.warn(`[Scanner] Visual Heuristics Error: ${e.message}`);
+        }
+
         return issues;
     }
 
