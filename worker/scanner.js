@@ -137,6 +137,27 @@ class Scanner {
 
                         // Scan after step
                         const stepResults = await this.runAxeSafe(page);
+
+                        // ENRICH WITH BOUNDING BOXES (Phase 2b)
+                        for (const type of ['violations', 'incomplete']) {
+                            if (!stepResults[type]) continue;
+                            for (const v of stepResults[type]) {
+                                for (const node of v.nodes) {
+                                    if (node.target && node.target.length > 0) {
+                                        try {
+                                            const box = await page.evaluate((sel) => {
+                                                const el = document.querySelector(sel);
+                                                if (!el) return null;
+                                                const r = el.getBoundingClientRect();
+                                                return { x: r.x, y: r.y, width: r.width, height: r.height };
+                                            }, node.target[0]);
+                                            if (box) node.boundingBox = box;
+                                        } catch (e) { }
+                                    }
+                                }
+                            }
+                        }
+
                         const mapped = this.mapAxeResults(stepResults, null, `Step ${stepNum}: ${stepDesc}`);
 
                         // Explicit Focus State Check
@@ -317,6 +338,28 @@ class Scanner {
             // HANDLE COOKIE CONSENT / EXTRA CSS
             await this.setupPage(page, options);
 
+            // CAPTURE VISUALIZATIONS (Reflow 1.4.10)
+            if (options.pageId) {
+                try {
+                    const screenDir = path.join(__dirname, '../public/data/screenshots/pages', String(options.pageId));
+                    if (!fs.existsSync(screenDir)) fs.mkdirSync(screenDir, { recursive: true });
+
+                    // 1. Mobile Screenshot (320px)
+                    // Reset viewport temporarily
+                    await page.setViewport({ width: 320, height: 1024, isMobile: true });
+                    // Wait for resize
+                    await new Promise(r => setTimeout(r, 500));
+                    await page.screenshot({ path: path.join(screenDir, 'mobile.jpg') });
+
+                    // Reset back to Desktop for Axe scan
+                    await page.setViewport({ width: 1280, height: 1024, isMobile: false });
+                    await new Promise(r => setTimeout(r, 200));
+
+                } catch (e) {
+                    logger.warn(`Failed to capture visualization screenshots: ${e.message}`);
+                }
+            }
+
             const status = response ? response.status() : 0;
             if (status >= 400) {
                 const isUnscannable = [401, 403, 404, 405, 410].includes(status);
@@ -330,6 +373,58 @@ class Scanner {
                 if (typeof axe === 'undefined') throw new Error('Axe not loaded');
                 return await axe.run(document, config);
             }, AXE_CONFIG);
+
+            // CAPTURE TEXT SPACING (1.4.12) - Visualization Only
+            if (options.pageId) {
+                try {
+                    const screenDir = path.join(__dirname, '../public/data/screenshots/pages', String(options.pageId));
+                    if (!fs.existsSync(screenDir)) fs.mkdirSync(screenDir, { recursive: true });
+
+                    // Capture Baseline (Desktop)
+                    await page.screenshot({ path: path.join(screenDir, 'desktop.jpg') });
+
+                    logger.info("Injecting WCAG Text Spacing styles...");
+                    await page.addStyleTag({
+                        content: `
+                            * {
+                                line-height: 1.5 !important;
+                                letter-spacing: 0.12em !important;
+                                word-spacing: 0.16em !important;
+                            }
+                            p {
+                                margin-bottom: 2em !important;
+                            }
+                        `
+                    });
+
+                    // Allow layout to settle
+                    await new Promise(r => setTimeout(r, 500));
+                    await page.screenshot({ path: path.join(screenDir, 'spacing.jpg') });
+
+                } catch (e) {
+                    logger.warn(`Failed to capture Spacing screenshot: ${e.message}`);
+                }
+            }
+
+            // ENRICH WITH BOUNDING BOXES (Phase 2)
+            for (const type of ['violations', 'incomplete']) {
+                if (!results[type]) continue;
+                for (const v of results[type]) {
+                    for (const node of v.nodes) {
+                        if (node.target && node.target.length > 0) {
+                            try {
+                                const box = await page.evaluate((sel) => {
+                                    const el = document.querySelector(sel);
+                                    if (!el) return null;
+                                    const r = el.getBoundingClientRect();
+                                    return { x: r.x, y: r.y, width: r.width, height: r.height };
+                                }, node.target[0]);
+                                if (box) node.boundingBox = box;
+                            } catch (e) { }
+                        }
+                    }
+                }
+            }
 
             return this.mapAxeResults(results, null); // No raw html needed for Puppeteer mapping yet
 
@@ -413,6 +508,10 @@ class Scanner {
                 if (node.failureSummary) {
                     const cleanSummary = node.failureSummary.replace(/^Fix (any|all) of the following:\s*/i, '').trim();
                     context += '|||' + cleanSummary;
+                }
+
+                if (node.boundingBox) {
+                    context += '|||' + JSON.stringify(node.boundingBox);
                 }
 
                 if (stepContext) {

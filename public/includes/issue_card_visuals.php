@@ -1,0 +1,276 @@
+<?php
+/**
+ * REUSABLE PARTIAL: Issue Visualization Card
+ * Example Usage:
+ * require 'includes/issue_card_visuals.php';
+ * 
+ * Expected Variables:
+ * $issue (array) - The issue data
+ * $screenshotPath (string|null) - Main screenshot for overlays
+ * $extraScreenshots (array) - Optional ['mobile' => path, 'spacing' => path, 'desktop' => path]
+ * $url (string) - Context URL
+ * $uniqueId (string) - ID suffix for tabs/modals
+ */
+
+// 1. PARSE CONTEXT & DETAILS
+$code = $issue['code'] ?? '';
+$rawContext = $issue['context'] ?? '';
+$parts = explode('|||', $rawContext);
+// CLEAN THE SNIPPET: Remove [Step X: ...] prefix
+$htmlSnippet = preg_replace('/^\[Step \d+:.*?\]\s*/', '', $parts[0] ?? '');
+$failureDetails = $parts[1] ?? $issue['message'];
+
+// Parse Bounding Box
+$boundingBox = null;
+if (count($parts) > 1) {
+    $lastPart = end($parts);
+    $decoded = json_decode($lastPart, true);
+    if (is_array($decoded) && isset($decoded['x']) && isset($decoded['width'])) {
+        $boundingBox = $decoded;
+        if (count($parts) === 2 && $decoded) {
+             $failureDetails = $issue['message'];
+        }
+    }
+}
+
+// ARIA Integrity Details
+$ariaDetails = ($code === 'aria-integrity') ? json_decode($parts[1] ?? '{}', true) : null;
+
+// Contrast Parsing
+$fgColor = null; $bgColor = null; $ratio = null; $expected = null;
+if ($code === 'color-contrast' || $code === 'color-contrast-enhanced') {
+    if (preg_match('/Foreground color: (#(?:[0-9a-fA-F]{3}){1,2})[^,]*, background color: (#(?:[0-9a-fA-F]{3}){1,2})/i', $failureDetails, $match)) {
+        $fgColor = $match[1]; $bgColor = $match[2];
+    }
+    if (preg_match('/contrast (?:ratio )?of ([\d\.]+)/i', $failureDetails, $match)) $ratio = $match[1];
+    if (preg_match('/expected (?:contrast ratio of )?([\d\.]+)/i', $failureDetails, $match)) $expected = $match[1];
+}
+?>
+
+<!-- 1. Reflow Verification (1.4.10) -->
+<?php 
+$mobilePath = $extraScreenshots['mobile'] ?? null;
+// Only show if file exists (checked by caller) or path is valid
+if ($mobilePath && ($code === 'meta-viewport' || str_contains($issue['wcag_criteria'] ?? '', '1.4.10'))): 
+?>
+<div class="card mb-3 border-start border-4 border-success">
+    <div class="card-body p-3">
+        <h6 class="text-uppercase text-muted fw-bold small mb-2">Reflow Verification (320px Viewport)</h6>
+        <p class="small text-muted mb-3">Check for horizontal scrolling or cut-off content at 320px width.</p>
+        <div class="text-center bg-light p-3 rounded" style="overflow-x: auto;">
+            <div style="display: inline-block; border: 8px solid #333; border-radius: 16px; overflow: hidden; max-width: 100%;">
+                <img src="<?= $mobilePath ?>?t=<?= time() ?>" alt="Mobile View" style="display: block; max-width: 320px; height: auto;">
+            </div>
+            <div class="mt-2 text-muted small"><em>If scrollbars appear, this is a failure.</em></div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- 2. Text Spacing Verification (1.4.12) -->
+<?php 
+$spacingPath = $extraScreenshots['spacing'] ?? null;
+$desktopPath = $extraScreenshots['desktop'] ?? $screenshotPath;
+if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($issue['wcag_criteria'] ?? '', '1.4.12'))): 
+?>
+<div class="card mb-3 border-start border-4 border-info">
+    <div class="card-body p-3">
+        <h6 class="text-uppercase text-muted fw-bold small mb-2">Text Spacing Verification</h6>
+        <div class="row">
+            <div class="col-6">
+                <strong class="d-block small text-muted text-uppercase mb-2">Before</strong>
+                <a href="<?= $desktopPath ?>?t=<?= time() ?>" target="_blank" class="d-block border rounded overflow-hidden">
+                    <img src="<?= $desktopPath ?>?t=<?= time() ?>" class="img-fluid" alt="Standard">
+                </a>
+            </div>
+            <div class="col-6">
+                <strong class="d-block small text-muted text-uppercase mb-2">After (Forced)</strong>
+                <a href="<?= $spacingPath ?>?t=<?= time() ?>" target="_blank" class="d-block border rounded overflow-hidden">
+                    <img src="<?= $spacingPath ?>?t=<?= time() ?>" class="img-fluid" alt="Spaced">
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- 3. Element Highlight (Bounding Box) -->
+<?php if ($boundingBox && isset($screenshotPath)): ?>
+<div class="card mb-3 border-start border-4 border-danger">
+    <div class="card-body p-3">
+        <h6 class="text-uppercase text-muted fw-bold small mb-2">Element Highlight</h6>
+        <div class="position-relative d-inline-block border rounded overflow-hidden" style="max-width: 100%;">
+            <img src="<?= $screenshotPath ?>" alt="Screenshot" style="display: block; max-width: 100%; height: auto;">
+            <?php
+                // Calculate Percentages (assuming 1280x1024 viewport capture)
+                $vpW = 1280; $vpH = 1024;
+                $l = ($boundingBox['x'] / $vpW) * 100;
+                $t = ($boundingBox['y'] / $vpH) * 100;
+                $w = ($boundingBox['width'] / $vpW) * 100;
+                $h = ($boundingBox['height'] / $vpH) * 100;
+            ?>
+            <div style="
+                position: absolute;
+                left: <?= $l ?>%; top: <?= $t ?>%; width: <?= $w ?>%; height: <?= $h ?>%;
+                border: 3px solid #dc3545; background-color: rgba(220, 53, 69, 0.2);
+                box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5); pointer-events: none;
+            "></div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- 4. Contrast Preview -->
+<?php if ($fgColor && $bgColor): ?>
+<div class="card mb-3 border-start border-4 border-warning">
+    <div class="card-body p-3">
+        <div class="row align-items-center">
+            <div class="col-md-5">
+                <label class="text-muted small fw-bold text-uppercase mb-1">Visual Preview</label>
+                <div class="p-3 border rounded d-flex align-items-center justify-content-center" 
+                        style="background-color: <?= $bgColor ?>; color: <?= $fgColor ?>; min-height: 80px;">
+                    <span class="fs-5 fw-bold">Sample Text</span>
+                </div>
+            </div>
+            <div class="col-md-7 mt-2 mt-md-0">
+                    <div class="d-flex align-items-baseline mb-1">
+                    <span class="h4 fw-bold mb-0 <?= ($ratio < $expected) ? 'text-danger' : 'text-success' ?>">
+                        <?= $ratio ? $ratio . ':1' : '?' ?>
+                    </span>
+                    <?php if ($expected): ?>
+                        <span class="text-muted ms-2 small">(Target: <?= $expected ?>:1)</span>
+                    <?php endif; ?>
+                </div>
+                <div class="font-monospace small text-muted" style="font-size: 0.8rem;">
+                    FG: <span class="fw-bold text-dark"><?= $fgColor ?></span> | BG: <span class="fw-bold text-dark"><?= $bgColor ?></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- 5. Heading Hierarchy Map -->
+<?php if ($code === 'heading-order'): 
+    $hierarchy = \App\HeadingMap::getHierarchy($url, $htmlSnippet);
+    if ($hierarchy):
+?>
+<div class="card mb-3 border-start border-4 border-info">
+    <div class="card-body p-3">
+        <h6 class="text-uppercase text-muted fw-bold small mb-2">Heading Hierarchy Map</h6>
+        <div class="bg-light p-2 rounded font-monospace" style="font-size: 0.8rem;">
+            <?php foreach ($hierarchy as $h): 
+                $indent = ($h['level'] - 1) * 15; 
+                $isTarget = $h['is_target'];
+                $cClass = $isTarget ? 'text-danger fw-bold' : 'text-dark';
+                $bClass = $isTarget ? 'bg-white border rounded px-1 shadow-sm' : '';
+            ?>
+                <div class="mb-1 text-truncate" style="margin-left: <?= $indent ?>px;">
+                    <span class="badge bg-secondary me-1" style="font-size: 0.65rem;">H<?= $h['level'] ?></span>
+                    <span class="<?= $cClass ?> <?= $bClass ?>"><?= htmlspecialchars($h['text']) ?></span>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</div>
+<?php endif; endif; ?>
+
+<!-- 6. ARIA Integrity (Journey) -->
+<?php if ($code === 'aria-integrity' && $ariaDetails): ?>
+<div class="card mb-3 border-start border-4 border-danger">
+    <div class="card-body p-3">
+        <h6 class="text-uppercase text-danger fw-bold small mb-2"><i class="bi bi-diagram-3-fill me-1"></i> ARIA State Mismatch</h6>
+        <p class="small mb-2"><?= htmlspecialchars($issue['message']) ?></p>
+        <div class="bg-light p-2 rounded small font-monospace text-muted">
+            <div class="d-flex justify-content-between">
+                <span>Trigger: <strong class="text-dark"><?= htmlspecialchars($ariaDetails['trigger'] ?? 'Unknown') ?></strong></span>
+                <span>Controlled: <strong class="text-dark"><?= htmlspecialchars($ariaDetails['controlled'] ?? 'Unknown') ?></strong></span>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- 7. Focus Reset (Journey) -->
+<?php if ($code === 'focus-reset'): ?>
+<div class="card mb-3 border-start border-4 border-danger">
+    <div class="card-body p-3">
+        <h6 class="text-uppercase text-danger fw-bold small mb-2"><i class="bi bi-bullseye me-1"></i> Focus Management Failure</h6>
+        <p class="small mb-2">Focus reset to <code>&lt;body&gt;</code> after interaction.</p>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- 8. Silent Update (Journey) -->
+<?php if ($code === 'silent-update'): ?>
+<div class="card mb-3 border-start border-4 border-danger">
+    <div class="card-body p-3">
+        <h6 class="text-uppercase text-danger fw-bold small mb-2"><i class="bi bi-volume-mute-fill me-1"></i> Silent Dynamic Update</h6>
+        <p class="small mb-2">Content changed without <code>aria-live</code> announcement.</p>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- 9. Snippet & Selector -->
+<?php if($htmlSnippet && $code !== 'aria-integrity'): ?>
+<div class="mb-3">
+    <label class="form-label text-muted small text-uppercase fw-bold mb-1">Code Snippet</label>
+    <pre><code class="language-html"><?= htmlspecialchars($htmlSnippet) ?></code></pre>
+</div>
+<?php endif; ?>
+
+<div class="mb-3">
+    <label class="form-label text-muted small text-uppercase fw-bold mb-1">Selector</label>
+    <div class="input-group input-group-sm">
+        <input type="text" class="form-control font-monospace text-muted" value="<?= htmlspecialchars($issue['selector']) ?>" readonly>
+    </div>
+</div>
+
+<!-- 10. Inspection Tools (Tabs) -->
+<div class="d-grid mb-2">
+    <button class="btn btn-sm btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#inspect-<?= $uniqueId ?>" 
+        aria-expanded="false" 
+        onclick="loadSource('<?= $uniqueId ?>', '<?= urlencode($url) ?>', '<?= $issue['line_number'] ?? 0 ?>', '<?= urlencode($htmlSnippet) ?>')">
+        <i class="bi bi-search me-1"></i> Inspect (Source & Visual)
+    </button>
+</div>
+
+<div class="collapse" id="inspect-<?= $uniqueId ?>">
+    <div class="card card-body p-0 border-0">
+        <ul class="nav nav-tabs" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#source-tab-<?= $uniqueId ?>" type="button" 
+                    onclick="loadSource('<?= $uniqueId ?>', '<?= urlencode($url) ?>', '<?= $issue['line_number'] ?? 0 ?>', '<?= urlencode($htmlSnippet) ?>')">
+                    Source
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#visual-tab-<?= $uniqueId ?>" type="button" 
+                    onclick="loadIframe('<?= $uniqueId ?>', '<?= urlencode($url) ?>', '<?= urlencode($issue['selector']) ?>', '<?= $issue['code'] ?>')">
+                    Visual
+                </button>
+            </li>
+        </ul>
+        <div class="tab-content border-start border-end border-bottom p-3 bg-white">
+            <div class="tab-pane fade show active" id="source-tab-<?= $uniqueId ?>" style="position: relative;">
+                 <div id="loader-source-<?= $uniqueId ?>" class="position-absolute top-50 start-50 translate-middle d-none">
+                    <div class="spinner-border text-primary spinner-border-sm" role="status"></div>
+                </div>
+                <div class="ratio ratio-16x9">
+                    <iframe id="iframe-source-<?= $uniqueId ?>" src="about:blank" title="Source" class="border" onload="hideLoader('source', '<?= $uniqueId ?>')"></iframe>
+                </div>
+            </div>
+            <div class="tab-pane fade" id="visual-tab-<?= $uniqueId ?>" style="position: relative;">
+                <div id="loader-visual-<?= $uniqueId ?>" class="position-absolute top-50 start-50 translate-middle d-none">
+                     <div class="spinner-border text-primary spinner-border-sm" role="status"></div>
+                </div>
+                <div class="ratio ratio-16x9">
+                    <iframe id="iframe-visual-<?= $uniqueId ?>" src="about:blank" title="Visual" class="border" onload="hideLoader('visual', '<?= $uniqueId ?>')"></iframe>
+                </div>
+                <div class="text-center mt-2 small text-muted">
+                    <i class="bi bi-info-circle"></i> Element should be highlighted.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

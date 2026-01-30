@@ -25,8 +25,9 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
     *   Remediation advice via Deque University links.
 *   **Exportable Accessibility Statements**:
     *   **Compliance Ready**: Generates formal statements (WCAG 2.2) with dynamic placeholders for organization details.
-    *   **Print-Optimized**: Designed with CSS Print Media for perfect "Print to PDF" output.
-    *   **Automated Appendices**: Builds accurate compliance checklists based on actual scan data.
+    *   **Professional Whitepaper Theme**: Clean, typography-focused design optimized for print and high-level reporting.
+    *   **Multi-Format Export**: One-click generation of **MS Word (.docx)** and **PDF** formats using native rendering engines.
+    *   **Smart Structure**: Includes auto-generated Table of Contents, Executive Summaries for both Static and Journey analysis, and automated appendices.
 
 ### User Journey Recording & Analysis
 *   **Interactive Logic**: Records and replays complex user flows (clicks, forms, navigation) to scan dynamic states.
@@ -53,14 +54,24 @@ The tool uses two distinct analysis methods that complement each other without d
     *   Checks for interaction defects (Focus loss, Ghost States, Silent Updates).
     *   **Score Contribution**: Scores are isolated to the specific Journey Report. *Issues found on pages typically "hidden" behind logins (e.g., Checkout) are NOT added to the global static issue list to prevent data pollution and double-counting.*
 
-### Interactivity Scanner Architecture
-The scanner's journey logic (`scanJourney`) has been modularized to allow for easier extension and robust testing. It orchestrates a series of specialized helper methods to validate different aspects of the user experience:
+### Interactivity Scanner Architecture (Implemented)
+The scanner's journey logic (`scanJourney`) uses a modular "Plugin" system to validate user experience. The following heuristics are **currently implemented** and active:
 
-1.  **`checkIntegrityFailures`**: Validates ARIA integrity based on real-time browser events (e.g., ensuring a button doesn't have invalid ARIA attributes).
-2.  **`checkFocusManagement`**: Verifies that focus is not lost to the document `<body>` after interactions, implementing a key accessibility test for keyboard users.
-3.  **`checkFormValidation`**: Ensures that if a form submission is blocked, focus moves to the error message or invalid field, rather than remaining static.
-4.  **`checkSilentUpdates`**: Uses an enhanced `MutationObserver` to detect if significant content changes occur without a corresponding `aria-live` announcement.
-5.  **`checkStateIntegrity`** (New): Verifies that interactive controls (like toggles or accordions) with state attributes (e.g., `aria-expanded`, `aria-pressed`) actually produce a visual change in the DOM when activated. It distinguishes between **State Mutations** (ARIA changes) and **Visual Mutations** (content/style changes) to identify broken controls or misleading state indicators.
+1.  **Focus Management (WCAG 2.4.3)**
+    *   **Logic**: Monitors `document.activeElement` after every click/type interaction.
+    *   **Detection**: Flags an error if focus is unexpectedly reset to the document `<body>` (often causing keyboard users to restart navigation).
+
+2.  **Silent Status Updates (WCAG 4.1.3)**
+    *   **Logic**: Uses a `MutationObserver` to track meaningful DOM changes (text injection, new nodes) following a user trigger.
+    *   **Detection**: Flags an error if content changes significantly without a corresponding `aria-live` region announcement.
+
+3.  **State Integrity Verification (WCAG 4.1.2)**
+    *   **Logic**: Correlates ARIA attribute changes (e.g., `aria-expanded="true"`) with visual DOM mutations.
+    *   **Detection**: Flags "Ghost States" where a screen reader is told a widget opened, but no visual change occurred (or vice versa).
+
+4.  **Form Validation Focus (WCAG 3.3.1)**
+    *   **Logic**: Detects when a `submit` event is blocked (prevented).
+    *   **Detection**: Checks if focus was programmatically moved to an error message or invalid input. Fails if focus remains on the submit button.
 
 All checks now utilize **Robust Selector Resolution**, iterating through every available selector captured by the Chrome Recorder (ID, CSS, XPath, ARIA) to ensure the correct element is targeted, even if the primary ID changes.
 
@@ -159,52 +170,61 @@ The project includes a standalone script to test and debug user journeys without
 
 ## Future Roadmap
 
-The following features are planned for future releases:
+The following features are planned for future releases. Items are prioritized by technical feasibility and impact.
 
-1.  **User Journey Recording**:
-1.  **User Journey Recording & Deep Analysis**:
-    *   **Phase 1 (Completed)**: Record and replay usage flows (clicks, forms, navigation) with "Snapshot" accessibility analysis at every step.
-    *   **Phase 2: Interaction Dynamics (The "In-Between" Spaces)**:
-        *   **Focus Path Tracking**: Record the exact history of active elements during interactions to detect "Focus Drop" (reset to body) or unexpected jumping.
-        *   **Live Region Monitor**: Capture and log all `aria-live` announcements to verify that screen readers are alerted to dynamic content changes (e.g., "Item added to cart").
-        *   **State Integrity Check**: verify that ARIA states (`aria-expanded`, `aria-selected`) actually match the visible DOM state (e.g., did the menu *actually* appear when the button said `true`?).
-    *   **Phase 3: Advanced Heuristics**:
-        *   **Keyboard Trap Detection**: Auto-detect loops where focus cannot escape a container.
-        *   **Layout Shift Analysis (CLS)**: Measure layout instability triggered specifically by user interactions (disorienting movement).
-    *   **Long Term**: Federated SSO support and multi-site flows.
+### Phase 3: Advanced Heuristics (In Progress)
+1.  **Keyboard Trap Detection (WCAG 2.1.2)**
+    *   **Goal**: Auto-detect focus loops where focus cannot escape a container.
+2.  **Layout Shift Analysis (CLS)**
+    *   **Goal**: Measure layout instability specifically triggered by user interactions (disorienting movement).
+3.  **Focus Occlusion (WCAG 2.4.11)**
+    *   **Goal**: Verify that the focused element is not physically obscured by sticky headers, footers, or cookie banners.
 
-3.  **Remediation Workflow**:
-    *   "Mark as Fixed" button for developers.
-    *   "False Positive" flagging to permanently ignore specific rules on specific elements.
-    *   Jira/Trello integration to push issues directly to project management tools.
+### Phase 4: Cognitive & Pattern Analysis
+1.  **User Hostile Patterns**:
+    *   **"Ghost" Modals**: Dialogs that don't capture focus or obscure the background.
+    *   **Vanishing Toasts**: Status messages that disappear too quickly for reading.
+    *   **Unstoppable Carousels**: Auto-rotating content with no pause control.
+    *   **Mouse-Only Sortable Lists**: Drag-and-drop interfaces inaccessible to keyboard users.
+    *   **Timed Session Expiry**: Focus-trapping timeout warnings.
+    *   **Accordion "Yo-Yo"**: Content layout shifts that disrupt reading.
+    *   **Complex Date Pickers**: Table-based calendars that trap focus.
+    *   **Visual-Only CAPTCHA**: Security checks with no non-visual alternative.
 
-4.  **Advanced Crawler Features**:
-    *   **Broken Link Checker**: Report 404s found during the crawl.
-    *   **PDF Scanning**: Analyze PDF documents for accessibility tags (requires basic text extraction).
-    *   **Deep Crawl (Authenticated Scan)**:
-186:         *   **Goal**: Safely merge "hidden" pages (Dashboard, Account Settings) into the global Site Score without manual Journey scripting.
-187:         *   **Mechanism**: Allow the crawler to login via a provided "Authentication Journey" cookie, then spider the authenticated area as if it were a static site. This solves the "Hidden Pages" gap in static analysis.
+2.  **Cognitive Checks**:
+    *   **Dragging Movements (WCAG 2.5.7)**: Identify interfaces requiring path-based gestures.
+    *   **Accessible Authentication (WCAG 3.3.8)**: Identify logic puzzles or memory-based requirements in login forms.
+    *   **Redundant Entry (WCAG 3.3.7)**: Detect repeated data entry requirements.
+    *   **Consistent Navigation (WCAG 3.2.3)**: Compare header/footer structure across multiple journey steps.
 
-5.  **Custom Rule Builder**:
-    *   Interface to define custom organization-specific rules.
+### Planned Crawler Features
+1.  **Deep Crawl (Authenticated Static Scan)**:
+    *   **Mechanic**: Merge "hidden" pages (Dashboard, Settings) into the global Site Score by using a "Login Journey" to pre-authenticate the crawler.
+2.  **Broken Link Checker**:
+    *   Report 404s found during static crawls.
+3.  **PDF Scanning**:
+    *   Basic accessibility tag analysis for PDF documents.
 
-6.  **Smart Issue Previews (Visual Context)**:
-    *   **Element Screenshots**: Capture small screenshots of failing elements during the scan to show exactly what the user sees.
-    *   **Image Asset Preview**: Automatically render the source image for "Missing Alt Text" errors to help editors identify the image instantly.
+## Manual Testing & Visual Validation
 
-    *   **Focus Order Visualizer**: For tab-order issues, draw a path overlay on a screenshot to show the jumping cursor flow.
+The tool now includes specific visualizers to assist with manual confirmation of WCAG 2.2 criteria:
 
-    *   **Focus Occlusion Detector (WCAG 2.2)**: For 2.4.11 (Focus Not Obscured), take a screenshot with the element focused and highlight any sticky headers or footers that are physically covering the element.
+### 1. Reflow (WCAG 1.4.10)
+*   **What it does**: The scanner captures a dedicated screenshot at **320px width**.
+*   **How to test**: Open any "Reflow" issue in the report. Look for the **"Reflow Verification (320px Viewport)"** card.
+*   **Pass Condition**: Content should stack vertically.
+*   **Fail Condition**: If you see horizontal scrollbars or cut-off content, the page fails.
 
-7.  **Comprehensive WCAG 2.2 Visualization Goals**:
-    *   **Dragging Movements (2.5.7)**: Detect drag-and-drop interfaces and overlay a "pointer path" simulation to show if single-pointer alternatives (taps/clicks) exist.
-    *   **Accessible Authentication (3.3.8)**: Identify login forms and highlight fields that block pasting or password managers, visually flagging them as "Cognitive Barriers".
-    *   **Redundant Entry (3.3.7)**: Detect multi-step forms and visually link repeated fields, verifying if the user has to re-type data.
-    *   **Text Spacing (1.4.12)**: Automatically inject the "text spacing stylesheet" properties and capture a "Before/After" screenshot comparison to reveal broken layouts/overlapping text.
-    *   **Non-Text Contrast (1.4.11)**: Auto-detect UI components (buttons, inputs) and draw bounding boxes with their calculated contrast checking against the background, similar to text contrast.
-    *   **Reflow (1.4.10)**: Capture a screenshot of the page at 320px width to instantly show if horizontal scrolling (the failure condition) occurs.
-    *   **Consistent Navigation (3.2.3)**: visually highlight the header/footer across multiple pages to detect shifts in order or layout.
+### 2. Text Spacing (WCAG 1.4.12)
+*   **What it does**: The scanner injects a custom stylesheet enforcing WCAG-mandated line height, letter spacing, and paragraph spacing.
+*   **How to test**: Open a "Text Spacing" issue. Compare the **"Before (Standard)"** and **"After (Forced Spacing)"** screenshots side-by-side.
+*   **Fail Condition**: If text in the "After" image overlaps, is cut off, or becomes unreadable, the component fails.
 
-8.  **Statement Export Enhancements**:
-    *   **PDF & MS Word Export**: Ability to download the accessibility statement in portable formats (PDF, DOCX) for easier distribution.
-    *   **Table of Contents**: Auto-generated Table of Contents (TOC) for the accessibility statement to improve navigability of long reports.
+### 3. Non-Text Contrast (WCAG 1.4.11)
+*   **What it does**: The scanner records the bounding box of failing elements.
+*   **How to test**: Look for the **"Element Highlight"** card working in tandem with the "Visual Preview". A red box will verify exactly which button or input border is failing contrast requirements.
+
+> [!NOTE]
+> **Modular Code Testing**: The visualization components (Reflow, Spacing, Highlight) share a common backend in `public/includes/issue_card_visuals.php`. When updating these visualizations, please ensure you verify both **Static Page Reports** (`issue_details.php`) and **Journey Step Reports** (`journey_step.php`) to prevent regressions in either view.
+
+

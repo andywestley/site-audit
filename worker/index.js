@@ -84,6 +84,7 @@ async function processNextJob() {
 
             } else {
                 const scanOptions = {
+                    pageId: page.id, // Pass ID for screenshot storage
                     cookieSelector: page.cookie_selector,
                     extraCss: page.extra_css
                 };

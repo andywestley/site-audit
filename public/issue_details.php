@@ -168,165 +168,29 @@ require_once __DIR__ . '/includes/header.php';
                 <div class="card-body">
 
                     <?php 
-                    // Contrast Preview Logic
-                    $code = $issue['code'];
-                    $fgColor = null;
-                    $bgColor = null;
-                    $ratio = null;
-                    $expected = null;
+                    // Prepare Variables for Partial
+                    // Reflow Paths
+                    $mobilePath = "data/screenshots/pages/{$page['id']}/mobile.jpg";
+                    if (!file_exists(__DIR__ . '/data/screenshots/pages/' . $page['id'] . '/mobile.jpg')) $mobilePath = null;
                     
-                    // Parse Context/Detail split
-                    $rawContext = $issue['context'];
-                    $parts = explode('|||', $rawContext);
-                    $htmlSnippet = $parts[0];
-                    $failureDetails = $parts[1] ?? $issue['message'];
+                    // Spacing Paths
+                    $spacingPath = "data/screenshots/pages/{$page['id']}/spacing.jpg";
+                    $desktopPath = "data/screenshots/pages/{$page['id']}/desktop.jpg";
+                    if (!file_exists(__DIR__ . '/data/screenshots/pages/' . $page['id'] . '/spacing.jpg')) $spacingPath = null;
+                    if (!file_exists(__DIR__ . '/data/screenshots/pages/' . $page['id'] . '/desktop.jpg')) $desktopPath = null;
 
-                    if ($code === 'color-contrast' || $code === 'color-contrast-enhanced') {
-                        if (preg_match('/Foreground color: (#(?:[0-9a-fA-F]{3}){1,2})[^,]*, background color: (#(?:[0-9a-fA-F]{3}){1,2})/i', $failureDetails, $matches)) {
-                            $fgColor = $matches[1];
-                            $bgColor = $matches[2];
-                        }
-                        if (preg_match('/contrast (?:ratio )?of ([\d\.]+)/i', $failureDetails, $matches)) {
-                            $ratio = $matches[1];
-                        }
-                        if (preg_match('/expected (?:contrast ratio of )?([\d\.]+)/i', $failureDetails, $matches)) {
-                            $expected = $matches[1];
-                        }
-                    }
+                    // Render Partial
+                    $url = $page['url'];
+                    $screenshotPath = $desktopPath; // Default for bounding box
+                    $extraScreenshots = [
+                        'mobile' => $mobilePath,
+                        'spacing' => $spacingPath,
+                        'desktop' => $desktopPath
+                    ];
+                    $uniqueId = $index;
+
+                    require __DIR__ . '/includes/issue_card_visuals.php';
                     ?>
-
-                    <!-- Contrast Preview Card -->
-                    <?php if ($fgColor && $bgColor): ?>
-                    <div class="card mb-4 border-start border-4 border-warning">
-                        <div class="card-body">
-                            <div class="row align-items-center">
-                                <div class="col-md-6">
-                                    <label class="text-muted small fw-bold text-uppercase mb-2">Visual Preview</label>
-                                    <div class="p-4 border rounded d-flex align-items-center justify-content-center" 
-                                            style="background-color: <?= $bgColor ?>; color: <?= $fgColor ?>; min-height: 100px;">
-                                        <span class="fs-3 fw-bold">Sample Text</span>
-                                    </div>
-                                </div>
-                                <div class="col-md-6 mt-3 mt-md-0">
-                                    <div class="ps-md-3">
-                                        <h6 class="text-uppercase text-muted fw-bold small mb-2">Contrast Ratio</h6>
-                                        <div class="d-flex align-items-baseline mb-2">
-                                            <span class="display-4 fw-bold <?= ($ratio < $expected) ? 'text-danger' : 'text-success' ?>">
-                                                <?= $ratio ? $ratio . ':1' : '?' ?>
-                                            </span>
-                                            <?php if ($expected): ?>
-                                                <span class="text-muted ms-2 fs-5">(Target: <?= $expected ?>:1)</span>
-                                            <?php endif; ?>
-                                        </div>
-                                        <div class="font-monospace small text-muted">
-                                            Foreground: <span class="fw-bold text-dark"><?= $fgColor ?></span><br>
-                                            Background: <span class="fw-bold text-dark"><?= $bgColor ?></span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <?php endif; ?>
-
-                    <!-- Heading Hierarchy Map -->
-                    <?php if ($code === 'heading-order'): ?>
-                        <?php
-                        // Fetch hierarchy
-                        // snippet might be partial, so we pass what we have
-                        $hierarchy = \App\HeadingMap::getHierarchy($page['url'], $htmlSnippet);
-                        ?>
-                        <?php if ($hierarchy): ?>
-                        <div class="card mb-4 border-start border-4 border-info">
-                            <div class="card-body">
-                                <h6 class="text-uppercase text-muted fw-bold small mb-3">Heading Hierarchy Map</h6>
-                                <p class="small text-muted mb-3">
-                                    The following outline shows the surrounding headings. 
-                                    A skipped level (e.g., H2 to H4) disrupts navigation for screen reader users.
-                                </p>
-                                <div class="bg-light p-3 rounded font-monospace" style="font-size: 0.9rem;">
-                                    <?php foreach ($hierarchy as $h): ?>
-                                        <?php 
-                                            $indent = ($h['level'] - 1) * 20; 
-                                            $isTarget = $h['is_target'];
-                                            $colorClass = $isTarget ? 'text-danger fw-bold' : 'text-dark';
-                                            $bgClass = $isTarget ? 'bg-white border rounded ps-2 pe-2 py-1 shadow-sm' : '';
-                                        ?>
-                                        <div class="d-flex align-items-center mb-1" style="margin-left: <?= $indent ?>px;">
-                                            <span class="badge bg-secondary me-2" style="font-size: 0.7rem;">H<?= $h['level'] ?></span>
-                                            <span class="<?= $colorClass ?> <?= $bgClass ?>">
-                                                <?php if ($isTarget): ?><i class="bi bi-exclamation-circle-fill me-1"></i><?php endif; ?>
-                                                <?= htmlspecialchars($h['text']) ?>
-                                            </span>
-                                        </div>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-                        </div>
-                        <?php endif; ?>
-                    <?php endif; ?>
-                    
-                    <?php if ($htmlSnippet): ?>
-                        <div class="mb-3">
-                            <label class="form-label text-muted small text-uppercase fw-bold">Code Snippet</label>
-                            <pre><code class="language-html"><?= htmlspecialchars($htmlSnippet) ?></code></pre>
-                        </div>
-                    <?php endif; ?>
-
-                    <div class="mb-3">
-                        <label class="form-label text-muted small text-uppercase fw-bold">Selector</label>
-                        <div class="input-group">
-                            <input type="text" class="form-control font-monospace" value="<?= htmlspecialchars($issue['selector']) ?>" readonly>
-                        </div>
-                    </div>
-
-                    <div class="d-grid mb-3">
-                        <button class="btn btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#inspect-<?= $index ?>" aria-expanded="false" onclick="loadSource(<?= $index ?>, '<?= urlencode($page['url']) ?>', '<?= $issue['line_number'] ?? 0 ?>', '<?= urlencode($htmlSnippet) ?>')">
-                            <i class="bi bi-search me-1"></i> Inspect Issue (Page Source & Visual)
-                        </button>
-                    </div>
-
-                    <div class="collapse" id="inspect-<?= $index ?>">
-                        <div class="card card-body p-0 border-0">
-                            <ul class="nav nav-tabs" id="tab-<?= $index ?>" role="tablist">
-                                <li class="nav-item" role="presentation">
-                                    <button class="nav-link active" id="source-tab-<?= $index ?>" data-bs-toggle="tab" data-bs-target="#source-<?= $index ?>" type="button" role="tab" onclick="loadSource(<?= $index ?>, '<?= urlencode($page['url']) ?>', '<?= $issue['line_number'] ?? 0 ?>', '<?= urlencode($htmlSnippet) ?>')">
-                                        <i class="bi bi-code-slash"></i> Full Page Source
-                                    </button>
-                                </li>
-                                <li class="nav-item" role="presentation">
-                                    <button class="nav-link" id="visual-tab-<?= $index ?>" data-bs-toggle="tab" data-bs-target="#visual-<?= $index ?>" type="button" role="tab" onclick="loadIframe(<?= $index ?>, '<?= urlencode($page['url']) ?>', '<?= urlencode($issue['selector']) ?>', '<?= $issue['code'] ?>')">
-                                        <i class="bi bi-eye"></i> Visual Preview
-                                    </button>
-                                </li>
-                            </ul>
-                            <div class="tab-content border-start border-end border-bottom p-3 bg-white" id="tabContent-<?= $index ?>">
-                                    <div class="tab-pane fade show active" id="source-<?= $index ?>" role="tabpanel" style="position: relative;">
-                                    <div id="loader-source-<?= $index ?>" class="position-absolute top-50 start-50 translate-middle d-none">
-                                        <div class="spinner-border text-primary" role="status">
-                                            <span class="visually-hidden">Loading...</span>
-                                        </div>
-                                    </div>
-                                    <div class="ratio ratio-16x9">
-                                        <iframe id="iframe-source-<?= $index ?>" src="about:blank" title="Page Source" class="border" onload="hideLoader('source', <?= $index ?>)"></iframe>
-                                    </div>
-                                </div>
-                                <div class="tab-pane fade" id="visual-<?= $index ?>" role="tabpanel" style="position: relative;">
-                                    <div id="loader-visual-<?= $index ?>" class="position-absolute top-50 start-50 translate-middle d-none">
-                                        <div class="spinner-border text-primary" role="status">
-                                            <span class="visually-hidden">Loading...</span>
-                                        </div>
-                                    </div>
-                                    <div class="ratio ratio-16x9">
-                                        <iframe id="iframe-<?= $index ?>" src="about:blank" title="Visual Preview" class="border" onload="hideLoader('visual', <?= $index ?>)"></iframe>
-                                    </div>
-                                    <div class="text-center mt-2 small text-muted">
-                                        <i class="bi bi-info-circle"></i> Element should be highlighted. <a href="view_in_context.php?url=<?= urlencode($page['url']) ?>&selector=<?= urlencode($issue['selector']) ?>" target="_blank">Open in new tab</a> if restricted.
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
             <?php endforeach; ?>
