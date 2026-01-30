@@ -75,6 +75,25 @@ foreach ($issues as $issue) {
     }
 }
 
+// Standardize Titles (Match site.php format)
+$reportRepo = new ReportRepository($db);
+foreach ($stepIssues as &$issue) {
+    if (empty($issue['wcag_criteria'])) continue;
+    
+    $criteriaRef = $reportRepo->mapIssueToCriteria($issue['wcag_criteria']);
+    if (!empty($criteriaRef)) {
+        $id = reset($criteriaRef);
+        // Format: "WCAG 1.1.1" or "Section 508" etc.
+        $prefix = is_numeric($id[0]) ? "WCAG $id" : $id;
+        
+        // Prepend if missing
+        if (!str_starts_with($issue['message'], $prefix)) {
+            $issue['message'] = "$prefix: " . $issue['message'];
+        }
+    }
+}
+unset($issue);
+
 // Calculate URL for THIS step
 $stepUrl = $journey['start_url'] ?? '';
 
