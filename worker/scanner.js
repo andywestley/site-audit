@@ -169,11 +169,11 @@ class Scanner {
 
                         // TRACK FOCUS HISTORY FOR TRAPS
                         if (step.type === 'keyDown' && step.key && step.key.toLowerCase() === 'tab') {
+                            logger.info(`[Focus Track] Tab pressed at Step ${stepNum}. Active Element: ${activeState.selector} (${activeState.tagName})`);
                             tabFocusHistory.push(activeState.selector);
+                            logger.info(`[Focus Track] Current History: ${JSON.stringify(tabFocusHistory)}`);
                         } else if (step.type === 'keyUp' && step.key && step.key.toLowerCase() === 'tab') {
-                            // Debounce/ignore keyUp if we track on keyDown, or vice versa. 
-                            // Usually better to track ONCE per interaction.
-                            // The journey has both keyDown and keyUp. We'll track on keyDown primarily.
+                            // Debounce/ignore keyUp
                         }
 
                         // Run Modular Interactivity Checks
@@ -764,8 +764,9 @@ class Scanner {
 
     checkKeyboardTrap(history, stepNum) {
         // Minimum cycle to detect (e.g. A -> B -> A -> B)
-        // We need at least 4 items to detect a 2-item cycle repeating twice, or 6 for a 3-item cycle.
-        if (history.length < 5) return [];
+        // We need at least 4 items to detect a 2-item cycle repeating twice.
+        // Relaxed from 5 to 4 to catch quick traps.
+        if (history.length < 4) return [];
 
         const issues = [];
 
@@ -795,6 +796,7 @@ class Scanner {
 
         const result = detectCycle(history);
         if (result.found) {
+            logger.info(`[Keyboard Trap] Cycle detected at step ${stepNum}: ${JSON.stringify(result.cycle)}`);
             // Check if we already reported this specific trap signature to avoid spamming?
             // For now, we return it, and let the UI handle deduplication or show it at the specific step it became obvious.
 

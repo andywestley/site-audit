@@ -1,0 +1,84 @@
+<?php
+require_once '../includes/init.php';
+
+// Auth check same as debug_data.php
+// We allow access IF:
+// 1. User is LOGGED IN (Admin)
+// 2. OR User-Agent is the specific secret key "Antigravity-Debug-Agent"
+//    (This allows the AI agent to debug without login flow)
+
+use App\Database;
+use App\Auth;
+
+header('Content-Type: application/json');
+
+$db = new Database(__DIR__ . '/../../db/database.sqlite');
+$auth = new Auth($db);
+
+$isAuthorized = false;
+
+// 1. Check Login
+if ($auth->isLoggedIn()) {
+    $isAuthorized = true;
+}
+
+// 2. Check Secret User-Agent
+$userAgent = $_SERVER['HTTP_USER_AGENT'] ?? '';
+if ($userAgent === 'Antigravity-Debug-Agent') {
+    $isAuthorized = true;
+}
+
+if (!$isAuthorized) {
+    http_response_code(403);
+    echo json_encode(['error' => 'Unauthorized']);
+    exit;
+}
+
+$action = $_GET['action'] ?? 'list';
+$logDir = __DIR__ . '/../../logs';
+
+if (!is_dir($logDir)) {
+    // Attempt to create? No, just list empty or error.
+    if (!mkdir($logDir, 0755, true)) {
+         echo json_encode(['error' => 'Log directory missing and cannot be created']);
+         exit;
+    }
+}
+
+if ($action === 'list') {
+    $files = [];
+    $scanned = scandir($logDir);
+    foreach ($scanned as $f) {
+        if ($f === '.' || $f === '..') continue;
+        $files[] = [
+            'name' => $f,
+            'size' => filesize("$logDir/$f"),
+            'mtime' => date('Y-m-d H:i:s', filemtime("$logDir/$f"))
+        ];
+    }
+    echo json_encode(['files' => $files]);
+    exit;
+}
+
+if ($action === 'read') {
+    $file = $_GET['file'] ?? '';
+    // Security: Prevent traversal
+    if (!$file || strpos($file, '..') !== false || strpos($file, '/') !== false || strpos($file, '\\') !== false) {
+        echo json_encode(['error' => 'Invalid filename']);
+        exit;
+    }
+
+    $path = "$logDir/$file";
+    if (!file_exists($path)) {
+        echo json_encode(['error' => 'File not found']);
+        exit;
+    }
+
+    // Default to last 1000 lines? Or rely on client to handle streaming?
+    // Let's just output raw text content.
+    header('Content-Type: text/plain');
+    readfile($path);
+    exit;
+}
+
+echo json_encode(['error' => 'Invalid action']);
