@@ -67,7 +67,7 @@ try {
     $existing = $stmtCheck->fetch();
 
     if ($existing) {
-        $stmtUpdate = $pdo->prepare("UPDATE pages SET status = 'queued', last_checked = NULL WHERE id = ?");
+        $stmtUpdate = $pdo->prepare("UPDATE pages SET status = 'queued' WHERE id = ?");
         $stmtUpdate->execute([$existing['id']]);
         debugLog("queue_journey.php: Re-queued existing journey page (Page ID: {$existing['id']})");
     } else {
