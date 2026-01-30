@@ -200,6 +200,20 @@ The following features are planned for future releases. Items are prioritized by
     *   **Redundant Entry (WCAG 3.3.7)**: Detect repeated data entry requirements.
     *   **Consistent Navigation (WCAG 3.2.3)**: Compare header/footer structure across multiple journey steps.
 
+### Phase 5: Reporting Intelligence
+1.  **Aggregation Intelligence (Issues vs. Instances)**
+    *   **Goal**: Decouple "Quantity of Failures" from "Severity of Problem" to prevent report fatigue.
+    *   **Proposed Solution**:
+        *   **Dual-Metric Dashboard**: 
+            *   *Metric 1 (Diversity)*: "Unique Violations" (e.g., "15 Types of Error").
+            *   *Metric 2 (Volume)*: "Total Instances" (e.g., "5,000 Occurrences").
+        *   **Heuristic Classification**:
+            *   *Template Issues*: Violations appearing on >X% (e.g., 80%) of scanned pages are flagged as "Systemic/Template".
+            *   *Content Issues*: Violations appearing on <Y% (e.g., 10%) of pages are flagged as "Isolated/Content".
+        *   **"Fix Impact" Projections**: 
+            *   New sorting view: "Potential Resolutions Descending".
+            *   Highlights high-leverage fixes (e.g., "Fixing this 1 Line of Code resolves 840 Issues").
+
 ### Planned Crawler Features
 1.  **Deep Crawl (Authenticated Static Scan)**:
     *   **Mechanic**: Merge "hidden" pages (Dashboard, Settings) into the global Site Score by using a "Login Journey" to pre-authenticate the crawler.
