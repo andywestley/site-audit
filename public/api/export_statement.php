@@ -308,8 +308,7 @@ debugLog("Starting Export Statement Script...");
         ['label' => 'Failed Criteria', 'value' => count($failingStats), 'bold' => false, 'sub' => 'WCAG Success Criteria']
     ]);
 
-        ['label' => 'Failed Criteria', 'value' => $uniqueCriteria, 'bold' => true, 'sub' => 'Unique WCAG criteria']
-    ]);
+
     
     // --- Helper: Badge Generator (Shared) ---
     $fnGetImpactBadge = function($count, $total, $tThresh, $cThresh) {

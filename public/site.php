@@ -199,8 +199,6 @@ require_once __DIR__ . '/includes/header.php';
 
     <!-- CONTEXTUAL DASHBOARD: STATIC ANALYSIS -->
     <?php if ($view === 'issues' || $view === 'pages'): ?>
-    <!-- CONTEXTUAL DASHBOARD: STATIC ANALYSIS -->
-    <?php if ($view === 'issues' || $view === 'pages'): ?>
     <div class="row g-3 mb-4">
         <!-- 1. SCORE -->
         <div class="col-md-3">
