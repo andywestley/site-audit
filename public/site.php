@@ -63,6 +63,41 @@ if ($view === 'journeys') {
         header("Location: site.php?id=$site_id&view=journeys&msg=deleted");
         exit;
     }
+    
+    // Aggregation for Interactive Breakdown Cards
+    $iStats = [
+        'A' => ['count'=>0, 'unique'=>[]],
+        'AA' => ['count'=>0, 'unique'=>[]],
+        'AAA' => ['count'=>0, 'unique'=>[]],
+        'BP' => ['count'=>0, 'unique'=>[]],
+        '508' => ['count'=>0, 'unique'=>[]],
+        'Review' => ['count'=>0, 'unique'=>[]]
+    ];
+    
+    // Efficiently fetch all issue criteria/codes for journeys in this site
+    $stmtAlloc = $db->getPdo()->prepare("SELECT i.wcag_criteria, i.code FROM issues i JOIN pages p ON i.page_id = p.id WHERE p.site_id = ? AND p.url LIKE 'JOURNEY:%'");
+    $stmtAlloc->execute([$site_id]);
+    while ($row = $stmtAlloc->fetch(PDO::FETCH_ASSOC)) {
+        $tags = explode(',', $row['wcag_criteria'] ?? '');
+        $code = $row['code'];
+        $catsFound = [];
+        
+        foreach ($tags as $t) {
+            $t = trim($t);
+            if (str_contains($t, 'wcag')) {
+                if (str_ends_with($t, 'aaa')) $catsFound['AAA'] = true;
+                elseif (str_ends_with($t, 'aa')) $catsFound['AA'] = true;
+                elseif (str_ends_with($t, 'a')) $catsFound['A'] = true;
+            } elseif ($t === 'best-practice') $catsFound['BP'] = true;
+            elseif ($t === 'section508') $catsFound['508'] = true;
+            elseif ($t === 'review-item') $catsFound['Review'] = true;
+        }
+        
+        foreach(array_keys($catsFound) as $cat) {
+            $iStats[$cat]['count']++;
+            $iStats[$cat]['unique'][$code] = true;
+        }
+    }
 }
 
 // Fetch History for Chart
@@ -477,6 +512,42 @@ require_once __DIR__ . '/includes/header.php';
                      </div>
                  </div>
             </div>
+        </div>
+        
+        <!-- INTERACTIVE CATEGORY BREAKDOWN -->
+        <div class="row g-3 mb-4">
+            <?php
+            $iCards = [
+                ['title' => 'WCAG 2.2 Level A', 'key' => 'A', 'bg' => 'bg-danger', 'text' => 'text-white'],
+                ['title' => 'WCAG 2.2 Level AA', 'key' => 'AA', 'bg' => 'bg-warning', 'text' => 'text-dark'],
+                ['title' => 'WCAG 2.2 Level AAA', 'key' => 'AAA', 'bg' => 'bg-primary', 'text' => 'text-white'],
+                ['title' => 'Section 508', 'key' => '508', 'bg' => 'bg-secondary', 'text' => 'text-white'],
+                ['title' => 'Best Practice', 'key' => 'BP', 'bg' => 'bg-success', 'text' => 'text-white'],
+                ['title' => 'Needs Review', 'key' => 'Review', 'bg' => 'bg-warning', 'text' => 'text-dark', 'border' => 'border-dark'],
+            ];
+            ?>
+            <?php foreach ($iCards as $ic): 
+                $s = $iStats[$ic['key']];
+                $uCount = count($s['unique']);
+                $iCount = $s['count'];
+            ?>
+            <div class="col-md-2">
+                <div class="card h-100 shadow-sm border-0 <?= $ic['border'] ?? '' ?>">
+                    <div class="card-body text-center p-3">
+                         <h6 class="card-subtitle mb-3 text-muted text-uppercase" style="font-size: 0.75rem;"><?= $ic['title'] ?></h6>
+                         
+                         <div class="mb-3">
+                            <div class="fs-2 fw-bold text-dark"><?= number_format($uCount) ?></div>
+                            <div class="small text-muted text-uppercase">Unique Issues</div>
+                         </div>
+                         <div>
+                            <div class="fs-2 fw-bold <?= $ic['text'] === 'text-white' ? 'text-dark' : 'text-dark' ?>"><?= number_format($iCount) ?></div>
+                            <div class="small text-muted text-uppercase">Total Instances</div>
+                         </div>
+                    </div>
+                </div>
+            </div>
+            <?php endforeach; ?>
         </div>
         
          <!-- CHART SECTION -->
