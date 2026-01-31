@@ -310,19 +310,13 @@ require_once __DIR__ . '/includes/header.php';
                 <div class="card-body text-center p-3">
                      <h6 class="card-subtitle mb-3 text-muted text-uppercase" style="font-size: 0.75rem;"><?= $c['title'] ?></h6>
                      
-                     <div class="row">
-                        <div class="col-6 border-end">
-                            <div class="display-6 fw-bold <?= $c['text'] === 'text-white' ? 'text-dark' : 'text-dark' ?>">
-                                <?= number_format($c['unique']) ?>
-                            </div>
-                            <span class="badge rounded-pill bg-light text-dark border">Unique</span>
-                        </div>
-                        <div class="col-6">
-                            <div class="display-6 fw-bold <?= $c['text'] === 'text-white' ? 'text-dark' : 'text-dark' ?>">
-                                <?= number_format($c['count']) ?>
-                            </div>
-                            <span class="badge rounded-pill <?= $c['bg'] ?> <?= $c['text'] ?>">Instances</span>
-                        </div>
+                     <div class="mb-3">
+                        <div class="fs-2 fw-bold text-dark"><?= number_format($c['unique']) ?></div>
+                        <div class="small text-muted text-uppercase">Unique Issues</div>
+                     </div>
+                     <div>
+                        <div class="fs-2 fw-bold <?= $c['text'] === 'text-white' ? 'text-dark' : 'text-dark' ?>"><?= number_format($c['count']) ?></div>
+                        <div class="small text-muted text-uppercase">Total Instances</div>
                      </div>
                 </div>
             </div>
