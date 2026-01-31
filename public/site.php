@@ -85,6 +85,7 @@ $dataBP = [];
 $data508 = [];
 $dataReview = [];
 $dataScore = [];
+$dataUnique = [];
 $dataPages = [];
 
 foreach ($historyData as $h) {
@@ -129,6 +130,10 @@ foreach ($historyData as $h) {
     
     // Pages History
     $dataPages[] = $h['total_pages'] ?? 0;
+    
+    // Unique Issues (Proxy: Count keys in issue_breakdown)
+    $bd = json_decode($h['issue_breakdown'] ?? '{}', true);
+    $dataUnique[] = is_array($bd) ? count($bd) : 0;
 }
 
 // Create Label Map for Filters
@@ -302,15 +307,6 @@ require_once __DIR__ . '/includes/header.php';
             <div class="card h-100 shadow-sm">
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
                     <span class="fw-bold text-muted">Performance Trend</span>
-                    <div class="d-flex align-items-center gap-3">
-                         <div class="btn-group btn-group-sm" role="group">
-                             <input type="radio" class="btn-check" name="chartMetric" id="metricIssues" autocomplete="off" checked>
-                             <label class="btn btn-outline-secondary" for="metricIssues">Total Instances</label>
-
-                             <input type="radio" class="btn-check" name="chartMetric" id="metricScore" autocomplete="off">
-                             <label class="btn btn-outline-secondary" for="metricScore">Score</label>
-                         </div>
-                    </div>
                 </div>
                 <div class="card-body">
                     <?php if (!empty($historyData)): ?>
@@ -352,6 +348,8 @@ require_once __DIR__ . '/includes/header.php';
             $jDataA = [];
             $jDataAA = [];
             $jDataAAA = [];
+            $jDataScore = [];
+            $jDataUnique = [];
             // ... other tags if needed
             
             foreach ($journeyHistory as $h) {
@@ -366,6 +364,17 @@ require_once __DIR__ . '/includes/header.php';
                 $cntAA = ($bd['wcag2aa']??0) + ($bd['wcag21aa']??0) + ($bd['wcag22aa']??0);
                 $jDataA[] = $cntA;
                 $jDataAA[] = $cntAA;
+                
+                // Calculate Journey Score (Proxy: Treat Journeys as Pages)
+                $jStats = $repo->calculateScore([
+                    'total_pages' => $h['total_journeys'] > 0 ? $h['total_journeys'] : 1, // Avoid divide by zero
+                    'issue_breakdown' => $h['issue_breakdown'],
+                    'site_wide_issues' => 0
+                ]);
+                $jDataScore[] = $jStats['score'];
+                
+                // Unique Issues
+                $jDataUnique[] = count($bd);
             }
         ?>
         <div class="row mb-4">
@@ -396,16 +405,7 @@ require_once __DIR__ . '/includes/header.php';
                     </div>
                      <div class="card-body">
                         <?php if (!empty($journeyHistory)): ?>
-                             <!-- Radio Toggles for Journey Chart -->
-                             <div class="d-flex justify-content-end mb-2">
-                                 <div class="btn-group btn-group-sm" role="group">
-                                     <input type="radio" class="btn-check" name="jChartMetric" id="jMetricIssues" autocomplete="off" checked>
-                                     <label class="btn btn-outline-secondary" for="jMetricIssues">Issues</label>
 
-                                     <input type="radio" class="btn-check" name="jChartMetric" id="jMetricSteps" autocomplete="off">
-                                     <label class="btn btn-outline-secondary" for="jMetricSteps">Steps</label>
-                                 </div>
-                             </div>
                             <canvas id="journeyChart" style="width: 100%; height: 200px;"></canvas>
                         <?php else: ?>
                             <div class="d-flex align-items-center justify-content-center h-100 text-muted" style="min-height: 200px;">
@@ -433,13 +433,23 @@ require_once __DIR__ . '/includes/header.php';
                     labels: <?= json_encode($jLabels) ?>,
                     datasets: [
                         {
+                            label: 'Journey Score',
+                            data: <?= json_encode($jDataScore) ?>,
+                            borderColor: '#20c997',
+                            backgroundColor: 'rgba(32, 201, 151, 0.1)',
+                            tension: 0.4,
+                            yAxisID: 'y1',
+                            borderWidth: 3,
+                            pointRadius: 0,
+                            pointHoverRadius: 6
+                        },
+                        {
                             label: 'Journeys',
                             data: <?= json_encode($jDataJourneys) ?>,
                             borderColor: '#0d6efd',
                             backgroundColor: '#0d6efd',
                             tension: 0.1,
                             yAxisID: 'y1',
-                            hidden: true 
                         },
                         {
                             label: 'Interactions (Steps)',
@@ -447,7 +457,15 @@ require_once __DIR__ . '/includes/header.php';
                             borderColor: '#198754',
                             tension: 0.1,
                             yAxisID: 'y1',
-                            hidden: true
+                        },
+                        {
+                            label: 'Unique Issues',
+                            data: <?= json_encode($jDataUnique) ?>,
+                            borderColor: '#fd7e14', // Orange
+                            borderDash: [5, 5],
+                            tension: 0.1,
+                            yAxisID: 'y1', // Right Axis
+                            pointStyle: 'rectRot'
                         },
                         {
                             label: 'Issues (A)',
@@ -481,35 +499,13 @@ require_once __DIR__ . '/includes/header.php';
                     interaction: { mode: 'index', intersect: false },
                     scales: {
                         y: { type: 'linear', display: true, position: 'left', title: {display:true, text:'Issues'}, beginAtZero: true },
-                        y1: { type: 'linear', display: true, position: 'right', title: {display:true, text:'Count'}, beginAtZero: true, grid: {drawOnChartArea: false} }
+                        y1: { type: 'linear', display: true, position: 'right', title: {display:true, text:'Score / Scope'}, beginAtZero: true, grid: {drawOnChartArea: false}, suggestedMax: 100 }
                     },
                     plugins: { legend: { position: 'bottom' } }
                 }
             });
 
-            // Toggle Listener
-            document.querySelectorAll('input[name="jChartMetric"]').forEach(radio => {
-                radio.addEventListener('change', function(e) {
-                    const isSteps = e.target.id === 'jMetricSteps';
-                    
-                    // Issues View: Show Issues (2,3,4), Hide Journeys/Steps (0,1)
-                    // Steps View: Show Journeys/Steps (0,1), Hide Issues (2,3,4)
-                    
-                    if (isSteps) {
-                         jChart.show(0); // Journeys
-                         jChart.show(1); // Steps
-                         jChart.hide(2); // A
-                         jChart.hide(3); // AA
-                         jChart.hide(4); // Total
-                    } else {
-                         jChart.hide(0);
-                         jChart.hide(1);
-                         jChart.show(2);
-                         jChart.show(3);
-                         jChart.show(4);
-                    }
-                });
-            });
+
         });
         </script>
         <?php endif; ?>
@@ -989,6 +985,16 @@ require_once __DIR__ . '/includes/header.php';
                         hidden: true,
                          yAxisID: 'y'
                     },
+
+                    {
+                        label: 'Unique Issues',
+                        data: <?= json_encode($dataUnique) ?>,
+                        borderColor: '#fd7e14', // Orange
+                        borderDash: [5, 5],
+                        tension: 0.1,
+                        yAxisID: 'y1', // Right Axis
+                        pointStyle: 'rectRot'
+                    },
                     {
                         label: 'Section 508',
                         data: <?= json_encode($data508) ?>,
@@ -1046,30 +1052,11 @@ require_once __DIR__ . '/includes/header.php';
                     x: { grid: { display: false } }
                 }
             }
-        });
-
-        // Static Chart Toggle Logic
-        const toggleStatic = () => {
-            const isScore = document.getElementById('metricScore').checked;
-            // 0:Score, 1:Pages, 2:Total, 3:SiteWide, 4:A, 5:AA, 6:AAA, 7:508, 8:BP, 9:Review
-            if (isScore) {
-                chart.show(0); // Score
-                // Hide Issue Breakdown
-                [2,3,4,5,6,7,8,9].forEach(i => chart.hide(i));
-            } else {
-                chart.hide(0); // Score
-                // Show Main Issues
-                [2,3,4,5,8].forEach(i => chart.show(i));
-                // Keep noisy ones hidden
-                [6,7,9].forEach(i => chart.hide(i)); 
             }
-        };
-        
-        document.querySelectorAll('input[name="chartMetric"]').forEach(el => {
-            el.addEventListener('change', toggleStatic);
         });
-        // Initialize state
-        toggleStatic();
+        // Toggles Removed as per request (Dual Axis Design)
+
+
 
         // Function to toggle datasets via checkboxes
         function toggleDataset(index) {
