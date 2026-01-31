@@ -406,47 +406,51 @@ require_once __DIR__ . '/includes/header.php';
         <div class="row g-3 mb-4">
             <!-- 1. SCORE -->
             <div class="col-md-3">
-                <div class="card shadow-sm border-0 h-100">
+                <div class="card h-100 shadow-sm border-0">
                     <div class="card-body text-center d-flex flex-column justify-content-center">
-                        <h5 class="card-title text-muted text-uppercase fs-6">Journey Score</h5>
-                        <div class="display-1 fw-bold <?= $scoreClass ?> my-2"><?= $currScore ?></div>
-                        <span class="badge rounded-pill <?= $scoreBg ?>"><?= $scoreLabel ?></span>
-                    </div>
-                    <div class="card-footer bg-transparent border-0 text-center text-muted small pb-3">
-                        Aggregated Health
+                        <h6 class="card-title text-muted text-uppercase small">Journey Score</h6>
+                        <?php 
+                            // Use text colors to match badge logic
+                            $textClass = $currScore >= 80 ? 'text-success' : ($currScore >= 50 ? 'text-warning' : 'text-danger'); 
+                            $badgeClass = $currScore >= 80 ? 'bg-success' : ($currScore >= 50 ? 'bg-warning' : 'bg-danger'); 
+                        ?>
+                        <div class="display-4 fw-bold my-2 <?= $textClass ?>"><?= $currScore ?></div>
+                        <div>
+                             <span class="badge <?= $badgeClass ?>"><?= $scoreLabel ?></span>
+                        </div>
                     </div>
                 </div>
             </div>
             
             <!-- 2. UNIQUE ISSUES -->
             <div class="col-md-3">
-                 <div class="card shadow-sm border-0 h-100">
+                <div class="card h-100 shadow-sm border-0 border-start border-4 border-warning">
                      <div class="card-body text-center d-flex flex-column justify-content-center">
-                         <h5 class="card-title text-muted text-uppercase fs-6">Unique Issues</h5>
-                         <div class="display-1 fw-bold text-dark my-2"><?= $currUnique ?></div>
-                         <div class="text-muted small">Distinct Variation Types</div>
+                         <h6 class="card-title text-muted text-uppercase small">Unique Issues</h6>
+                         <div class="display-4 fw-bold text-dark my-2"><?= $currUnique ?></div>
+                         <small class="text-muted">Distinct Violation Types</small>
                      </div>
                  </div>
             </div>
 
             <!-- 3. TOTAL INSTANCES -->
             <div class="col-md-3">
-                 <div class="card shadow-sm border-0 h-100">
+                <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
                      <div class="card-body text-center d-flex flex-column justify-content-center">
-                         <h5 class="card-title text-muted text-uppercase fs-6">Total Instances</h5>
-                         <div class="display-1 fw-bold text-dark my-2"><?= number_format($currTotal) ?></div>
-                         <div class="text-muted small">Total Occurrences Found</div>
+                         <h6 class="card-title text-muted text-uppercase small">Total Instances</h6>
+                         <div class="display-4 fw-bold text-dark my-2"><?= number_format($currTotal) ?></div>
+                         <small class="text-muted">Total Occurrences Found</small>
                      </div>
                  </div>
             </div>
 
             <!-- 4. TOTAL JOURNEYS -->
             <div class="col-md-3">
-                 <div class="card shadow-sm border-0 h-100">
+                <div class="card h-100 shadow-sm border-0 border-start border-4 border-primary">
                      <div class="card-body text-center d-flex flex-column justify-content-center">
-                         <h5 class="card-title text-muted text-uppercase fs-6">Total Journeys</h5>
-                         <div class="display-1 fw-bold text-primary my-2"><?= $totalJourneys ?></div>
-                         <div class="text-muted small"><?= $totalSteps ?> Interactions</div>
+                         <h6 class="card-title text-muted text-uppercase small">Total Journeys</h6>
+                         <div class="display-4 fw-bold text-dark my-2"><?= $totalJourneys ?></div>
+                         <small class="text-muted"><?= $totalSteps ?> Interactions</small>
                      </div>
                  </div>
             </div>
@@ -951,11 +955,11 @@ require_once __DIR__ . '/includes/header.php';
                             ?>
                                 <tr>
                                     <td>
-                                        <h5 class="mb-0">
+                                        <div class="fw-bold">
                                             <a href="journey_report.php?id=<?= $j['id'] ?>" class="text-decoration-none text-dark">
                                                 <?= htmlspecialchars($j['name']) ?>
                                             </a>
-                                        </h5>
+                                        </div>
                                         <small class="text-muted d-block text-truncate" style="max-width: 300px;">
                                             <?= htmlspecialchars($j['description'] ?? '') ?>
                                         </small>
@@ -974,8 +978,13 @@ require_once __DIR__ . '/includes/header.php';
                                     <td>
                                         <?php if($hasData): ?>
                                             <div class="d-flex flex-wrap gap-2">
-                                                <span class="badge bg-danger" title="Level A">A: <?= $c['A'] ?></span>
-                                                <span class="badge bg-warning text-dark" title="Level AA">AA: <?= $c['AA'] ?></span>
+                                                <?php if($c['A'] > 0): ?><span class="badge bg-danger" title="Level A">A: <?= $c['A'] ?></span><?php endif; ?>
+                                                <?php if($c['AA'] > 0): ?><span class="badge bg-warning text-dark" title="Level AA">AA: <?= $c['AA'] ?></span><?php endif; ?>
+                                                <?php if(($c['AAA']??0) > 0): ?><span class="badge bg-primary" title="Level AAA">AAA: <?= $c['AAA'] ?></span><?php endif; ?>
+                                                <?php if(($c['BP']??0) > 0): ?><span class="badge bg-success" title="Best Practice">BP: <?= $c['BP'] ?></span><?php endif; ?>
+                                                <?php if(($c['508']??0) > 0): ?><span class="badge bg-secondary" title="Section 508">508: <?= $c['508'] ?></span><?php endif; ?>
+                                                <?php if(($c['Review']??0) > 0): ?><span class="badge bg-warning text-dark border border-dark" title="Needs Review">Rev: <?= $c['Review'] ?></span><?php endif; ?>
+                                                <?php if(array_sum($c) === 0): ?><span class="text-success small"><i class="bi bi-check-circle me-1"></i>Pass</span><?php endif; ?>
                                             </div>
                                         <?php else: ?>
                                             <span class="text-muted small">-</span>
