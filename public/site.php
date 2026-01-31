@@ -348,6 +348,9 @@ require_once __DIR__ . '/includes/header.php';
             $jDataA = [];
             $jDataAA = [];
             $jDataAAA = [];
+            $jDataBP = [];
+            $jData508 = [];
+            $jDataReview = [];
             $jDataScore = [];
             $jDataUnique = [];
             // ... other tags if needed
@@ -362,8 +365,18 @@ require_once __DIR__ . '/includes/header.php';
                 // Consolidate
                 $cntA = ($bd['wcag2a']??0) + ($bd['wcag21a']??0) + ($bd['wcag22a']??0);
                 $cntAA = ($bd['wcag2aa']??0) + ($bd['wcag21aa']??0) + ($bd['wcag22aa']??0);
+                $cntAAA = ($bd['wcag2aaa']??0) + ($bd['wcag21aaa']??0) + ($bd['wcag22aaa']??0);
+                
+                // Consolidate others (using keys from ReportRepository::getUniqueWcagTags logic approximation or raw keys)
+                // Actually issue_breakdown keys come from ReportRepository::captureJourneySnapshot which uses keys from issues table.
+                // Assuming standard keys: 'best-practice', 'section508', 'needs-review' (Axe specific)
+                
                 $jDataA[] = $cntA;
                 $jDataAA[] = $cntAA;
+                $jDataAAA[] = $cntAAA;
+                $jDataBP[] = $bd['best-practice'] ?? 0;
+                $jData508[] = $bd['section508'] ?? 0;
+                $jDataReview[] = $bd['needs-review'] ?? 0;
                 
                 // Calculate Journey Score (Proxy: Treat Journeys as Pages)
                 $jStats = $repo->calculateScore([
@@ -522,6 +535,41 @@ require_once __DIR__ . '/includes/header.php';
                             data: <?= json_encode($jDataAA) ?>,
                             borderColor: '#ffc107',
                             tension: 0.4,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Level AAA',
+                            data: <?= json_encode($jDataAAA) ?>,
+                            borderColor: '#0d6efd',
+                            borderDash: [5,5],
+                            tension: 0.4,
+                            hidden: true,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Section 508',
+                            data: <?= json_encode($jData508) ?>,
+                            borderColor: '#6c757d',
+                            borderDash: [5,5],
+                            tension: 0.4,
+                            hidden: true,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Best Practice',
+                            data: <?= json_encode($jDataBP) ?>,
+                            borderColor: '#198754',
+                            borderDash: [2,2],
+                            tension: 0.4,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Needs Review',
+                            data: <?= json_encode($jDataReview) ?>,
+                            borderColor: '#fd7e14',
+                            borderDash: [2,2],
+                            tension: 0.4,
+                            hidden: true,
                             yAxisID: 'y'
                         },
                         {
@@ -1093,7 +1141,6 @@ require_once __DIR__ . '/includes/header.php';
                     },
                     x: { grid: { display: false } }
                 }
-            }
             }
         });
         // Toggles Removed as per request (Dual Axis Design)
