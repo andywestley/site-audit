@@ -671,7 +671,7 @@ require_once __DIR__ . '/includes/header.php';
                     <thead class="table-light">
                         <tr>
                             <th data-type="text">Issue Description <span class="badge bg-secondary rounded-pill ms-1"><?= $uniqueIssuesCount ?></span></th>
-                            <th data-type="text">Tags</th>
+                            <th data-type="text">Issue breakdown</th>
                             <th data-type="text">Scope</th>
                             <th class="text-center" data-type="numeric">Pages Affected</th>
                             <th class="text-center" data-type="numeric">Total Instances <span class="badge bg-secondary rounded-pill ms-1"><?= $totalInstancesCount ?></span></th>
@@ -804,7 +804,7 @@ require_once __DIR__ . '/includes/header.php';
                         <tr>
                             <th data-type="text">URL</th>
                             <th data-type="numeric">Issues</th>
-                            <th data-type="text">Tags</th>
+                            <th data-type="text">Issue breakdown</th>
                             <th data-type="text">Last Checked</th>
                         </tr>
                     </thead>
@@ -978,12 +978,12 @@ require_once __DIR__ . '/includes/header.php';
                                     <td>
                                         <?php if($hasData): ?>
                                             <div class="d-flex flex-wrap gap-2">
-                                                <?php if($c['A'] > 0): ?><span class="badge bg-danger" title="Level A">A: <?= $c['A'] ?></span><?php endif; ?>
-                                                <?php if($c['AA'] > 0): ?><span class="badge bg-warning text-dark" title="Level AA">AA: <?= $c['AA'] ?></span><?php endif; ?>
-                                                <?php if(($c['AAA']??0) > 0): ?><span class="badge bg-primary" title="Level AAA">AAA: <?= $c['AAA'] ?></span><?php endif; ?>
-                                                <?php if(($c['BP']??0) > 0): ?><span class="badge bg-success" title="Best Practice">BP: <?= $c['BP'] ?></span><?php endif; ?>
-                                                <?php if(($c['508']??0) > 0): ?><span class="badge bg-secondary" title="Section 508">508: <?= $c['508'] ?></span><?php endif; ?>
-                                                <?php if(($c['Review']??0) > 0): ?><span class="badge bg-warning text-dark border border-dark" title="Needs Review">Rev: <?= $c['Review'] ?></span><?php endif; ?>
+                                                <?php if($c['A'] > 0): ?><span class="badge bg-danger">Level A</span><?php endif; ?>
+                                                <?php if($c['AA'] > 0): ?><span class="badge bg-warning text-dark">Level AA</span><?php endif; ?>
+                                                <?php if(($c['AAA']??0) > 0): ?><span class="badge bg-primary">Level AAA</span><?php endif; ?>
+                                                <?php if(($c['BP']??0) > 0): ?><span class="badge bg-success">Best Practice</span><?php endif; ?>
+                                                <?php if(($c['508']??0) > 0): ?><span class="badge bg-secondary">Section 508</span><?php endif; ?>
+                                                <?php if(($c['Review']??0) > 0): ?><span class="badge bg-warning text-dark border border-dark">Needs Review</span><?php endif; ?>
                                                 <?php if(array_sum($c) === 0): ?><span class="text-success small"><i class="bi bi-check-circle me-1"></i>Pass</span><?php endif; ?>
                                             </div>
                                         <?php else: ?>
