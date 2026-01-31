@@ -276,13 +276,31 @@ require_once __DIR__ . '/includes/header.php';
         <?php
         $c = $currentStats['counts'];
         
+        // Calculate Unique Counts per Category from $allStats
+        $uCounts = ['A'=>0, 'AA'=>0, 'AAA'=>0, 'BP'=>0, '508'=>0, 'Review'=>0];
+        foreach ($allStats as $issue) {
+            $tags = explode(',', $issue['wcag_criteria'] ?? '');
+            $catsFound = [];
+            foreach ($tags as $t) {
+                $t = trim($t);
+                if (str_contains($t, 'wcag')) {
+                    if (str_ends_with($t, 'aaa')) $catsFound['AAA'] = true;
+                    elseif (str_ends_with($t, 'aa')) $catsFound['AA'] = true;
+                    elseif (str_ends_with($t, 'a')) $catsFound['A'] = true;
+                } elseif ($t === 'best-practice') $catsFound['BP'] = true;
+                elseif ($t === 'section508') $catsFound['508'] = true;
+                elseif ($t === 'review-item') $catsFound['Review'] = true;
+            }
+            foreach(array_keys($catsFound) as $cat) $uCounts[$cat]++;
+        }
+
         $cards = [
-            ['title' => 'WCAG 2.2 Level A', 'count' => $c['A'], 'bg' => 'bg-danger', 'text' => 'text-white'],
-            ['title' => 'WCAG 2.2 Level AA', 'count' => $c['AA'], 'bg' => 'bg-warning', 'text' => 'text-dark'],
-            ['title' => 'WCAG 2.2 Level AAA', 'count' => $c['AAA'], 'bg' => 'bg-primary', 'text' => 'text-white'],
-            ['title' => 'Section 508', 'count' => $c['508'], 'bg' => 'bg-secondary', 'text' => 'text-white'],
-            ['title' => 'Best Practice', 'count' => $c['BP'], 'bg' => 'bg-success', 'text' => 'text-white'],
-            ['title' => 'Needs Review', 'count' => $c['Review'], 'bg' => 'bg-warning', 'text' => 'text-dark', 'border' => 'border-dark'],
+            ['title' => 'WCAG 2.2 Level A', 'count' => $c['A'], 'unique' => $uCounts['A'], 'bg' => 'bg-danger', 'text' => 'text-white'],
+            ['title' => 'WCAG 2.2 Level AA', 'count' => $c['AA'], 'unique' => $uCounts['AA'], 'bg' => 'bg-warning', 'text' => 'text-dark'],
+            ['title' => 'WCAG 2.2 Level AAA', 'count' => $c['AAA'], 'unique' => $uCounts['AAA'], 'bg' => 'bg-primary', 'text' => 'text-white'],
+            ['title' => 'Section 508', 'count' => $c['508'], 'unique' => $uCounts['508'], 'bg' => 'bg-secondary', 'text' => 'text-white'],
+            ['title' => 'Best Practice', 'count' => $c['BP'], 'unique' => $uCounts['BP'], 'bg' => 'bg-success', 'text' => 'text-white'],
+            ['title' => 'Needs Review', 'count' => $c['Review'], 'unique' => $uCounts['Review'], 'bg' => 'bg-warning', 'text' => 'text-dark', 'border' => 'border-dark'],
         ];
         ?>
 
@@ -290,11 +308,22 @@ require_once __DIR__ . '/includes/header.php';
         <div class="col-md-2">
             <div class="card h-100 shadow-sm border-0 <?= $c['border'] ?? '' ?>">
                 <div class="card-body text-center p-3">
-                     <h6 class="card-subtitle mb-2 text-muted text-uppercase" style="font-size: 0.75rem;"><?= $c['title'] ?></h6>
-                     <div class="display-6 fw-bold <?= $c['text'] === 'text-white' ? 'text-dark' : 'text-dark' ?>">
-                         <?= number_format($c['count']) ?>
+                     <h6 class="card-subtitle mb-3 text-muted text-uppercase" style="font-size: 0.75rem;"><?= $c['title'] ?></h6>
+                     
+                     <div class="row">
+                        <div class="col-6 border-end">
+                            <div class="display-6 fw-bold <?= $c['text'] === 'text-white' ? 'text-dark' : 'text-dark' ?>">
+                                <?= number_format($c['unique']) ?>
+                            </div>
+                            <span class="badge rounded-pill bg-light text-dark border">Unique</span>
+                        </div>
+                        <div class="col-6">
+                            <div class="display-6 fw-bold <?= $c['text'] === 'text-white' ? 'text-dark' : 'text-dark' ?>">
+                                <?= number_format($c['count']) ?>
+                            </div>
+                            <span class="badge rounded-pill <?= $c['bg'] ?> <?= $c['text'] ?>">Instances</span>
+                        </div>
                      </div>
-                     <span class="badge rounded-pill <?= $c['bg'] ?> <?= $c['text'] ?>" style="font-size: 0.6rem;">Issues</span>
                 </div>
             </div>
         </div>
