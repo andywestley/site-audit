@@ -376,36 +376,78 @@ require_once __DIR__ . '/includes/header.php';
                 // Unique Issues
                 $jDataUnique[] = count($bd);
             }
+            
+            // Get Latest Stats for Dashboard
+            $lastIndex = count($jDataScore) - 1;
+            $currScore = $lastIndex >= 0 ? $jDataScore[$lastIndex] : 0;
+            $currUnique = $lastIndex >= 0 ? $jDataUnique[$lastIndex] : 0;
+            $currTotal = $lastIndex >= 0 ? $jDataTotal[$lastIndex] : 0;
+            // $totalJourneys calculated live above
+            
+            $scoreClass = $currScore >= 80 ? 'text-success' : ($currScore >= 50 ? 'text-warning' : 'text-danger');
+            $scoreLabel = $currScore >= 80 ? 'Good' : ($currScore >= 50 ? 'Fair' : 'Critical');
+            $scoreBg = $currScore >= 80 ? 'bg-success' : ($currScore >= 50 ? 'bg-warning' : 'bg-danger');
         ?>
-        <div class="row mb-4">
-             <div class="col-md-3">
+        
+        <!-- DASHBOARD GRID -->
+        <div class="row g-3 mb-4">
+            <!-- 1. SCORE -->
+            <div class="col-md-3">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body text-center d-flex flex-column justify-content-center">
+                        <h5 class="card-title text-muted text-uppercase fs-6">Journey Score</h5>
+                        <div class="display-1 fw-bold <?= $scoreClass ?> my-2"><?= $currScore ?></div>
+                        <span class="badge rounded-pill <?= $scoreBg ?>"><?= $scoreLabel ?></span>
+                    </div>
+                    <div class="card-footer bg-transparent border-0 text-center text-muted small pb-3">
+                        Aggregated Health
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 2. UNIQUE ISSUES -->
+            <div class="col-md-3">
+                 <div class="card shadow-sm border-0 h-100">
+                     <div class="card-body text-center d-flex flex-column justify-content-center">
+                         <h5 class="card-title text-muted text-uppercase fs-6">Unique Issues</h5>
+                         <div class="display-1 fw-bold text-dark my-2"><?= $currUnique ?></div>
+                         <div class="text-muted small">Distinct Variation Types</div>
+                     </div>
+                 </div>
+            </div>
+
+            <!-- 3. TOTAL INSTANCES -->
+            <div class="col-md-3">
+                 <div class="card shadow-sm border-0 h-100">
+                     <div class="card-body text-center d-flex flex-column justify-content-center">
+                         <h5 class="card-title text-muted text-uppercase fs-6">Total Instances</h5>
+                         <div class="display-1 fw-bold text-dark my-2"><?= number_format($currTotal) ?></div>
+                         <div class="text-muted small">Total Occurrences Found</div>
+                     </div>
+                 </div>
+            </div>
+
+            <!-- 4. TOTAL JOURNEYS -->
+            <div class="col-md-3">
                  <div class="card shadow-sm border-0 h-100">
                      <div class="card-body text-center d-flex flex-column justify-content-center">
                          <h5 class="card-title text-muted text-uppercase fs-6">Total Journeys</h5>
                          <div class="display-1 fw-bold text-primary my-2"><?= $totalJourneys ?></div>
-                         <div class="text-muted small">Interactive flows defined</div>
+                         <div class="text-muted small"><?= $totalSteps ?> Interactions</div>
                      </div>
                  </div>
-             </div>
-             <div class="col-md-3">
-                 <div class="card shadow-sm border-0 h-100">
-                     <div class="card-body text-center d-flex flex-column justify-content-center">
-                         <h5 class="card-title text-muted text-uppercase fs-6">Total Interactions</h5>
-                         <div class="display-1 fw-bold text-dark my-2"><?= $totalSteps ?></div>
-                         <div class="text-muted small">Steps across all journeys</div>
-                     </div>
-                 </div>
-             </div>
-             
-             <!-- CHART CARD -->
-             <div class="col-md-6">
+            </div>
+        </div>
+        
+         <!-- CHART SECTION -->
+        <div class="row mb-4">
+             <div class="col-12">
                  <div class="card h-100 shadow-sm">
                     <div class="card-header bg-white d-flex justify-content-between align-items-center">
                         <span class="fw-bold text-muted">Journey Trends</span>
                     </div>
                      <div class="card-body">
                         <?php if (!empty($journeyHistory)): ?>
-
                             <canvas id="journeyChart" style="width: 100%; height: 200px;"></canvas>
                         <?php else: ?>
                             <div class="d-flex align-items-center justify-content-center h-100 text-muted" style="min-height: 200px;">
