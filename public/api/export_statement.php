@@ -279,7 +279,9 @@ debugLog("Starting Export Statement Script...");
              $groupedIssues[$key]['pages'] = array_unique(array_merge($groupedIssues[$key]['pages'], $i['urls'] ?? []));
         }
     }
-    ksort($groupedIssues, SORT_NATURAL);
+    uasort($groupedIssues, function($a, $b) {
+        return strnatcasecmp($a['description'], $b['description']);
+    });
 
     $snap = $repo->getLiveSnapshot($site_id);
     $scoreStats = $repo->calculateScore($snap); 
@@ -393,6 +395,9 @@ debugLog("Starting Export Statement Script...");
     
     // 3. Journey Interactive Issues (Aggregated)
     $journeyViolations = $repo->getJourneyViolations($site_id);
+    usort($journeyViolations, function($a, $b) {
+        return strnatcasecmp($a['message'], $b['message']);
+    });
     if (!empty($journeyViolations)) {
         $journeyDetailsHtml .= '<h4 style="margin-top:2rem;">Common Interactive Issues</h4>';
         $journeyDetailsHtml .= '<p>Issues identified across multiple journeys, classified by impact.</p>';
