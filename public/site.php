@@ -1122,21 +1122,27 @@ require_once __DIR__ . '/includes/header.php';
                                         </div>
                                         
                                         <div class="dropdown">
-                                            <button class="btn btn-light btn-sm" type="button" data-bs-toggle="dropdown">
-                                                <i class="bi bi-three-dots-vertical"></i>
+                                            <button class="btn btn-primary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                                Actions
                                             </button>
-                                            <ul class="dropdown-menu dropdown-menu-end shadow">
+                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 fs-6">
                                                 <li>
                                                     <form method="POST" class="d-inline">
                                                         <input type="hidden" name="queue_journey_id" value="<?= $j['id'] ?>">
-                                                        <button type="submit" class="dropdown-item"><i class="bi bi-arrow-clockwise me-2"></i>Rescan now</button>
+                                                        <button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2">
+                                                            <i class="bi bi-arrow-clockwise text-primary"></i>
+                                                            <span>Rescan now</span>
+                                                        </button>
                                                     </form>
                                                 </li>
-                                                <li><hr class="dropdown-divider"></li>
+                                                <li><hr class="dropdown-divider my-1"></li>
                                                 <li>
                                                     <form method="POST" class="d-inline" onsubmit="return confirm('Delete this journey?');">
                                                         <input type="hidden" name="delete_journey_id" value="<?= $j['id'] ?>">
-                                                        <button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash me-2"></i>Delete</button>
+                                                        <button type="submit" class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger">
+                                                            <i class="bi bi-trash"></i>
+                                                            <span>Delete journey</span>
+                                                        </button>
                                                     </form>
                                                 </li>
                                             </ul>
