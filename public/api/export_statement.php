@@ -319,7 +319,7 @@ debugLog("Starting Export Statement Script...");
         $staticDetailsHtml = '<p>No static analysis issues were found.</p>';
     } else {
         // V2 Clean Table "Issues arising from static analysis"
-        $staticDetailsHtml = '<table class="data-table"><thead><tr><th style="width: 60%">Description of Issue</th><th style="width: 40%">Affected Pages</th></tr></thead><tbody>';
+        $staticDetailsHtml = '<table class="data-table"><thead><tr><th style="width: 60%">Issue description</th><th style="width: 40%">Affected Pages</th></tr></thead><tbody>';
         
         foreach ($groupedIssues as $g) {
             $desc = htmlspecialchars(htmlspecialchars_decode($g['description']));
@@ -401,7 +401,7 @@ debugLog("Starting Export Statement Script...");
     if (!empty($journeyViolations)) {
         $journeyDetailsHtml .= '<h4 style="margin-top:2rem;">Common Interactive Issues</h4>';
         $journeyDetailsHtml .= '<p>Issues identified across multiple journeys, classified by impact.</p>';
-        $journeyDetailsHtml .= '<table class="data-table"><thead><tr><th style="width: 60%">Issue Description</th><th style="width: 20%">Journeys Affected</th><th style="width: 20%">Impact</th></tr></thead><tbody>';
+        $journeyDetailsHtml .= '<table class="data-table"><thead><tr><th style="width: 60%">Issue description</th><th style="width: 20%">Journeys Affected</th><th style="width: 20%">Impact</th></tr></thead><tbody>';
         
         foreach ($journeyViolations as $jv) {
             $jDesc = htmlspecialchars($jv['message']);
