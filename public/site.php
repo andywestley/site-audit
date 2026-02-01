@@ -1098,9 +1098,12 @@ require_once __DIR__ . '/includes/header.php';
                                 <div class="px-4 border-start d-none d-lg-block" style="width: 300px;">
                                     <?php if($hasData && !$isQueued): ?>
                                         <div class="d-flex flex-wrap gap-1">
-                                            <?php if($c['A'] > 0): ?><span class="badge bg-danger">A: <?= $c['A'] ?></span><?php endif; ?>
-                                            <?php if($c['AA'] > 0): ?><span class="badge bg-warning text-dark">AA: <?= $c['AA'] ?></span><?php endif; ?>
-                                            <?php if(($c['BP']??0) > 0): ?><span class="badge bg-success">BP: <?= $c['BP'] ?></span><?php endif; ?>
+                                            <?php if($c['A'] > 0): ?><span class="badge bg-danger">Level A</span><?php endif; ?>
+                                            <?php if($c['AA'] > 0): ?><span class="badge bg-warning text-dark">Level AA</span><?php endif; ?>
+                                            <?php if(($c['AAA']??0) > 0): ?><span class="badge bg-primary">Level AAA</span><?php endif; ?>
+                                            <?php if(($c['BP']??0) > 0): ?><span class="badge bg-success">Best Practice</span><?php endif; ?>
+                                            <?php if(($c['508']??0) > 0): ?><span class="badge bg-secondary">Section 508</span><?php endif; ?>
+                                            <?php if(($c['Review']??0) > 0): ?><span class="badge bg-warning text-dark border border-dark">Needs Review</span><?php endif; ?>
                                             <?php if(array_sum($c) === 0): ?><span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Pass</span><?php endif; ?>
                                         </div>
                                     <?php elseif($isQueued): ?>
