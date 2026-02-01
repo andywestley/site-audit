@@ -26,11 +26,7 @@ debugLog("Starting Export Statement Script...");
     if (!$site) throw new Exception("Site not found for ID: $site_id");
     debugLog("Site fetched: " . $site['name']);
 
-    // --- 0. Fetch Settings for Thresholds ---
-    $stmtSettings = $pdo->query("SELECT key, value FROM settings WHERE key IN ('template_threshold', 'content_threshold')");
-    $settingsMap = $stmtSettings->fetchAll(PDO::FETCH_KEY_PAIR);
-    $tmplThresh = (int)($settingsMap['template_threshold'] ?? 80);
-    $contThresh = (int)($settingsMap['content_threshold'] ?? 10);
+
 
     // --- 1. Fetch Static Issues (Enhanced) ---
     debugLog("Fetching IssuesWithLocations (Static)...");
@@ -310,14 +306,7 @@ debugLog("Starting Export Statement Script...");
 
 
     
-    // --- Helper: Badge Generator (Shared) ---
-    $fnGetImpactBadge = function($count, $total, $tThresh, $cThresh) {
-        if ($total <= 0) return '';
-        $pct = ($count / $total) * 100;
-        if ($pct >= $tThresh) return '<span class="badge" style="background:#6f42c1;color:#fff;padding:2px 6px;border-radius:4px;font-size:0.8em;vertical-align:middle;margin-left:5px;">Template</span>';
-        if ($pct <= $cThresh) return '<span class="badge" style="background:#0dcaf0;color:#000;padding:2px 6px;border-radius:4px;font-size:0.8em;vertical-align:middle;margin-left:5px;">Content</span>';
-        return '';
-    };
+
 
     // 2b. Details (Grouped by Criteria -> Subheadings)
     // Refactored to use the grouped array for details, but we need page counts for badges.
@@ -335,8 +324,7 @@ debugLog("Starting Export Statement Script...");
             $pages = $g['pages'];
             $pCount = count($pages);
             
-            // Add Badge
-            $badge = $fnGetImpactBadge($pCount, $totalPages, $tmplThresh, $contThresh);
+
             
             // Bullet list of pages (Limit to 5 for statement readability, or show all?)
             // Statements usually lists detailed evidence. Let's limit to 10.
@@ -353,7 +341,7 @@ debugLog("Starting Export Statement Script...");
             $pageLinks .= '</ul>';
             
             $staticDetailsHtml .= '<tr>';
-            $staticDetailsHtml .= '<td>'.($desc) . $badge . '</td>';
+            $staticDetailsHtml .= '<td>'.($desc) . '</td>';
             $staticDetailsHtml .= '<td>'.$pageLinks.'</td>';
             $staticDetailsHtml .= '</tr>';
         }
@@ -414,12 +402,11 @@ debugLog("Starting Export Statement Script...");
             $jDesc = htmlspecialchars($jv['message']);
             $jCount = $jv['journey_count'];
             
-            // Badge
-            $jBadge = $fnGetImpactBadge($jCount, $totalJ, $tmplThresh, $contThresh);
+
             $pct = round(($jCount / max(1, $totalJ)) * 100);
             
             $journeyDetailsHtml .= '<tr>';
-            $journeyDetailsHtml .= '<td>'.$jDesc . $jBadge . '</td>';
+            $journeyDetailsHtml .= '<td>'.$jDesc . '</td>';
             $journeyDetailsHtml .= '<td>'.$jCount.' / '.$totalJ.'</td>';
             $journeyDetailsHtml .= '<td>'.$pct.'%</td>';
             $journeyDetailsHtml .= '</tr>';
