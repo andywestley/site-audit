@@ -79,7 +79,8 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 <th>Site</th>
                                 <th class="text-center">Pages</th>
                                 <th class="text-center">Score</th>
-                                <th>Issue Breakdown</th>
+                                <th>Static Analysis</th>
+                                <th>Interactive</th>
                                 <th>Last Updated</th>
                                 <th>Actions</th>
                             </tr>
@@ -87,6 +88,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                         <tbody>
                             <?php 
                             $repo = new \App\ReportRepository($db);
+                            $journeyRepo = new \App\JourneyRepository($pdo);
                             foreach ($sites as $site): 
                                 $snapshot = $repo->getLiveSnapshot($site['id']);
                                 $stats = $repo->calculateScore($snapshot);
@@ -128,6 +130,15 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                     <?php endif; ?>
                                 </td>
                                 <td class="align-middle">
+                                    <?php 
+                                        $uniqueStatic = count($repo->getSiteViolations($site['id']));
+                                        $totalStatic = $snapshot['total_issues'] ?? 0;
+                                    ?>
+                                    <div class="mb-2" style="font-size: 0.85rem;">
+                                        <span class="fw-bold"><?= number_format($uniqueStatic) ?></span> Unique Issue<?= $uniqueStatic !== 1 ? 's' : '' ?>
+                                        <span class="text-muted mx-1">|</span>
+                                        <span class="fw-bold"><?= number_format($totalStatic) ?></span> Total
+                                    </div>
                                     <?php if($snapshot['total_pages'] > 0): ?>
                                         <div class="d-flex flex-wrap gap-2">
                                             <!-- A -->
@@ -164,6 +175,25 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                     <?php else: ?>
                                         <span class="text-muted small">No data yet</span>
                                     <?php endif; ?>
+                                </td>
+                                <td class="align-middle">
+                                    <?php 
+                                        $journeys = $journeyRepo->getAllForSite($site['id']);
+                                        $jCount = count($journeys);
+                                        $jViolations = $repo->getJourneyViolations($site['id']);
+                                        $jIssues = 0;
+                                        foreach ($jViolations as $jv) $jIssues += $jv['total_count'];
+                                    ?>
+                                    <div style="font-size: 0.9rem;">
+                                        <div class="mb-1"><span class="fw-bold"><?= $jCount ?></span> Journey<?= $jCount !== 1 ? 's' : '' ?></div>
+                                        <?php if ($jIssues > 0): ?>
+                                            <div class="text-danger fw-bold"><i class="bi bi-exclamation-triangle-fill me-1"></i><?= $jIssues ?> Issue<?= $jIssues !== 1 ? 's' : '' ?></div>
+                                        <?php elseif ($jCount > 0): ?>
+                                            <div class="text-success small"><i class="bi bi-check-circle-fill me-1"></i>0 Issues</div>
+                                        <?php else: ?>
+                                            <span class="text-muted small">-</span>
+                                        <?php endif; ?>
+                                    </div>
                                 </td>
                                 <td class="align-middle text-muted small">
                                     <?= $lastScan ? date('M d, H:i', strtotime($lastScan)) : 'Never' ?>
