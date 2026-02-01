@@ -1015,7 +1015,7 @@ require_once __DIR__ . '/includes/header.php';
                     </div>
                 <?php else: ?>
                     
-                    <div class="row g-3">
+                    <div class="d-flex flex-column gap-3">
                     <?php foreach ($journeys as $j): 
                         $steps = json_decode($j['steps'], true);
                         $stepCount = is_array($steps) ? count($steps) : 0;
@@ -1061,20 +1061,65 @@ require_once __DIR__ . '/includes/header.php';
                             $scoreLabel = $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical'));
                         }
                     ?>
-                        <div class="col-md-6 col-lg-4">
-                            <div class="card h-100 shadow-sm border-0">
-                                <div class="card-body d-flex flex-column">
-                                    <!-- Header -->
-                                    <div class="d-flex justify-content-between align-items-start mb-2">
-                                        <h5 class="card-title text-truncate mb-0" style="max-width: 85%;">
-                                            <a href="journey_report.php?id=<?= $j['id'] ?>" class="text-decoration-none text-dark stretched-link">
-                                                <?= htmlspecialchars($j['name']) ?>
-                                            </a>
-                                        </h5>
+                        <div class="card shadow-sm border-0">
+                            <div class="card-body d-flex align-items-center p-3">
+                                
+                                <!-- 1. Info Section (Title & Desc) -->
+                                <div class="flex-grow-1 pe-3" style="min-width: 250px;">
+                                    <h5 class="mb-1 text-truncate">
+                                        <a href="journey_report.php?id=<?= $j['id'] ?>" class="text-decoration-none text-dark stretched-link">
+                                            <?= htmlspecialchars($j['name']) ?>
+                                        </a>
+                                    </h5>
+                                    <p class="text-muted small mb-0 text-truncate" style="max-width: 350px;">
+                                        <?= htmlspecialchars($j['description'] ?? 'No description') ?>
+                                    </p>
+                                </div>
+
+                                <!-- 2. Metrics (Steps) -->
+                                <div class="px-4 border-start text-center d-none d-md-block" style="min-width: 100px;">
+                                    <span class="h5 d-block mb-0 text-dark"><?= $displayStepCount ?></span>
+                                    <small class="text-muted text-uppercase" style="font-size: 0.65rem; letter-spacing: 0.5px;">Steps</small>
+                                </div>
+
+                                <!-- 3. Metrics (Score) -->
+                                <div class="px-4 border-start text-center d-none d-md-block" style="min-width: 140px;">
+                                    <?php if ($isQueued): ?>
+                                         <div class="badge bg-secondary"><i class="bi bi-hourglass-split me-1"></i>Queued</div>
+                                    <?php elseif ($hasData): ?>
+                                         <div class="h5 mb-0 <?= $scoreClass ?>"><?= $score ?></div>
+                                         <span class="badge rounded-pill <?= $scoreBadgeClass ?>" style="font-size: 0.6rem;"><?= $scoreLabel ?></span>
+                                    <?php else: ?>
+                                         <span class="text-muted">-</span>
+                                    <?php endif; ?>
+                                </div>
+
+                                <!-- 4. Issues Breakdown -->
+                                <div class="px-4 border-start d-none d-lg-block" style="width: 300px;">
+                                    <?php if($hasData && !$isQueued): ?>
+                                        <div class="d-flex flex-wrap gap-1">
+                                            <?php if($c['A'] > 0): ?><span class="badge bg-danger">A: <?= $c['A'] ?></span><?php endif; ?>
+                                            <?php if($c['AA'] > 0): ?><span class="badge bg-warning text-dark">AA: <?= $c['AA'] ?></span><?php endif; ?>
+                                            <?php if(($c['BP']??0) > 0): ?><span class="badge bg-success">BP: <?= $c['BP'] ?></span><?php endif; ?>
+                                            <?php if(array_sum($c) === 0): ?><span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Pass</span><?php endif; ?>
+                                        </div>
+                                    <?php elseif($isQueued): ?>
+                                        <small class="text-muted fst-italic">Scanner running...</small>
+                                    <?php else: ?>
+                                        <small class="text-muted">No data</small>
+                                    <?php endif; ?>
+                                </div>
+
+                                <!-- 5. Actions & Meta -->
+                                <div class="ps-3 border-start text-end ms-auto" style="min-width: 160px; z-index: 2; position: relative;">
+                                    <div class="d-flex align-items-center justify-content-end gap-2">
+                                        <div class="text-end me-2">
+                                            <small class="d-block text-muted" style="font-size: 0.7rem;">Last Scanned</small>
+                                            <small class="fw-bold text-dark" style="font-size: 0.8rem;"><?= $isQueued ? 'Queued' : $lastScanned ?></small>
+                                        </div>
                                         
-                                        <!-- Actions Dropdown (z-index fix for stretched-link) -->
-                                        <div class="dropdown" style="position: relative; z-index: 2;">
-                                            <button class="btn btn-sm btn-link text-muted p-0" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <div class="dropdown">
+                                            <button class="btn btn-light btn-sm" type="button" data-bs-toggle="dropdown">
                                                 <i class="bi bi-three-dots-vertical"></i>
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end shadow">
@@ -1094,60 +1139,8 @@ require_once __DIR__ . '/includes/header.php';
                                             </ul>
                                         </div>
                                     </div>
-
-                                    <!-- Description -->
-                                    <p class="card-text small text-muted text-truncate mb-3">
-                                        <?= htmlspecialchars($j['description'] ?? 'No description') ?>
-                                    </p>
-
-                                    <!-- Metrics Grid -->
-                                    <div class="row g-2 mb-3 mt-auto">
-                                        <!-- Score -->
-                                        <div class="col-6">
-                                            <div class="p-2 bg-light rounded text-center h-100">
-                                                <small class="d-block text-muted text-uppercase" style="font-size: 0.65rem;">Score</small>
-                                                <?php if ($isQueued): ?>
-                                                    <div class="badge bg-secondary mt-1"><i class="bi bi-hourglass-split me-1"></i>Queued</div>
-                                                <?php elseif ($hasData): ?>
-                                                    <div class="fw-bold <?= $scoreClass ?> fs-4"><?= $score ?></div>
-                                                <?php else: ?>
-                                                    <div class="text-muted mt-1">-</div>
-                                                <?php endif; ?>
-                                            </div>
-                                        </div>
-                                        <!-- Steps -->
-                                        <div class="col-6">
-                                            <div class="p-2 bg-light rounded text-center h-100">
-                                                <small class="d-block text-muted text-uppercase" style="font-size: 0.65rem;">Interactions</small>
-                                                <div class="fw-bold text-dark fs-4"><?= $displayStepCount ?></div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Badges -->
-                                    <div class="mb-3">
-                                        <?php if($hasData && !$isQueued): ?>
-                                            <div class="d-flex flex-wrap gap-1">
-                                                <?php if($c['A'] > 0): ?><span class="badge bg-danger" title="<?= $c['A'] ?> Level A Issues">A: <?= $c['A'] ?></span><?php endif; ?>
-                                                <?php if($c['AA'] > 0): ?><span class="badge bg-warning text-dark" title="<?= $c['AA'] ?> Level AA Issues">AA: <?= $c['AA'] ?></span><?php endif; ?>
-                                                <?php if(($c['BP']??0) > 0): ?><span class="badge bg-success" title="Best Practice">BP: <?= $c['BP'] ?></span><?php endif; ?>
-                                                <?php if(array_sum($c) === 0): ?><span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Pass</span><?php endif; ?>
-                                            </div>
-                                        <?php elseif($isQueued): ?>
-                                            <small class="text-muted fst-italic">Waiting for scanner...</small>
-                                        <?php else: ?>
-                                            <small class="text-muted">Not scanned yet</small>
-                                        <?php endif; ?>
-                                    </div>
-
-                                    <!-- Footer -->
-                                    <div class="card-footer bg-transparent border-top-0 p-0 pt-2 text-end">
-                                        <small class="text-muted" style="font-size: 0.75rem;">
-                                            <i class="bi bi-clock me-1"></i><?= $isQueued ? 'Queued' : $lastScanned ?>
-                                        </small>
-                                    </div>
-
                                 </div>
+
                             </div>
                         </div>
                     <?php endforeach; ?>
