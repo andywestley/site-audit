@@ -118,8 +118,9 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 $journeys = $journeyRepo->getAllForSite($site['id']);
                                 $jCount = count($journeys);
                                 $jViolations = $repo->getJourneyViolations($site['id']);
-                                $jIssues = 0;
-                                foreach ($jViolations as $jv) $jIssues += $jv['total_count'];
+                                $jIssuesTotal = 0;
+                                foreach ($jViolations as $jv) $jIssuesTotal += $jv['total_count'];
+                                $jIssuesUnique = count($jViolations);
                                 
                                 $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger');
                             ?>
@@ -230,16 +231,19 @@ require_once __DIR__ . '/includes/header.php'; ?>
 
                                         <!-- Interactive Column -->
                                         <div class="col-md-2 border-start">
-                                            <div class="text-center">
+                                            <div class="text-center h-100 d-flex flex-column justify-content-center">
                                                 <div class="small text-muted text-uppercase fw-bold mb-2" style="font-size: 0.7rem; letter-spacing: 0.5px;">Interactive</div>
-                                                <div class="mb-2">
+                                                <div class="mb-3">
                                                     <span class="h4 fw-bold"><?= $jCount ?></span>
                                                     <div class="small text-muted">Journeys</div>
                                                 </div>
-                                                <?php if ($jIssues > 0): ?>
-                                                    <div class="badge bg-danger text-wrap text-start w-100 d-flex align-items-center justify-content-center gap-2 p-2">
-                                                        <i class="bi bi-exclamation-triangle-fill"></i>
-                                                        <span><?= $jIssues ?> Issues</span>
+                                                <?php if ($jIssuesTotal > 0): ?>
+                                                    <div class="p-2 bg-light rounded border">
+                                                        <div class="small fw-bold text-danger mb-1">Issues</div>
+                                                        <div class="d-flex justify-content-center gap-2 small">
+                                                            <div><span class="fw-bold"><?= $jIssuesUnique ?></span> <span class="text-muted" style="font-size:0.7em">UNIQ</span></div>
+                                                            <div class="border-start ps-2"><span class="fw-bold"><?= $jIssuesTotal ?></span> <span class="text-muted" style="font-size:0.7em">INST</span></div>
+                                                        </div>
                                                     </div>
                                                 <?php elseif ($jCount > 0): ?>
                                                     <div class="badge bg-success text-wrap text-start w-100 d-flex align-items-center justify-content-center gap-2 p-2">
