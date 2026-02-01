@@ -64,6 +64,57 @@ class Scanner {
         const allIssues = [];
         const tabFocusHistory = [];
 
+        // State for Deduplication
+        const seenIssues = new Set();
+        let lastPageSignature = { url: '', title: '', h1: '' };
+
+        const getPageSignature = async (p) => {
+            return await p.evaluate(() => ({
+                url: window.location.href,
+                title: document.title,
+                h1: document.querySelector('h1')?.innerText?.trim() || ''
+            }));
+        };
+
+        const filterAxeResults = (results) => {
+            const filtered = { ...results, violations: [], incomplete: [] };
+
+            ['violations', 'incomplete'].forEach(type => {
+                if (!results[type]) return;
+
+                results[type].forEach(rule => {
+                    // Filter nodes for this rule
+                    const newNodes = rule.nodes.filter(node => {
+                        // Key: RuleID + Selector + FailureSummary
+                        const key = `${rule.id}::${node.target.join(',')}::${node.failureSummary || ''}`;
+                        if (seenIssues.has(key)) return false;
+                        seenIssues.add(key);
+                        return true;
+                    });
+
+                    if (newNodes.length > 0) {
+                        // Clone rule with new nodes
+                        filtered[type].push({ ...rule, nodes: newNodes });
+                    }
+                });
+            });
+            return filtered;
+        };
+
+        const updateSignatureAndReset = async (p) => {
+            const currentSig = await getPageSignature(p);
+            const changed =
+                currentSig.url !== lastPageSignature.url ||
+                currentSig.title !== lastPageSignature.title ||
+                currentSig.h1 !== lastPageSignature.h1;
+
+            if (changed) {
+                logger.info(`[Journey] Page Signature Changed. Resetting duplicate issue cache.\n   Old: ${JSON.stringify(lastPageSignature)}\n   New: ${JSON.stringify(currentSig)}`);
+                seenIssues.clear();
+                lastPageSignature = currentSig;
+            }
+        };
+
         try {
             browser = await puppeteer.launch({
                 headless: true,
@@ -94,21 +145,16 @@ class Scanner {
             try {
                 await page.evaluateOnNewDocument(observerScript);
                 await page.evaluate(observerScript);
-
                 const isInjected = await page.evaluate(() => window.__interactionObserverInstalled);
-                // fs.appendFileSync('debug_internals.txt', `[Setup] Observer Installed Check: ${isInjected}\n`);
-            } catch (e) {
-                // fs.appendFileSync('debug_internals.txt', `[Setup] Observer Injection FAILED: ${e.message}\n`);
-            }
+            } catch (e) { }
 
-            page.on('console', msg => {
-                // Log all console messages for debugging if needed
-                // logger.debug(`[Browser Console] ${msg.type().toUpperCase()}: ${msg.text()}`);
-            });
+            page.on('console', msg => { });
 
             // Initial Scan
+            await updateSignatureAndReset(page); // Check signature for Step 0
             const initialResults = await this.runAxeSafe(page);
-            allIssues.push(...this.mapAxeResults(initialResults, null, `Step 0: Load ${journey.start_url}`));
+            const filteredInitial = filterAxeResults(initialResults);
+            allIssues.push(...this.mapAxeResults(filteredInitial, null, `Step 0: Load ${journey.start_url}`));
 
             // Capture Initial Screenshot
             await page.screenshot({ path: path.join(screenshotDir, 'step_0.jpg') });
@@ -131,18 +177,23 @@ class Scanner {
                         await new Promise(r => setTimeout(r, 1000));
 
                         // Capture Interaction Logs
-                        // Debug: check existence of logs again
-
                         const interactionLogs = await page.evaluate(() => window.__interactionLogs);
 
 
                         // Scan after step
+                        // 1. Check if page changed effectively
+                        await updateSignatureAndReset(page);
+
+                        // 2. Run Axe
                         const stepResults = await this.runAxeSafe(page);
 
-                        // ENRICH WITH BOUNDING BOXES (Phase 2b)
+                        // 3. Filter Duplicates
+                        const filteredStepResults = filterAxeResults(stepResults);
+
+                        // ENRICH WITH BOUNDING BOXES (Phase 2b) - Only for filtered results
                         for (const type of ['violations', 'incomplete']) {
-                            if (!stepResults[type]) continue;
-                            for (const v of stepResults[type]) {
+                            if (!filteredStepResults[type]) continue;
+                            for (const v of filteredStepResults[type]) {
                                 for (const node of v.nodes) {
                                     if (node.target && node.target.length > 0) {
                                         try {
@@ -159,7 +210,7 @@ class Scanner {
                             }
                         }
 
-                        const mapped = this.mapAxeResults(stepResults, null, `Step ${stepNum}: ${stepDesc}`);
+                        const mapped = this.mapAxeResults(filteredStepResults, null, `Step ${stepNum}: ${stepDesc}`);
 
                         // Explicit Focus State Check
                         const activeState = await page.evaluate(() => ({
