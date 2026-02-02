@@ -1,0 +1,34 @@
+{
+    "title": "Unstoppable carousel",
+    "steps": [
+        {
+            "type": "setViewport",
+            "width": 1333,
+            "height": 598,
+            "deviceScaleFactor": 1,
+            "isMobile": false,
+            "hasTouch": false,
+            "isLandscape": false
+        },
+        {
+            "type": "navigate",
+            "url": "https://inaccessible.andrewwestley.co.uk/journeys/carousel_autoplay.php",
+            "assertedEvents": [
+                {
+                    "type": "navigation",
+                    "url": "https://inaccessible.andrewwestley.co.uk/journeys/carousel_autoplay.php",
+                    "title": "Unstoppable Carousel - Accessibility Journey"
+                }
+            ]
+        },
+        {
+            "type": "wait",
+            "duration": 6000
+        },
+        {
+            "type": "keyDown",
+            "target": "main",
+            "key": "Alt"
+        }
+    ]
+}

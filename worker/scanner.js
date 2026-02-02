@@ -241,6 +241,10 @@ class Scanner {
                             allIssues.push(...this.checkKeyboardTrap(tabFocusHistory, stepNum));
                             allIssues.push(...this.checkLayoutShift(interactionLogs, stepNum));
 
+                            // Check Unstoppable Motion
+                            const motionIssues = await this.checkUnstoppableMotion(page, interactionLogs, stepNum);
+                            allIssues.push(...motionIssues);
+
                             // 4. Store logs
                             mapped.push({
                                 code: 'interaction-log',
@@ -647,6 +651,51 @@ class Scanner {
                 lineNumber: 0
             });
         });
+        return issues;
+    }
+
+    async checkUnstoppableMotion(page, logs, stepNum) {
+        const issues = [];
+        // 1. Identify Background Mutations (not triggered by user)
+        // We look for clusters of visual mutations.
+        const mutations = logs.filter(l => l.type === 'mutation-visual');
+
+        if (mutations.length < 2) return issues; // Not enough movement
+
+        // Group by second to see if it's periodic
+        const buckets = {};
+        mutations.forEach(m => {
+            const sec = Math.floor(m.timestamp / 1000);
+            buckets[sec] = (buckets[sec] || 0) + 1;
+        });
+
+        const activeSeconds = Object.keys(buckets).length;
+        // If mutations span > 3 distinct seconds, it's likely continuous animation/carousel
+        if (activeSeconds >= 3) {
+            // 2. Check for Pause Mechanism
+            const hasPause = await page.evaluate(() => {
+                const keywords = ['pause', 'stop', 'freeze', 'suspend'];
+                const buttons = Array.from(document.querySelectorAll('button, a[role="button"], input[type="button"]'));
+                return buttons.some(b => {
+                    const label = (b.innerText + ' ' + (b.getAttribute('aria-label') || '')).toLowerCase();
+                    return keywords.some(k => label.includes(k));
+                });
+            });
+
+            if (!hasPause) {
+                // Find the most frequent target (the moving element)
+                const target = mutations[0].target;
+                issues.push({
+                    code: 'motion-unstoppable',
+                    message: 'Continuous motion detected (e.g. Carousel/Slider) lasting > 3 seconds with no "Pause" or "Stop" button found.',
+                    type: 'error',
+                    context: `[Step ${stepNum}: Motion] Element ${target.tagName} (${target.selector}) updated repeatedly.`,
+                    selector: target.selector,
+                    wcag: 'wcag222,wcag2a', // Pause, Stop, Hide
+                    lineNumber: 0
+                });
+            }
+        }
         return issues;
     }
 
