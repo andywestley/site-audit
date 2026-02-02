@@ -672,9 +672,10 @@ class Scanner {
         const activeSeconds = Object.keys(buckets).length;
         const timeSpan = mutations[mutations.length - 1].timestamp - mutations[0].timestamp;
 
-        // HEURISTIC: Activity in at least 2 distinct seconds AND spanning > 2.5s
-        // This catches 3s carousels observed over 6s (which might only trip 2 buckets).
-        if (activeSeconds >= 2 && timeSpan > 2500) {
+        logger.info(`[Motion Check] Count: ${mutations.length}, ActiveSecs: ${activeSeconds}, Span: ${timeSpan}ms`);
+
+        // HEURISTIC: Activity in at least 2 distinct seconds AND spanning > 2.0s
+        if (activeSeconds >= 2 && timeSpan > 2000) {
             // 2. Check for Pause Mechanism
             const hasPause = await page.evaluate(() => {
                 const keywords = ['pause', 'stop', 'freeze', 'suspend'];
@@ -684,6 +685,8 @@ class Scanner {
                     return keywords.some(k => label.includes(k));
                 });
             });
+
+            logger.info(`[Motion Check] Has Pause? ${hasPause}`);
 
             if (!hasPause) {
                 // Find the most frequent target (the moving element)
