@@ -1,0 +1,208 @@
+<?php
+namespace App;
+
+use PDO;
+
+class ViolationRepository {
+    private $pdo;
+    private $wcagDefinitions = null;
+
+    public function __construct(PDO $pdo) {
+        $this->pdo = $pdo;
+    }
+
+    public function getWcagDefinitions(): array {
+        if ($this->wcagDefinitions !== null) return $this->wcagDefinitions;
+        
+        try {
+            $stmt = $this->pdo->query("SELECT * FROM wcag_definitions");
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $this->wcagDefinitions = $rows ?: [];
+        } catch (\PDOException $e) {
+            $this->wcagDefinitions = []; 
+        }
+        return $this->wcagDefinitions;
+    }
+
+    public function mapIssueToCriteria(string $wcagCriteriaString): array {
+        $tags = explode(',', $wcagCriteriaString);
+        $found = [];
+        
+        foreach ($tags as $t) {
+            $t = trim($t);
+            if (preg_match('/^wcag(\d)(\d)(\d)$/', $t, $m)) {
+                 $id = "{$m[1]}.{$m[2]}.{$m[3]}";
+                 $found[] = $id; 
+            }
+            elseif (str_starts_with($t, 'section508')) $found[] = 'Section 508';
+            elseif ($t === 'best-practice') $found[] = 'Best Practice';
+            elseif ($t === 'review-item') $found[] = 'Needs Review';
+            elseif (str_starts_with($t, 'act')) $found[] = 'ACT Rule';
+            elseif ($t === 'experimental') $found[] = 'Experimental';
+        }
+        return array_unique($found);
+    }
+
+    public function getUniqueWcagTags(int $siteId): array {
+        $sql = "
+            SELECT DISTINCT i.wcag_criteria 
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ? AND p.url NOT LIKE 'JOURNEY:%'
+        ";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$siteId]);
+        
+        $rawTags = [];
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $tags = explode(',', $row['wcag_criteria'] ?? '');
+            foreach ($tags as $t) {
+                $t = trim($t);
+                if ($t) $rawTags[] = $t;
+            }
+        }
+        $rawTags = array_unique($rawTags);
+        
+        $defs = $this->getWcagDefinitions();
+        $defMap = [];
+        foreach ($defs as $d) $defMap[$d['id']] = $d['name'];
+
+        $formatted = [];
+        foreach ($rawTags as $t) {
+            $label = $t;
+            if (isset($defMap[$t])) {
+                $label = $defMap[$t];
+            } elseif (str_contains($t, 'wcag')) {
+                 $ver = '2.2';
+                 if (str_contains($t, '20')) $ver = '2.0';
+                 if (str_contains($t, '21')) $ver = '2.1';
+                 
+                 if (str_ends_with($t, 'aaa')) $label = "WCAG $ver AAA";
+                 elseif (str_ends_with($t, 'aa')) $label = "WCAG $ver AA";
+                 elseif (str_ends_with($t, 'a')) $label = "WCAG $ver A";
+                 else continue;
+            } else {
+                continue; 
+            }
+            $formatted[] = ['value' => $t, 'label' => $label];
+        }
+        
+        usort($formatted, fn($a, $b) => strcmp($a['label'], $b['label']));
+        return $formatted;
+    }
+
+    public function getSiteViolations(int $siteId, $wcagFilter = null): array {
+        return $this->getViolations($siteId, $wcagFilter, false);
+    }
+    
+    public function getJourneyViolations(int $siteId, $wcagFilter = null): array {
+        return $this->getViolations($siteId, $wcagFilter, true);
+    }
+
+    private function getViolations(int $siteId, $wcagFilter, bool $isJourney): array {
+        $op = $isJourney ? "LIKE" : "NOT LIKE";
+        $sql = "
+            SELECT i.code, i.message, i.wcag_criteria, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ? AND p.url $op 'JOURNEY:%' 
+        ";
+        
+        $params = [$siteId];
+
+        if ($wcagFilter) {
+            if (is_string($wcagFilter)) $wcagFilter = explode(',', $wcagFilter);
+            if (is_array($wcagFilter) && !empty($wcagFilter)) {
+                $clauses = [];
+                foreach ($wcagFilter as $tag) {
+                    $tag = trim($tag);
+                    if ($tag) {
+                        $clauses[] = "i.wcag_criteria LIKE ?";
+                        $params[] = "%$tag%";
+                    }
+                }
+                if (!empty($clauses)) {
+                    $sql .= " AND (" . implode(' OR ', $clauses) . ") ";
+                }
+            }
+        }
+
+        $sql .= " GROUP BY i.code, i.message ORDER BY total_count DESC ";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // System-wide Fix: Prepend Criteria to Message
+        foreach ($rows as &$row) {
+             $criteriaRef = $this->mapIssueToCriteria($row['wcag_criteria'] ?? '');
+             if (!empty($criteriaRef)) {
+                 $id = reset($criteriaRef);
+                 if (is_numeric($id[0])) $prefix = "WCAG $id";
+                 else $prefix = $id; 
+                 
+                 $currentMsg = $row['message'];
+                 if (!str_starts_with($currentMsg, $prefix)) {
+                      $row['message'] = "$prefix: " . $row['message']; 
+                 }
+             }
+        }
+        return $rows;
+    }
+
+    public function getPageIssuesSummary(int $pageId, ?string $wcagFilter = null): array {
+        $sql = "SELECT * FROM issues WHERE page_id = ?";
+        $params = [$pageId];
+
+        if ($wcagFilter) {
+            $sql .= " AND wcag_criteria LIKE ?";
+            $params[] = "%$wcagFilter%";
+        }
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $grouped = [];
+        foreach ($issues as $i) {
+            $code = $i['code'];
+            if (!isset($grouped[$code])) {
+                $grouped[$code] = [
+                    'code' => $code,
+                    'message' => $i['message'],
+                    'type' => $i['type'],
+                    'wcag' => $i['wcag_criteria'],
+                    'count' => 0
+                ];
+            }
+            $grouped[$code]['count']++;
+        }
+        return array_values($grouped);
+    }
+    
+    public function getIssueInstances(int $pageId, string $code): array {
+        $stmt = $this->pdo->prepare("SELECT * FROM issues WHERE page_id = ? AND code = ?");
+        $stmt->execute([$pageId, $code]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getPagesWithViolation(int $siteId, string $code): array {
+        $stmt = $this->pdo->prepare("
+            SELECT MAX(p.id) as id, p.url, COUNT(i.id) as instance_count
+            FROM pages p
+            JOIN issues i ON p.id = i.page_id
+            WHERE p.site_id = ? AND i.code = ? AND p.url NOT LIKE 'JOURNEY:%'
+            GROUP BY p.url
+            ORDER BY instance_count DESC
+        ");
+        $stmt->execute([$siteId, $code]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    
+    public function getIssueMessage(string $code): string {
+        $stmt = $this->pdo->prepare("SELECT message FROM issues WHERE code = ? LIMIT 1");
+        $stmt->execute([$code]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row['message'] ?? $code;
+    }
+}

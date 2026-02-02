@@ -1,0 +1,102 @@
+<?php
+namespace App;
+
+use PDO;
+
+class PageRepository {
+    private $pdo;
+    private $scoringService;
+
+    public function __construct(PDO $pdo) {
+        $this->pdo = $pdo;
+        // Ideally dependency injection here, but for simplicity we instantitate or use Facade later.
+        // For getJourneyRunStats, we need calculateScore. 
+        // We can duplicate the scoring call or inject ScoringService.
+        // Let's inject ScoringService in ReportRepository (Facade) but here we might need a lightweight instance or pass it in.
+        $this->scoringService = new ScoringService();
+    }
+
+    public function getSitePages(int $siteId, string $filter = 'scannable'): array {
+        // Use subqueries to strict ensure 1 row per page (prevents join duplication)
+        $sql = "SELECT p.*, 
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id) as issue_count,
+                (SELECT GROUP_CONCAT(wcag_criteria) FROM issues i WHERE i.page_id = p.id) as all_tags
+                FROM pages p 
+                WHERE p.site_id = ? ";
+
+        if ($filter === 'scannable') {
+            $sql .= " AND p.status != 'excluded' AND p.status != 'error' AND p.status != 'unscannable'";
+        }
+        
+        $sql .= " AND p.url NOT LIKE 'JOURNEY:%' ";
+        
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$siteId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getPage(int $pageId): ?array {
+        $stmt = $this->pdo->prepare("SELECT p.*, s.name as site_name, s.id as site_id FROM pages p JOIN sites s ON p.site_id = s.id WHERE p.id = ?");
+        $stmt->execute([$pageId]);
+        $page = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $page ?: null;
+    }
+
+    public function getJourneyRunStats(int $siteId, int $journeyId): ?array {
+        $url = "JOURNEY:" . $journeyId;
+        
+        $stmtPage = $this->pdo->prepare("SELECT id, last_checked, status FROM pages WHERE url = ? AND site_id = ?");
+        $stmtPage->execute([$url, $siteId]);
+        $pageRow = $stmtPage->fetch(PDO::FETCH_ASSOC);
+
+        if (!$pageRow) return null;
+
+        // Base Data
+        $data = [
+            'id' => $pageRow['id'],
+            'status' => $pageRow['status'],
+            'last_checked' => $pageRow['last_checked'],
+            'score' => 0,
+            'counts' => []
+        ];
+
+        // If scannable/scanned, fetch issues
+        if ($pageRow['status'] !== 'queued') {
+            $stmtIssues = $this->pdo->prepare("SELECT wcag_criteria FROM issues WHERE page_id = ?");
+            $stmtIssues->execute([$pageRow['id']]);
+            $issues = $stmtIssues->fetchAll(PDO::FETCH_COLUMN);
+
+            $tagCounts = [];
+            foreach ($issues as $criteria) {
+                foreach(explode(',', $criteria ?? '') as $t) {
+                    $t = trim($t);
+                    if($t) $tagCounts[$t] = ($tagCounts[$t] ?? 0) + 1;
+                }
+            }
+            
+            // Calculate Score (Single Page context)
+            $stats = $this->scoringService->calculateScore([
+                'total_pages' => 1,
+                'issue_breakdown' => json_encode($tagCounts),
+                'site_wide_issues' => 0
+            ]);
+            
+            $data['score'] = $stats['score'];
+            $data['counts'] = $stats['counts']; // A, AA, etc
+        }
+        
+        return $data;
+    }
+
+    public function queueJourneyScan(int $siteId, int $journeyId): void {
+        $jUrl = "JOURNEY:" . $journeyId;
+        
+        // Upsert page if missing
+        $stmtPage = $this->pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, 'queued')");
+        $stmtPage->execute([$siteId, $jUrl]);
+        
+        // Reset status
+        $stmtUpd = $this->pdo->prepare("UPDATE pages SET status = 'queued', last_checked = NULL WHERE url = ? AND site_id = ?");
+        $stmtUpd->execute([$jUrl, $siteId]);
+    }
+}

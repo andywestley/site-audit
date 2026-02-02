@@ -102,6 +102,26 @@ The scanner's journey logic (`scanJourney`) uses a modular "Plugin" system to va
 
 All checks now utilize **Robust Selector Resolution**, iterating through every available selector captured by the Chrome Recorder (ID, CSS, XPath, ARIA) to ensure the correct element is targeted, even if the primary ID changes.
 
+### Modular PHP Architecture
+
+The backend code has been refactored into a modular service-oriented architecture to ensure maintainability and testability.
+
+#### 1. Repository Layer (`src/`)
+*   **`ReportRepository.php` (Facade)**: The main entry point for data access. It acts as a Facade, delegating requests to specialized repositories.
+*   **`StatsRepository.php`**: Manages numerical data, snapshots, history, and live score calculations.
+*   **`ViolationRepository.php`**: Handles checking, filtering, and mapping of accessibility violations (Issues).
+*   **`PageRepository.php`**: Manages Page and Journey entities, including run status and queues.
+*   **`ScoringService.php`**: Pure logic class for calculating the composite accessibility score. It contains no database dependencies, allowing for isolated unit testing of the scoring algorithm.
+
+#### 2. Controller Layer (`public/`)
+*   **`site.php`**: A thin controller that routes requests, handles actions (like Rescans), and renders views.
+*   **Views (`public/views/`)**:
+    *   `site_issues.php`: Static analysis results.
+    *   `site_journeys.php`: Interactive journey results.
+    *   `site_pages.php`: List of scanned pages.
+
+This separation ensures that business logic (Scoring), data access (Repositories), and presentation (Views) are decoupled.
+
 ### Administration
 *   **Secure Authentication**:
     *   Multi-user support with hashed passwords.

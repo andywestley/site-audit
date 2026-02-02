@@ -1,0 +1,234 @@
+<?php
+namespace App;
+
+use PDO;
+
+class StatsRepository {
+    private $pdo;
+
+    public function __construct(PDO $pdo) {
+        $this->pdo = $pdo;
+    }
+
+    public function getSiteHistory(int $siteId, int $limit = 30): array {
+        $stmt = $this->pdo->prepare("
+            SELECT * FROM (
+                SELECT * FROM site_stats_history 
+                WHERE site_id = ? 
+                ORDER BY recorded_at DESC 
+                LIMIT ?
+            ) sub
+            ORDER BY recorded_at ASC
+        ");
+        $stmt->execute([$siteId, $limit]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    
+    public function getJourneyHistory(int $siteId, int $limit = 30): array {
+        $stmt = $this->pdo->prepare("
+            SELECT * FROM (
+                SELECT * FROM journey_stats_history 
+                WHERE site_id = ? 
+                ORDER BY recorded_at DESC 
+                LIMIT ?
+            ) sub
+            ORDER BY recorded_at ASC
+        ");
+        $stmt->execute([$siteId, $limit]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getLatestSnapshot(int $siteId): ?array {
+        $stmt = $this->pdo->prepare("
+            SELECT * FROM site_stats_history 
+            WHERE site_id = ? 
+            ORDER BY recorded_at DESC 
+            LIMIT 1
+        ");
+        $stmt->execute([$siteId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    public function hasSnapshotToday(int $siteId): bool {
+        $stmt = $this->pdo->prepare("
+            SELECT COUNT(*) FROM site_stats_history 
+            WHERE site_id = ? AND date(recorded_at) = date('now')
+        ");
+        $stmt->execute([$siteId]);
+        return $stmt->fetchColumn() > 0;
+    }
+    
+    public function getLastScanTime(int $siteId): ?string {
+        $stmt = $this->pdo->prepare("SELECT MAX(last_checked) FROM pages WHERE site_id = ?");
+        $stmt->execute([$siteId]);
+        return $stmt->fetchColumn();
+    }
+
+    // Live Snapshot for real-time score
+    public function getLiveSnapshot(int $siteId): array {
+        // 1. Calculate Totals
+        // Get Total Pages
+        $stmtPage = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND status = 'scanned' AND url NOT LIKE 'JOURNEY:%'");
+        $stmtPage->execute([$siteId]);
+        $total_pages = (int)$stmtPage->fetchColumn();
+
+        // Get Total Issues
+        $stmtIssue = $this->pdo->prepare("
+            SELECT COUNT(i.id) 
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ? AND p.status = 'scanned' AND p.url NOT LIKE 'JOURNEY:%'
+        ");
+        $stmtIssue->execute([$siteId]);
+        $total_issues = (int)$stmtIssue->fetchColumn();
+
+        // 3. Calculate Site-Wide Issues & Unique Breakdown
+        $site_wide_issues = 0;
+        $tagCounts = [];
+        $uniqueTagCounts = []; 
+        
+        $uniqueTracker = []; // [tag][code+message] = boolean
+        
+        // Fetch all issues to calculate unique breakdown strictly
+        // We need (wcag_criteria, code, message)
+        $stmtAll = $this->pdo->prepare("
+             SELECT i.wcag_criteria, i.code, i.message
+             FROM issues i 
+             JOIN pages p ON i.page_id = p.id 
+             WHERE p.site_id = ? AND p.status = 'scanned' AND p.url NOT LIKE 'JOURNEY:%'
+        ");
+        $stmtAll->execute([$siteId]);
+        $rowsAll = $stmtAll->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($rowsAll as $row) {
+            $tags = explode(',', $row['wcag_criteria'] ?? '');
+            $signature = $row['code'] . '|' . $row['message'];
+            
+            foreach ($tags as $tag) {
+                $t = trim($tag);
+                if (!$t) continue;
+                
+                // Track Total (Flattened loop from previous logic)
+                $tagCounts[$t] = ($tagCounts[$t] ?? 0) + 1;
+                
+                // Track Unique
+                if (!isset($uniqueTracker[$t][$signature])) {
+                    $uniqueTracker[$t][$signature] = true;
+                    $uniqueTagCounts[$t] = ($uniqueTagCounts[$t] ?? 0) + 1;
+                }
+            }
+        }
+
+        return [
+            'total_issues' => $total_issues,
+            'total_pages' => $total_pages,
+            'issue_breakdown' => json_encode($tagCounts),
+            'unique_breakdown' => json_encode($uniqueTagCounts), 
+            'site_wide_issues' => $site_wide_issues,
+            'recorded_at' => date('Y-m-d H:i:s')
+        ];
+    }
+    
+    public function getLiveJourneySnapshot(int $siteId): array {
+        // 1. Calculate Totals
+        // Get Total Scanned Journeys
+        $stmtPage = $this->pdo->prepare("SELECT COUNT(DISTINCT id) FROM pages WHERE site_id = ? AND status = 'scanned' AND url LIKE 'JOURNEY:%'");
+        $stmtPage->execute([$siteId]);
+        $total_pages = (int)$stmtPage->fetchColumn(); 
+
+        // Get Total Issues
+        $stmtIssue = $this->pdo->prepare("
+            SELECT i.wcag_criteria, i.code, i.message
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ? AND p.status = 'scanned' AND p.url LIKE 'JOURNEY:%'
+        ");
+        $stmtIssue->execute([$siteId]);
+        $allIssues = $stmtIssue->fetchAll(PDO::FETCH_ASSOC);
+        $total_issues = count($allIssues);
+
+        // 2. Breakdown
+        $tagCounts = [];
+        $uniqueTagCounts = [];
+        $uniqueTracker = []; // [tag][code+msg] = true
+
+        foreach ($allIssues as $row) {
+             $tags = explode(',', $row['wcag_criteria'] ?? '');
+             $signature = $row['code'] . '|' . $row['message'];
+             
+             foreach ($tags as $tag) {
+                 $t = trim($tag);
+                 if (!$t) continue;
+                 
+                 // Total
+                 $tagCounts[$t] = ($tagCounts[$t] ?? 0) + 1;
+                 
+                 // Unique
+                 if (!isset($uniqueTracker[$t][$signature])) {
+                     $uniqueTracker[$t][$signature] = true;
+                     $uniqueTagCounts[$t] = ($uniqueTagCounts[$t] ?? 0) + 1;
+                 }
+             }
+        }
+
+        return [
+            'total_issues' => $total_issues,
+            'total_pages' => $total_pages,
+            'issue_breakdown' => json_encode($tagCounts),
+            'unique_breakdown' => json_encode($uniqueTagCounts),
+            'site_wide_issues' => 0, 
+            'recorded_at' => date('Y-m-d H:i:s')
+        ];
+    }
+
+    public function captureSiteSnapshot(int $siteId, array $snapshot): void {
+        $stmt = $this->pdo->prepare("
+            INSERT INTO site_stats_history 
+            (site_id, total_issues, total_pages, site_wide_issues, issue_breakdown) 
+            VALUES (?, ?, ?, ?, ?)
+        ");
+        $stmt->execute([
+            $siteId, 
+            $snapshot['total_issues'], 
+            $snapshot['total_pages'], 
+            $snapshot['site_wide_issues'], 
+            $snapshot['issue_breakdown']
+        ]);
+    }
+
+    public function captureJourneySnapshot(int $siteId): void {
+        // Logic to capture Journey snapshot history
+        // Re-implement or call getLiveJourneySnapshot?
+        // Note: ReportRepository had specific logic counting steps.
+        
+        // 1. Calculate Journey Totals (Live)
+        // Redundant with getLiveJourneySnapshot mostly, but let's re-use logic if possible.
+        // However, the original method also counted Steps.
+        
+        $snapshot = $this->getLiveJourneySnapshot($siteId);
+        
+        // Count Total Steps (Approx from user_journeys)
+        $stmtSteps = $this->pdo->prepare("SELECT steps FROM user_journeys WHERE site_id = ?");
+        $stmtSteps->execute([$siteId]);
+        $jRows = $stmtSteps->fetchAll(PDO::FETCH_ASSOC);
+        
+        $totalSteps = 0;
+        foreach ($jRows as $j) {
+            $s = json_decode($j['steps'] ?? '[]', true);
+            if(is_array($s)) $totalSteps += count($s);
+        }
+
+        // Insert
+        $sql = "INSERT INTO journey_stats_history (site_id, total_issues, total_journeys, total_steps, issue_breakdown) VALUES (?, ?, ?, ?, ?)";
+        $stmtIns = $this->pdo->prepare($sql);
+        $stmtIns->execute([
+            $siteId, 
+            $snapshot['total_issues'], 
+            $snapshot['total_pages'], // total_journeys
+            $totalSteps, 
+            $snapshot['issue_breakdown']
+        ]);
+    }
+
+}
