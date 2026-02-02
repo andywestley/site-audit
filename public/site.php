@@ -235,22 +235,55 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
 </div>
 
 <!-- MODALS -->
+<!-- MODALS -->
 <!-- Composite Score Modal -->
 <div class="modal fade" id="compositeScoreModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-lg">
     <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Composite Score Algorithm</h5>
+      <div class="modal-header bg-light">
+        <h5 class="modal-title"><i class="bi bi-calculator me-2"></i>Site Composite Score Algorithm</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body">
-        <p>The Site Composite Score is a weighted average of:</p>
-        <ul>
-            <li><strong>80% Static Analysis</strong> (Breadth of compliance)</li>
-            <li><strong>20% Interactive Journeys</strong> (Depth of user experience)</li>
-        </ul>
-        <div class="alert alert-warning">
-            <strong>Critical Safety Valve:</strong> If the Interactive Score falls below 40 (indicating a broken user journey), the Overall Score is capped at 60 regardless of static compliance.
+      <div class="modal-body p-4">
+        <div class="d-flex align-items-center justify-content-center mb-4">
+             <div class="display-1 fw-bold text-dark"><?= $unifiedStats['score'] ?></div>
+             <div class="ms-3 text-start border-start ps-3">
+                 <div class="small fw-bold text-uppercase text-muted">Combined Score</div>
+                 <div class="badge bg-secondary"><?= $unifiedStats['label'] ?></div>
+             </div>
+        </div>
+
+        <h6 class="border-bottom pb-2 mb-3">Formula Breakdown</h6>
+        <div class="row g-4 text-center">
+            <div class="col-md-5">
+                <div class="card bg-white border-success h-100">
+                    <div class="card-header bg-success text-white fw-bold">Static Analysis (80%)</div>
+                    <div class="card-body">
+                        <div class="display-6"><?= $unifiedStats['static_score'] ?></div>
+                        <small>Compliance Breadth</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2 d-flex align-items-center justify-content-center">
+                <div class="display-6 text-muted">+</div>
+            </div>
+            <div class="col-md-5">
+                <div class="card bg-white border-primary h-100">
+                    <div class="card-header bg-primary text-white fw-bold">Interactive Journeys (20%)</div>
+                    <div class="card-body">
+                        <div class="display-6"><?= $unifiedStats['interactive_score'] ?></div>
+                        <small>Experience Depth</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="alert alert-warning mt-4 d-flex align-items-start">
+            <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+            <div>
+                <strong>Critical Safety Valve:</strong><br>
+                If the <strong>Interactive Score</strong> falls below <strong>40</strong> (indicating a broken critical user journey like "Checkout"), the unified score is strictly capped at <strong>60</strong>. A site cannot be considered "Good" if its core functionality is broken, regardless of static compliance.
+            </div>
         </div>
       </div>
     </div>
@@ -259,20 +292,56 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
 
 <!-- Static Score Modal -->
 <div class="modal fade" id="staticScoreModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-lg">
     <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Static Analysis Score</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title"><i class="bi bi-file-earmark-text me-2"></i>Static Analysis Score</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body">
-        <p>This score measures technical compliance across all scanned pages.</p>
-        <h6>Weighting:</h6>
-        <ul>
-            <li><strong>60% Issue Density</strong>: Weighted by unique violation types (80%) vs total instances (20%).</li>
-            <li><strong>20% Criteria Breadth</strong>: Penalizes failing a large number of distinct WCAG Success Criteria.</li>
-            <li><strong>20% Excellence</strong>: Bonus for AAA compliance and Best Practices.</li>
-        </ul>
+      <div class="modal-body p-4">
+         <div class="text-center mb-4">
+             <div class="display-2 fw-bold text-success"><?= $staticStats['score'] ?></div>
+             <p class="mb-0 text-muted">Measures technical compliance across <strong><?= number_format($staticStats['total_pages']) ?></strong> pages.</p>
+         </div>
+
+         <div class="table-responsive">
+             <table class="table table-bordered">
+                 <thead class="bg-light">
+                     <tr>
+                         <th>Component</th>
+                         <th width="15%" class="text-center">Weight</th>
+                         <th width="15%" class="text-center">Your Score</th>
+                         <th>Description</th>
+                     </tr>
+                 </thead>
+                 <tbody>
+                     <tr>
+                         <td><strong>1. Issue Density</strong></td>
+                         <td class="text-center">60%</td>
+                         <td class="text-center fw-bold text-primary"><?= $staticStats['breakdown']['compliance'] ?></td>
+                         <td>
+                             <small>Calculated using <strong>Smart Density</strong>: Unique Violation Types count for <strong>80%</strong> of the penalty, while Total Instances count for <strong>20%</strong>. This rewards fixing template-level issues.</small>
+                         </td>
+                     </tr>
+                     <tr>
+                         <td><strong>2. Criteria Breadth</strong></td>
+                         <td class="text-center">20%</td>
+                         <td class="text-center fw-bold text-primary"><?= $staticStats['breakdown']['breadth'] ?></td>
+                         <td>
+                             <small>Penalizes the percentage of total WCAG Success Criteria failed. Failing 20 different criteria is worse than failing 1 criterion 20 times.</small>
+                         </td>
+                     </tr>
+                     <tr>
+                         <td><strong>3. Excellence</strong></td>
+                         <td class="text-center">20%</td>
+                         <td class="text-center fw-bold text-primary"><?= $staticStats['breakdown']['excellence'] ?></td>
+                         <td>
+                             <small>Bonus points for adhering to **WCAG AAA** standards and **Best Practices**.</small>
+                         </td>
+                     </tr>
+                 </tbody>
+             </table>
+         </div>
       </div>
     </div>
   </div>
@@ -280,15 +349,64 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
 
 <!-- Interactive Score Modal -->
 <div class="modal fade" id="interactiveScoreModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-lg">
     <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Interactive Score</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title"><i class="bi bi-diagram-3 me-2"></i>Interactive Score</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body">
-        <p>This score measures the accessibility of critical user journeys (e.g. Checkout, Login).</p>
-        <p>It includes checks for focus management, silent updates, and ghost states that static analysis cannot find.</p>
+      <div class="modal-body p-4">
+         <div class="text-center mb-4">
+             <div class="display-2 fw-bold text-primary"><?= $interactiveStats['score'] ?></div>
+             <p class="mb-0 text-muted">Measures accessibility of <strong><?= number_format($interactiveStats['total_pages']) ?></strong> critical user journeys.</p>
+         </div>
+
+         <div class="row mb-4">
+             <div class="col-12">
+                 <div class="alert alert-info">
+                     <strong>Why is this separate?</strong> Interactive issues (Focus Management, Silent Updates, Ghost States) cannot be detected by static scanners. They represent the "Depth" of user experience.
+                 </div>
+             </div>
+         </div>
+
+         <div class="table-responsive">
+             <table class="table table-bordered">
+                 <thead class="bg-light">
+                     <tr>
+                         <th>Component</th>
+                         <th width="15%" class="text-center">Weight</th>
+                         <th width="15%" class="text-center">Your Score</th>
+                         <th>Description</th>
+                     </tr>
+                 </thead>
+                 <tbody>
+                     <tr>
+                         <td><strong>1. Interaction Density</strong></td>
+                         <td class="text-center">60%</td>
+                         <td class="text-center fw-bold text-primary"><?= $interactiveStats['breakdown']['compliance'] ?></td>
+                         <td>
+                             <small>Penalizes functional blockers like <strong>Keyboard Traps</strong>, <strong>Focus Loss</strong>, and <strong>Silent Updates</strong>.</small>
+                         </td>
+                     </tr>
+                     <tr>
+                         <td><strong>2. Flow Health</strong></td>
+                         <td class="text-center">20%</td>
+                         <td class="text-center fw-bold text-primary"><?= $interactiveStats['breakdown']['breadth'] ?></td>
+                         <td>
+                             <small>Percentage of steps completed without "Critical" AA failures.</small>
+                         </td>
+                     </tr>
+                     <tr>
+                         <td><strong>3. Advanced Heuristics</strong></td>
+                         <td class="text-center">20%</td>
+                         <td class="text-center fw-bold text-primary"><?= $interactiveStats['breakdown']['excellence'] ?></td>
+                         <td>
+                             <small>Excellence score for passing advanced checks like Focus Occlusion and Layout Shifts (CLS).</small>
+                         </td>
+                     </tr>
+                 </tbody>
+             </table>
+         </div>
       </div>
     </div>
   </div>
