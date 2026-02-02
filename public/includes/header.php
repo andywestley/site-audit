@@ -33,6 +33,9 @@ $auth->requireLogin();
         }
         th[aria-sort="ascending"]::after { content: '▲'; opacity: 1; color: #0d6efd; }
         th[aria-sort="descending"]::after { content: '▼'; opacity: 1; color: #0d6efd; }
+        
+        /* Tooltip Text Alignment */
+        .tooltip-inner { text-align: left !important; }
     </style>
 </head>
 <body class="bg-light">

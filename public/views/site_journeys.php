@@ -95,7 +95,7 @@
                         <!-- 4. Issues Breakdown -->
                         <div class="col-auto border-start d-none d-lg-block" style="width: 280px;">
                             <?php if($hasData && !$isQueued): ?>
-                                <div class="d-flex flex-wrap gap-1 justify-content-center">
+                                <div class="d-flex flex-wrap gap-1 justify-content-start">
                                     <?php if(($c['A']??0) > 0): ?><span class="badge bg-danger">Level A</span><?php endif; ?>
                                     <?php if(($c['AA']??0) > 0): ?><span class="badge bg-warning text-dark">Level AA</span><?php endif; ?>
                                     <?php if(($c['AAA']??0) > 0): ?><span class="badge bg-primary">Level AAA</span><?php endif; ?>
