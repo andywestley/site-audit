@@ -55,6 +55,25 @@ The tool uses two distinct analysis methods that complement each other without d
     *   **Score Contribution**: Scores are isolated to the specific Journey Report. *Issues found on pages typically "hidden" behind logins (e.g., Checkout) are NOT added to the global static issue list to prevent data pollution and double-counting.*
     *   **Intelligent Deduplication**: The scanner uses a 'Page Signature' (URL + Title + H1) to detect if the user stayed on the same page during an interaction. Static issues (e.g., missing contrast) are only reported **once** per page view, preventing repetitive errors from inflating the report when multiple steps occur on a single screen.
 
+### Scoring Algorithm (The "Composite Score")
+
+The application uses a sophisticated scoring engine designed to balance **Compliance Breadth** (Static Analysis) with **Interaction Depth** (User Journeys).
+
+#### 1. Component Scoring (Smart Density)
+Both Static and Interactive analyses produce a score (0-100) based on three factors:
+1.  **Issue Density (60%)**: Measures how "clean" the code is.
+    *   **Smart Weighting**: `Unique Issues` (Violation Types) count for **80%** of the penalty density, while `Total Instances` count for only **20%**.
+    *   *Result*: Fixing a single template error (that appears on 1,000 pages) substantially improves the score, accurately reflecting the ease of remediation.
+2.  **Criteria Breadth (20%)**: Measures the "scope" of failure.
+    *   Penalizes the score based on the percentage of total WCAG Success Criteria failed. A site failing 20 different criteria scores worse than a site failing just one repeated criterion.
+3.  **Excellence (20%)**: Bonus points for adherence to WCAG AAA and Best Practices.
+
+#### 2. The Unified Composite Score
+The final score shown on the dashboard is a weighted average:
+*   **Standard Weighting**: **80% Static** (Breadth) + **20% Interactive** (Depth).
+*   **Fairness Policy**: If no Journeys are defined, the score is **100% Static** (no penalty for unused features).
+*   **"Critical Path" Safety Valve**: If the **Interactive Score** drops below **40** (identifying a broken critical user flow like Checkout), the Overall Score is **capped at 60**. This ensures a site cannot achieve an 'A' or 'B' grade if its core functionality is inaccessible.
+
 ### Interactivity Scanner Architecture (Implemented)
 The scanner's journey logic (`scanJourney`) uses a modular "Plugin" system to validate user experience. The following heuristics are **currently implemented** and active:
 

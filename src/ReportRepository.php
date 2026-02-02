@@ -369,23 +369,35 @@ class ReportRepository {
             }
         }
 
-        // 3. Calculate Site-Wide Issues
+        // 3. Calculate Site-Wide Issues & Unique Breakdown
         $site_wide_issues = 0;
-        if ($total_pages > 0) {
-            // Get counts of each issue code across pages
-            $stmtSW = $this->pdo->prepare("
-                SELECT i.code, COUNT(DISTINCT i.page_id) as p_count 
-                FROM issues i 
-                JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND p.status = 'scanned' AND p.url NOT LIKE 'JOURNEY:%'
-                GROUP BY i.code
-            ");
-            $stmtSW->execute([$siteId]);
-            $issueCounts = $stmtSW->fetchAll(PDO::FETCH_ASSOC);
+        $uniqueTagCounts = []; // Store unique counts per tag
+        
+        // Fetch all issues to calculate unique breakdown strictly
+        // We need (wcag_criteria, code, message)
+        $stmtAll = $this->pdo->prepare("
+             SELECT i.wcag_criteria, i.code, i.message
+             FROM issues i 
+             JOIN pages p ON i.page_id = p.id 
+             WHERE p.site_id = ? AND p.status = 'scanned' AND p.url NOT LIKE 'JOURNEY:%'
+        ");
+        $stmtAll->execute([$siteId]);
+        $rowsAll = $stmtAll->fetchAll(PDO::FETCH_ASSOC);
+
+        $uniqueTracker = []; // [tag][code+message] = boolean
+
+        foreach ($rowsAll as $row) {
+            $tags = explode(',', $row['wcag_criteria'] ?? '');
+            $signature = $row['code'] . '|' . $row['message'];
             
-            foreach ($issueCounts as $ic) {
-                if ($ic['p_count'] == $total_pages) {
-                    $site_wide_issues++;
+            foreach ($tags as $tag) {
+                $t = trim($tag);
+                if (!$t) continue;
+                
+                // Track Unique
+                if (!isset($uniqueTracker[$t][$signature])) {
+                    $uniqueTracker[$t][$signature] = true;
+                    $uniqueTagCounts[$t] = ($uniqueTagCounts[$t] ?? 0) + 1;
                 }
             }
         }
@@ -394,7 +406,62 @@ class ReportRepository {
             'total_issues' => $total_issues,
             'total_pages' => $total_pages,
             'issue_breakdown' => json_encode($tagCounts),
+            // Unique counts map: {"wcag2aa": 5, "best-practice": 2} (Count of unique Code+Message)
+            'unique_breakdown' => json_encode($uniqueTagCounts), // New Field
             'site_wide_issues' => $site_wide_issues,
+            'recorded_at' => date('Y-m-d H:i:s')
+        ];
+    }
+    
+    public function getLiveJourneySnapshot(int $siteId): array {
+        // 1. Calculate Totals
+        // Get Total Scanned Journeys
+        $stmtPage = $this->pdo->prepare("SELECT COUNT(DISTINCT id) FROM pages WHERE site_id = ? AND status = 'scanned' AND url LIKE 'JOURNEY:%'");
+        $stmtPage->execute([$siteId]);
+        $total_pages = (int)$stmtPage->fetchColumn(); // Treat Journeys as "Pages" for density
+
+        // Get Total Issues
+        $stmtIssue = $this->pdo->prepare("
+            SELECT i.wcag_criteria, i.code, i.message
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ? AND p.status = 'scanned' AND p.url LIKE 'JOURNEY:%'
+        ");
+        $stmtIssue->execute([$siteId]);
+        $allIssues = $stmtIssue->fetchAll(PDO::FETCH_ASSOC);
+        $total_issues = count($allIssues);
+
+        // 2. Breakdown
+        $tagCounts = [];
+        $uniqueTagCounts = [];
+        
+        $uniqueTracker = []; // [tag][code+msg] = true
+
+        foreach ($allIssues as $row) {
+             $tags = explode(',', $row['wcag_criteria'] ?? '');
+             $signature = $row['code'] . '|' . $row['message'];
+             
+             foreach ($tags as $tag) {
+                 $t = trim($tag);
+                 if (!$t) continue;
+                 
+                 // Total
+                 $tagCounts[$t] = ($tagCounts[$t] ?? 0) + 1;
+                 
+                 // Unique
+                 if (!isset($uniqueTracker[$t][$signature])) {
+                     $uniqueTracker[$t][$signature] = true;
+                     $uniqueTagCounts[$t] = ($uniqueTagCounts[$t] ?? 0) + 1;
+                 }
+             }
+        }
+
+        return [
+            'total_issues' => $total_issues,
+            'total_pages' => $total_pages,
+            'issue_breakdown' => json_encode($tagCounts),
+            'unique_breakdown' => json_encode($uniqueTagCounts),
+            'site_wide_issues' => 0, // Not relevant for journeys usually
             'recorded_at' => date('Y-m-d H:i:s')
         ];
     }
@@ -423,91 +490,167 @@ class ReportRepository {
         return $stmt->fetchColumn();
     }
 
+
+    
+    public function calculateUnifiedScore(array $staticStats, array $interactiveStats): array {
+        $sScore = $staticStats['score'];
+        $iScore = $interactiveStats['score'];
+        
+        // Check if Journeys exist (if total_pages/journeys > 0)
+        // interactiveStats might be empty or 0 pages.
+        $hasJourneys = ($interactiveStats['total_pages'] ?? 0) > 0;
+        
+        if (!$hasJourneys) {
+            return [
+                'score' => $sScore,
+                'label' => 'Static Only',
+                'static_score' => $sScore,
+                'interactive_score' => null
+            ];
+        }
+        
+        // Composite Calculation
+        // 80% Static, 20% Interactive
+        $composite = ($sScore * 0.8) + ($iScore * 0.2);
+        
+        // Critical Path Safety Valve
+        // If Interactive Score < 40 (Critical Fail), Cap Overall at 60.
+        if ($iScore < 40) {
+            $composite = min($composite, 60);
+            $label = 'Capped (Critical Journey Fail)';
+        } else {
+            $label = 'Composite';
+        }
+        
+        return [
+            'score' => round($composite),
+            'label' => $label,
+            'static_score' => $sScore,
+            'interactive_score' => $iScore
+        ];
+    }
+
     public function calculateScore(array $snapshot): array {
         if (!$snapshot || ($snapshot['total_pages'] ?? 0) <= 0) {
             return [
                 'score' => 0, 
                 'breakdown' => ['compliance' => 0, 'best_practice' => 0, 'excellence' => 0],
-                'counts' => ['A'=>0,'AA'=>0,'AAA'=>0,'508'=>0,'BP'=>0,'Review'=>0]
+                'counts' => ['A'=>0,'AA'=>0,'AAA'=>0,'508'=>0,'BP'=>0,'Review'=>0],
+                'total_pages' => 0
             ];
         }
 
         $bd = json_decode($snapshot['issue_breakdown'] ?? '{}', true);
         if (!is_array($bd)) $bd = [];
+        
+        // Unique Breakdown (New Feature)
+        $uniqueBd = isset($snapshot['unique_breakdown']) ? json_decode($snapshot['unique_breakdown'], true) : $bd; // Fallback to total if unique missing
+        if (!is_array($uniqueBd)) $uniqueBd = $bd;
 
-        // 1. Consolidate Counts
-        $countA = ($bd['wcag2a']??0) + ($bd['wcag21a']??0) + ($bd['wcag22a']??0);
-        $countAA = ($bd['wcag2aa']??0) + ($bd['wcag21aa']??0) + ($bd['wcag22aa']??0);
-        $countAAA = ($bd['wcag2aaa']??0) + ($bd['wcag21aaa']??0) + ($bd['wcag22aaa']??0);
-        $countBP = $bd['best-practice'] ?? 0;
-        $countReview = $bd['review-item'] ?? 0;
-        $count508 = $bd['section508'] ?? 0;
+        // 1. Consolidate Counts (Total vs Unique)
+        // Helper to sum tags
+        $sumTags = fn($arr, $tags) => array_sum(array_map(fn($t) => $arr[$t]??0, $tags));
+        
+        $tagsA = ['wcag2a', 'wcag21a', 'wcag22a'];
+        $tagsAA = ['wcag2aa', 'wcag21aa', 'wcag22aa'];
+        $tagsAAA = ['wcag2aaa', 'wcag21aaa', 'wcag22aaa'];
+        // others
+        
+        $totalA = $sumTags($bd, $tagsA);
+        $totalAA = $sumTags($bd, $tagsAA);
+        $totalAAA = $sumTags($bd, $tagsAAA);
+        $total508 = $bd['section508'] ?? 0;
+        
+        $uniqueA = $sumTags($uniqueBd, $tagsA);
+        $uniqueAA = $sumTags($uniqueBd, $tagsAA);
+        // ... etc (Actually we need unique for everything for formula)
+        
+        $countA = $totalA; // For UI display, we still show totals usually? Or unique? User asked for unique separate.
+        // For the Score Formula, we calculate Effective Density.
         
         $totalPages = $snapshot['total_pages'];
-
-        // 2. Component 1: Compliance (60%)
-        // Tracks A, AA, 508. High impact, steep decay.
-        // We use a weighted sum of errors per page.
-        // Weights: A=3, AA=2, 508=2.
-        $wA = 3.0; 
-        $wAA = 2.0; 
-        $w508 = 2.0;
-
-        $complianceErrors = ($countA * $wA) + ($countAA * $wAA) + ($count508 * $w508);
-        $complianceDensity = $complianceErrors / $totalPages;
         
-        // Logarithmic decay. Half-life at K errors/page.
-        // Strict: K=5. (5 weighted errors per page = 50% score)
-        $kCompliance = 5; 
-        $complianceScore = $complianceDensity > 0 ? (100 / (1 + ($complianceDensity / $kCompliance))) : 100;
-
-        // 3. Component 2: Best Practice (20%)
-        // Tracks BP, Review. Gentle decay.
-        // Weights: BP=1, Review=0.5
-        $wBP = 1.0;
-        $wReview = 0.5;
-
-        $bpErrors = ($countBP * $wBP) + ($countReview * $wReview);
-        $bpDensity = $bpErrors / $totalPages;
+        // --- SCORE COMPONENT 1: ISSUE DENSITY (60%) ---
+        // Formula: Effective Errors = (Unique * 0.8) + (Total * 0.2)
+        // We sum effective errors across categories with Weights.
         
-        // Gentle: K=30. (30 weighted notices per page = 50% score)
-        $kBp = 30;
-        $bpScore = $bpDensity > 0 ? (100 / (1 + ($bpDensity / $kBp))) : 100;
+        $calcEffective = function($total, $unique, $weight) {
+            $effCount = ($unique * 0.8) + ($total * 0.2);
+            return $effCount * $weight;
+        };
 
-        // 4. Component 3: Excellence (20%)
-        // Bonus for AAA.
-        // Calculation: Percentage of pages with NO AAA violations? No, that's hard to track with aggregate.
-        // Or: Simple density inverse? 
-        // Let's invert: Score starts at 100. AAA violations reduce it? 
-        // Or: Excellence is gained. 
-        // Actually, typically standard scoring starts at 100 and loses points.
-        // Let's treat AAA as "Advanced Compliance". Score 100 means "Minimal AAA issues".
-        // K=15 (Medium strictness)
-        $wAAA = 1.0;
-        $aaaErrors = ($countAAA * $wAAA);
-        $aaaDensity = $aaaErrors / $totalPages;
-        $kExcellence = 15;
-        $excellenceScore = $aaaDensity > 0 ? (100 / (1 + ($aaaDensity / $kExcellence))) : 100;
+        $wA = 3.0; $wAA = 2.0; $w508 = 2.0;
         
-        // 5. Final Hybrid Score
-        $finalScore = ($complianceScore * 0.60) + ($bpScore * 0.20) + ($excellenceScore * 0.20);
+        $effA = $calcEffective($totalA, $uniqueA, $wA);
+        $effAA = $calcEffective($totalAA, $uniqueAA, $wAA);
+        $eff508 = $calcEffective($total508, ($uniqueBd['section508']??0), $w508);
+        
+        $totalEffectiveErrors = $effA + $effAA + $eff508;
+        $density = $totalEffectiveErrors / $totalPages;
+        
+        // Decay K=5 (5 weighted effective errors per page = 50% score)
+        $kDensity = 5; 
+        $densityScore = $density > 0 ? (100 / (1 + ($density / $kDensity))) : 100;
+
+        // --- SCORE COMPONENT 2: CRITERIA BREADTH (20%) ---
+        // Penalty for % of WCAG criteria failed.
+        // Baseline: 50 success criteria.
+        // Count how many keys in uniqueBd are WCAG related and > 0.
+        
+        $uniqueCriteriaCount = 0;
+        foreach ($uniqueBd as $tag => $cnt) {
+             if ($cnt > 0 && (str_contains($tag, 'wcag') || $tag === 'section508')) {
+                 $uniqueCriteriaCount++;
+             }
+        }
+        // Baseline
+        $baseline = 50; 
+        $breadthPenalty = ($uniqueCriteriaCount / $baseline) * 100; // % of criteria failed
+        $breadthScore = max(0, 100 - $breadthPenalty);
+
+        // --- SCORE COMPONENT 3: EXCELLENCE (20%) ---
+        // Bonus for Best Practice / AAA
+        // Weighted effective counts again
+        $effAAA = $calcEffective($totalAAA, $uniqueAAA, 1.0);
+        $effBP = $calcEffective(($bd['best-practice']??0), ($uniqueBd['best-practice']??0), 0.5);
+        
+        // We want a score that starts low and builds up? Or starts high and penalized?
+        // Usually Excellence is a bonus. Let's say: 
+        // 100 * (1 / (1 + Density))? 
+        // Or simple: 100 if Density is LOW? 
+        // Let's stick to the "inverse penalty" pattern: Score 100 means "No missed opportunities". 
+        // Wait, "Excellence" usually means presence of good things? 
+        // Actually, accessibility checkers usually penalize "Bad Practices". "Best Practice" violations effectively.
+        
+        $effExcellence = $effAAA + $effBP;
+        $excDensity = $effExcellence / $totalPages;
+        $kExc = 15;
+        $excScore = $excDensity > 0 ? (100 / (1 + ($excDensity / $kExc))) : 100;
+
+        // FINAL WEIGHTS
+        $finalScore = ($densityScore * 0.60) + ($breadthScore * 0.20) + ($excScore * 0.20);
         $finalScore = round($finalScore);
 
         return [
             'score' => $finalScore,
             'breakdown' => [
-                'compliance' => round($complianceScore),
-                'best_practice' => round($bpScore),
-                'excellence' => round($excellenceScore)
+                'compliance' => round($densityScore),
+                'breadth' => round($breadthScore),
+                'excellence' => round($excScore)
             ],
             'counts' => [
-                'A' => $countA,
-                'AA' => $countAA,
-                'AAA' => $countAAA,
-                '508' => $count508,
-                'BP' => $countBP,
-                'Review' => $countReview
-            ]
+                'A' => $totalA,
+                'AA' => $totalAA,
+                'AAA' => $totalAAA,
+                '508' => $total508,
+                'BP' => $bd['best-practice']??0,
+                'Review' => $bd['review-item']??0
+            ],
+            'unique_counts' => [ // Pass back for UI if needed
+                'A' => $uniqueA,
+                'AA' => $uniqueAA
+            ],
+            'total_pages' => $totalPages
         ];
     }
     

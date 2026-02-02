@@ -78,10 +78,19 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             $repo = new \App\ReportRepository($db);
                             $journeyRepo = new \App\JourneyRepository($pdo);
                             foreach ($sites as $site): 
-                                $snapshot = $repo->getLiveSnapshot($site['id']);
-                                $stats = $repo->calculateScore($snapshot);
+                                $sSnap = $repo->getLiveSnapshot($site['id']);
+                                $jSnap = $repo->getLiveJourneySnapshot($site['id']);
+                                
+                                $sStats = $repo->calculateScore($sSnap);
+                                $jStats = $repo->calculateScore($jSnap);
+                                
+                                $uStats = $repo->calculateUnifiedScore($sStats, $jStats);
+                                
                                 $lastScan = $repo->getLastScanTime($site['id']);
-                                $score = $stats['score'];
+                                $score = $uStats['score'];
+                                $scoreLabel = $uStats['label'];
+                                
+                                $snapshot = $sSnap; // For "Pages Scanned" detail
                                 
                                 // Fetch Violations for Details
                                 $violations = $repo->getSiteViolations($site['id']);
@@ -142,10 +151,18 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                             
                                             <div class="mb-3">
                                                 <div class="d-flex align-items-baseline gap-2">
-                                                    <?php if($snapshot['total_pages'] > 0): ?>
-                                                        <span class="display-6 fw-bold <?= $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger') ?>">
-                                                            <?= $score ?>
-                                                        </span>
+                                                    <?php if($snapshot['total_pages'] > 0 || $jSnap['total_pages'] > 0): ?>
+                                                        <div class="text-center">
+                                                            <span class="display-6 fw-bold <?= $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger') ?>"
+                                                                  data-bs-toggle="tooltip" 
+                                                                  data-bs-html="true"
+                                                                  title="Stat: <?= $uStats['static_score'] ?> | Int: <?= $uStats['interactive_score'] ?? 'N/A' ?>">
+                                                                <?= $score ?>
+                                                            </span>
+                                                            <?php if(str_contains($scoreLabel, 'Capped')): ?>
+                                                                <i class="bi bi-exclamation-triangle-fill text-danger small" title="<?= $scoreLabel ?>"></i>
+                                                            <?php endif; ?>
+                                                        </div>
                                                         <span class="badge rounded-pill <?= $badgeClass ?> small">
                                                             <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
                                                         </span>

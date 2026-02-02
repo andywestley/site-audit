@@ -123,14 +123,51 @@ if ($view === 'journeys') {
     }
 }
 
-// Fetch History for Chart
-$historyData = $repo->getSiteHistory($site_id);
-// Get Latest for Score (Always use Live Data for consistency with Issues table)
-$latestSnapshot = $repo->getLiveSnapshot($site_id);
+// --- Context-Aware Scoring ---
+// 1. Get Live Snapshots
+$staticSnapshot = $repo->getLiveSnapshot($site_id);
+$journeySnapshot = $repo->getLiveJourneySnapshot($site_id);
 
-// --- Current Score ---
-$currentStats = $repo->calculateScore($latestSnapshot);
-$score = $currentStats['score'];
+// 2. Calculate Stats
+$staticStats = $repo->calculateScore($staticSnapshot);
+$interactiveStats = $repo->calculateScore($journeySnapshot);
+// We don't display Unified here, but we could? User asked for context specific. 
+
+// 3. Determine Display Data based on View
+$isJourneyView = ($view === 'journeys');
+
+if ($isJourneyView) {
+    // INTERACTIVE MODE
+    $currentStats = $interactiveStats;
+    $score = $interactiveStats['score'];
+    $scoreLabel = "Interactive Score";
+    
+    $dashUnique = 0; // Calculable from snapshot? 
+    // Snapshot has unique_breakdown.
+    $ubd = json_decode($journeySnapshot['unique_breakdown'] ?? '{}', true);
+    // Sum all unique counts
+    $dashUnique = array_sum($ubd);
+    
+    $dashInstances = $journeySnapshot['total_issues'];
+    
+    $countValue = $journeySnapshot['total_pages']; // Journeys
+    $countLabel = "Journeys";
+    
+    $historyData = $repo->getJourneyHistory($site_id); // Swap history source
+} else {
+    // STATIC MODE
+    $currentStats = $staticStats;
+    $score = $staticStats['score'];
+    $scoreLabel = "Static Analysis Score";
+    
+    $dashUnique = count($allStats); // existing logic
+    $dashInstances = array_sum(array_column($allStats, 'total_count')); // existing logic
+    
+    $countValue = $staticSnapshot['total_pages'];
+    $countLabel = "Static Pages";
+    
+    // $historyData already fetched
+}
 
 // Prepare Chart.js Data
 $chartLabels = [];
@@ -260,15 +297,15 @@ require_once __DIR__ . '/includes/header.php';
         </li>
     </ul>
 
-    <!-- CONTEXTUAL DASHBOARD: STATIC ANALYSIS -->
-    <?php if ($view === 'issues' || $view === 'pages'): ?>
+    <!-- CONTEXTUAL DASHBOARD -->
+    <?php if ($view === 'issues' || $view === 'pages' || $view === 'journeys'): ?>
     <div class="row g-3 mb-4">
         <!-- 1. SCORE -->
         <div class="col-md-3">
             <div class="card h-100 shadow-sm border-0">
                 <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <?php if (($latestSnapshot['total_pages'] ?? 0) > 0): ?>
-                        <h6 class="card-title text-muted text-uppercase small">Analysis Score</h6>
+                    <?php if ($countValue > 0): ?>
+                        <h6 class="card-title text-muted text-uppercase small"><?= $scoreLabel ?></h6>
                         <?php 
                             $textClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger'); 
                             $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger'); 
@@ -307,13 +344,9 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         </div>
 
-        <!-- 4. PAGES SCANNED -->
-        <?php $totalPages = $latestSnapshot['total_pages'] ?? 0; ?>
-        <div class="col-md-3">
-            <div class="card h-100 shadow-sm border-primary border-2">
                 <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="card-title text-muted text-uppercase small">Static Pages</h6>
-                    <div class="display-4 fw-bold text-dark my-2"><?= number_format($totalPages) ?></div>
+                    <h6 class="card-title text-muted text-uppercase small"><?= $countLabel ?></h6>
+                    <div class="display-4 fw-bold text-dark my-2"><?= number_format($countValue) ?></div>
                     <div><span class="badge rounded-pill bg-primary">Scanned</span></div>
                 </div>
             </div>
@@ -407,7 +440,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
     <?php endif; ?>
 
-    <!-- CONTEXTUAL DASHBOARD: JOURNEYS -->
+    <!-- JOURNEY LIST (Below Dashboard) -->
     <?php if ($view === 'journeys'): ?>
         <?php
             // Calculate Journey Aggregates (Live)
