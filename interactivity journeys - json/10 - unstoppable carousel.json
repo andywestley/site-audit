@@ -23,7 +23,7 @@
         },
         {
             "type": "wait",
-            "duration": 6000
+            "duration": 7000
         },
         {
             "type": "keyDown",

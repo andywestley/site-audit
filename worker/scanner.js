@@ -670,8 +670,11 @@ class Scanner {
         });
 
         const activeSeconds = Object.keys(buckets).length;
-        // If mutations span > 3 distinct seconds, it's likely continuous animation/carousel
-        if (activeSeconds >= 3) {
+        const timeSpan = mutations[mutations.length - 1].timestamp - mutations[0].timestamp;
+
+        // HEURISTIC: Activity in at least 2 distinct seconds AND spanning > 2.5s
+        // This catches 3s carousels observed over 6s (which might only trip 2 buckets).
+        if (activeSeconds >= 2 && timeSpan > 2500) {
             // 2. Check for Pause Mechanism
             const hasPause = await page.evaluate(() => {
                 const keywords = ['pause', 'stop', 'freeze', 'suspend'];
@@ -687,9 +690,9 @@ class Scanner {
                 const target = mutations[0].target;
                 issues.push({
                     code: 'motion-unstoppable',
-                    message: 'Continuous motion detected (e.g. Carousel/Slider) lasting > 3 seconds with no "Pause" or "Stop" button found.',
+                    message: 'Continuous motion detected (e.g. Carousel/Slider) lasting > 2.5 seconds with no "Pause" or "Stop" button found.',
                     type: 'error',
-                    context: `[Step ${stepNum}: Motion] Element ${target.tagName} (${target.selector}) updated repeatedly.`,
+                    context: `[Step ${stepNum}: Motion] Element ${target.tagName} (${target.selector}) updated repeatedly (Span: ${Math.round(timeSpan)}ms).`,
                     selector: target.selector,
                     wcag: 'wcag222,wcag2a', // Pause, Stop, Hide
                     lineNumber: 0
