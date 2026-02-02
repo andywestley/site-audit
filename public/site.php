@@ -76,7 +76,7 @@ if ($view === 'issues') {
     $allStats = $repo->getSiteViolations($site_id, null);
 }
 elseif ($view === 'pages') {
-    $filter = isset($_GET['filter']) ? $_GET['filter'] : null; // Simple search?
+    $filter = $_GET['filter'] ?? 'scannable'; 
     $pages = $repo->getSitePages($site_id, $filter);
     $allStats = $repo->getSiteViolations($site_id, null); // Needed for Dash
 }
