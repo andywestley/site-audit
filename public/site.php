@@ -12,9 +12,7 @@ $site_id = $_GET['id'] ?? null;
 if (!$site_id) die("ID required");
 
 // Fetch Site
-$stmt = $db->getPdo()->prepare("SELECT * FROM sites WHERE id = ?");
-$stmt->execute([$site_id]);
-$site = $stmt->fetch(PDO::FETCH_ASSOC);
+$site = $repo->getSite($site_id);
 if (!$site) die("Site not found");
 
 $view = $_GET['view'] ?? 'issues';
@@ -47,16 +45,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Queue Journey Scan
     if (isset($_POST['queue_journey_id'])) {
-        $jid = $_POST['queue_journey_id'];
-        $jUrl = "JOURNEY:" . $jid;
-        
-        // Update page status to 'queued'
-        // Upsert page if missing
-        $stmtPage = $db->getPdo()->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, 'queued')");
-        $stmtPage->execute([$site_id, $jUrl]);
-        
-        $stmtUpd = $db->getPdo()->prepare("UPDATE pages SET status = 'queued', last_checked = NULL WHERE url = ? AND site_id = ?");
-        $stmtUpd->execute([$jUrl, $site_id]);
+        $jid = (int)$_POST['queue_journey_id'];
+        $repo->queueJourneyScan($site_id, $jid);
         
         header("Location: site.php?id=$site_id&view=journeys&msg=queued");
         exit;

@@ -24,9 +24,7 @@
             // Optimized approach: Controller fetches all pages for journeys? 
             // For now, keep as is for safe refactor.
             
-            $stmtPage = $db->getPdo()->prepare("SELECT id, last_checked, status FROM pages WHERE url = ? AND site_id = ?");
-            $stmtPage->execute(["JOURNEY:" . $j['id'], $site_id]);
-            $pageRow = $stmtPage->fetch(PDO::FETCH_ASSOC);
+            $runStats = $repo->getJourneyRunStats($site_id, $j['id']);
 
             $score = '-';
             $scoreClass = 'text-muted';
@@ -35,34 +33,23 @@
             $c = ['A'=>0, 'AA'=>0, 'AAA'=>0, 'BP'=>0, '508'=>0, 'Review'=>0, 'Total'=>0];
             $lastScanned = 'Never';
             $hasData = false;
-            $isQueued = $pageRow && $pageRow['status'] === 'queued';
+            $isQueued = false;
 
-            if ($pageRow && !$isQueued) {
-                $lastScanned = $pageRow['last_checked'] ? date('M d, H:i', strtotime($pageRow['last_checked'])) : 'Never';
-                $hasData = true;
-
-                $stmtIssues = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ?");
-                $stmtIssues->execute([$pageRow['id']]);
-                $allIssues = $stmtIssues->fetchAll(PDO::FETCH_ASSOC);
-
-                $tagCounts = [];
-                foreach ($allIssues as $i) {
-                    $tags = explode(',', $i['wcag_criteria'] ?? '');
-                    foreach($tags as $t) if(trim($t)) $tagCounts[trim($t)] = ($tagCounts[trim($t)] ?? 0) + 1;
-                }
+            if ($runStats) {
+                $isQueued = ($runStats['status'] === 'queued');
                 
-                // Use Repo for consistency
-                if (isset($repo)) {
-                    $stats = $repo->calculateScore([
-                        'total_pages' => 1,
-                        'issue_breakdown' => json_encode($tagCounts),
-                        'site_wide_issues' => 0
-                    ]);
-                    $score = $stats['score'];
-                    $c = $stats['counts'] ?? $c;
+                if (!$isQueued && $runStats['last_checked']) {
+                    $hasData = true;
+                    $lastScanned = date('M d, H:i', strtotime($runStats['last_checked']));
+                    
+                    $score = $runStats['score'];
+                    $c = $runStats['counts'] ?? $c;
+                    
                     $scoreClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger');
                     $scoreBadgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger');
                     $scoreLabel = $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical'));
+                } elseif ($isQueued) {
+                    $lastScanned = 'Queued'; 
                 }
             }
         ?>

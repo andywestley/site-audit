@@ -670,6 +670,66 @@ class ReportRepository {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
     
+    // --- Journey Logic Helpers (moved from site.php) ---
+
+    public function queueJourneyScan(int $siteId, int $journeyId): void {
+        $jUrl = "JOURNEY:" . $journeyId;
+        
+        // Upsert page if missing
+        $stmtPage = $this->pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, 'queued')");
+        $stmtPage->execute([$siteId, $jUrl]);
+        
+        // Reset status
+        $stmtUpd = $this->pdo->prepare("UPDATE pages SET status = 'queued', last_checked = NULL WHERE url = ? AND site_id = ?");
+        $stmtUpd->execute([$jUrl, $siteId]);
+    }
+
+    public function getJourneyRunStats(int $siteId, int $journeyId): ?array {
+        $url = "JOURNEY:" . $journeyId;
+        
+        $stmtPage = $this->pdo->prepare("SELECT id, last_checked, status FROM pages WHERE url = ? AND site_id = ?");
+        $stmtPage->execute([$url, $siteId]);
+        $pageRow = $stmtPage->fetch(PDO::FETCH_ASSOC);
+
+        if (!$pageRow) return null;
+
+        // Base Data
+        $data = [
+            'id' => $pageRow['id'],
+            'status' => $pageRow['status'],
+            'last_checked' => $pageRow['last_checked'],
+            'score' => 0,
+            'counts' => []
+        ];
+
+        // If scannable/scanned, fetch issues
+        if ($pageRow['status'] !== 'queued') {
+            $stmtIssues = $this->pdo->prepare("SELECT wcag_criteria FROM issues WHERE page_id = ?");
+            $stmtIssues->execute([$pageRow['id']]);
+            $issues = $stmtIssues->fetchAll(PDO::FETCH_COLUMN);
+
+            $tagCounts = [];
+            foreach ($issues as $criteria) {
+                foreach(explode(',', $criteria ?? '') as $t) {
+                    $t = trim($t);
+                    if($t) $tagCounts[$t] = ($tagCounts[$t] ?? 0) + 1;
+                }
+            }
+            
+            // Calculate Score (Single Page context)
+            $stats = $this->calculateScore([
+                'total_pages' => 1,
+                'issue_breakdown' => json_encode($tagCounts),
+                'site_wide_issues' => 0
+            ]);
+            
+            $data['score'] = $stats['score'];
+            $data['counts'] = $stats['counts']; // A, AA, etc
+        }
+        
+        return $data;
+    }
+    
     public function captureJourneySnapshot(int $siteId): void {
         // 1. Calculate Journey Totals (Live)
         $stmt = $this->pdo->prepare("
