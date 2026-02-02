@@ -333,6 +333,11 @@ function importChromeJson() {
                      if (s.key) {
                         newSteps.push({ type: 'keyDown', key: s.key, value: s.key });
                      }
+                } else if (s.type === 'wait') {
+                     // Support custom wait steps
+                     newSteps.push({ type: 'wait', duration: s.duration || 1000, value: s.duration || 1000 });
+                } else if (s.type === 'scroll') {
+                     newSteps.push({ type: 'scroll' });
                 } else if (s.type === 'waitForElement') {
                      // Implicitly handled by click/type wait, but maybe useful?
                 }
