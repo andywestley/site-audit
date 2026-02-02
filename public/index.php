@@ -139,10 +139,14 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                         <!-- Header: Name & Score -->
                                         <div class="col-md-3 border-end">
                                             <div class="d-flex align-items-center justify-content-between mb-2">
-                                                <h5 class="mb-0 text-truncate" style="max-width: 85%;">
+                                                <h5 class="mb-0 text-truncate" style="max-width: 90%;">
                                                     <a href="site.php?id=<?= $site['id'] ?>" class="text-dark text-decoration-none fw-bold stretched-link">
                                                         <?= htmlspecialchars($site['name']) ?>
                                                     </a>
+                                                    <i class="bi bi-info-circle text-muted ms-1" 
+                                                       style="font-size: 0.7em; position: relative; z-index: 5;" 
+                                                       data-bs-toggle="tooltip" 
+                                                       title="<?= htmlspecialchars($site['base_url']) ?>"></i>
                                                     <?php if (isset($site['enabled']) && !$site['enabled']): ?>
                                                         <span class="badge bg-secondary ms-1" style="font-size: 0.5em; vertical-align: text-top;">Disabled</span>
                                                     <?php endif; ?>
@@ -175,9 +179,6 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                                 </div>
                                             </div>
 
-                                            <div class="text-muted small text-truncate">
-                                                <?= htmlspecialchars($site['base_url']) ?>
-                                            </div>
                                             <div class="text-muted small mt-1">
                                                 Updated: <?= $lastScan ? date('M d, H:i', strtotime($lastScan)) : 'Never' ?>
                                             </div>
