@@ -1,11 +1,15 @@
 <?php if ($view === 'issues' || $view === 'pages' || $view === 'journeys'): ?>
     <div class="row g-3 mb-4">
         <!-- 1. SCORE -->
-        <div class="col-md-3">
+        <div class="col-md-4">
             <div class="card h-100 shadow-sm border-0">
                 <div class="card-body text-center d-flex flex-column justify-content-center">
                     <?php if ($countValue > 0): ?>
-                        <h6 class="card-title text-muted text-uppercase small"><?= $scoreLabel ?></h6>
+                        <h6 class="card-title text-muted text-uppercase small"><?= $scoreLabel ?>
+                            <?php if (isset($scoreTooltip)): ?>
+                                <i class="bi bi-info-circle ms-1" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#<?= $scoreTooltip ?>"></i>
+                            <?php endif; ?>
+                        </h6>
                         <?php 
                             $textClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger'); 
                             $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger'); 
@@ -23,7 +27,7 @@
         </div>
         
         <!-- 2. UNIQUE ISSUES -->
-        <div class="col-md-3">
+        <div class="col-md-4">
             <div class="card h-100 shadow-sm border-0 border-start border-4 border-warning">
                 <div class="card-body text-center d-flex flex-column justify-content-center">
                     <h6 class="card-title text-muted text-uppercase small">Unique Issues</h6>
@@ -34,23 +38,12 @@
         </div>
 
         <!-- 3. TOTAL INSTANCES -->
-        <div class="col-md-3">
+        <div class="col-md-4">
             <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
                 <div class="card-body text-center d-flex flex-column justify-content-center">
                     <h6 class="card-title text-muted text-uppercase small">Total Instances</h6>
                     <div class="display-4 fw-bold text-dark my-2"><?= number_format($dashInstances) ?></div>
                     <small class="text-muted">Total Occurrences Found</small>
-                </div>
-            </div>
-        </div>
-
-        <!-- 4. PAGES/JOURNEYS SCANNED -->
-        <div class="col-md-3">
-            <div class="card h-100 shadow-sm border-primary border-2">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="card-title text-muted text-uppercase small"><?= $countLabel ?></h6>
-                    <div class="display-4 fw-bold text-dark my-2"><?= number_format($countValue) ?></div>
-                    <div><span class="badge rounded-pill bg-primary">Scanned</span></div>
                 </div>
             </div>
         </div>

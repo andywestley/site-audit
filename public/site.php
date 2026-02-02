@@ -63,6 +63,7 @@ $journeySnapshot = $repo->getLiveJourneySnapshot($site_id);
 // Computed Stats
 $staticStats = $repo->calculateScore($staticSnapshot);
 $interactiveStats = $repo->calculateScore($journeySnapshot);
+$unifiedStats = $repo->calculateUnifiedScore($staticStats, $interactiveStats);
 
 // Fetch Lists based on View
 $siteIssues = [];
@@ -98,34 +99,26 @@ if ($isJourneyView) {
     $currentStats = $interactiveStats;
     $score = $interactiveStats['score'];
     $scoreLabel = "Interactive Score";
-    
+    $scoreTooltip = "interactiveScoreModal";
+
     // Unique Issues (Sum from Snapshot Breakdown)
     $ubd = json_decode($journeySnapshot['unique_breakdown'] ?? '{}', true);
     $dashUnique = array_sum($ubd);
     
     $dashInstances = $journeySnapshot['total_issues'];
     
-    $countValue = $journeySnapshot['total_pages']; // Actually Count of Journeys
-    $countLabel = "Journeys";
-    
     $historyData = $repo->getJourneyHistory($site_id);
     
     // BREAKDOWN CARDS (Interactive)
-    // We need to aggregate from $journeySnapshot or History? 
-    // Journey Snapshot has 'issue_breakdown' (Total Counts) and 'unique_breakdown'.
-    // Let's use Live Snapshot Data.
     $jStatsUnique = json_decode($journeySnapshot['unique_breakdown'] ?? '{}', true);
     $jStatsTotal = json_decode($journeySnapshot['issue_breakdown'] ?? '{}', true);
     
-    // Helper to sum tag groups
     $sumTags = function($arr, $tags) {
         $s = 0;
         foreach($tags as $t) $s += ($arr[$t]??0);
         return $s;
     };
     
-    // Map data to Cards
-    // Note: Journey Breakdown keys might differ slightly? Assuming standard.
     $cardsData = [
         ['title' => 'WCAG 2.2 Level A',   'unique' => $sumTags($jStatsUnique, ['wcag2a','wcag21a','wcag22a']), 'count' => $sumTags($jStatsTotal, ['wcag2a','wcag21a','wcag22a']), 'bg' => 'bg-danger', 'text' => 'text-white'],
         ['title' => 'WCAG 2.2 Level AA',  'unique' => $sumTags($jStatsUnique, ['wcag2aa','wcag21aa','wcag22aa']), 'count' => $sumTags($jStatsTotal, ['wcag2aa','wcag21aa','wcag22aa']), 'bg' => 'bg-warning', 'text' => 'text-dark'],
@@ -135,27 +128,19 @@ if ($isJourneyView) {
         ['title' => 'Needs Review',       'unique' => $jStatsUnique['review-item']??0, 'count' => $jStatsTotal['review-item']??0, 'bg' => 'bg-warning', 'text' => 'text-dark', 'border' => 'border-dark'],
     ];
 
-    // CHART DATA (Interactive History)
-    // Needs specific processing because fields differ
-    // (See below loop)
-
 } else {
     // -- STATIC DASHBOARD --
     $currentStats = $staticStats;
     $score = $staticStats['score'];
     $scoreLabel = "Static Analysis Score";
+    $scoreTooltip = "staticScoreModal";
     
     $dashUnique = count($allStats); 
     $dashInstances = array_sum(array_column($allStats, 'total_count')); 
     
-    $countValue = $staticSnapshot['total_pages'];
-    $countLabel = "Static Pages";
-    
     $historyData = $repo->getSiteHistory($site_id);
     
     // BREAKDOWN CARDS (Static)
-    // Calculated from $allStats (Violations)
-    // Calculate Unique Counts per Category
     $uCounts = ['A'=>0, 'AA'=>0, 'AAA'=>0, 'BP'=>0, '508'=>0, 'Review'=>0];
     foreach ($allStats as $issue) {
         $tags = explode(',', $issue['wcag_criteria'] ?? '');
@@ -173,7 +158,7 @@ if ($isJourneyView) {
         foreach(array_keys($catsFound) as $cat) $uCounts[$cat]++;
     }
     
-    $c = $currentStats['counts']; // Consolidated Total Counts from Repo
+    $c = $currentStats['counts']; 
     $cardsData = [
         ['title' => 'WCAG 2.2 Level A', 'count' => $c['A'], 'unique' => $uCounts['A'], 'bg' => 'bg-danger', 'text' => 'text-white'],
         ['title' => 'WCAG 2.2 Level AA', 'count' => $c['AA'], 'unique' => $uCounts['AA'], 'bg' => 'bg-warning', 'text' => 'text-dark'],
@@ -190,39 +175,26 @@ if ($isJourneyView) {
 $dataTotal = []; $dataSiteWide = []; $dataA = []; $dataAA = []; $dataAAA = [];
 $dataBP = []; $data508 = []; $dataReview = []; $dataScore = []; $dataUnique = []; $dataPages = [];
 
-// Determine Field Mapping based on Mode
-// Static History fields: total_issues, total_pages, issue_breakdown (JSON)
-// Journey History fields: total_issues, total_journeys (as total_pages?), issue_breakdown (JSON)
-
 foreach ($historyData as $h) {
     if (!$h['recorded_at']) continue;
     $chartLabels[] = date('M d', strtotime($h['recorded_at']));
-    
     $dataTotal[] = (int)$h['total_issues'];
     
-    // Pages / Journeys
     if ($isJourneyView) {
-        $dataPages[] = $h['total_journeys'] ?? 0; // mapped to "Pages" dataset for simplicity logic
-        $dataSiteWide[] = 0; // Not tracked for Journeys
+        $dataPages[] = $h['total_journeys'] ?? 0;
+        $dataSiteWide[] = 0;
     } else {
         $dataPages[] = $h['total_pages'] ?? 0;
         $dataSiteWide[] = $h['site_wide_issues'] ?? 0;
     }
     
-    // Score
     $histStats = $repo->calculateScore($h);
     $dataScore[] = $histStats['score'];
     
-    // Breakdown
     $c = $histStats['counts'];
-    $dataA[] = $c['A'];
-    $dataAA[] = $c['AA'];
-    $dataAAA[] = $c['AAA'];
-    $dataBP[] = $c['BP'];
-    $data508[] = $c['508'];
-    $dataReview[] = $c['Review'];
+    $dataA[] = $c['A']; $dataAA[] = $c['AA']; $dataAAA[] = $c['AAA'];
+    $dataBP[] = $c['BP']; $data508[] = $c['508']; $dataReview[] = $c['Review'];
     
-    // Unique
     $bd = json_decode($h['issue_breakdown'] ?? '{}', true);
     $dataUnique[] = is_array($bd) ? count($bd) : 0;
 }
@@ -233,6 +205,48 @@ require_once __DIR__ . '/includes/header.php';
 
 $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
 ?>
+
+<!-- SITE OVERVIEW HEADER (Shared) -->
+<div class="row g-3 mb-4">
+    <!-- Combined Score -->
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0 bg-light">
+            <div class="card-body text-center d-flex flex-column justify-content-center">
+                <h6 class="card-title text-muted text-uppercase small">Site Composite Score
+                    <i class="bi bi-info-circle ms-1" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#compositeScoreModal"></i>
+                </h6>
+                <?php 
+                    $uScore = $unifiedStats['score'];
+                    $uClass = $uScore >= 80 ? 'text-success' : ($uScore >= 50 ? 'text-warning' : 'text-danger');
+                ?>
+                <div class="display-3 fw-bold my-1 <?= $uClass ?>"><?= $uScore ?></div>
+                <div><span class="badge bg-secondary"><?= $unifiedStats['label'] ?></span></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Total Pages -->
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0">
+             <div class="card-body text-center d-flex flex-column justify-content-center">
+                <h6 class="card-title text-muted text-uppercase small">Total Pages</h6>
+                <div class="display-4 fw-bold text-dark my-2"><?= $staticSnapshot['total_pages'] ?? 0 ?></div>
+                <small class="text-muted">Static crawl depth</small>
+             </div>
+        </div>
+    </div>
+
+    <!-- Total Journeys -->
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0">
+             <div class="card-body text-center d-flex flex-column justify-content-center">
+                <h6 class="card-title text-muted text-uppercase small">Total Journeys</h6>
+                <div class="display-4 fw-bold text-dark my-2"><?= $journeySnapshot['total_pages'] ?? 0 ?></div>
+                <small class="text-muted">Interactive flows</small>
+             </div>
+        </div>
+    </div>
+</div>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1><?= htmlspecialchars($site['name']) ?></h1>
@@ -304,6 +318,66 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
         require __DIR__ . '/views/site_journeys.php';
     }
     ?>
+</div>
+
+<!-- MODALS -->
+<!-- Composite Score Modal -->
+<div class="modal fade" id="compositeScoreModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Composite Score Algorithm</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>The Site Composite Score is a weighted average of:</p>
+        <ul>
+            <li><strong>80% Static Analysis</strong> (Breadth of compliance)</li>
+            <li><strong>20% Interactive Journeys</strong> (Depth of user experience)</li>
+        </ul>
+        <div class="alert alert-warning">
+            <strong>Critical Safety Valve:</strong> If the Interactive Score falls below 40 (indicating a broken user journey), the Overall Score is capped at 60 regardless of static compliance.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Static Score Modal -->
+<div class="modal fade" id="staticScoreModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Static Analysis Score</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>This score measures technical compliance across all scanned pages.</p>
+        <h6>Weighting:</h6>
+        <ul>
+            <li><strong>60% Issue Density</strong>: Weighted by unique violation types (80%) vs total instances (20%).</li>
+            <li><strong>20% Criteria Breadth</strong>: Penalizes failing a large number of distinct WCAG Success Criteria.</li>
+            <li><strong>20% Excellence</strong>: Bonus for AAA compliance and Best Practices.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive Score Modal -->
+<div class="modal fade" id="interactiveScoreModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Interactive Score</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>This score measures the accessibility of critical user journeys (e.g. Checkout, Login).</p>
+        <p>It includes checks for focus management, silent updates, and ghost states that static analysis cannot find.</p>
+      </div>
+    </div>
+  </div>
 </div>
 
 
