@@ -110,7 +110,7 @@ include 'includes/header.php';
                                     foreach($tags as $t) if(trim($t)) $tagCounts[trim($t)] = ($tagCounts[trim($t)] ?? 0) + 1;
                                 }
                                 $stats = $reportRepo->calculateScore([
-                                    'total_pages' => 1,
+                                    'total_pages' => $stepCount > 0 ? $stepCount : 1,
                                     'issue_breakdown' => json_encode($tagCounts),
                                     'site_wide_issues' => 0
                                 ]);
