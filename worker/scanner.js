@@ -240,6 +240,7 @@ class Scanner {
                             allIssues.push(...this.checkStateIntegrity(step, interactionLogs, stepNum));
                             allIssues.push(...this.checkKeyboardTrap(tabFocusHistory, stepNum));
                             allIssues.push(...this.checkLayoutShift(interactionLogs, stepNum));
+                            allIssues.push(...this.checkVanishingContent(interactionLogs, stepNum));
 
                             // Check Unstoppable Motion
                             const motionIssues = await this.checkUnstoppableMotion(page, interactionLogs, stepNum);
@@ -1019,6 +1020,51 @@ class Scanner {
                     wcag: 'visual-stability',
                     lineNumber: 0
                 });
+            }
+        });
+
+        return issues;
+    }
+
+    checkVanishingContent(logs, stepNum) {
+        const issues = [];
+        // Time threshold: Content must disappear within 5s of appearing to be suspicious
+        // and ideally NOT immediately after a user action (unless it's a specific close button?)
+        // Actually, the issue is "vanishing WITHOUT user interaction".
+
+        // 1. Find pairs of Visual Appearance -> Removal
+        const appearances = logs.filter(l => l.type === 'mutation-visual');
+        const removals = logs.filter(l => l.type === 'mutation-removal');
+
+        appearances.forEach(app => {
+            // Find a matching removal for this element
+            // Heuristic: Same Selector and TagName
+            const matchingRemoval = removals.find(rem =>
+                rem.target.selector === app.target.selector &&
+                rem.timestamp > app.timestamp &&
+                (rem.timestamp - app.timestamp) < 5000 // Vanishes within 5 seconds
+            );
+
+            if (matchingRemoval) {
+                // We found something that appeared and then vanished quickly.
+                // Was there user interaction IN BETWEEN?
+                const interactionInBetween = logs.some(l =>
+                    ['click', 'type', 'keyDown'].includes(l.type) &&
+                    l.timestamp > app.timestamp &&
+                    l.timestamp < matchingRemoval.timestamp
+                );
+
+                if (!interactionInBetween) {
+                    issues.push({
+                        code: 'vanishing-content',
+                        message: 'Content appeared and vanished automatically within 5 seconds (Time Limit).',
+                        type: 'error',
+                        context: `[Step ${stepNum}: Vanishing Content] Element ${app.target.selector} vanished after ${(matchingRemoval.timestamp - app.timestamp)}ms without user interaction.`,
+                        selector: app.target.selector,
+                        wcag: 'wcag221,wcag224', // Timing Adjustable, Interruptions
+                        lineNumber: 0
+                    });
+                }
             }
         });
 

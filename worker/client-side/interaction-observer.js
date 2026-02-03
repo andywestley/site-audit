@@ -90,6 +90,17 @@
                         significantMutations.push(n.parentElement);
                     }
                 });
+
+                // NEW: Handle Removed Nodes (For Vanishing Toast Detection)
+                m.removedNodes.forEach(n => {
+                    if (n.nodeType === 1 && !['SCRIPT', 'STYLE', 'LINK', 'META'].includes(n.tagName)) {
+                        // We can't log it directly as "target" in the same way because it's gone from DOM,
+                        // but we can log a special event. 
+                        // Note: getSelector(n) might still work if it's an Element object, just detached.
+                        logEvent('mutation-removal', n);
+                    }
+                });
+
             } else if (m.type === 'characterData') { // Text changed
                 checkLiveRegion(m.target.parentElement);
                 m.target.parentElement._mutationType = 'mutation-visual';
@@ -110,6 +121,7 @@
         // Throttle and Log Significant Mutations
         const uniqueTargets = new Set();
         significantMutations.forEach(t => {
+            // Note: removed nodes are logged immediately above, so this loop is for added/changed nodes.
             if (t && isVisible(t)) {
                 if (!uniqueTargets.has(t)) {
                     uniqueTargets.add(t);
