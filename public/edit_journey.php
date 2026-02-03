@@ -181,10 +181,15 @@ include 'includes/header.php';
                 <select class="form-select form-select-sm step-type" onchange="updateStepInputs(this)">
                     <option value="navigate">Navigate (Start)</option>
                     <option value="click">Click</option>
+                    <option value="doubleClick">Double Click</option>
                     <option value="type">Type (Input)</option>
+                    <option value="change">Change</option>
                     <option value="wait">Wait</option>
                     <option value="scroll">Scroll</option>
+                    <option value="hover">Hover</option>
                     <option value="keyDown">Key Press</option>
+                    <option value="keyUp">Key Up</option>
+                    <option value="setViewport">Set Viewport</option>
                 </select>
             </div>
             <div class="col-md-9 step-inputs">
@@ -250,20 +255,34 @@ function renderSteps() {
         } else if (step.type === 'scroll') {
             selectorInput.style.display = 'none';
             valueInput.style.display = 'none';
-        } else if (step.type === 'keyDown') {
+        } else if (step.type === 'setViewport') {
+            selectorInput.style.display = 'none';
+            valueInput.style.display = 'block';
+            valueInput.readOnly = true;
+            valueInput.value = `${step.width}x${step.height} (Mobile: ${step.isMobile})`;
+        } else if (step.type === 'keyDown' || step.type === 'keyUp') {
              selectorInput.style.display = 'none';
              valueInput.style.display = 'block';
              valueInput.placeholder = "Key (e.g. Tab, Enter)";
              valueInput.value = step.key || step.value || '';
              valueInput.oninput = (e) => { step.key = e.target.value; step.value = e.target.value; };
-        } else if (step.type === 'click') {
+        } else if (step.type === 'click' || step.type === 'doubleClick' || step.type === 'hover') {
              valueInput.style.display = 'none';
         } else {
-             // Type
+             // Type / Change / Generic
              selectorInput.style.display = 'block';
              valueInput.style.display = 'block';
              valueInput.type = 'text';
-             valueInput.placeholder = "Text to type";
+             valueInput.placeholder = "Text value";
+        }
+
+        // Check if type exists in select, if not add it dynamically or warn
+        if (![...typeSelect.options].some(o => o.value === step.type)) {
+            const opt = document.createElement('option');
+            opt.value = step.type;
+            opt.text = step.type + ' (Custom)';
+            typeSelect.add(opt);
+            typeSelect.value = step.type;
         }
 
         // Actions
@@ -320,26 +339,25 @@ function importChromeJson() {
             json.steps.forEach(s => {
                 if (s.type === 'navigate') {
                     newSteps.push({ type: 'navigate', url: s.url, value: s.url });
-                } else if (s.type === 'click') {
-                    // Chrome provides multiple selectors, pick the first ID or valid CSS
+                } else if (s.type === 'click' || s.type === 'doubleClick') {
                     const selector = pickSelector(s.selectors);
-                    // Store ALL selectors for the worker to attempt if the first one fails
-                    newSteps.push({ type: 'click', selector: selector, selectors: s.selectors });
+                    newSteps.push({ type: s.type, selector: selector, selectors: s.selectors });
                 } else if (s.type === 'change') {
                     const selector = pickSelector(s.selectors);
-                    newSteps.push({ type: 'type', selector: selector, value: s.value, selectors: s.selectors });
-                } else if (s.type === 'keyDown') {
-                     // Support key presses (e.g. Tab, Enter)
+                    newSteps.push({ type: 'change', selector: selector, value: s.value, selectors: s.selectors });
+                } else if (s.type === 'keyDown' || s.type === 'keyUp') {
                      if (s.key) {
-                        newSteps.push({ type: 'keyDown', key: s.key, value: s.key });
+                        newSteps.push({ type: s.type, key: s.key, value: s.key });
                      }
                 } else if (s.type === 'wait') {
-                     // Support custom wait steps
                      newSteps.push({ type: 'wait', duration: s.duration || 1000, value: s.duration || 1000 });
                 } else if (s.type === 'scroll') {
                      newSteps.push({ type: 'scroll' });
-                } else if (s.type === 'waitForElement') {
-                     // Implicitly handled by click/type wait, but maybe useful?
+                } else if (s.type === 'setViewport') {
+                     newSteps.push({ type: 'setViewport', width: s.width, height: s.height, isMobile: s.isMobile });
+                } else {
+                     // Catch-all: Preserve unknown steps
+                     newSteps.push({ ...s });
                 }
             });
         }

@@ -63,6 +63,7 @@ class Scanner {
         let browser = null;
         const allIssues = [];
         const tabFocusHistory = [];
+        const visualMutationHistory = []; // Track visual appearances across steps
 
         // State for Deduplication
         const seenIssues = new Set();
@@ -179,6 +180,12 @@ class Scanner {
                         // Capture Interaction Logs
                         const interactionLogs = await page.evaluate(() => window.__interactionLogs);
 
+                        // Accumulate Visual Mutations for Cross-Step Analysis
+                        if (interactionLogs) {
+                            const stepVisuals = interactionLogs.filter(l => l.type === 'mutation-visual');
+                            visualMutationHistory.push(...stepVisuals);
+                        }
+
 
                         // Scan after step
                         // 1. Check if page changed effectively
@@ -240,7 +247,7 @@ class Scanner {
                             allIssues.push(...this.checkStateIntegrity(step, interactionLogs, stepNum));
                             allIssues.push(...this.checkKeyboardTrap(tabFocusHistory, stepNum));
                             allIssues.push(...this.checkLayoutShift(interactionLogs, stepNum));
-                            allIssues.push(...this.checkVanishingContent(interactionLogs, stepNum));
+                            allIssues.push(...this.checkVanishingContent(interactionLogs, visualMutationHistory, stepNum));
 
                             // Check Unstoppable Motion
                             const motionIssues = await this.checkUnstoppableMotion(page, interactionLogs, stepNum);
@@ -1026,49 +1033,49 @@ class Scanner {
         return issues;
     }
 
-    checkVanishingContent(logs, stepNum) {
+    checkVanishingContent(logs, history, stepNum) {
         const issues = [];
         // Time threshold: Content must disappear within 5s of appearing to be suspicious
-        // and ideally NOT immediately after a user action (unless it's a specific close button?)
-        // Actually, the issue is "vanishing WITHOUT user interaction".
 
-        // 1. Find pairs of Visual Appearance -> Removal
-        const appearances = logs.filter(l => l.type === 'mutation-visual');
+        // 1. Find pairs of Visual Appearance (From History) -> Removal (From Current Logs)
+        // We only care if the removal happened *in this step*, matching an appearance from *any previous time*.
         const removals = logs.filter(l => l.type === 'mutation-removal');
 
-        appearances.forEach(app => {
-            // Find a matching removal for this element
-            // Heuristic: Same Selector OR (Same TagName AND Same Text)
-            // This handles cases where classes change (e.g. .toast.show -> .toast) prior to removal.
-            const matchingRemoval = removals.find(rem => {
-                const timeDiff = rem.timestamp - app.timestamp;
-                if (timeDiff <= 0 || timeDiff >= 5000) return false;
+        // Efficiency: We iterate REMOVALS and look back at HISTORY
+        removals.forEach(rem => {
+            // Find matching appearance in history
+            const matchingApp = history.slice().reverse().find(app => {
+                // Must be BEFORE removal
+                if (app.timestamp >= rem.timestamp) return false;
 
-                const selectorMatch = rem.target.selector === app.target.selector;
-                const textMatch = rem.target.tagName === app.target.tagName &&
-                    rem.target.text && app.target.text &&
-                    rem.target.text === app.target.text;
+                // Max time check
+                if ((rem.timestamp - app.timestamp) > 5000) return false;
+
+                // Robust Matching (Selector OR TagName+Text)
+                const selectorMatch = app.target.selector === rem.target.selector;
+                const textMatch = app.target.tagName === rem.target.tagName &&
+                    app.target.text && rem.target.text &&
+                    app.target.text === rem.target.text;
 
                 return selectorMatch || textMatch;
             });
 
-            if (matchingRemoval) {
-                // We found something that appeared and then vanished quickly.
-                // Was there user interaction IN BETWEEN?
-                const interactionInBetween = logs.some(l =>
+            if (matchingApp) {
+                // Check current step logs for recent interaction
+                const recentInteraction = logs.some(l =>
                     ['click', 'type', 'keyDown'].includes(l.type) &&
-                    l.timestamp > app.timestamp &&
-                    l.timestamp < matchingRemoval.timestamp
+                    l.timestamp > matchingApp.timestamp &&
+                    l.timestamp < rem.timestamp
                 );
 
-                if (!interactionInBetween) {
+                if (!recentInteraction) {
                     issues.push({
                         code: 'vanishing-content',
-                        message: 'Content appeared and vanished automatically within 5 seconds (Time Limit).',
+                        message: 'Content appeared and vanished automatically within 5 seconds (Time Limit) without recent interaction.',
                         type: 'error',
-                        context: `[Step ${stepNum}: Vanishing Content] Element ${app.target.tagName} ("${app.target.text}") vanished after ${(matchingRemoval.timestamp - app.timestamp)}ms without user interaction.`,
-                        selector: app.target.selector, // Use the appearance selector as it's likely more descriptive
-                        wcag: 'wcag221,wcag224', // Timing Adjustable, Interruptions
+                        context: `[Step ${stepNum}: Vanishing Content] Element ${matchingApp.target.tagName} ("${matchingApp.target.text}") vanished after ${(rem.timestamp - matchingApp.timestamp)}ms.`,
+                        selector: matchingApp.target.selector,
+                        wcag: 'wcag221,wcag224',
                         lineNumber: 0
                     });
                 }
