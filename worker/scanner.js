@@ -1038,12 +1038,19 @@ class Scanner {
 
         appearances.forEach(app => {
             // Find a matching removal for this element
-            // Heuristic: Same Selector and TagName
-            const matchingRemoval = removals.find(rem =>
-                rem.target.selector === app.target.selector &&
-                rem.timestamp > app.timestamp &&
-                (rem.timestamp - app.timestamp) < 5000 // Vanishes within 5 seconds
-            );
+            // Heuristic: Same Selector OR (Same TagName AND Same Text)
+            // This handles cases where classes change (e.g. .toast.show -> .toast) prior to removal.
+            const matchingRemoval = removals.find(rem => {
+                const timeDiff = rem.timestamp - app.timestamp;
+                if (timeDiff <= 0 || timeDiff >= 5000) return false;
+
+                const selectorMatch = rem.target.selector === app.target.selector;
+                const textMatch = rem.target.tagName === app.target.tagName &&
+                    rem.target.text && app.target.text &&
+                    rem.target.text === app.target.text;
+
+                return selectorMatch || textMatch;
+            });
 
             if (matchingRemoval) {
                 // We found something that appeared and then vanished quickly.
@@ -1059,8 +1066,8 @@ class Scanner {
                         code: 'vanishing-content',
                         message: 'Content appeared and vanished automatically within 5 seconds (Time Limit).',
                         type: 'error',
-                        context: `[Step ${stepNum}: Vanishing Content] Element ${app.target.selector} vanished after ${(matchingRemoval.timestamp - app.timestamp)}ms without user interaction.`,
-                        selector: app.target.selector,
+                        context: `[Step ${stepNum}: Vanishing Content] Element ${app.target.tagName} ("${app.target.text}") vanished after ${(matchingRemoval.timestamp - app.timestamp)}ms without user interaction.`,
+                        selector: app.target.selector, // Use the appearance selector as it's likely more descriptive
                         wcag: 'wcag221,wcag224', // Timing Adjustable, Interruptions
                         lineNumber: 0
                     });
