@@ -621,6 +621,24 @@ class Scanner {
     // --- Shared Helper Methods ---
 
     async setupPage(page, options) {
+        // Strategy Override Logic
+        const strategy = options.cookieStrategy || 'default';
+
+        if (strategy === 'hide') {
+            logger.info("Cookie Strategy: Force Hide (Injecting CSS)");
+            await page.addStyleTag({ content: '#silktide-wrapper, .cookie-banner, [aria-label*="cookie"], #cookie-consent { display: none !important; }' });
+            // Also apply extraCss if provided
+            if (options.extraCss) await page.addStyleTag({ content: options.extraCss });
+            return; // Skip click logic
+        }
+
+        if (strategy === 'none') {
+            logger.info("Cookie Strategy: None (Leaving banner visible)");
+            if (options.extraCss) await page.addStyleTag({ content: options.extraCss });
+            return; // Skip click logic
+        }
+
+        // Default Behavior
         if (options.extraCss) {
             logger.info("Injecting Extra CSS...");
             await page.addStyleTag({ content: options.extraCss });

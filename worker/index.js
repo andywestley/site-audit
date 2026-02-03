@@ -77,7 +77,8 @@ async function processNextJob() {
                 // Extract options
                 const scanOptions = {
                     cookieSelector: journey.cookie_selector,
-                    extraCss: journey.extra_css
+                    extraCss: journey.extra_css,
+                    cookieStrategy: journey.cookie_strategy
                 };
 
                 issues = await scanner.scanJourney(journey, scanOptions);

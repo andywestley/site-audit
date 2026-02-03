@@ -134,6 +134,11 @@ This separation ensures that business logic (Scoring), data access (Repositories
         *   **Cookie Consent**: Define a CSS selector (e.g., `#accept-cookies`) to automatically click cookie banners before scanning.
         *   **Extra CSS**: Inject custom CSS to hide sticky headers, chatbots, or overlays that might block accessibility checks.
 
+    *   **Journey-Specific Overrides**:
+        *   **Default**: Uses the site-wide Cookie Consent settings (clicks "Accept").
+        *   **Force Hide**: Injects CSS to aggressively hide known cookie banner elements (useful for "Ghost Modal" issues).
+        *   **Leave Visible**: Does nothing (useful if you want to test the banner itself).
+
 ## Requirements
 
 - **PHP 7.4 or 8.x** (with `pdo_sqlite` extension).

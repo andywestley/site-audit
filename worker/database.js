@@ -47,7 +47,7 @@ class Database {
         return new Promise((resolve, reject) => {
             // Updated to JOIN sites to get cookie settings
             const sql = `
-                SELECT j.*, s.cookie_selector, s.extra_css 
+                SELECT j.*, s.cookie_selector, s.extra_css, j.cookie_strategy 
                 FROM user_journeys j
                 JOIN sites s ON j.site_id = s.id
                 WHERE j.id = ?

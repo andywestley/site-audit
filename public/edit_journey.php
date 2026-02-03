@@ -32,6 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $description = $_POST['description'] ?? '';
     // Steps come as a JSON string from the frontend builder
     $stepsJson = $_POST['steps_json'] ?? '[]';
+    $cookieStrategy = $_POST['cookie_strategy'] ?? 'default';
     
     // Validate JSON
     $steps = json_decode($stepsJson, true);
@@ -41,11 +42,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         try {
             if ($id) {
-                $repo->update($id, $name, $description, $steps);
+                $repo->update($id, $name, $description, $steps, $cookieStrategy);
                 debugLog("Journey updated: ID $id, Name: $name");
                 header("Location: journeys.php?site_id=$site_id&msg=updated");
             } else {
-                $repo->create($site_id, $name, $description, $steps);
+                $repo->create($site_id, $name, $description, $steps, $cookieStrategy);
                 debugLog("Journey created for Site $site_id, Name: $name");
                 header("Location: journeys.php?site_id=$site_id&msg=created");
             }
@@ -97,6 +98,25 @@ include 'includes/header.php';
                             <label class="form-label">Start URL</label>
                             <input type="text" id="startUrlDisplay" class="form-control" readonly placeholder="Set via steps...">
                             <small class="text-muted">Extracted from the first 'navigate' step.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-3">
+                    <div class="card-header">Cookie Handling</div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Strategy</label>
+                            <select name="cookie_strategy" class="form-select">
+                                <option value="default" <?= ($journey['cookie_strategy'] ?? 'default') === 'default' ? 'selected' : '' ?>>Default (Use Site Settings)</option>
+                                <option value="hide" <?= ($journey['cookie_strategy'] ?? 'default') === 'hide' ? 'selected' : '' ?>>Force Hide Banner (Inject CSS)</option>
+                                <option value="none" <?= ($journey['cookie_strategy'] ?? 'default') === 'none' ? 'selected' : '' ?>>Leave Banner Visible</option>
+                            </select>
+                            <div class="form-text small mt-2">
+                                <strong>Default:</strong> Tries to click the site's "Accept" button.<br>
+                                <strong>Force Hide:</strong> Uses CSS to hide the banner. Best for avoiding "Ghost Modal" errors.<br>
+                                <strong>Leave Visible:</strong> Does nothing.
+                            </div>
                         </div>
                         <button type="submit" class="btn btn-primary w-100">Save Journey</button>
                     </div>
