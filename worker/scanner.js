@@ -1038,8 +1038,13 @@ class Scanner {
         // Time threshold: Content must disappear within 5s of appearing to be suspicious
 
         // 1. Find pairs of Visual Appearance (From History) -> Removal (From Current Logs)
-        // We only care if the removal happened *in this step*, matching an appearance from *any previous time*.
-        const removals = logs.filter(l => l.type === 'mutation-removal');
+        // Removals can be:
+        // A) 'mutation-removal' event (DOM Node Removed)
+        // B) 'mutation-visual' event where visible=false (CSS Hidden)
+        const removals = logs.filter(l =>
+            l.type === 'mutation-removal' ||
+            (l.type === 'mutation-visual' && l.target.visible === false)
+        );
 
         // Efficiency: We iterate REMOVALS and look back at HISTORY
         removals.forEach(rem => {
@@ -1050,6 +1055,9 @@ class Scanner {
 
                 // Max time check
                 if ((rem.timestamp - app.timestamp) > 5000) return false;
+
+                // If app log happens to have visible=false, it's NOT an appearance.
+                if (app.target.visible === false) return false;
 
                 // Robust Matching (Selector OR TagName+Text)
                 const selectorMatch = app.target.selector === rem.target.selector;

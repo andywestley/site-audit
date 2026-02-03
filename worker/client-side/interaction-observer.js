@@ -14,6 +14,11 @@
         return str;
     }
 
+    function isVisible(el) {
+        if (!el) return false;
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
     function logEvent(type, target, extraData) {
         const eventData = {
             timestamp: Date.now(),
@@ -32,7 +37,8 @@
                 ariaExpanded: target.getAttribute('aria-expanded'),
                 ariaPressed: target.getAttribute('aria-pressed'),
                 ariaSelected: target.getAttribute('aria-selected'),
-                ariaHidden: target.getAttribute('aria-hidden')
+                ariaHidden: target.getAttribute('aria-hidden'),
+                visible: isVisible(target) // Capture visibility state
             },
             details: extraData || {}
         };
@@ -148,9 +154,7 @@
     }
 
     // ARIA INTEGRITY MONITOR
-    function isVisible(el) {
-        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
-    }
+    // isVisible moved to top scope
 
     // FORM SUBMISSION MONITOR
     window.addEventListener('submit', (e) => {
