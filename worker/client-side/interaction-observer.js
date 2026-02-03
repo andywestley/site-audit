@@ -16,6 +16,10 @@
 
     function isVisible(el) {
         if (!el) return false;
+        const style = window.getComputedStyle(el);
+        if (style.display === 'none') return false;
+        if (style.visibility === 'hidden') return false;
+        if (style.opacity === '0') return false;
         return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
     }
 
