@@ -6,6 +6,15 @@ use App\Auth;
 
 header('Content-Type: application/json');
 
+if (php_sapi_name() === 'cli') {
+    $_SERVER['HTTP_USER_AGENT'] = 'Antigravity-Debug-Agent';
+    // Default action for CLI
+    if (!isset($_GET['action']) && !isset($_POST['action'])) {
+        $_GET['action'] = 'schema';
+        $_GET['table'] = 'user_journeys';
+    }
+}
+
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $auth = new Auth($db);
 
