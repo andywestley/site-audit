@@ -27,6 +27,10 @@ if (!siteId) {
             process.exit(1);
         }
 
+        // Apply Log Size
+        const logSizeMB = await Database.getSetting('log_max_size', 5);
+        Logger.setMaxSize(logSizeMB * 1024 * 1024);
+
         console.log(`Starting Crawl for ${site.name} (${site.base_url})...`);
 
         // Scanner is already instantiated in the require

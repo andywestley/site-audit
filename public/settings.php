@@ -39,6 +39,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['action'])) {
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('include_best_practices', ?)")->execute([$bestPractices]);
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('excluded_extensions', ?)")->execute([$exclusionString]);
     
+    $logSize = (int) ($_POST['log_max_size'] ?? 5);
+    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('log_max_size', ?)")->execute([$logSize]);
+    
     $nodePath = trim($_POST['node_binary_path'] ?? '');
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('node_binary_path', ?)")->execute([$nodePath]);
     
@@ -174,7 +177,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 // Fetch current
 $settings = [];
 $rows = $pdo->query("SELECT * FROM settings")->fetchAll(PDO::FETCH_KEY_PAIR);
-$settings = array_merge(['worker_limit' => 10, 'scan_delay' => 1, 'wcag_level' => 'AA', 'include_best_practices' => 1], $rows);
+$settings = array_merge(['worker_limit' => 10, 'scan_delay' => 1, 'wcag_level' => 'AA', 'include_best_practices' => 1, 'log_max_size' => 5], $rows);
 
 // Fetch Users
 $users = $pdo->query("SELECT username, created_at FROM users ORDER BY created_at DESC")->fetchAll(PDO::FETCH_ASSOC);
@@ -277,6 +280,14 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Scan Delay (sec)</label>
                                         <input type="number" name="scan_delay" class="form-control" value="<?= $settings['scan_delay'] ?>" min="0" max="10">
+                                    </div>
+                                    <div class="col-md-12 mb-3">
+                                        <label class="form-label">Max Log Size (MB)</label>
+                                        <div class="input-group">
+                                            <input type="number" name="log_max_size" class="form-control" value="<?= $settings['log_max_size'] ?>" min="1" max="100">
+                                            <span class="input-group-text">MB</span>
+                                        </div>
+                                        <div class="form-text">Logs larger than this will be rotated (renamed to .bak) automatically.</div>
                                     </div>
                                 </div>
                                 

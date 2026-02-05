@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 
+let GLOBAL_MAX_SIZE = 5 * 1024 * 1024; // Default 5MB
+
 class Logger {
     constructor(filename = 'worker.log') {
         this.logDir = path.resolve(__dirname, 'logs');
@@ -23,9 +25,56 @@ class Logger {
                 console.error("Failed to create log file:", e);
             }
         }
+
+        this.writeCounter = 0;
+
+        // Initial check
+        this.checkSize();
+    }
+
+    static setMaxSize(bytes) {
+        if (bytes && bytes > 0) {
+            GLOBAL_MAX_SIZE = bytes;
+            // Note: We can't trigger checkSize on instances here easily,
+            // but they will pick it up on their next write/check interval.
+        }
+    }
+
+    checkSize() {
+        try {
+            if (fs.existsSync(this.logFile)) {
+                const stats = fs.statSync(this.logFile);
+                if (stats.size > GLOBAL_MAX_SIZE) {
+                    this.rotate();
+                }
+            }
+        } catch (e) {
+            console.error("Logger size check failed:", e);
+        }
+    }
+
+    rotate() {
+        try {
+            const backup = this.logFile + '.bak';
+            if (fs.existsSync(backup)) {
+                fs.unlinkSync(backup);
+            }
+            fs.renameSync(this.logFile, backup);
+            // Touch new file
+            fs.writeFileSync(this.logFile, '');
+            console.log(`[INFO] Log rotated: ${path.basename(this.logFile)} -> .bak`);
+        } catch (e) {
+            console.error("Logger rotation failed:", e);
+        }
     }
 
     log(level, message, context = {}) {
+        // Sample check every 100 writes
+        this.writeCounter++;
+        if (this.writeCounter % 100 === 0) {
+            this.checkSize();
+        }
+
         const timestamp = new Date().toISOString().replace('T', ' ').slice(0, 19);
         const contextString = Object.keys(context).length > 0 ? ' ' + JSON.stringify(context) : '';
         const entry = `[${timestamp}] [${level}] ${message}${contextString}\n`;
@@ -37,8 +86,7 @@ class Logger {
             console.error(`Failed to write to log file: ${err.message}`);
         }
 
-        // Also output to console for CLI/Cron capture
-        // We use console.error for errors and console.log for others
+        // Also output to console, etc.
         if (level === 'ERROR') {
             console.error(entry.trim());
         } else {

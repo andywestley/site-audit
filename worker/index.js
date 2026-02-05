@@ -28,7 +28,10 @@ async function run() {
 
     // 3. Get Settings
     workerLimit = await db.getSetting('worker_limit', 10);
-    logger.info(`Worker Config: Limit=${workerLimit}`);
+    const logSizeMB = await db.getSetting('log_max_size', 5);
+    Logger.setMaxSize(logSizeMB * 1024 * 1024);
+
+    logger.info(`Worker Config: Limit=${workerLimit}, MaxLogSize=${logSizeMB}MB`);
 
     // 4. Scheduler
     await scheduler.check();
