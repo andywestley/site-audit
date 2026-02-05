@@ -8,7 +8,7 @@ use App\JourneyRepository;
 
 debugLog("Starting Export Statement Script...");
 
-// try block removed for global handler
+try {
     debugLog("Autoload loaded.");
 
     $db = new Database(__DIR__ . '/../../db/database.sqlite');
@@ -595,4 +595,12 @@ debugLog("Starting Export Statement Script...");
         echo $content;
     }
 
-// catch block removed to use global 500 handler
+} catch (Throwable $e) {
+    http_response_code(500);
+    echo "<h1>Statement Export Failed</h1>";
+    echo "<div style='background:#f8d7da;color:#721c24;padding:15px;border:1px solid #f5c6cb;border-radius:5px;'>";
+    echo "<strong>Error:</strong> " . htmlspecialchars($e->getMessage()) . "<br>";
+    echo "<small>File: " . htmlspecialchars($e->getFile()) . " (Line " . $e->getLine() . ")</small>";
+    echo "</div>";
+    error_log("Statement Export Error: " . $e->getMessage());
+}
