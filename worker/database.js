@@ -18,6 +18,11 @@ class Database {
                 process.exit(1);
             }
             logger.info("Connected to database.");
+
+            // Fix SQLITE_BUSY: Wait up to 5000ms for lock
+            this.db.run("PRAGMA busy_timeout = 5000;");
+            // Improve Concurrency
+            this.db.run("PRAGMA journal_mode = WAL;");
         });
     }
 
