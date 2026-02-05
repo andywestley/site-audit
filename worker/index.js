@@ -17,7 +17,7 @@ async function run() {
     logger.info("Worker started (Modular)...");
 
     // 1. Connect DB
-    db.connect();
+    await db.connect();
 
     // 2. Heartbeat (Startup)
     db.updateHeartbeat();

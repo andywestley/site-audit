@@ -12,17 +12,28 @@ class Database {
     }
 
     connect() {
-        this.db = new sqlite3.Database(DB_PATH, (err) => {
-            if (err) {
-                logger.error("DB Error:", { error: err.message });
-                process.exit(1);
-            }
-            logger.info("Connected to database.");
+        return new Promise((resolve, reject) => {
+            this.db = new sqlite3.Database(DB_PATH, (err) => {
+                if (err) {
+                    logger.error("DB Error:", { error: err.message });
+                    // If we can't connect, we can't run.
+                    if (process.exitCode === undefined) process.exit(1);
+                    return reject(err);
+                }
 
-            // Fix SQLITE_BUSY: Wait up to 5000ms for lock
-            this.db.run("PRAGMA busy_timeout = 5000;");
-            // Improve Concurrency
-            this.db.run("PRAGMA journal_mode = WAL;");
+                // Fix SQLITE_BUSY: Wait up to 10000ms (10s) for lock
+                this.db.serialize(() => {
+                    this.db.run("PRAGMA busy_timeout = 10000;");
+                    this.db.run("PRAGMA journal_mode = WAL;", (err2) => {
+                        if (err2) {
+                            logger.warn("Failed to set WAL mode: " + err2.message);
+                        } else {
+                            logger.info("Connected to database (WAL, Timeout=10s).");
+                        }
+                        resolve();
+                    });
+                });
+            });
         });
     }
 
@@ -394,34 +405,64 @@ class Database {
                 let addedQueued = 0;
                 let addedDiscovered = 0;
 
-                this.db.serialize(() => {
-                    const stmt = this.db.prepare("INSERT INTO pages (site_id, url, status) VALUES (?, ?, ?)");
-                    this.db.run("BEGIN TRANSACTION");
+                // 3. Process URLs & Bulk Insert
+                // Variables passed to resolve
 
-                    urls.forEach(url => {
-                        if (!existingSet.has(url)) {
-                            let status = 'discovered';
-                            if (currentActive < maxPages) {
-                                status = 'queued';
-                                currentActive++;
-                                addedQueued++;
-                            } else {
-                                addedDiscovered++;
-                            }
-                            stmt.run(siteId, url, status);
-                            existingSet.add(url); // Prevent auto-duplication if list has dupes
-                        }
-                    });
+                const toInsert = [];
 
-                    this.db.run("COMMIT", (err) => {
-                        if (err) reject(err);
-                        else {
-                            logger.info(`Crawler Update: Added ${addedQueued} queued, ${addedDiscovered} discovered.`);
-                            resolve({ queued: addedQueued, discovered: addedDiscovered });
+                urls.forEach(url => {
+                    if (!existingSet.has(url)) {
+                        let status = 'discovered';
+                        if (currentActive < maxPages) {
+                            status = 'queued';
+                            currentActive++;
+                            addedQueued++;
+                        } else {
+                            addedDiscovered++;
                         }
-                    });
-                    stmt.finalize();
+                        toInsert.push({ site_id: siteId, url: url, status: status });
+                        existingSet.add(url);
+                    }
                 });
+
+                if (toInsert.length === 0) {
+                    return resolve({ queued: 0, discovered: 0 });
+                }
+
+                // Batch Insert (Chunk size 50 to stay well within variable limits)
+                const chunkSize = 50;
+                const chunks = [];
+                for (let i = 0; i < toInsert.length; i += chunkSize) {
+                    chunks.push(toInsert.slice(i, i + chunkSize));
+                }
+
+                const runBatch = async () => {
+                    for (const chunk of chunks) {
+                        await new Promise((resBatch, rejBatch) => {
+                            const placeholders = chunk.map(() => '(?, ?, ?)').join(',');
+                            const sql = `INSERT INTO pages (site_id, url, status) VALUES ${placeholders}`;
+                            const params = [];
+                            chunk.forEach(item => {
+                                params.push(item.site_id, item.url, item.status);
+                            });
+
+                            this.db.run(sql, params, function (err) {
+                                if (err) rejBatch(err);
+                                else resBatch();
+                            });
+                        });
+                    }
+                };
+
+                runBatch()
+                    .then(() => {
+                        logger.info(`Crawler Update: Added ${addedQueued} queued, ${addedDiscovered} discovered.`);
+                        resolve({ queued: addedQueued, discovered: addedDiscovered });
+                    })
+                    .catch(err => {
+                        logger.error(`updateSitePages Bulk Insert Error: ${err.message}`);
+                        reject(err);
+                    });
 
             } catch (err) {
                 logger.error(`updateSitePages Error: ${err.message}`);
