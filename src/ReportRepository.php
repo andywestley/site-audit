@@ -43,6 +43,35 @@ class ReportRepository {
     public function getJourneyViolations(int $siteId, $wcagFilter = null): array {
         return $this->violationRepo->getJourneyViolations($siteId, $wcagFilter);
     }
+    
+    public function getIssuesWithLocations(int $siteId): array {
+        return $this->violationRepo->getIssuesWithLocations($siteId);
+    }
+    
+    public function getAggregatedIssues(int $siteId): array {
+        // Used by Markdown export
+        // Map fields to match template: status, wcag_criteria, issue_description, affected_pages_count
+        $rows = $this->violationRepo->getSiteViolations($siteId);
+        $mapped = [];
+        foreach ($rows as $r) {
+            $mapped[] = [
+                'status' => 'Fail',
+                'wcag_criteria' => $r['wcag_criteria'],
+                'issue_description' => $r['message'],
+                'affected_pages_count' => $r['page_count']
+            ];
+        }
+        return $mapped;
+    }
+    
+    public function getPriorityIssues(int $siteId, int $limit = 5): array {
+        $all = $this->violationRepo->getSiteViolations($siteId);
+        return array_slice($all, 0, $limit);
+    }
+    
+    public function getAllIssuesIterator(int $siteId) {
+        return $this->violationRepo->getAllIssuesIterator($siteId);
+    }
 
     public function getSitePages(int $siteId, string $filter = 'scannable'): array {
         return $this->pageRepo->getSitePages($siteId, $filter);

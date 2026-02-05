@@ -205,4 +205,56 @@ class ViolationRepository {
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row['message'] ?? $code;
     }
+
+    public function getIssuesWithLocations(int $siteId): array {
+        // Aggregates issues but includes a sample location or list of URLs
+        // Note: SQLite GROUP_CONCAT is useful here.
+        $sql = "
+            SELECT 
+                i.code, 
+                i.message, 
+                i.wcag_criteria as criterion, 
+                COUNT(*) as total_instances, 
+                GROUP_CONCAT(DISTINCT p.url) as url_list,
+                MIN(p.url) as location_text
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ? AND p.url NOT LIKE 'JOURNEY:%'
+            GROUP BY i.code, i.message 
+            ORDER BY total_instances DESC
+        ";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$siteId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($rows as &$row) {
+            $row['urls'] = !empty($row['url_list']) ? explode(',', $row['url_list']) : [];
+            unset($row['url_list']);
+            
+            // Apply prefix logic for consistency
+            $criteriaRef = $this->mapIssueToCriteria($row['criterion'] ?? '');
+             if (!empty($criteriaRef)) {
+                 $id = reset($criteriaRef);
+                 if (is_numeric($id[0])) $prefix = "WCAG $id";
+                 else $prefix = $id; 
+                 $currentMsg = $row['message'];
+                 if (!str_starts_with($currentMsg, $prefix)) {
+                      $row['message'] = "$prefix: " . $row['message']; 
+                 }
+             }
+        }
+        return $rows;
+    }
+
+    public function getAllIssuesIterator(int $siteId) {
+        $sql = "
+            SELECT p.url as URL, i.type, i.code, i.message, i.selector, i.context, i.wcag_criteria as 'WCAG Tags'
+            FROM issues i
+            JOIN pages p ON i.page_id = p.id
+            WHERE p.site_id = ?
+        ";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$siteId]);
+        return $stmt;
+    }
 }
