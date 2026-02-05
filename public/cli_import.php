@@ -34,24 +34,59 @@ if (!$site) {
     exit(1);
 }
 
-echo " Importing sitemap for [{$site['name']}]...\n";
-
-// Parse
-$parser = new SitemapParser($db);
-try {
-    $urls = $parser->parse($site['base_url']);
+// Check Discovery Mode
+if (($site['discovery_mode'] ?? 'sitemap') === 'crawl') {
+    echo " Discovery Mode: Crawler. Triggering Node Crawler...\n";
     
-    $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
-    $count = 0;
-    foreach ($urls as $url) {
-        $status = $parser->isExcluded($url) ? 'excluded' : 'new';
-        $stmt->execute([$site_id, $url, $status]);
-        $count++; // Counts attempts, not successes, but fine for CLI log
+    // We need to trigger the worker's crawler.
+    // Since this is PHP CLI, we can't easily validly run the Node scanner class directly unless we have a separate node script.
+    // However, the worker `scheduler.js` already has the logic.
+    // If we want to force a run, we can maybe add a "crawl_requested" flag, or simply execute a small node script wrapper.
+    
+    // Let's assume we create a small wrapper `worker/crawl_site.js` or `run_crawler.js`?
+    // OR easier: just call the scanner via a new inline node script?
+    
+    $nodeScript = __DIR__ . '/../worker/run_crawler.js';
+    if (!file_exists($nodeScript)) {
+         echo "Error: Crawler script not found at $nodeScript\n";
+         exit(1);
     }
     
-    echo " processed " . count($urls) . " URLs.\n";
+    // Pass args: site_id
+    // We need to ensure we have credentials/path right.
+    // Assuming 'node' is in path.
+    $cmd = "node \"$nodeScript\" {$site['id']}";
+    echo " Executing: $cmd\n";
     
-} catch (Exception $e) {
-    echo " Error: " . $e->getMessage() . "\n";
-    exit(1);
+    exec($cmd . " 2>&1", $output, $returnVar);
+    echo implode("\n", $output);
+    
+    if ($returnVar !== 0) {
+        echo "\nCrawler failed with exit code $returnVar\n";
+        exit(1);
+    }
+    
+} else {
+    // SITEMAP MODE
+    echo " Importing sitemap for [{$site['name']}]...\n";
+
+    // Parse
+    $parser = new SitemapParser($db);
+    try {
+        $urls = $parser->parse($site['base_url']);
+        
+        $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
+        $count = 0;
+        foreach ($urls as $url) {
+            $status = $parser->isExcluded($url) ? 'excluded' : 'new';
+            $stmt->execute([$site_id, $url, $status]);
+            $count++; // Counts attempts, not successes, but fine for CLI log
+        }
+        
+        echo " processed " . count($urls) . " URLs.\n";
+        
+    } catch (Exception $e) {
+        echo " Error: " . $e->getMessage() . "\n";
+        exit(1);
+    }
 }

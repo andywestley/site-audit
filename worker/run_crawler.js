@@ -1,0 +1,55 @@
+const Database = require('./database');
+const Scanner = require('./scanner');
+const Logger = require('../Logger');
+const logger = new Logger();
+
+// Simple wrapper to run crawl for a site ID
+const siteId = process.argv[2];
+
+if (!siteId) {
+    console.error("Usage: node run_crawler.js <site_id>");
+    process.exit(1);
+}
+
+(async () => {
+    try {
+        await Database.connect();
+        // Wait a tick for connection
+        await new Promise(r => setTimeout(r, 100));
+
+        // Get Site
+        const sites = await Database.getSites(); // This gets all enabled sites
+        // We probably need a specific getSite method, but let's just filter for now
+        const site = sites.find(s => s.id == siteId);
+
+        if (!site) {
+            console.error(`Site ID ${siteId} not found or disabled.`);
+            process.exit(1);
+        }
+
+        console.log(`Starting Crawl for ${site.name} (${site.base_url})...`);
+
+        const scanner = new Scanner();
+        const maxPages = site.max_pages || 100;
+        const throttle = site.crawl_throttle || 2000;
+
+        const discoveredUrls = await scanner.crawl(site.base_url, {
+            maxPages: maxPages,
+            throttle: throttle
+        });
+
+        if (discoveredUrls.length > 0) {
+            const stats = await Database.updateSitePages(site.id, discoveredUrls, maxPages);
+            console.log(`Crawler Result: ${stats.queued} queued, ${stats.discovered} discovered.`);
+        } else {
+            console.log("No new URLs found.");
+        }
+
+        console.log("Done.");
+        process.exit(0);
+
+    } catch (e) {
+        console.error("Crawler Error:", e);
+        process.exit(1);
+    }
+})();

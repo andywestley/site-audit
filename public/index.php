@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         if (!class_exists('\App\SitemapParser')) die("Error: SitemapParser class not found. Run 'composer dump-autoload'.");
 
         try {
-        try {
+
             // Auto-detect mode
             $isSitemap = str_ends_with(strtolower($url), '.xml');
             $discovery_mode = $isSitemap ? 'sitemap' : 'crawl';

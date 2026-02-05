@@ -64,55 +64,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         $message = "Site updated successfully.";
     } elseif ($action === 'rescan_sitemap') {
-        $parser = new \App\SitemapParser($db);
-        try {
-            // 1. Fetch current DB pages
-            $stmt = $pdo->prepare("SELECT url FROM pages WHERE site_id = ?");
-            $stmt->execute([$id]);
-            $existingRead = $stmt->fetchAll(PDO::FETCH_COLUMN);
-            
-            // Normalize existing URLs (trim, lowercase if needed, though URLs are case sensitive usually)
-            $existingMap = array_flip($existingRead); 
-
-            // 2. Parse Sitemap
-            $stmt = $pdo->prepare("SELECT base_url FROM sites WHERE id = ?");
-            $stmt->execute([$id]);
-            $sitemapUrl = $stmt->fetchColumn(); // Actually base_url might not be the sitemap url if user entered sitemap as url. 
-            // Wait, base_url in 'add_site' was the SITEMAP url.
-            
-            $newUrls = $parser->parse($sitemapUrl);
-            
-            $addedCount = 0;
-            $removedCount = 0;
-
-            // 3. Add New
-            $insertStmt = $pdo->prepare("INSERT INTO pages (site_id, url, status) VALUES (?, ?, ?)");
-            foreach ($newUrls as $url) {
-                if (!isset($existingMap[$url])) {
-                    $status = $parser->isExcluded($url) ? 'excluded' : 'new';
-                    $insertStmt->execute([$id, $url, $status]);
-                    $addedCount++;
-                }
-                // Mark as found in sitemap
-                unset($existingMap[$url]); 
-            }
-
-            // 4. Remove Missing
-            // Remaining items in $existingMap are those NOT in the new sitemap
-            if (!empty($existingMap)) {
-                $deleteStmt = $pdo->prepare("DELETE FROM pages WHERE site_id = ? AND url = ?");
-                foreach (array_keys($existingMap) as $missingUrl) {
-                    $deleteStmt->execute([$id, $missingUrl]);
-                    $removedCount++;
-                }
-            }
-
-            $message = "Sitemap synced. Added $addedCount new pages, removed $removedCount missing pages.";
-
-        } catch (Exception $e) {
-            $error = "Failed to rescan sitemap: " . $e->getMessage();
+        // Run the import CLI script (which now handles both Sitemap and Crawler modes)
+        // Background it if possible, or run it and show output?
+        // For "Run Crawler Now", the user probably wants to see it start.
+        // But a crawl takes a long time. 
+        // If sitemap, it's fast.
+        
+        // Let's run it via exec, but we need to know if we should wait.
+        // Ideally we background it.
+        
+        $script = __DIR__ . '/cli_import.php';
+        $cmd = "php \"$script\" $id";
+        
+        // Windows background? start /B ...
+        // Unix: > /dev/null 2>&1 &
+        if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+            pclose(popen("start /B $cmd", "r")); 
+            $message = "Process started in background.";
+        } else {
+            exec("$cmd > /dev/null 2>&1 &");
+            $message = "Process started in background.";
         }
-
     } elseif ($action === 'delete') {
         $stmt = $pdo->prepare("DELETE FROM sites WHERE id = ?");
         $stmt->execute([$id]);
