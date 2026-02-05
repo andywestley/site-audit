@@ -69,19 +69,28 @@ class Scheduler {
         if (shouldScan) {
             logger.info(`Scheduling scan for site: ${site.name} (${freq})`);
 
+            // Debug discovery mode
+            logger.info(`Site ${site.name} Discovery Mode: ${site.discovery_mode}`);
+
             if (site.discovery_mode === 'crawl') {
                 logger.info(`Running Crawler for site: ${site.name}`);
                 const Scanner = require('./scanner');
                 const scanner = new Scanner();
                 try {
+                    const maxPages = site.max_pages || 100;
+                    const throttle = site.crawl_throttle || 2000;
+                    logger.info(`Crawler Config - Max: ${maxPages}, Throttle: ${throttle}`);
+
                     const discoveredUrls = await scanner.crawl(site.base_url, {
-                        maxPages: site.max_pages || 100,
-                        throttle: site.crawl_throttle || 2000
+                        maxPages: maxPages,
+                        throttle: throttle
                     });
 
                     if (discoveredUrls.length > 0) {
-                        const stats = await db.updateSitePages(site.id, discoveredUrls, site.max_pages || 100);
+                        const stats = await db.updateSitePages(site.id, discoveredUrls, maxPages);
                         logger.info(`Crawler Result: ${stats.queued} queued, ${stats.discovered} discovered.`);
+                    } else {
+                        logger.info("Crawler found no new URLs.");
                     }
                 } catch (e) {
                     logger.error(`Crawler Failed for ${site.name}: ${e.message}`);
@@ -92,13 +101,17 @@ class Scheduler {
                 // 1. AUTO-IMPORT NEW PAGES (Run PHP CLI)
                 try {
                     const scriptPath = path.resolve(__dirname, '../public/cli_import.php');
-                    const cmd = `php "${scriptPath}" ${site.id}`;
+                    // Allow overriding PHP path via env, default to 'php'
+                    const phpBinary = process.env.PHP_BINARY || 'php';
+                    const cmd = `${phpBinary} "${scriptPath}" ${site.id}`;
                     logger.info(`Running auto-import: ${cmd}`);
 
                     await new Promise((resolve) => {
                         exec(cmd, (error, stdout, stderr) => {
                             if (error) {
                                 logger.error(`Auto-import failed: ${error.message}`);
+                                // Suggest fix in log
+                                logger.error(`Make sure '${phpBinary}' is in your PATH or set PHP_BINARY env var.`);
                             } else {
                                 if (stdout && stdout.trim()) logger.info(`Import output: ${stdout.trim()}`);
                             }

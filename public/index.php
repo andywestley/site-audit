@@ -26,24 +26,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         if (!class_exists('\App\SitemapParser')) die("Error: SitemapParser class not found. Run 'composer dump-autoload'.");
 
         try {
+        try {
+            // Auto-detect mode
+            $isSitemap = str_ends_with(strtolower($url), '.xml');
+            $discovery_mode = $isSitemap ? 'sitemap' : 'crawl';
+
             // Insert Site
-            $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, scan_time, last_scan_date, enabled) VALUES (?, ?, ?, ?, NULL, 1)");
-            $stmt->execute([$name, $url, $frequency, $scan_time]);
+            $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, scan_time, last_scan_date, enabled, discovery_mode) VALUES (?, ?, ?, ?, NULL, 1, ?)");
+            $stmt->execute([$name, $url, $frequency, $scan_time, $discovery_mode]);
             $site_id = $pdo->lastInsertId();
             
-            // Import Pages Immediately
-            $parser = new \App\SitemapParser($db);
-            try {
-                $urls = $parser->parse($url);
-                $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
-                foreach ($urls as $pageUrl) {
-                    $status = $parser->isExcluded($pageUrl) ? 'excluded' : 'new';
-                    $stmt->execute([$site_id, $pageUrl, $status]);
+            // Import Pages (Only if Sitemap)
+            if ($isSitemap) {
+                $parser = new \App\SitemapParser($db);
+                try {
+                    $urls = $parser->parse($url);
+                    $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
+                    foreach ($urls as $pageUrl) {
+                        $status = $parser->isExcluded($pageUrl) ? 'excluded' : 'new';
+                        $stmt->execute([$site_id, $pageUrl, $status]);
+                    }
+                } catch (Exception $e) {
+                    error_log("Sitemap parse error: " . $e->getMessage());
                 }
-            } catch (Exception $e) {
-                // Log error but continue
-                error_log("Sitemap parse error: " . $e->getMessage());
+            } else {
+                // For Crawler, we do nothing yet. The scheduler will pick it up, 
+                // or we could add the base URL as a 'discovered' start point? 
+                // But the crawler takes the base_url from site config.
+                // Just let the scheduler handle it.
             }
+
+            header("Location: /"); // Restart to show
+            exit;
 
             header("Location: /"); // Restart to show
             exit;
@@ -304,8 +318,8 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             <input type="text" name="name" class="form-control" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Sitemap URL</label>
-                            <input type="url" name="url" class="form-control" placeholder="https://example.com/sitemap.xml" required>
+                            <label class="form-label">Site URL or Sitemap XML</label>
+                            <input type="url" name="url" class="form-control" placeholder="https://example.com/ or https://example.com/sitemap.xml" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Scan Frequency</label>
