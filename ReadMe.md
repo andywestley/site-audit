@@ -40,6 +40,13 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
     *   **Time-Travel Functionality**: Review screenshots and source code for every step.
     *   **Live Inspector**: Interactive "Visual" and "Source" tabs for every issue, powered by PrismJS.
 
+### Real-Time Monitoring
+*   **Live Status Dashboard**: (`/monitor.php`) A dedicated view for ops/admins to watch the system in real-time.
+    *   **Worker State**: See if the background worker is IDLE, PROCESSING, or OFFLINE.
+    *   **Live Logs**: Stream the last 20 lines of the application and worker logs directly in the browser.
+    *   **Queue Health**: Visual indicators for pending jobs and average scan times.
+    *   **Crawler Control**: Manually trigger the discovery crawler and watch its progress via the output stream.
+
 ### Analysis Types & Methodology
 
 The tool uses two distinct analysis methods that complement each other without double-counting scores:
@@ -137,7 +144,10 @@ This separation ensures that business logic (Scoring), data access (Repositories
     *   **Journey-Specific Overrides**:
         *   **Default**: Uses the site-wide Cookie Consent settings (clicks "Accept").
         *   **Force Hide**: Injects CSS to aggressively hide known cookie banner elements (useful for "Ghost Modal" issues).
+        *   **Force Hide**: Injects CSS to aggressively hide known cookie banner elements (useful for "Ghost Modal" issues).
         *   **Leave Visible**: Does nothing (useful if you want to test the banner itself).
+    *   **Log Management**:
+        *   **Log Rotation**: Automatically rotates log files (to `.bak`) when they exceed a configurable size limit (Default: 5MB), ensuring server disk space is protected.
 
 ## Requirements
 
