@@ -53,13 +53,38 @@ if (($site['discovery_mode'] ?? 'sitemap') === 'crawl') {
     }
     
     // Find Node
-    $nodeBin = 'node';
-    if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
-        if (file_exists('/usr/bin/node')) $nodeBin = '/usr/bin/node';
-        elseif (file_exists('/usr/local/bin/node')) $nodeBin = '/usr/local/bin/node';
-        elseif (file_exists('/root/.nvm/versions/node/v18.0.0/bin/node')) $nodeBin = '/root/.nvm/versions/node/v18.0.0/bin/node'; // Example fallback
-        else {
-             // Try `which node`
+    $nodeBin = 'node'; // Default
+
+    // 1. Check Settings
+    $nStmt = $pdo->query("SELECT value FROM settings WHERE key = 'node_binary_path'");
+    $configNode = $nStmt->fetchColumn();
+    if ($configNode && file_exists($configNode) && is_executable($configNode)) {
+        $nodeBin = $configNode;
+        echo " Using Configured Node: $nodeBin\n";
+    } elseif (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
+        // 2. Auto-detect
+        $possibleNodes = [
+            '/usr/bin/node',
+            '/usr/local/bin/node',
+            '/opt/plesk/node/18/bin/node',
+            '/opt/plesk/node/20/bin/node',
+            '/opt/plesk/node/22/bin/node',
+            // Check NVM for root/web user
+            '/root/.nvm/versions/node/v18.0.0/bin/node',
+            '/root/.nvm/versions/node/v20.0.0/bin/node',
+            getenv('HOME') . '/.nvm/versions/node/v18.0.0/bin/node' 
+        ];
+        
+        // Dynamic NVM check could be harder without shell, let's stick to explicit + `which`
+        foreach ($possibleNodes as $path) {
+            if (file_exists($path) && is_executable($path)) {
+                $nodeBin = $path;
+                break;
+            }
+        }
+        
+        // If still specific logic needed:
+        if ($nodeBin === 'node') {
              $detected = exec("which node");
              if ($detected) $nodeBin = $detected;
         }

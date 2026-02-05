@@ -42,6 +42,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['action'])) {
     $nodePath = trim($_POST['node_binary_path'] ?? '');
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('node_binary_path', ?)")->execute([$nodePath]);
     
+    $phpPath = trim($_POST['php_binary_path'] ?? '');
+    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('php_binary_path', ?)")->execute([$phpPath]);
+    
     // Heuristic Thresholds
     $tmplThresh = (int) ($_POST['template_threshold'] ?? 80);
     $contThresh = (int) ($_POST['content_threshold'] ?? 10);
@@ -260,6 +263,11 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                     <label class="form-label">Node Executable Path (Optional)</label>
                                     <input type="text" name="node_binary_path" class="form-control" placeholder="e.g. /opt/plesk/node/24/bin/node" value="<?= htmlspecialchars($settings['node_binary_path'] ?? '') ?>">
                                     <div class="form-text">Leave blank to attempt auto-detection. Specify full path if export fails.</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">PHP Executable Path (Optional)</label>
+                                    <input type="text" name="php_binary_path" class="form-control" placeholder="e.g. /usr/bin/php" value="<?= htmlspecialchars($settings['php_binary_path'] ?? '') ?>">
+                                    <div class="form-text">Required if 'php' command is not found by web server.</div>
                                 </div>
                                 <div class="row">
                                     <div class="col-md-6 mb-3">

@@ -77,10 +77,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $logFile = __DIR__ . '/../logs/cli_debug.txt';
         
         // Determine PHP Path
-        $phpBin = 'php'; // Default
-        if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
-            if (file_exists('/usr/bin/php')) $phpBin = '/usr/bin/php';
-            elseif (file_exists('/usr/local/bin/php')) $phpBin = '/usr/local/bin/php';
+        $phpBin = 'php'; // Default fallback
+
+        // 1. Check Settings
+        $pStmt = $pdo->query("SELECT value FROM settings WHERE key = 'php_binary_path'");
+        $configPhp = $pStmt->fetchColumn();
+        if ($configPhp && file_exists($configPhp) && is_executable($configPhp)) {
+            $phpBin = $configPhp;
+        } 
+        
+        // 2. Auto-detect if not configured (and on Linux)
+        if ($phpBin === 'php' && strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
+            $possiblePaths = [
+                PHP_BINARY, // The PHP executing this script
+                '/usr/bin/php',
+                '/usr/local/bin/php',
+                '/usr/bin/php8.1',
+                '/usr/bin/php8.2',
+                '/usr/bin/php8.3',
+                // Plesk Paths
+                '/opt/plesk/php/8.3/bin/php',
+                '/opt/plesk/php/8.2/bin/php',
+                '/opt/plesk/php/8.1/bin/php',
+                '/opt/plesk/php/8.0/bin/php',
+                // cPanel/Other
+                '/usr/local/lsws/lsphp81/bin/php',
+                '/usr/local/lsws/lsphp82/bin/php',
+            ];
+
+            foreach ($possiblePaths as $path) {
+                if ($path && file_exists($path) && is_executable($path)) {
+                    // Avoid FPM/CGI headers if possible
+                    if (str_contains($path, 'fpm') || str_contains($path, 'cgi')) continue;
+                    
+                    $phpBin = $path;
+                    break;
+                }
+            }
         }
 
         $cmd = "\"$phpBin\" \"$script\" $id";
