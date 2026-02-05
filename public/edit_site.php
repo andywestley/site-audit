@@ -119,182 +119,219 @@ $breadcrumbs = [
 require_once __DIR__ . '/includes/header.php';
 ?>
     <div class="row">
-        <div class="col-md-8">
-            <div class="card mb-4">
-                <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0">Edit Site Settings</h4>
+        <div class="col-md-10 mx-auto">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white p-0">
+                    <ul class="nav nav-tabs card-header-tabs m-0 p-2 bg-light border-bottom-0" id="siteTabs" role="tablist">
+                        <li class="nav-item">
+                            <button class="nav-link active fw-bold" data-bs-toggle="tab" data-bs-target="#general" type="button">General</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#discovery" type="button">Discovery</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#scanner" type="button">Scanner</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#statement" type="button">Statement</button>
+                        </li>
+                        <li class="nav-item ms-auto">
+                            <button class="nav-link text-danger fw-bold" data-bs-toggle="tab" data-bs-target="#danger" type="button">Danger Zone</button>
+                        </li>
+                    </ul>
                 </div>
-                <div class="card-body">
+                
+                <div class="card-body p-4">
                     <?php if (isset($message)): ?>
-                        <div class="alert alert-success"><?= htmlspecialchars($message) ?></div>
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                             <?= htmlspecialchars($message) ?>
+                             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
                     <?php endif; ?>
 
-                    <form method="post" action="edit_site.php?id=<?= $id ?>">
-                        <input type="hidden" name="action" value="update">
+                    <form method="post" action="edit_site.php?id=<?= $id ?>" id="siteForm">
+                        <div class="tab-content">
+                            
+                            <!-- TAB: GENERAL -->
+                            <div class="tab-pane fade show active" id="general">
+                                <h5 class="mb-3 text-secondary">General Settings</h5>
+                                <div class="row g-3">
+                                    <div class="col-md-8">
+                                        <label for="name" class="form-label">Site Name</label>
+                                        <input type="text" class="form-control" id="name" name="name" value="<?= htmlspecialchars($site['name']) ?>" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Status</label>
+                                        <div class="form-check form-switch mt-2">
+                                            <input class="form-check-input" type="checkbox" id="enabled" name="enabled" <?= $site['enabled'] ? 'checked' : '' ?>>
+                                            <label class="form-check-label" for="enabled">Enable Scanning</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="base_url" class="form-label">Base URL / Sitemap</label>
+                                        <input type="text" class="form-control bg-light" id="base_url" value="<?= htmlspecialchars($site['base_url']) ?>" readonly>
+                                        <div class="form-text">To change the URL, verify a new site and delete this one.</div>
+                                    </div>
+                                    
+                                    <div class="col-12"><hr class="my-2"></div>
+                                    
+                                    <div class="col-md-6">
+                                        <label class="form-label">Scan Frequency</label>
+                                        <select name="frequency" class="form-select">
+                                            <option value="hourly" <?= ($site['frequency'] ?? '') === 'hourly' ? 'selected' : '' ?>>Hourly</option>
+                                            <option value="daily" <?= ($site['frequency'] ?? '') === 'daily' ? 'selected' : '' ?>>Nightly (Daily)</option>
+                                            <option value="weekly" <?= ($site['frequency'] ?? '') === 'weekly' ? 'selected' : '' ?>>Weekly</option>
+                                            <option value="cron" <?= ($site['frequency'] ?? '') === 'cron' ? 'selected' : '' ?>>Continuous (Every CRON)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Preferred Scan Time (Nightly/Weekly)</label>
+                                        <input type="time" name="scan_time" class="form-control" value="<?= htmlspecialchars($site['scan_time'] ?? '00:00') ?>">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TAB: DISCOVERY -->
+                            <div class="tab-pane fade" id="discovery">
+                                <h5 class="mb-3 text-secondary">Discovery & Crawling</h5>
+                                
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-4">
+                                        <label class="form-label">Discovery Method</label>
+                                        <select name="discovery_mode" class="form-select" id="discoveryModeSelect">
+                                            <option value="sitemap" <?= ($site['discovery_mode'] ?? 'sitemap') === 'sitemap' ? 'selected' : '' ?>>Sitemap XML</option>
+                                            <option value="crawl" <?= ($site['discovery_mode'] ?? 'sitemap') === 'crawl' ? 'selected' : '' ?>>Web Crawler</option>
+                                        </select>
+                                    </div>
+                                     <div class="col-md-4 crawl-settings" style="display:none;">
+                                        <label class="form-label">Max Pages</label>
+                                        <input type="number" class="form-control" name="max_pages" value="<?= $site['max_pages'] ?? 100 ?>">
+                                    </div>
+                                    <div class="col-md-4 crawl-settings" style="display:none;">
+                                        <label class="form-label">Throttle (ms)</label>
+                                        <input type="number" class="form-control" name="crawl_throttle" value="<?= $site['crawl_throttle'] ?? 2000 ?>">
+                                    </div>
+                                </div>
+                                
+                                <script>
+                                    document.getElementById('discoveryModeSelect').addEventListener('change', function() {
+                                        const mode = this.value;
+                                        document.querySelectorAll('.crawl-settings').forEach(el => {
+                                            el.style.display = (mode === 'crawl') ? 'block' : 'none';
+                                        });
+                                        
+                                        // Update Action UI
+                                        const sitemapInfo = document.getElementById('sitemapActionInfo');
+                                        const crawlInfo = document.getElementById('crawlActionInfo');
+                                        if(mode === 'crawl') {
+                                            sitemapInfo.style.display = 'none';
+                                            crawlInfo.style.display = 'block';
+                                        } else {
+                                            sitemapInfo.style.display = 'block';
+                                            crawlInfo.style.display = 'none';
+                                        }
+                                    });
+                                </script>
+
+                                <div class="card bg-light border-0">
+                                    <div class="card-body">
+                                        <div id="crawlActionInfo" style="display:none;">
+                                            <h6 class="fw-bold"><i class="bi bi-robot"></i> Manual Crawl</h6>
+                                            <p class="small text-muted mb-2">Manually trigger the crawler to discover pages immediately.</p>
+                                            <button type="submit" name="action" value="rescan_sitemap" class="btn btn-primary btn-sm" onclick="return confirm('Start a manual crawl? This may take some time.');">
+                                                Run Crawler Now
+                                            </button>
+                                        </div>
+                                        
+                                        <div id="sitemapActionInfo">
+                                            <h6 class="fw-bold"><i class="bi bi-diagram-3"></i> Sync Sitemap</h6>
+                                            <p class="small text-muted mb-2">Sync the database with the current sitemap.xml. Adds new pages and removes missing ones.</p>
+                                            <button type="submit" name="action" value="rescan_sitemap" class="btn btn-primary btn-sm" onclick="return confirm('Sync with sitemap?');">
+                                                Import & Sync Pages
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <script>document.getElementById('discoveryModeSelect').dispatchEvent(new Event('change'));</script>
+                            </div>
+
+                            <!-- TAB: SCANNER -->
+                            <div class="tab-pane fade" id="scanner">
+                                <h5 class="mb-3 text-secondary">Scanner Configuration</h5>
+                                <div class="mb-3">
+                                    <label class="form-label">Cookie Consent Selector</label>
+                                    <input type="text" class="form-control" name="cookie_selector" value="<?= htmlspecialchars($site['cookie_selector'] ?? '') ?>" placeholder="e.g. #accept-cookies-btn">
+                                    <div class="form-text">CSS selector for the "Accept" button.</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Extra CSS (Hide Elements)</label>
+                                    <textarea class="form-control font-monospace" name="extra_css" rows="4" placeholder="#cookie-banner { display: none !important; }"><?= htmlspecialchars($site['extra_css'] ?? '') ?></textarea>
+                                </div>
+                            </div>
+
+                            <!-- TAB: STATEMENT -->
+                            <div class="tab-pane fade" id="statement">
+                                <h5 class="mb-3 text-secondary">Accessibility Statement Defaults</h5>
+                                <div class="mb-3">
+                                    <label class="form-label">Organisation Name</label>
+                                    <input type="text" class="form-control" name="org_name" value="<?= htmlspecialchars($site['org_name'] ?? '') ?>">
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Status Contact Email</label>
+                                        <input type="email" class="form-control" name="statement_contact_email" value="<?= htmlspecialchars($site['statement_contact_email'] ?? '') ?>">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Status Contact Phone</label>
+                                        <input type="text" class="form-control" name="statement_contact_phone" value="<?= htmlspecialchars($site['statement_contact_phone'] ?? '') ?>">
+                                    </div>
+                                    <div class="col-md-6">
+                                         <label class="form-label">Response Time (Days)</label>
+                                         <input type="text" class="form-control" name="statement_response_days" value="<?= htmlspecialchars($site['statement_response_days'] ?? '') ?>">
+                                    </div>
+                                    <div class="col-md-6">
+                                         <label class="form-label">Planned Fix Date</label>
+                                         <input type="text" class="form-control" name="statement_fix_date" value="<?= htmlspecialchars($site['statement_fix_date'] ?? '') ?>">
+                                    </div>
+                                    <div class="col-12">
+                                         <label class="form-label">Feedback Contact (Dept/Role)</label>
+                                         <input type="text" class="form-control" name="statement_feedback_contact" value="<?= htmlspecialchars($site['statement_feedback_contact'] ?? '') ?>">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- TAB: DANGER ZONE -->
+                            <div class="tab-pane fade" id="danger">
+                                <h5 class="mb-3 text-danger">Actions & Danger Zone</h5>
+                                
+                                <div class="card border-warning mb-4">
+                                    <div class="card-body">
+                                        <h6 class="fw-bold text-warning-emphasis"><i class="bi bi-tools"></i> Maintenance</h6>
+                                        <p class="text-muted small">Remove duplicate pages and fix inconsistencies.</p>
+                                        <a href="cleanup_duplicates.php?site_id=<?= $id ?>" class="btn btn-outline-warning text-dark btn-sm" onclick="return confirm('Run cleanup?');">
+                                            Fix Duplicates
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <div class="card border-danger">
+                                    <div class="card-body">
+                                        <h6 class="fw-bold text-danger"><i class="bi bi-trash"></i> Delete Site</h6>
+                                        <p class="text-muted small">Permanently delete this site, all pages, and scan history.</p>
+                                        <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                                            Delete Site...
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
                         
-                        <div class="mb-3">
-                            <label for="name" class="form-label">Site Name</label>
-                            <input type="text" class="form-control" id="name" name="name" value="<?= htmlspecialchars($site['name']) ?>" required>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="base_url" class="form-label">Base URL (Read-only)</label>
-                            <input type="text" class="form-control" id="base_url" value="<?= htmlspecialchars($site['base_url']) ?>" readonly disabled>
-                        </div>
-
-                        <div class="row mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Discovery Method</label>
-                                <select name="discovery_mode" class="form-select" id="discoveryModeSelect">
-                                    <option value="sitemap" <?= ($site['discovery_mode'] ?? 'sitemap') === 'sitemap' ? 'selected' : '' ?>>Sitemap XML</option>
-                                    <option value="crawl" <?= ($site['discovery_mode'] ?? 'sitemap') === 'crawl' ? 'selected' : '' ?>>Web Crawler</option>
-                                </select>
-                            </div>
-                             <div class="col-md-3 crawl-settings" style="display:none;">
-                                <label class="form-label">Max Pages</label>
-                                <input type="number" class="form-control" name="max_pages" value="<?= $site['max_pages'] ?? 100 ?>">
-                            </div>
-                            <div class="col-md-3 crawl-settings" style="display:none;">
-                                <label class="form-label">Throttle (ms)</label>
-                                <input type="number" class="form-control" name="crawl_throttle" value="<?= $site['crawl_throttle'] ?? 2000 ?>">
-                            </div>
-                        </div>
-                        
-                        <script>
-                            document.getElementById('discoveryModeSelect').addEventListener('change', function() {
-                                const mode = this.value;
-                                document.querySelectorAll('.crawl-settings').forEach(el => {
-                                    el.style.display = (mode === 'crawl') ? 'block' : 'none';
-                                });
-                            });
-                            // Init
-                            document.getElementById('discoveryModeSelect').dispatchEvent(new Event('change'));
-                        </script>
-
-                        <div class="mb-3">
-                            <label class="form-label">Scan Frequency</label>
-                            <select name="frequency" class="form-select">
-                                <option value="hourly" <?= ($site['frequency'] ?? '') === 'hourly' ? 'selected' : '' ?>>Hourly</option>
-                                <option value="daily" <?= ($site['frequency'] ?? '') === 'daily' ? 'selected' : '' ?>>Nightly (Daily)</option>
-                                <option value="weekly" <?= ($site['frequency'] ?? '') === 'weekly' ? 'selected' : '' ?>>Weekly</option>
-                                <option value="cron" <?= ($site['frequency'] ?? '') === 'cron' ? 'selected' : '' ?>>Continuous (Every CRON)</option>
-                            </select>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Preferred Scan Time (for Nightly/Weekly)</label>
-                            <input type="time" name="scan_time" class="form-control" value="<?= htmlspecialchars($site['scan_time'] ?? '00:00') ?>">
-                        </div>
-
-                        <div class="mb-3 form-check">
-                            <input type="checkbox" class="form-check-input" id="enabled" name="enabled" <?= $site['enabled'] ? 'checked' : '' ?>>
-                            <label class="form-check-label" for="enabled">Enable Scanning</label>
-                            <div class="form-text">Disable to prevent this site from being scanned by the background worker.</div>
-                        </div>
-
-                        <hr>
-                        <h5 class="mt-4 mb-3">Accessibility Statement Defaults</h5>
-                        <p class="text-muted small">Fill these in to pre-populate the Accessibility Statement. Leave blank to use placeholders.</p>
-                        
-                        <div class="mb-3">
-                            <label class="form-label">Organisation Name</label>
-                            <input type="text" class="form-control" name="org_name" value="<?= htmlspecialchars($site['org_name'] ?? '') ?>" placeholder="e.g. My Company Ltd">
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Status Contact Email</label>
-                                <input type="email" class="form-control" name="statement_contact_email" value="<?= htmlspecialchars($site['statement_contact_email'] ?? '') ?>" placeholder="accessibility@example.com">
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Status Contact Phone</label>
-                                <input type="text" class="form-control" name="statement_contact_phone" value="<?= htmlspecialchars($site['statement_contact_phone'] ?? '') ?>" placeholder="+44 123 456 789">
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                             <label class="form-label">Response Time (Days)</label>
-                             <input type="text" class="form-control" name="statement_response_days" value="<?= htmlspecialchars($site['statement_response_days'] ?? '') ?>" placeholder="e.g. 7">
-                        </div>
-                        <div class="mb-3">
-                             <label class="form-label">Feedback Contact (Dept/Role)</label>
-                             <input type="text" class="form-control" name="statement_feedback_contact" value="<?= htmlspecialchars($site['statement_feedback_contact'] ?? '') ?>" placeholder="e.g. The Digital Team">
-                             <div class="form-text">Or leave blank if same as email/phone above.</div>
-                        </div>
-                        <div class="mb-3">
-                             <label class="form-label">Planned Issue Fix Date</label>
-                             <input type="text" class="form-control" name="statement_fix_date" value="<?= htmlspecialchars($site['statement_fix_date'] ?? '') ?>" placeholder="e.g. 31st December 2024">
-                        </div>
-
-                        <hr>
-                        <h5 class="mt-4 mb-3">Scanner Configuration</h5>
-                        <div class="mb-3">
-                            <label class="form-label">Cookie Consent Selector</label>
-                            <input type="text" class="form-control" name="cookie_selector" value="<?= htmlspecialchars($site['cookie_selector'] ?? '') ?>" placeholder="e.g. #accept-cookies-btn">
-                            <div class="form-text">
-                                CSS selector for the "Accept" button (e.g., <code>button#accept</code> or <code>.cookie-banner .btn-primary</code>).
-                                <br>
-                                <small class="text-muted"><i class="bi bi-info-circle"></i> Tip: Right-click the button in your browser, select <strong>Inspect</strong>, and copy its ID or class.</small>
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Extra CSS (Hide Elements)</label>
-                            <textarea class="form-control font-monospace" name="extra_css" rows="3" placeholder="#cookie-banner { display: none !important; }"><?= htmlspecialchars($site['extra_css'] ?? '') ?></textarea>
-                            <div class="form-text">Inject generic CSS to hide sticky headers, chats, or overlays that might block tests (e.g., <code>.chat-widget { display: none !important; }</code>).</div>
-                        </div>
-
-                        <div class="d-flex justify-content-end">
-                            <button type="submit" class="btn btn-success">Save Changes</button>
+                        <div class="border-top mt-4 pt-3 text-end">
+                            <a href="index.php" class="btn btn-light me-2">Cancel</a>
+                            <button type="submit" name="action" value="update" class="btn btn-success px-4">Save Changes</button>
                         </div>
                     </form>
-                </div>
-            </div>
-
-            <div class="card mb-4">
-                <div class="card-header">
-                    <h5 class="mb-0">Content & Crawling</h5>
-                </div>
-                <div class="card-body">
-                    <?php if (($site['discovery_mode'] ?? 'sitemap') === 'crawl'): ?>
-                        <p class="text-muted">The Crawler will automatically run during scheduled scans. You can also manually trigger a crawl here.</p>
-                        <form method="post" action="edit_site.php?id=<?= $id ?>" onsubmit="return confirm('Start Crawler now?');">
-                             <input type="hidden" name="action" value="rescan_sitemap"> <!-- Reuse same action hook for now, worker handles mode -->
-                             <button type="submit" class="btn btn-outline-primary">
-                                <i class="bi bi-robot"></i> Run Crawler Now
-                             </button>
-                        </form>
-                    <?php else: ?>
-                        <p class="text-muted">If you have added, removed, or renamed files on your site, use this to sync the analyzer's database with your current <code>sitemap.xml</code>.</p>
-                        <form method="post" action="edit_site.php?id=<?= $id ?>" onsubmit="return confirm('This will SYNC your database with the sitemap.\n\n- New pages will be added.\n- Pages missing from the sitemap will be DELETED from the database.\n\nContinue?');">
-                            <input type="hidden" name="action" value="rescan_sitemap">
-                            <button type="submit" class="btn btn-outline-primary">
-                                <i class="bi bi-arrow-repeat"></i> Import & Sync Pages from Sitemap
-                            </button>
-                        </form>
-                    <?php endif; ?>
-                </div>
-            </div>
-
-            <!-- Maintenance Card -->
-            <div class="card mb-4 border-warning">
-                <div class="card-header bg-warning bg-opacity-10 text-dark">
-                    <h5 class="mb-0">Maintenance & Repair</h5>
-                </div>
-                <div class="card-body">
-                    <p class="text-muted">Use these tools to repair database inconsistencies if you notice issues like duplicate pages or broken stats.</p>
-                    <a href="cleanup_duplicates.php?site_id=<?= $id ?>" class="btn btn-outline-warning text-dark" onclick="return confirm('This will check for and remove duplicate pages. Continue?');">
-                        <i class="bi bi-tools"></i> Fix Duplicate Pages
-                    </a>
-                </div>
-            </div>
-
-            <div class="card border-danger">
-                <div class="card-header bg-danger text-white">
-                    <h5 class="mb-0">Danger Zone</h5>
-                </div>
-                <div class="card-body">
-                    <p>Deleting this site will remove all pages, scan history, and accessibility issues associated with it. This action cannot be undone.</p>
-                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
-                        Delete Site
-                    </button>
                 </div>
             </div>
         </div>
