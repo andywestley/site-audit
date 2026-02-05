@@ -25,7 +25,9 @@ class PageRepository {
                 WHERE p.site_id = ? ";
 
         if ($filter === 'scannable') {
-            $sql .= " AND p.status != 'excluded' AND p.status != 'error' AND p.status != 'unscannable'";
+            $sql .= " AND p.status != 'excluded' AND p.status != 'error' AND p.status != 'unscannable' AND p.status != 'discovered'";
+        } elseif ($filter === 'discovered') {
+            $sql .= " AND p.status = 'discovered'";
         }
         
         $sql .= " AND p.url NOT LIKE 'JOURNEY:%' ";

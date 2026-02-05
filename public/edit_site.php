@@ -29,6 +29,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $frequency = $_POST['frequency'] ?? 'hourly';
         $scan_time = $_POST['scan_time'] ?? '00:00';
         
+        $discovery_mode = $_POST['discovery_mode'] ?? 'sitemap';
+        $max_pages = (int)($_POST['max_pages'] ?? 100);
+        $crawl_throttle = (int)($_POST['crawl_throttle'] ?? 2000);
+        
         // Statement Details
         $org_name = $_POST['org_name'] ?? '';
         $statement_contact_email = $_POST['statement_contact_email'] ?? '';
@@ -44,7 +48,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 name = ?, enabled = ?, frequency = ?, scan_time = ?,
                 org_name = ?, statement_contact_email = ?, statement_contact_phone = ?,
                 statement_response_days = ?, statement_feedback_contact = ?, statement_fix_date = ?,
-                cookie_selector = ?, extra_css = ?
+                cookie_selector = ?, extra_css = ?,
+                discovery_mode = ?, max_pages = ?, crawl_throttle = ?
                 WHERE id = ?";
                 
         $stmt = $pdo->prepare($sql);
@@ -53,6 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $org_name, $statement_contact_email, $statement_contact_phone,
             $statement_response_days, $statement_feedback_contact, $statement_fix_date,
             $cookie_selector, $extra_css,
+            $discovery_mode, $max_pages, $crawl_throttle,
             $id
         ]);
         
@@ -164,6 +170,35 @@ require_once __DIR__ . '/includes/header.php';
                             <input type="text" class="form-control" id="base_url" value="<?= htmlspecialchars($site['base_url']) ?>" readonly disabled>
                         </div>
 
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Discovery Method</label>
+                                <select name="discovery_mode" class="form-select" id="discoveryModeSelect">
+                                    <option value="sitemap" <?= ($site['discovery_mode'] ?? 'sitemap') === 'sitemap' ? 'selected' : '' ?>>Sitemap XML</option>
+                                    <option value="crawl" <?= ($site['discovery_mode'] ?? 'sitemap') === 'crawl' ? 'selected' : '' ?>>Web Crawler</option>
+                                </select>
+                            </div>
+                             <div class="col-md-3 crawl-settings" style="display:none;">
+                                <label class="form-label">Max Pages</label>
+                                <input type="number" class="form-control" name="max_pages" value="<?= $site['max_pages'] ?? 100 ?>">
+                            </div>
+                            <div class="col-md-3 crawl-settings" style="display:none;">
+                                <label class="form-label">Throttle (ms)</label>
+                                <input type="number" class="form-control" name="crawl_throttle" value="<?= $site['crawl_throttle'] ?? 2000 ?>">
+                            </div>
+                        </div>
+                        
+                        <script>
+                            document.getElementById('discoveryModeSelect').addEventListener('change', function() {
+                                const mode = this.value;
+                                document.querySelectorAll('.crawl-settings').forEach(el => {
+                                    el.style.display = (mode === 'crawl') ? 'block' : 'none';
+                                });
+                            });
+                            // Init
+                            document.getElementById('discoveryModeSelect').dispatchEvent(new Event('change'));
+                        </script>
+
                         <div class="mb-3">
                             <label class="form-label">Scan Frequency</label>
                             <select name="frequency" class="form-select">
@@ -246,13 +281,23 @@ require_once __DIR__ . '/includes/header.php';
                     <h5 class="mb-0">Content & Crawling</h5>
                 </div>
                 <div class="card-body">
-                    <p class="text-muted">If you have added, removed, or renamed files on your site, use this to sync the analyzer's database with your current <code>sitemap.xml</code>.</p>
-                    <form method="post" action="edit_site.php?id=<?= $id ?>" onsubmit="return confirm('This will SYNC your database with the sitemap.\n\n- New pages will be added.\n- Pages missing from the sitemap will be DELETED from the database.\n\nContinue?');">
-                        <input type="hidden" name="action" value="rescan_sitemap">
-                        <button type="submit" class="btn btn-outline-primary">
-                            <i class="bi bi-arrow-repeat"></i> Import & Sync Pages from Sitemap
-                        </button>
-                    </form>
+                    <?php if (($site['discovery_mode'] ?? 'sitemap') === 'crawl'): ?>
+                        <p class="text-muted">The Crawler will automatically run during scheduled scans. You can also manually trigger a crawl here.</p>
+                        <form method="post" action="edit_site.php?id=<?= $id ?>" onsubmit="return confirm('Start Crawler now?');">
+                             <input type="hidden" name="action" value="rescan_sitemap"> <!-- Reuse same action hook for now, worker handles mode -->
+                             <button type="submit" class="btn btn-outline-primary">
+                                <i class="bi bi-robot"></i> Run Crawler Now
+                             </button>
+                        </form>
+                    <?php else: ?>
+                        <p class="text-muted">If you have added, removed, or renamed files on your site, use this to sync the analyzer's database with your current <code>sitemap.xml</code>.</p>
+                        <form method="post" action="edit_site.php?id=<?= $id ?>" onsubmit="return confirm('This will SYNC your database with the sitemap.\n\n- New pages will be added.\n- Pages missing from the sitemap will be DELETED from the database.\n\nContinue?');">
+                            <input type="hidden" name="action" value="rescan_sitemap">
+                            <button type="submit" class="btn btn-outline-primary">
+                                <i class="bi bi-arrow-repeat"></i> Import & Sync Pages from Sitemap
+                            </button>
+                        </form>
+                    <?php endif; ?>
                 </div>
             </div>
 

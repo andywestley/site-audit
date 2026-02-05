@@ -69,27 +69,45 @@ class Scheduler {
         if (shouldScan) {
             logger.info(`Scheduling scan for site: ${site.name} (${freq})`);
 
-            // 1. AUTO-IMPORT NEW PAGES (Run PHP CLI)
-            // We run this synchronously or await strictly before queuing to ensure new pages get queued.
-            try {
-                // Adjust path to point to public/cli_import.php
-                // __dirname is worker/
-                const scriptPath = path.resolve(__dirname, '../public/cli_import.php');
-                const cmd = `php "${scriptPath}" ${site.id}`;
-                logger.info(`Running auto-import: ${cmd}`);
-
-                await new Promise((resolve) => {
-                    exec(cmd, (error, stdout, stderr) => {
-                        if (error) {
-                            logger.error(`Auto-import failed: ${error.message}`);
-                        } else {
-                            if (stdout && stdout.trim()) logger.info(`Import output: ${stdout.trim()}`);
-                        }
-                        resolve(); // Always resolve to continue scanning
+            if (site.discovery_mode === 'crawl') {
+                logger.info(`Running Crawler for site: ${site.name}`);
+                const Scanner = require('./scanner');
+                const scanner = new Scanner();
+                try {
+                    const discoveredUrls = await scanner.crawl(site.base_url, {
+                        maxPages: site.max_pages || 100,
+                        throttle: site.crawl_throttle || 2000
                     });
-                });
-            } catch (e) {
-                logger.error("Auto-import execution error", { error: e.message });
+
+                    if (discoveredUrls.length > 0) {
+                        const stats = await db.updateSitePages(site.id, discoveredUrls, site.max_pages || 100);
+                        logger.info(`Crawler Result: ${stats.queued} queued, ${stats.discovered} discovered.`);
+                    }
+                } catch (e) {
+                    logger.error(`Crawler Failed for ${site.name}: ${e.message}`);
+                }
+
+            } else {
+                // SITEMAP MODE (Default)
+                // 1. AUTO-IMPORT NEW PAGES (Run PHP CLI)
+                try {
+                    const scriptPath = path.resolve(__dirname, '../public/cli_import.php');
+                    const cmd = `php "${scriptPath}" ${site.id}`;
+                    logger.info(`Running auto-import: ${cmd}`);
+
+                    await new Promise((resolve) => {
+                        exec(cmd, (error, stdout, stderr) => {
+                            if (error) {
+                                logger.error(`Auto-import failed: ${error.message}`);
+                            } else {
+                                if (stdout && stdout.trim()) logger.info(`Import output: ${stdout.trim()}`);
+                            }
+                            resolve();
+                        });
+                    });
+                } catch (e) {
+                    logger.error("Auto-import execution error", { error: e.message });
+                }
             }
 
             // 2. Queue pages

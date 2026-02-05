@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const Logger = require('../Logger');
 const logger = new Logger();
+const robotsParser = require('robots-parser');
 
 const axeSource = axeCore.source;
 
@@ -48,6 +49,105 @@ class Scanner {
             // Better to try fallback to maximize robustness.
             logger.error(`Puppeteer failed [${error.message}]. Retrying with JSDOM...`);
             return await this.scanWithJsdom(url);
+        }
+    }
+
+    async crawl(startUrl, options = {}) {
+        const discoveredUrls = new Set();
+        const queue = [startUrl];
+        const maxPages = options.maxPages || 100;
+        const throttle = options.throttle || 2000;
+
+        // Parse Host for domain locking
+        const startUrlObj = new URL(startUrl);
+        const allowedHost = startUrlObj.hostname;
+        const origin = startUrlObj.origin;
+
+        // Fetch Robots.txt
+        let robots = null;
+        try {
+            const robotsUrl = `${origin}/robots.txt`;
+            logger.info(`Fetching robots.txt from ${robotsUrl}`);
+            const resp = await axios.get(robotsUrl, { timeout: 5000, validateStatus: () => true });
+            if (resp.status === 200) {
+                robots = robotsParser(robotsUrl, resp.data);
+            }
+        } catch (e) {
+            logger.warn(`Could not fetch robots.txt: ${e.message}. Assuming allow all.`);
+        }
+
+        let browser = null;
+        try {
+            browser = await puppeteer.launch({
+                headless: true,
+                args: ['--no-sandbox', '--disable-setuid-sandbox']
+            });
+            const page = await browser.newPage();
+            await page.setUserAgent('AccessibilityAnalyser/3.0 (Crawler)');
+
+            while (queue.length > 0 && discoveredUrls.size < maxPages) {
+                const url = queue.shift();
+
+                if (discoveredUrls.has(url)) continue;
+
+                // Robots Check
+                if (robots && robots.isDisallowed(url, 'AccessibilityAnalyser')) {
+                    logger.info(`Skipping disallowed URL: ${url}`);
+                    continue;
+                }
+
+                logger.info(`Crawling: ${url} (Found: ${discoveredUrls.size})`);
+
+                try {
+                    // Throttling
+                    if (throttle > 0) await new Promise(r => setTimeout(r, throttle));
+
+                    const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+                    if (!response || response.status() >= 400) {
+                        logger.warn(`Skipping ${url} (Status ${response ? response.status() : 'Error'})`);
+                        continue;
+                    }
+
+                    // Mark as discovered (valid)
+                    discoveredUrls.add(url);
+
+                    // Extract Links
+                    const links = await page.evaluate(() => {
+                        return Array.from(document.querySelectorAll('a[href]'))
+                            .map(a => a.href)
+                            .filter(href => href.startsWith('http'));
+                    });
+
+                    // Filter and Add to Queue
+                    for (const link of links) {
+                        try {
+                            const linkObj = new URL(link);
+                            // Same Domain Check
+                            if (linkObj.hostname === allowedHost) {
+                                // Ignore fragments
+                                linkObj.hash = '';
+                                const cleanLink = linkObj.href;
+
+                                if (!discoveredUrls.has(cleanLink) && !queue.includes(cleanLink)) {
+                                    queue.push(cleanLink);
+                                }
+                            }
+                        } catch (e) { }
+                    }
+
+                } catch (e) {
+                    logger.error(`Failed to crawl ${url}: ${e.message}`);
+                }
+            }
+
+            logger.info(`Crawl finished. Found ${discoveredUrls.size} pages.`);
+            return Array.from(discoveredUrls);
+
+        } catch (e) {
+            logger.error(`Crawl Critical Error: ${e.message}`);
+            throw e;
+        } finally {
+            if (browser) await browser.close();
         }
     }
 

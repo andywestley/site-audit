@@ -366,6 +366,64 @@ class Database {
             });
         });
     }
+    async updateSitePages(siteId, urls, maxPages) {
+        return new Promise(async (resolve, reject) => {
+            try {
+                // 1. Get current active count
+                const activeCountRow = await new Promise((res, rej) => {
+                    this.db.get("SELECT count(*) as cnt FROM pages WHERE site_id = ? AND status IN ('queued', 'scanned', 'processing', 'new')", [siteId], (err, row) => {
+                        if (err) rej(err); else res(row);
+                    });
+                });
+                let currentActive = activeCountRow ? activeCountRow.cnt : 0;
+
+                // 2. Get existing URLs (to avoid duplicates)
+                const existingRows = await new Promise((res, rej) => {
+                    this.db.all("SELECT url FROM pages WHERE site_id = ?", [siteId], (err, rows) => {
+                        if (err) rej(err); else res(rows);
+                    });
+                });
+                const existingSet = new Set(existingRows.map(r => r.url));
+
+                // 3. Process URLs
+                let addedQueued = 0;
+                let addedDiscovered = 0;
+
+                this.db.serialize(() => {
+                    const stmt = this.db.prepare("INSERT INTO pages (site_id, url, status) VALUES (?, ?, ?)");
+                    this.db.run("BEGIN TRANSACTION");
+
+                    urls.forEach(url => {
+                        if (!existingSet.has(url)) {
+                            let status = 'discovered';
+                            if (currentActive < maxPages) {
+                                status = 'queued';
+                                currentActive++;
+                                addedQueued++;
+                            } else {
+                                addedDiscovered++;
+                            }
+                            stmt.run(siteId, url, status);
+                            existingSet.add(url); // Prevent auto-duplication if list has dupes
+                        }
+                    });
+
+                    this.db.run("COMMIT", (err) => {
+                        if (err) reject(err);
+                        else {
+                            logger.info(`Crawler Update: Added ${addedQueued} queued, ${addedDiscovered} discovered.`);
+                            resolve({ queued: addedQueued, discovered: addedDiscovered });
+                        }
+                    });
+                    stmt.finalize();
+                });
+
+            } catch (err) {
+                logger.error(`updateSitePages Error: ${err.message}`);
+                reject(err);
+            }
+        });
+    }
 }
 
 module.exports = new Database();

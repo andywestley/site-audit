@@ -51,6 +51,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header("Location: site.php?id=$site_id&view=journeys&msg=queued");
         exit;
     }
+
+    // Handle Page Actions (Approve/Delete)
+    if (isset($_POST['action'])) {
+        $pageIds = $_POST['page_ids'] ?? [];
+        if (!empty($pageIds)) {
+            $idsStr = implode(',', array_map('intval', $pageIds));
+            
+            if ($_POST['action'] === 'approve_pages') {
+                $db->getPdo()->exec("UPDATE pages SET status = 'queued' WHERE id IN ($idsStr)");
+                header("Location: site.php?id=$site_id&view=pages&filter=discovered&msg=approved");
+                exit;
+            }
+            elseif ($_POST['action'] === 'delete_pages') {
+                $db->getPdo()->exec("DELETE FROM pages WHERE id IN ($idsStr)");
+                header("Location: site.php?id=$site_id&view=pages&filter=discovered&msg=deleted");
+                exit;
+            }
+        }
+    }
 }
 
 

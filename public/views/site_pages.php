@@ -1,85 +1,143 @@
-<div class="card-body p-0">
-    <table class="table table-hover mb-0">
-        <thead class="table-light">
-            <tr>
-                <th data-type="text">URL</th>
-                <th data-type="numeric">Issues</th>
-                <th data-type="text">Issue breakdown</th>
-                <th data-type="text">Last Checked</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php if (count($pages) > 0): ?>
-                <?php foreach ($pages as $page): ?>
-                <tr>
-                    <td>
-                        <a href="page.php?id=<?= $page['id'] ?>" class="text-decoration-none fw-bold">
-                            <?= htmlspecialchars($page['url']) ?>
-                        </a>
-                    </td>
-                    <td>
-                        <?php if ($page['status'] === 'scanned'): ?>
-                            <a href="page.php?id=<?= $page['id'] ?>" class="text-decoration-none">
-                                <?= $page['issue_count'] ?>
-                            </a>
-                        <?php else: ?>
-                            <span class="text-muted">-</span>
-                        <?php endif; ?>
-                    </td>
-                    <td>
-                        <?php 
-                        // Process aggregated tags for the page
-                        if (!empty($page['all_tags'])) {
-                            $rawTags = explode(',', $page['all_tags']);
-                            $uniqueTags = array_unique(array_map('trim', $rawTags));
-                            $displayBadges = [];
+<?php
+$currentFilter = $_GET['filter'] ?? 'scannable';
+$activeClass = $currentFilter === 'scannable' ? 'active' : '';
+$discClass = $currentFilter === 'discovered' ? 'active' : '';
+?>
 
-                            foreach ($uniqueTags as $t) {
-                                if (empty($t)) continue;
-                                
-                                $label = $t;
-                                $badgeClass = 'bg-secondary';
-                                
-                                // Map to readable labels
-                                if (str_contains($t, 'wcag')) {
-                                    $ver = str_contains($t, '21') ? '2.1' : (str_contains($t, '22') ? '2.2' : '2.0');
-                                    if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
-                                    elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
-                                    elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
-                                    else continue; // Skip SC numbers if they leak in
-                                    
-                                    // Deduplicate Levels if multiple? (e.g. A and A?)
-                                    // array_unique handles strings, but we might have "wcag2a" and "wcag21a" both mapping to "Level A".
-                                    // We should collect labels and dedupe those.
-
-                                } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
-                                elseif ($t === 'section508') { $label = 'Section 508'; }
-                                elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
-                                elseif (str_starts_with($t, 'cat.')) continue;
-                                
-                                $displayBadges[$label] = $badgeClass; // Key by label to dedupe
-                            }
-
-                            if (!empty($displayBadges)) {
-                                foreach ($displayBadges as $lbl => $cls) {
-                                    echo "<span class=\"badge $cls me-1\">" . htmlspecialchars($lbl) . "</span>";
-                                }
-                            } else {
-                                 echo '<span class="text-muted">-</span>';
-                            }
-                        } else {
-                            echo '<span class="text-muted">-</span>';
-                        }
-                        ?>
-                    </td>
-                    <td><?= $page['last_checked'] ? htmlspecialchars($page['last_checked']) : '<span class="text-muted">Never</span>' ?></td>
-                </tr>
-                <?php endforeach; ?>
-            <?php else: ?>
-                <tr>
-                    <td colspan="4" class="text-center py-4 text-muted">No pages found.</td>
-                </tr>
-            <?php endif; ?>
-        </tbody>
-    </table>
+<div class="card-header">
+    <ul class="nav nav-tabs card-header-tabs">
+        <li class="nav-item">
+            <a class="nav-link <?= $activeClass ?>" href="site.php?id=<?= $site_id ?>&view=pages&filter=scannable">Active Pages</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link <?= $discClass ?>" href="site.php?id=<?= $site_id ?>&view=pages&filter=discovered">
+                Discovered
+                <?php if ($currentFilter === 'discovered' && count($pages) > 0): ?>
+                    <span class="badge bg-secondary ms-1"><?= count($pages) ?></span>
+                <?php endif; ?>
+            </a>
+        </li>
+    </ul>
 </div>
+
+<div class="card-body p-0">
+    <form method="post" action="site.php?id=<?= $site_id ?>" id="pageForm">
+        
+        <?php if ($currentFilter === 'discovered' && count($pages) > 0): ?>
+        <div class="p-2 bg-light border-bottom d-flex align-items-center gap-2">
+            <div class="form-check ms-2">
+                <input class="form-check-input" type="checkbox" id="selectAll">
+                <label class="form-check-label" for="selectAll">Select All</label>
+            </div>
+            <div class="vr mx-2"></div>
+            <button type="submit" name="action" value="approve_pages" class="btn btn-sm btn-success">
+                <i class="bi bi-check-lg"></i> Approve Selected
+            </button>
+            <button type="submit" name="action" value="delete_pages" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete selected pages?');">
+                <i class="bi bi-trash"></i> Delete Selected
+            </button>
+        </div>
+        <?php endif; ?>
+
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <?php if ($currentFilter === 'discovered'): ?>
+                            <th width="40"></th>
+                        <?php endif; ?>
+                        <th data-type="text">URL</th>
+                        <th data-type="numeric">Issues</th>
+                        <th data-type="text">Issue breakdown</th>
+                        <th data-type="text">Last Checked</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (count($pages) > 0): ?>
+                        <?php foreach ($pages as $page): ?>
+                        <tr>
+                            <?php if ($currentFilter === 'discovered'): ?>
+                                <td class="text-center">
+                                    <input type="checkbox" name="page_ids[]" value="<?= $page['id'] ?>" class="form-check-input page-select">
+                                </td>
+                            <?php endif; ?>
+                            <td>
+                                <a href="page.php?id=<?= $page['id'] ?>" class="text-decoration-none fw-bold">
+                                    <?= htmlspecialchars($page['url']) ?>
+                                </a>
+                            </td>
+                            <td>
+                                <?php if ($page['status'] === 'scanned'): ?>
+                                    <a href="page.php?id=<?= $page['id'] ?>" class="text-decoration-none">
+                                        <?= $page['issue_count'] ?>
+                                    </a>
+                                <?php else: ?>
+                                    <span class="badge bg-light text-dark border"><?= $page['status'] ?></span>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <?php 
+                                // Process aggregated tags for the page
+                                if (!empty($page['all_tags'])) {
+                                    $rawTags = explode(',', $page['all_tags']);
+                                    $uniqueTags = array_unique(array_map('trim', $rawTags));
+                                    $displayBadges = [];
+
+                                    foreach ($uniqueTags as $t) {
+                                        if (empty($t)) continue;
+                                        
+                                        $label = $t;
+                                        $badgeClass = 'bg-secondary';
+                                        
+                                        // Map to readable labels
+                                        if (str_contains($t, 'wcag')) {
+                                            $ver = str_contains($t, '21') ? '2.1' : (str_contains($t, '22') ? '2.2' : '2.0');
+                                            if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
+                                            elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
+                                            elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
+                                            else continue; // Skip SC numbers if they leak in
+                                        } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
+                                        elseif ($t === 'section508') { $label = 'Section 508'; }
+                                        elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
+                                        elseif (str_starts_with($t, 'cat.')) continue;
+                                        
+                                        $displayBadges[$label] = $badgeClass; // Key by label to dedupe
+                                    }
+
+                                    if (!empty($displayBadges)) {
+                                        foreach ($displayBadges as $lbl => $cls) {
+                                            echo "<span class=\"badge $cls me-1\">" . htmlspecialchars($lbl) . "</span>";
+                                        }
+                                    } else {
+                                         echo '<span class="text-muted">-</span>';
+                                    }
+                                } else {
+                                    echo '<span class="text-muted">-</span>';
+                                }
+                                ?>
+                            </td>
+                            <td><?= $page['last_checked'] ? htmlspecialchars($page['last_checked']) : '<span class="text-muted">Never</span>' ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">
+                                <?php if ($currentFilter === 'discovered'): ?>
+                                    No discovered pages waiting for approval.
+                                <?php else: ?>
+                                    No pages found.
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </form>
+</div>
+
+<script>
+document.getElementById('selectAll')?.addEventListener('change', function() {
+    document.querySelectorAll('.page-select').forEach(cb => cb.checked = this.checked);
+});
+</script>
