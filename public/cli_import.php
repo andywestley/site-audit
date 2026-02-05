@@ -52,10 +52,21 @@ if (($site['discovery_mode'] ?? 'sitemap') === 'crawl') {
          exit(1);
     }
     
+    // Find Node
+    $nodeBin = 'node';
+    if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
+        if (file_exists('/usr/bin/node')) $nodeBin = '/usr/bin/node';
+        elseif (file_exists('/usr/local/bin/node')) $nodeBin = '/usr/local/bin/node';
+        elseif (file_exists('/root/.nvm/versions/node/v18.0.0/bin/node')) $nodeBin = '/root/.nvm/versions/node/v18.0.0/bin/node'; // Example fallback
+        else {
+             // Try `which node`
+             $detected = exec("which node");
+             if ($detected) $nodeBin = $detected;
+        }
+    }
+
     // Pass args: site_id
-    // We need to ensure we have credentials/path right.
-    // Assuming 'node' is in path.
-    $cmd = "node \"$nodeScript\" {$site['id']}";
+    $cmd = "\"$nodeBin\" \"$nodeScript\" {$site['id']}";
     echo " Executing: $cmd\n";
     
     exec($cmd . " 2>&1", $output, $returnVar);

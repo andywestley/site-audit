@@ -1,5 +1,5 @@
 <?php
-require_once '../includes/init.php';
+require_once __DIR__ . '/../includes/init.php';
 
 use App\Database;
 use App\Auth;
@@ -8,7 +8,18 @@ header('Content-Type: application/json');
 
 if (php_sapi_name() === 'cli') {
     $_SERVER['HTTP_USER_AGENT'] = 'Antigravity-Debug-Agent';
-    // Default action for CLI
+    
+    // Parse CLI arguments into $_GET
+    // argv[0] is script name
+    for ($i = 1; $i < count($argv); $i++) {
+        $arg = $argv[$i];
+        if (strpos($arg, '=') !== false) {
+            list($key, $value) = explode('=', $arg, 2);
+            $_GET[$key] = $value;
+        }
+    }
+
+    // Default action for CLI if not provided
     if (!isset($_GET['action']) && !isset($_POST['action'])) {
         $_GET['action'] = 'schema';
         $_GET['table'] = 'user_journeys';

@@ -74,16 +74,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Ideally we background it.
         
         $script = __DIR__ . '/cli_import.php';
-        $cmd = "php \"$script\" $id";
+        $logFile = __DIR__ . '/../logs/cli_debug.txt';
         
-        // Windows background? start /B ...
-        // Unix: > /dev/null 2>&1 &
+        // Determine PHP Path
+        $phpBin = 'php'; // Default
+        if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
+            if (file_exists('/usr/bin/php')) $phpBin = '/usr/bin/php';
+            elseif (file_exists('/usr/local/bin/php')) $phpBin = '/usr/local/bin/php';
+        }
+
+        $cmd = "\"$phpBin\" \"$script\" $id";
+        
+        // Log start
+        file_put_contents($logFile, "[" . date('Y-m-d H:i:s') . "] Starting: $cmd\n", FILE_APPEND);
+
         if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
             pclose(popen("start /B $cmd", "r")); 
             $message = "Process started in background.";
         } else {
-            exec("$cmd > /dev/null 2>&1 &");
-            $message = "Process started in background.";
+            // redirect both stdout and stderr to log file for debugging
+            exec("$cmd >> \"$logFile\" 2>&1 &");
+            $message = "Process started in background. Check logs/cli_debug.txt for details.";
         }
     } elseif ($action === 'delete') {
         $stmt = $pdo->prepare("DELETE FROM sites WHERE id = ?");

@@ -1,5 +1,5 @@
 <?php
-require_once '../includes/init.php';
+require_once __DIR__ . '/../includes/init.php';
 
 // Auth check same as debug_data.php
 // We allow access IF:
@@ -11,6 +11,19 @@ use App\Database;
 use App\Auth;
 
 header('Content-Type: application/json');
+
+if (php_sapi_name() === 'cli') {
+    $_SERVER['HTTP_USER_AGENT'] = 'Antigravity-Debug-Agent';
+    
+    // Parse CLI arguments into $_GET
+    for ($i = 1; $i < count($argv); $i++) {
+        $arg = $argv[$i];
+        if (strpos($arg, '=') !== false) {
+            list($key, $value) = explode('=', $arg, 2);
+            $_GET[$key] = $value;
+        }
+    }
+}
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $auth = new Auth($db);
