@@ -445,7 +445,8 @@ try {
         'response_days' => $responseDays,
         'feedback_details' => $feedbackContactVal,
         'fix_date' => $fixDate,
-        'interaction_stats' => $interactionStats
+        'interaction_stats' => $interactionStats,
+        'has_journeys' => !empty($journeys)
     ];
 
     debugLog("Rendering template...");
