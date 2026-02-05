@@ -1,5 +1,5 @@
 const Database = require('./database');
-const Scanner = require('./scanner');
+const scanner = require('./scanner');
 const Logger = require('../Logger');
 const logger = new Logger();
 
@@ -29,7 +29,7 @@ if (!siteId) {
 
         console.log(`Starting Crawl for ${site.name} (${site.base_url})...`);
 
-        const scanner = new Scanner();
+        // Scanner is already instantiated in the require
         const maxPages = site.max_pages || 100;
         const throttle = site.crawl_throttle || 2000;
 
