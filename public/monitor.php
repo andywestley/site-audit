@@ -55,6 +55,24 @@ require_once __DIR__ . '/includes/header.php'; ?>
         </div>
     </div>
 
+    <!-- Discovery Crawler Monitor -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-info">
+                <div class="card-header d-flex justify-content-between align-items-center bg-light">
+                    <h5 class="mb-0"><i class="bi bi-robot me-2"></i>Discovery Crawler (Manual / Fallback)</h5>
+                    <div>
+                        <span id="crawlerStatusBadge" class="badge bg-secondary me-2">Idle</span>
+                        <a href="api/debug_logs.php?action=read&file=cli_debug.txt" target="_blank" class="btn btn-sm btn-outline-dark"><i class="bi bi-file-text me-1"></i>View Full Log</a>
+                    </div>
+                </div>
+                <div class="card-body bg-dark text-white font-monospace p-3" style="max-height: 200px; overflow-y: auto;">
+                    <div id="crawlerLogPreview" class="small">Waiting for log data...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="row">
         <div class="col-12">
             <div class="card mb-4">
