@@ -184,11 +184,39 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             </tr>
                         `).join('');
                     }
+
+                    // --- CRAWLER STATUS ---
+                    if (data.crawler_status) {
+                        const cStatusEl = document.getElementById('crawlerStatusBadge');
+                        const cLogEl = document.getElementById('crawlerLogPreview');
+                        
+                        // Status Badge
+                        if (data.crawler_status.running) {
+                            cStatusEl.innerText = 'Running';
+                            cStatusEl.classList.replace('bg-secondary', 'bg-success');
+                            cStatusEl.classList.add('blink'); 
+                        } else {
+                            cStatusEl.innerText = 'Idle';
+                            cStatusEl.classList.replace('bg-success', 'bg-secondary');
+                            cStatusEl.classList.remove('blink');
+                        }
+
+                        // Log Tail
+                        if (data.crawler_status.log_tail && data.crawler_status.log_tail.length > 0) {
+                            cLogEl.innerText = data.crawler_status.log_tail.join('');
+                            // Auto-scroll to bottom
+                            cLogEl.parentElement.scrollTop = cLogEl.parentElement.scrollHeight;
+                        } else if (!data.crawler_status.log_file_exists) {
+                            cLogEl.innerText = "Log file not found (no activity yet).";
+                        } else {
+                            cLogEl.innerText = "No recent log activity.";
+                        }
+                    } 
                 })
                 .catch(err => {
                     if (window.Logger) window.Logger.error('Failed to poll status', {error: err.toString()});
                     else console.error('Failed to poll status', err); // Fallback
-                    // Visual feedback for debugging
+                    
                     const statusEl = document.getElementById('workerStatus');
                     if(statusEl) {
                          statusEl.innerText = 'Error';

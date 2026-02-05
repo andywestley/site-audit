@@ -113,6 +113,34 @@ if (!empty($journeyIds)) {
         }
     }
 }
+// 4. Crawler Status (Manual/Discovery)
+$crawlerRunning = false;
+if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+    $output = [];
+    exec("tasklist /FI \"IMAGENAME eq node.exe\"", $output);
+    // Simplified check: scanning all output for run_crawler is hard with tasklist without verbose.
+    // Better: Rely on log file timestamp or lock? 
+    // Actually, widespread practice: `tasklist` usually just shows `node.exe`. 
+    // Let's assume on Windows dev env checking node.exe is a proxy, or skip process check and rely on "Recent Activity" in logs.
+    // However, for Production (Linux), `pgrep` works.
+    $crawlerRunning = false; // hard to detect specific script on windows without wmic
+} else {
+    // Linux/Unix
+    $output = [];
+    exec("pgrep -f run_crawler.js", $output);
+    $crawlerRunning = !empty($output);
+}
+
+// 5. Crawler Logs
+$logFile = __DIR__ . '/../../logs/cli_debug.txt';
+$crawlerLog = [];
+if (file_exists($logFile)) {
+    // Read last 20 lines
+    $lines = file($logFile);
+    if ($lines !== false) {
+        $crawlerLog = array_slice($lines, -20);
+    }
+}
 
 echo json_encode([
     'queued' => $queued,
@@ -120,5 +148,10 @@ echo json_encode([
     'current_job' => $currentJob,
     'recent_jobs' => $recentJobs,
     'worker_last_run' => $lastRun,
-    'queued_list' => $queuedList
+    'queued_list' => $queuedList,
+    'crawler_status' => [
+        'running' => $crawlerRunning,
+        'log_tail' => $crawlerLog,
+        'log_file_exists' => file_exists($logFile)
+    ]
 ]);
