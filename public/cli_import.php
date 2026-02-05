@@ -58,35 +58,34 @@ if (($site['discovery_mode'] ?? 'sitemap') === 'crawl') {
     // 1. Check Settings
     $nStmt = $pdo->query("SELECT value FROM settings WHERE key = 'node_binary_path'");
     $configNode = $nStmt->fetchColumn();
-    if ($configNode && file_exists($configNode) && is_executable($configNode)) {
+    // Bypass file_exists() due to open_basedir restrictions on some hosts (like Plesk)
+    // We trust the provided path or verifying via exec would be better, but simple trust is robust here.
+    if ($configNode && strlen($configNode) > 1) {
         $nodeBin = $configNode;
         echo " Using Configured Node: $nodeBin\n";
     } elseif (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
-        // 2. Auto-detect
-        $possibleNodes = [
-            '/usr/bin/node',
-            '/usr/local/bin/node',
-            '/opt/plesk/node/18/bin/node',
-            '/opt/plesk/node/20/bin/node',
-            '/opt/plesk/node/22/bin/node',
-            // Check NVM for root/web user
-            '/root/.nvm/versions/node/v18.0.0/bin/node',
-            '/root/.nvm/versions/node/v20.0.0/bin/node',
-            getenv('HOME') . '/.nvm/versions/node/v18.0.0/bin/node' 
-        ];
-        
-        // Dynamic NVM check could be harder without shell, let's stick to explicit + `which`
-        foreach ($possibleNodes as $path) {
-            if (file_exists($path) && is_executable($path)) {
-                $nodeBin = $path;
-                break;
-            }
-        }
-        
-        // If still specific logic needed:
-        if ($nodeBin === 'node') {
-             $detected = exec("which node");
-             if ($detected) $nodeBin = $detected;
+        // 2. Auto-detect logic via shell commands (bypassing open_basedir)
+        $detected = @exec("which node");
+        if ($detected) {
+            $nodeBin = $detected;
+        } else {
+             // Fallback list - verified via exec, not file_exists
+             $possibleNodes = [
+                '/usr/bin/node',
+                '/usr/local/bin/node',
+                '/opt/plesk/node/24/bin/node',
+                '/opt/plesk/node/22/bin/node',
+                '/opt/plesk/node/20/bin/node',
+                '/opt/plesk/node/18/bin/node'
+             ];
+             foreach($possibleNodes as $path) {
+                 // Try simple version check to see if it runs
+                 $ver = @shell_exec("$path -v 2>/dev/null");
+                 if ($ver) {
+                     $nodeBin = $path;
+                     break;
+                 }
+             }
         }
     }
 
