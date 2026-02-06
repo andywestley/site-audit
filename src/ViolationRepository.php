@@ -135,6 +135,9 @@ class ViolationRepository {
 
         // System-wide Fix: Prepend Criteria to Message
         foreach ($rows as &$row) {
+             if (($row['code'] ?? '') === 'focus-occlusion' && empty($row['wcag_criteria'])) {
+                 $row['wcag_criteria'] = 'wcag2411';
+             }
              $row['message'] = $this->enrichMessage($row['message'], $row['wcag_criteria'] ?? '');
         }
         return $rows;
@@ -159,9 +162,9 @@ class ViolationRepository {
             if (!isset($grouped[$code])) {
                 $grouped[$code] = [
                     'code' => $code,
-                    'message' => $this->enrichMessage($i['message'], $i['wcag_criteria'] ?? ''),
+                    'message' => $this->enrichMessage($i['message'], ($i['wcag_criteria'] ?: ($code === 'focus-occlusion' ? 'wcag2411' : ''))),
                     'type' => $i['type'],
-                    'wcag' => $i['wcag_criteria'],
+                    'wcag' => $i['wcag_criteria'] ?: ($code === 'focus-occlusion' ? 'wcag2411' : ''),
                     'count' => 0
                 ];
             }

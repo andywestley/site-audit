@@ -78,7 +78,11 @@ foreach ($issues as $issue) {
 // Standardize Titles (Match site.php format)
 $reportRepo = new ReportRepository($db);
 foreach ($stepIssues as &$issue) {
-    if (empty($issue['wcag_criteria'])) continue;
+    // Fallback for missing tags on specific rules
+    if (empty($issue['wcag_criteria'])) {
+        if ($issue['code'] === 'focus-occlusion') $issue['wcag_criteria'] = 'wcag2411';
+        else continue;
+    }
     
     $criteriaRef = $reportRepo->mapIssueToCriteria($issue['wcag_criteria']);
     if (!empty($criteriaRef)) {
