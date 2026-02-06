@@ -30,7 +30,7 @@ class ViolationRepository {
         
         foreach ($tags as $t) {
             $t = trim($t);
-            if (preg_match('/^wcag(\d)(\d)(\d)$/', $t, $m)) {
+            if (preg_match('/^wcag(\d)(\d)(\d+)$/', $t, $m)) {
                  $id = "{$m[1]}.{$m[2]}.{$m[3]}";
                  $found[] = $id; 
             }

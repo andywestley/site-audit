@@ -1273,7 +1273,7 @@ class Scanner {
                     type: 'warning',
                     context: `[Step ${stepNum}: Focus Order] Focus moved UP from Y=${Math.round(prev.rect.y)} to Y=${Math.round(current.rect.y)} (gap > 50px).`,
                     selector: current.selector,
-                    wcag: 'wcag132', // Meaningful Sequence
+                    wcag: 'wcag132,wcag2a', // Meaningful Sequence
                     lineNumber: 0
                 });
             }
@@ -1296,7 +1296,7 @@ class Scanner {
                     type: 'error',
                     context: `[Step ${stepNum}: Focus Order] Tabindex changed from ${prevIdx} to 0.`,
                     selector: current.selector,
-                    wcag: 'wcag243',
+                    wcag: 'wcag243,wcag2a',
                     lineNumber: 0
                 });
             }
@@ -1308,7 +1308,7 @@ class Scanner {
                     type: 'error',
                     context: `[Step ${stepNum}: Focus Order] Tabindex decreased from ${prevIdx} to ${curIdx}.`,
                     selector: current.selector,
-                    wcag: 'wcag243',
+                    wcag: 'wcag243,wcag2a',
                     lineNumber: 0
                 });
             }
@@ -1326,7 +1326,7 @@ class Scanner {
                 type: 'error',
                 context: `[Step ${stepNum}: Focus Visibility] Active element ${activeState.selector} is covered by ${activeState.occludingSelector || 'an overlay'}.`,
                 selector: activeState.selector,
-                wcag: 'wcag2411', // Focus Not Obscured (Minimum)
+                wcag: 'wcag2411,wcag2aa', // Focus Not Obscured (Minimum)
                 lineNumber: 0
             });
         }
