@@ -269,6 +269,12 @@ The following features are planned for future releases. Items are prioritized by
             *   New sorting view: "Potential Resolutions Descending".
             *   Highlights high-leverage fixes (e.g., "Fixing this 1 Line of Code resolves 840 Issues").
 
+2.  **Compliance Metrics Visualization**:
+    *   **Goal**: Provide clear visibility of WCAG compliance levels (A, AA, AAA).
+    *   **Implementation**: 
+        *   Visualise the percentage of criteria met for each level in the report header.
+        *   Include this data in the Accessibility Statement export.
+
 ### Planned Crawler Features
 1.  **Deep Crawl (Authenticated Static Scan)**:
     *   **Mechanic**: Merge "hidden" pages (Dashboard, Settings) into the global Site Score by using a "Login Journey" to pre-authenticate the crawler.
