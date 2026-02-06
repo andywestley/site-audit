@@ -64,12 +64,18 @@ class PageRepository {
 
         // If scannable/scanned, fetch issues
         if ($pageRow['status'] !== 'queued') {
-            $stmtIssues = $this->pdo->prepare("SELECT wcag_criteria FROM issues WHERE page_id = ?");
+            $stmtIssues = $this->pdo->prepare("SELECT code, wcag_criteria FROM issues WHERE page_id = ?");
             $stmtIssues->execute([$pageRow['id']]);
-            $issues = $stmtIssues->fetchAll(PDO::FETCH_COLUMN);
+            $issues = $stmtIssues->fetchAll(PDO::FETCH_ASSOC);
 
             $tagCounts = [];
-            foreach ($issues as $criteria) {
+            foreach ($issues as $issue) {
+                $criteria = $issue['wcag_criteria'];
+                // Fallback
+                if (($issue['code'] === 'focus-occlusion') && empty($criteria)) {
+                    $criteria = 'wcag2411,wcag2aa'; // Ensure it counts for AA too
+                }
+                
                 foreach(explode(',', $criteria ?? '') as $t) {
                     $t = trim($t);
                     if($t) $tagCounts[$t] = ($tagCounts[$t] ?? 0) + 1;
