@@ -197,10 +197,48 @@ include 'includes/header.php';
                     <div class="card-header bg-white py-2">
                         <small class="fw-bold text-uppercase text-muted">Screenshot</small>
                     </div>
-                    <div class="card-body p-0">
-                         <a href="<?= $screenshotPath ?>" target="_blank" title="View Full Screenshot">
-                            <img src="<?= $screenshotPath ?>" class="img-fluid" onerror="this.src='https://placehold.co/400x300?text=No+Screenshot'">
+                    <div class="card-body p-0 position-relative">
+                         <a href="<?= $screenshotPath ?>" target="_blank" title="View Full Screenshot" style="display: block;">
+                            <img src="<?= $screenshotPath ?>" class="img-fluid w-100" style="object-fit: contain;" onerror="this.src='https://placehold.co/1280x1024?text=No+Screenshot'">
                         </a>
+
+                        <!-- Occlusion Overlay -->
+                        <?php 
+                        foreach ($stepIssues as $issue) {
+                            if ($issue['code'] === 'focus-occlusion') {
+                                // context format: ... ||| json
+                                $parts = explode('|||', $issue['context']);
+                                if (isset($parts[1])) {
+                                    $data = json_decode($parts[1], true);
+                                    if ($data && isset($data['activeRect'])) {
+                                        $a = $data['activeRect'];
+                                        $o = $data['occludingRect'] ?? null;
+                                        
+                                        // Standard Viewport 1280x1024
+                                        $vpW = 1280; $vpH = 1024;
+                                        
+                                        // Render Active Element (Target)
+                                        $ax = ($a['x'] / $vpW) * 100;
+                                        $ay = ($a['y'] / $vpH) * 100;
+                                        $aw = ($a['width'] / $vpW) * 100;
+                                        $ah = ($a['height'] / $vpH) * 100;
+                                        
+                                        echo "<div style='position:absolute; left:{$ax}%; top:{$ay}%; width:{$aw}%; height:{$ah}%; border: 3px solid #0d6efd; background: rgba(13, 110, 253, 0.2); z-index: 10; pointer-events: none;' title='Active Element'></div>";
+
+                                        // Render Occluder (Blocker)
+                                        if ($o) {
+                                            $ox = ($o['x'] / $vpW) * 100;
+                                            $oy = ($o['y'] / $vpH) * 100;
+                                            $ow = ($o['width'] / $vpW) * 100;
+                                            $oh = ($o['height'] / $vpH) * 100;
+                                            
+                                            echo "<div style='position:absolute; left:{$ox}%; top:{$oy}%; width:{$ow}%; height:{$oh}%; border: 2px dashed #dc3545; background: repeating-linear-gradient(45deg, rgba(220, 53, 69, 0.3), rgba(220, 53, 69, 0.3) 10px, rgba(220, 53, 69, 0.5) 10px, rgba(220, 53, 69, 0.5) 20px); z-index: 20; pointer-events: none;' title='Occluding Element'></div>";
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        ?>
                     </div>
                 </div>
 

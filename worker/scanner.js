@@ -332,6 +332,7 @@ class Scanner {
                             const topEl = document.elementFromPoint(cx, cy);
                             let isOccluded = false;
                             let occludingSelector = '';
+                            let occludingRect = null;
 
                             if (topEl && topEl !== el && !el.contains(topEl)) {
                                 // It's covered by something else. Is that something sticky/fixed?
@@ -342,6 +343,8 @@ class Scanner {
                                     if (style.position === 'fixed' || style.position === 'sticky') {
                                         isOccluded = true;
                                         occludingSelector = parent.id ? '#' + parent.id : parent.tagName;
+                                        const or = parent.getBoundingClientRect();
+                                        occludingRect = { x: or.x, y: or.y, width: or.width, height: or.height };
                                         break;
                                     }
                                     parent = parent.parentElement;
@@ -355,7 +358,8 @@ class Scanner {
                                 tabindex: el.getAttribute('tabindex'),
                                 text: (el.innerText || '').substring(0, 30).replace(/\n/g, ' '),
                                 isOccluded: isOccluded,
-                                occludingSelector: occludingSelector
+                                occludingSelector: occludingSelector,
+                                occludingRect: occludingRect
                             };
                         });
 
@@ -1324,7 +1328,7 @@ class Scanner {
                 code: 'focus-occlusion',
                 message: 'Focus is obscured by a sticky/fixed element (User cannot see what they are typing/clicking).',
                 type: 'error',
-                context: `[Step ${stepNum}: Focus Visibility] Active element ${activeState.selector} is covered by ${activeState.occludingSelector || 'an overlay'}.`,
+                context: `[Step ${stepNum}: Focus Visibility] Active element ${activeState.selector} is covered by ${activeState.occludingSelector || 'an overlay'}.|||${JSON.stringify({ activeRect: activeState.rect, occludingRect: activeState.occludingRect })}`,
                 selector: activeState.selector,
                 wcag: 'wcag2411,wcag2aa', // Focus Not Obscured (Minimum)
                 lineNumber: 0
