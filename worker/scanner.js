@@ -322,21 +322,49 @@ class Scanner {
                         // Explicit Focus State Check
                         const activeState = await page.evaluate(() => {
                             const el = document.activeElement;
-                            if (!el || el === document.body) return { tagName: 'body', selector: 'body', rect: null, tabindex: null };
+                            if (!el || el === document.body) return { tagName: 'body', selector: 'body', rect: null, tabindex: null, isOccluded: false };
 
                             const r = el.getBoundingClientRect();
+                            const cx = r.left + r.width / 2;
+                            const cy = r.top + r.height / 2;
+
+                            // Check Occlusion
+                            const topEl = document.elementFromPoint(cx, cy);
+                            let isOccluded = false;
+                            let occludingSelector = '';
+
+                            if (topEl && topEl !== el && !el.contains(topEl)) {
+                                // It's covered by something else. Is that something sticky/fixed?
+                                // Walk up the tree of the covering element to see if it's part of a sticky container
+                                let parent = topEl;
+                                while (parent && parent !== document.body) {
+                                    const style = window.getComputedStyle(parent);
+                                    if (style.position === 'fixed' || style.position === 'sticky') {
+                                        isOccluded = true;
+                                        occludingSelector = parent.id ? '#' + parent.id : parent.tagName;
+                                        break;
+                                    }
+                                    parent = parent.parentElement;
+                                }
+                            }
+
                             return {
                                 tagName: el.tagName.toLowerCase(),
                                 selector: el.id ? '#' + el.id : (el.classList.length > 0 ? '.' + el.classList[0] : el.tagName.toLowerCase()),
                                 rect: { x: r.x, y: r.y, width: r.width, height: r.height },
                                 tabindex: el.getAttribute('tabindex'),
-                                text: (el.innerText || '').substring(0, 30).replace(/\n/g, ' ')
+                                text: (el.innerText || '').substring(0, 30).replace(/\n/g, ' '),
+                                isOccluded: isOccluded,
+                                occludingSelector: occludingSelector
                             };
                         });
 
                         // Run Visual Heuristics (Ghost Modal Check)
                         const visualIssues = await this.checkVisualHeuristics(page, stepNum);
                         allIssues.push(...visualIssues);
+
+                        // Run Occlusion Check
+                        allIssues.push(...this.checkFocusOcclusion(activeState, stepNum));
 
                         // TRACK FOCUS HISTORY FOR TRAPS
                         if (step.type === 'keyDown' && step.key && step.key.toLowerCase() === 'tab') {
@@ -1286,6 +1314,22 @@ class Scanner {
             }
         }
 
+        return issues;
+    }
+
+    checkFocusOcclusion(activeState, stepNum) {
+        const issues = [];
+        if (activeState.isOccluded) {
+            issues.push({
+                code: 'focus-occlusion',
+                message: 'Focus is obscured by a sticky/fixed element (User cannot see what they are typing/clicking).',
+                type: 'error',
+                context: `[Step ${stepNum}: Focus Visibility] Active element ${activeState.selector} is covered by ${activeState.occludingSelector || 'an overlay'}.`,
+                selector: activeState.selector,
+                wcag: 'wcag2411', // Focus Not Obscured (Minimum)
+                lineNumber: 0
+            });
+        }
         return issues;
     }
 }
