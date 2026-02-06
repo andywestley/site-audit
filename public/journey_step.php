@@ -78,24 +78,12 @@ foreach ($issues as $issue) {
 // Standardize Titles (Match site.php format)
 $reportRepo = new ReportRepository($db);
 foreach ($stepIssues as &$issue) {
-    // Aggressive Fallback for focus-occlusion
-    if ($issue['code'] === 'focus-occlusion') {
-        if (empty($issue['wcag_criteria']) || strpos($issue['wcag_criteria'], 'wcag2411') === false) {
-             $issue['wcag_criteria'] = ($issue['wcag_criteria'] ? $issue['wcag_criteria'] . ',' : '') . 'wcag2411';
-        }
-    }
-    
-    $criteriaRef = $reportRepo->mapIssueToCriteria($issue['wcag_criteria']);
-    if (!empty($criteriaRef)) {
-        $id = reset($criteriaRef);
-        // Format: "WCAG 1.1.1" or "Section 508" etc.
-        $prefix = is_numeric($id[0]) ? "WCAG $id" : $id;
-        
-        // Prepend if missing
-        if (!str_starts_with($issue['message'], $prefix)) {
-            $issue['message'] = "$prefix: " . $issue['message'];
-        }
-    }
+    // Standardize Title (Prefix + Fallback logic via ReportRepo->ViolationRepo)
+    $issue['message'] = $reportRepo->formatIssueTitle(
+        $issue['message'], 
+        $issue['wcag_criteria'] ?? '', 
+        $issue['code'] ?? ''
+    );
 }
 unset($issue);
 

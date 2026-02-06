@@ -376,25 +376,13 @@ include 'includes/header.php';
                                 $badgeClass = $group['type'] === 'error' ? 'bg-danger' : 'bg-warning text-dark';
                                 $count = count($group['instances']);
                                 
-                                // Extract WCAG for display (from first instance)
+                                // Use Centralized Logic for Title
                                 $wcagRaw = $group['instances'][0]['wcag_criteria'] ?? '';
-                                $tags = explode(',', $wcagRaw);
-                                
-                                // Find primary WCAG SC
-                                $wcagPrefix = '';
-                                foreach ($tags as $t) {
-                                    $t = trim($t);
-                                    if (preg_match('/^wcag(\d)(\d)(\d)$/', $t, $m)) {
-                                        $wcagPrefix = "WCAG {$m[1]}.{$m[2]}.{$m[3]} - ";
-                                        break; 
-                                    } elseif (preg_match('/^wcag(\d)(\d)(\d)a+$/', $t, $m)) {
-                                         // match wcag21aa etc but getting the numbers
-                                        $wcagPrefix = "WCAG {$m[1]}.{$m[2]}.{$m[3]} - ";
-                                        break;
-                                    }
-                                }
-                                
-                                $displayTitle = $wcagPrefix . $group['message'];
+                                $displayTitle = $reportRepo->formatIssueTitle(
+                                    $group['message'], 
+                                    $wcagRaw, 
+                                    $group['code']
+                                );
                             ?>
                                 <div class="accordion-item mb-2 border rounded shadow-sm" 
                                      data-code="<?= htmlspecialchars($group['code']) ?>"

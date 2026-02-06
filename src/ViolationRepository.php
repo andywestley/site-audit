@@ -135,10 +135,7 @@ class ViolationRepository {
 
         // System-wide Fix: Prepend Criteria to Message
         foreach ($rows as &$row) {
-             if (($row['code'] ?? '') === 'focus-occlusion' && empty($row['wcag_criteria'])) {
-                 $row['wcag_criteria'] = 'wcag2411';
-             }
-             $row['message'] = $this->enrichMessage($row['message'], $row['wcag_criteria'] ?? '');
+             $row['message'] = $this->enrichMessage($row['message'], $row['wcag_criteria'] ?? '', $row['code'] ?? '');
         }
         return $rows;
     }
@@ -162,9 +159,9 @@ class ViolationRepository {
             if (!isset($grouped[$code])) {
                 $grouped[$code] = [
                     'code' => $code,
-                    'message' => $this->enrichMessage($i['message'], ($i['wcag_criteria'] ?: ($code === 'focus-occlusion' ? 'wcag2411' : ''))),
+                    'message' => $this->enrichMessage($i['message'], $i['wcag_criteria'] ?? '', $code),
                     'type' => $i['type'],
-                    'wcag' => $i['wcag_criteria'] ?: ($code === 'focus-occlusion' ? 'wcag2411' : ''),
+                    'wcag' => $i['wcag_criteria'],
                     'count' => 0
                 ];
             }
@@ -226,7 +223,7 @@ class ViolationRepository {
             
             // Apply prefix logic for consistency
             // Apply prefix logic for consistency
-            $row['message'] = $this->enrichMessage($row['message'], $row['criterion'] ?? '');
+            $row['message'] = $this->enrichMessage($row['message'], $row['criterion'] ?? '', $row['code'] ?? '');
         }
         return $rows;
     }
@@ -243,7 +240,12 @@ class ViolationRepository {
         return $stmt;
     }
 
-    private function enrichMessage(string $message, string $criteriaStr): string {
+    public function enrichMessage(string $message, string $criteriaStr, string $code = ''): string {
+        // Fallback for missing tags
+        if (($code === 'focus-occlusion') && (empty($criteriaStr) || strpos($criteriaStr, 'wcag2411') === false)) {
+            $criteriaStr = ($criteriaStr ? $criteriaStr . ',' : '') . 'wcag2411';
+        }
+        
         $refs = $this->mapIssueToCriteria($criteriaStr);
         if (!empty($refs)) {
             $id = reset($refs);

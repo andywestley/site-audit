@@ -153,6 +153,10 @@ class ReportRepository {
     public function mapIssueToCriteria(string $wcagCriteriaString): array {
         return $this->violationRepo->mapIssueToCriteria($wcagCriteriaString);
     }
+
+    public function formatIssueTitle(string $message, string $criteriaStr, string $code = ''): string {
+        return $this->violationRepo->enrichMessage($message, $criteriaStr, $code);
+    }
     
     public function getWcagDefinitions(): array {
         return $this->violationRepo->getWcagDefinitions();
