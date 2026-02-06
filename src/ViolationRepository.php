@@ -135,17 +135,7 @@ class ViolationRepository {
 
         // System-wide Fix: Prepend Criteria to Message
         foreach ($rows as &$row) {
-             $criteriaRef = $this->mapIssueToCriteria($row['wcag_criteria'] ?? '');
-             if (!empty($criteriaRef)) {
-                 $id = reset($criteriaRef);
-                 if (is_numeric($id[0])) $prefix = "WCAG $id";
-                 else $prefix = $id; 
-                 
-                 $currentMsg = $row['message'];
-                 if (!str_starts_with($currentMsg, $prefix)) {
-                      $row['message'] = "$prefix: " . $row['message']; 
-                 }
-             }
+             $row['message'] = $this->enrichMessage($row['message'], $row['wcag_criteria'] ?? '');
         }
         return $rows;
     }
@@ -169,7 +159,7 @@ class ViolationRepository {
             if (!isset($grouped[$code])) {
                 $grouped[$code] = [
                     'code' => $code,
-                    'message' => $i['message'],
+                    'message' => $this->enrichMessage($i['message'], $i['wcag_criteria'] ?? ''),
                     'type' => $i['type'],
                     'wcag' => $i['wcag_criteria'],
                     'count' => 0
@@ -232,16 +222,8 @@ class ViolationRepository {
             unset($row['url_list']);
             
             // Apply prefix logic for consistency
-            $criteriaRef = $this->mapIssueToCriteria($row['criterion'] ?? '');
-             if (!empty($criteriaRef)) {
-                 $id = reset($criteriaRef);
-                 if (is_numeric($id[0])) $prefix = "WCAG $id";
-                 else $prefix = $id; 
-                 $currentMsg = $row['message'];
-                 if (!str_starts_with($currentMsg, $prefix)) {
-                      $row['message'] = "$prefix: " . $row['message']; 
-                 }
-             }
+            // Apply prefix logic for consistency
+            $row['message'] = $this->enrichMessage($row['message'], $row['criterion'] ?? '');
         }
         return $rows;
     }
@@ -256,5 +238,18 @@ class ViolationRepository {
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([$siteId]);
         return $stmt;
+    }
+
+    private function enrichMessage(string $message, string $criteriaStr): string {
+        $refs = $this->mapIssueToCriteria($criteriaStr);
+        if (!empty($refs)) {
+            $id = reset($refs);
+            $prefix = (is_numeric($id[0])) ? "WCAG $id" : $id;
+            
+            if (!str_starts_with($message, $prefix)) {
+                return "$prefix: $message";
+            }
+        }
+        return $message;
     }
 }
