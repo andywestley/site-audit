@@ -96,6 +96,9 @@ The scanner's journey logic (`scanJourney`) uses a modular "Plugin" system to va
     *   **Logic**: Correlates ARIA attribute changes (e.g., `aria-expanded="true"`) with visual DOM mutations.
     *   **Detection**: Flags "Ghost States" where a screen reader is told a widget opened, but no visual change occurred (or vice versa).
 
+4.  **Form Validation Focus (WCAG 3.3.1)**
+    *   **Logic**: Monitors focus changes after form submission events.
+
     *   **Detection**: Checks if focus was programmatically moved to an error message or invalid input. Fails if focus remains on the submit button.
 
 5.  **Keyboard Trap Detection (WCAG 2.1.2)**
@@ -106,6 +109,18 @@ The scanner's journey logic (`scanJourney`) uses a modular "Plugin" system to va
 6.  **Layout Shift Analysis (CLS)**
     *   **Logic**: Uses a `PerformanceObserver` to capture `layout-shift` entries that occur > 500ms after an interaction.
     *   **Detection**: Flags "Unexpected Layout Shifts" with a score > 0.005 (Warning) or > 0.1 (Error), indicating content moved disorientingly after the user thought the page was stable.
+
+7.  **Ghost Modal Detection (User Hostile Pattern)**
+    *   **Logic**: Checks for dialogs that overlay content but fail to trap focus or obscure the background effectively.
+    *   **Detection**: Flags modals that allow interaction with the background page or fail to restrict focus to the modal.
+
+8.  **Unstoppable Motion (WCAG 2.2.2)**
+    *   **Logic**: Detects continuous visual mutations that persist without user interaction using time-bucketed analysis.
+    *   **Detection**: Flags carousels or animations that lack pause controls or continue moving for more than 5 seconds.
+
+9.  **Vanishing Content (WCAG 2.2)**
+    *   **Logic**: Monitors content that appears and disappears within a short timeframe (e.g., < 3 seconds).
+    *   **Detection**: Flags toasts or status messages that vanish too quickly for reading (Vanishing Toasts).
 
 All checks now utilize **Robust Selector Resolution**, iterating through every available selector captured by the Chrome Recorder (ID, CSS, XPath, ARIA) to ensure the correct element is targeted, even if the primary ID changes.
 
@@ -240,9 +255,6 @@ The following features are planned for future releases. Items are prioritized by
 
 ### Phase 4: Cognitive & Pattern Analysis
 1.  **User Hostile Patterns**:
-    *   **"Ghost" Modals**: Dialogs that don't capture focus or obscure the background.
-    *   **Vanishing Toasts**: Status messages that disappear too quickly for reading.
-    *   **Unstoppable Carousels**: Auto-rotating content with no pause control.
     *   **Mouse-Only Sortable Lists**: Drag-and-drop interfaces inaccessible to keyboard users.
     *   **Timed Session Expiry**: Focus-trapping timeout warnings.
     *   **Accordion "Yo-Yo"**: Content layout shifts that disrupt reading.
