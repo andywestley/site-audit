@@ -320,10 +320,19 @@ class Scanner {
                         const mapped = this.mapAxeResults(filteredStepResults, null, `Step ${stepNum}: ${stepDesc}`);
 
                         // Explicit Focus State Check
-                        const activeState = await page.evaluate(() => ({
-                            tagName: document.activeElement ? document.activeElement.tagName.toLowerCase() : '',
-                            selector: document.activeElement ? (document.activeElement.id ? '#' + document.activeElement.id : document.activeElement.tagName) : ''
-                        }));
+                        const activeState = await page.evaluate(() => {
+                            const el = document.activeElement;
+                            if (!el || el === document.body) return { tagName: 'body', selector: 'body', rect: null, tabindex: null };
+
+                            const r = el.getBoundingClientRect();
+                            return {
+                                tagName: el.tagName.toLowerCase(),
+                                selector: el.id ? '#' + el.id : (el.classList.length > 0 ? '.' + el.classList[0] : el.tagName.toLowerCase()),
+                                rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+                                tabindex: el.getAttribute('tabindex'),
+                                text: (el.innerText || '').substring(0, 30).replace(/\n/g, ' ')
+                            };
+                        });
 
                         // Run Visual Heuristics (Ghost Modal Check)
                         const visualIssues = await this.checkVisualHeuristics(page, stepNum);
@@ -331,9 +340,10 @@ class Scanner {
 
                         // TRACK FOCUS HISTORY FOR TRAPS
                         if (step.type === 'keyDown' && step.key && step.key.toLowerCase() === 'tab') {
-                            logger.info(`[Focus Track] Tab pressed at Step ${stepNum}. Active Element: ${activeState.selector} (${activeState.tagName})`);
-                            tabFocusHistory.push(activeState.selector);
-                            logger.info(`[Focus Track] Current History: ${JSON.stringify(tabFocusHistory)}`);
+                            logger.info(`[Focus Track] Tab pressed at Step ${stepNum}. Active: ${activeState.selector}`);
+                            tabFocusHistory.push(activeState);
+                            // Run Focus Order Check immediately
+                            allIssues.push(...this.checkFocusOrder(tabFocusHistory, stepNum));
                         } else if (step.type === 'keyUp' && step.key && step.key.toLowerCase() === 'tab') {
                             // Debounce/ignore keyUp
                         }
@@ -999,7 +1009,10 @@ class Scanner {
         return issues;
     }
 
-    checkKeyboardTrap(history, stepNum) {
+    checkKeyboardTrap(historyObjects, stepNum) {
+        // Map back to selectors for cycle detection
+        const history = historyObjects.map(h => h.selector);
+
         // Minimum cycle to detect (e.g. A -> B -> A -> B)
         // We need at least 4 items to detect a 2-item cycle repeating twice.
         // Relaxed from 5 to 4 to catch quick traps.
@@ -1207,6 +1220,71 @@ class Scanner {
                 }
             }
         });
+
+        return issues;
+    }
+    checkFocusOrder(history, stepNum) {
+        if (history.length < 2) return [];
+
+        const current = history[history.length - 1];
+        const prev = history[history.length - 2];
+        const issues = [];
+
+        // 1. Visual Order Check (Significant Upward Jump)
+        // Ignoring small jumps (flex-wrap/grid rows) -> Threshold 50px?
+        if (current.rect && prev.rect) {
+            // If we jumped UP significantly (y decreases)
+            if (current.rect.y < (prev.rect.y - 50)) {
+                // Ensure it's not just a column wrap (x also changed significantly?)
+                // Actually, strict top-to-bottom usually implies you don't jump UP.
+                // Exception: Multi-column layouts where you finish col 1 and go to top of col 2.
+                // We'll treat this as a warning for review.
+                issues.push({
+                    code: 'focus-order-visual',
+                    message: 'Focus jumped significantly upwards (visual discontinuity). Check reading order.',
+                    type: 'warning',
+                    context: `[Step ${stepNum}: Focus Order] Focus moved UP from Y=${Math.round(prev.rect.y)} to Y=${Math.round(current.rect.y)} (gap > 50px).`,
+                    selector: current.selector,
+                    wcag: 'wcag132', // Meaningful Sequence
+                    lineNumber: 0
+                });
+            }
+        }
+
+        // 2. Tabindex Check
+        // If previous had specific positive tabindex, and current differs wildly?
+        // Or if current has positive tabindex and it's NOT 0.
+        // Simple check: Mixed usage.
+        const curIdx = parseInt(current.tabindex || '0', 10);
+        const prevIdx = parseInt(prev.tabindex || '0', 10);
+
+        if (curIdx > 0 || prevIdx > 0) {
+            // If we moved from positive to 0 (default), it usually means we fell off the explicitly ordered list checks
+            // back to the start of the DOM?
+            if (curIdx === 0 && prevIdx > 0) {
+                issues.push({
+                    code: 'focus-order-tabindex',
+                    message: 'Focus dropped from positive tabindex to natural order (0). This often resets navigation to the top of the page.',
+                    type: 'error',
+                    context: `[Step ${stepNum}: Focus Order] Tabindex changed from ${prevIdx} to 0.`,
+                    selector: current.selector,
+                    wcag: 'wcag243',
+                    lineNumber: 0
+                });
+            }
+            // If we moved backwards in tabindex?
+            if (curIdx > 0 && curIdx < prevIdx) {
+                issues.push({
+                    code: 'focus-order-tabindex',
+                    message: 'Focus moved to a lower positive tabindex (Illogical Order).',
+                    type: 'error',
+                    context: `[Step ${stepNum}: Focus Order] Tabindex decreased from ${prevIdx} to ${curIdx}.`,
+                    selector: current.selector,
+                    wcag: 'wcag243',
+                    lineNumber: 0
+                });
+            }
+        }
 
         return issues;
     }
