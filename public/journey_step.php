@@ -202,14 +202,19 @@ include 'includes/header.php';
                             <img src="<?= $screenshotPath ?>" class="img-fluid w-100" style="object-fit: contain;" onerror="this.src='https://placehold.co/1280x1024?text=No+Screenshot'">
                         </a>
 
-                        <!-- Occlusion Overlay -->
+                        <!-- Occlusion Overlay Debug -->
+                        <!-- Step Index: <?= $currentStepIdx ?> -->
+                        <!-- Issues Count: <?= count($stepIssues) ?> -->
                         <?php 
                         foreach ($stepIssues as $issue) {
+                            // echo "<!-- Issue Code: {$issue['code']} -->\n";
                             if ($issue['code'] === 'focus-occlusion') {
                                 // context format: ... ||| json
                                 $parts = explode('|||', $issue['context']);
+                                // echo "<!-- Context Parsed. Parts: " . count($parts) . " -->\n";
                                 if (isset($parts[1])) {
                                     $data = json_decode($parts[1], true);
+                                    // echo "<!-- JSON Decode: " . ($data ? 'Success' : 'Fail') . " -->\n";
                                     if ($data && isset($data['activeRect'])) {
                                         $a = $data['activeRect'];
                                         $o = $data['occludingRect'] ?? null;

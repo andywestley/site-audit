@@ -97,6 +97,62 @@ try {
             }
             break;
 
+        case 'debug_step_overlay':
+            $journeyId = $_GET['journey_id'] ?? null;
+            $pageId = $_GET['page_id'] ?? null;
+            $stepIdx = (int)($_GET['step'] ?? 1);
+            
+            if (!$journeyId && !$pageId) throw new Exception("Journey ID or Page ID required");
+            
+            // 1. Get Page ID if not provided
+            if (!$pageId) {
+                $stmt = $pdo->prepare("SELECT id FROM pages WHERE url = ?");
+                $stmt->execute(["JOURNEY:$journeyId"]);
+                $pageId = $stmt->fetchColumn();
+                if (!$pageId) throw new Exception("Journey Page not found for JOURNEY:$journeyId");
+            }
+            
+            // 2. Fetch Issues
+            $stmtIssues = $pdo->prepare("SELECT * FROM issues WHERE page_id = ?");
+            $stmtIssues->execute([$pageId]);
+            $allIssues = $stmtIssues->fetchAll(PDO::FETCH_ASSOC);
+            
+            $diagnostics = [
+                'journey_id' => $journeyId,
+                'page_id' => $pageId,
+                'step_index_requested' => $stepIdx,
+                'total_issues_on_page' => count($allIssues),
+                'step_issues_found' => 0,
+                'focus_issues_in_step' => 0,
+                'details' => []
+            ];
+            
+            // 3. Simulate Filter
+            foreach ($allIssues as $issue) {
+                $isMatch = false;
+                if (preg_match('/^\[Step (\d+)[:\]]/', $issue['context'], $m)) {
+                    if ((int)$m[1] === $stepIdx) $isMatch = true;
+                } elseif ($stepIdx === 0) {
+                     $isMatch = true; // simplifying
+                }
+                
+                if ($isMatch) {
+                    $diagnostics['step_issues_found']++;
+                    if ($issue['code'] === 'focus-occlusion') {
+                        $diagnostics['focus_issues_in_step']++;
+                        $parts = explode('|||', $issue['context']);
+                        $diagnostics['details'][] = [
+                            'issue_id' => $issue['id'],
+                            'context_raw' => $issue['context'],
+                            'has_payload' => isset($parts[1]),
+                            'json_decode' => isset($parts[1]) ? json_decode($parts[1]) : null
+                        ];
+                    }
+                }
+            }
+            $data = $diagnostics;
+            break;
+
         default:
             throw new Exception("Invalid action: $action");
     }
