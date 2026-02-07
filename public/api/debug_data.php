@@ -75,6 +75,7 @@ try {
                 $data = ['affected_rows' => $affected];
                 $message = "Query executed. Affected rows: $affected";
             }
+            break;
         case 'db_info':
             $dbFile = __DIR__ . '/../../db/database.sqlite';
             $data = [
