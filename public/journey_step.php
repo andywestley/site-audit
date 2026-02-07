@@ -279,6 +279,32 @@ include 'includes/header.php';
                     <?php endif; ?>
                 </div>
 
+                <!-- Debug Table of Parsed Data -->
+                <div class="card mt-3 border-danger">
+                    <div class="card-header bg-danger text-white">Advanced Debug Data</div>
+                    <div class="card-body small">
+                        <?php foreach($stepIssues as $idx => $issue): ?>
+                            <hr>
+                            <strong>Issue #<?= $idx ?>: <?= htmlspecialchars($issue['code']) ?></strong><br>
+                            Raw Context Length: <?= strlen($issue['context']) ?><br>
+                            <?php 
+                                $parts = explode('|||', $issue['context']);
+                                echo "Parts count: " . count($parts) . "<br>";
+                                if (isset($parts[1])) {
+                                    echo "Payload present. Length: " . strlen($parts[1]) . "<br>";
+                                    $json = json_decode($parts[1], true);
+                                    echo "JSON Decode: " . ($json ? "OK" : "FAILED (Error: " . json_last_error_msg() . ")") . "<br>";
+                                    if ($json) {
+                                        echo "ActiveRect: " . print_r($json['activeRect'] ?? 'MISSING', true) . "<br>";
+                                    }
+                                } else {
+                                    echo "No Payload found in context.<br>";
+                                }
+                            ?>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+
                 <!-- Focus Path Timeline -->
                 <?php
                     // Find interaction log for this step
