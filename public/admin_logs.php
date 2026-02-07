@@ -11,9 +11,16 @@ function tail($filepath, $lines = 100) {
 
 $workerLog = __DIR__ . '/../logs/worker.log';
 $errorLog = __DIR__ . '/../logs/php_errors.log';
+$crawlerLog = __DIR__ . '/../logs/discovery_crawler.log';
 
 $logType = $_GET['log'] ?? 'worker';
-$fileToRead = ($logType === 'worker') ? $workerLog : $errorLog;
+$fileToRead = match($logType) {
+    'worker' => $workerLog,
+    'php' => $errorLog,
+    'crawler' => $crawlerLog,
+    default => $workerLog
+};
+
 $lines = tail($fileToRead, 200);
 
 require_once __DIR__ . '/includes/header.php'; ?>
@@ -22,6 +29,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
     <h2>Server Logs</h2>
     <div class="btn-group">
         <a href="?log=worker" class="btn btn-<?= $logType === 'worker' ? 'primary' : 'outline-primary' ?>">Worker Log</a>
+        <a href="?log=crawler" class="btn btn-<?= $logType === 'crawler' ? 'primary' : 'outline-primary' ?>">Discovery Crawler</a>
         <a href="?log=php" class="btn btn-<?= $logType === 'php' ? 'primary' : 'outline-primary' ?>">PHP Errors</a>
     </div>
 </div>

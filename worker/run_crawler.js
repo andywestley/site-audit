@@ -1,13 +1,14 @@
 const Database = require('./database');
 const scanner = require('./scanner');
 const Logger = require('../Logger');
-const logger = new Logger();
+// Use dedicated log file
+const logger = new Logger('discovery_crawler.log');
 
 // Simple wrapper to run crawl for a site ID
 const siteId = process.argv[2];
 
 if (!siteId) {
-    console.error("Usage: node run_crawler.js <site_id>");
+    logger.error("Usage: node run_crawler.js <site_id>");
     process.exit(1);
 }
 
@@ -23,7 +24,7 @@ if (!siteId) {
         const site = sites.find(s => s.id == siteId);
 
         if (!site) {
-            console.error(`Site ID ${siteId} not found or disabled.`);
+            logger.error(`Site ID ${siteId} not found or disabled.`);
             process.exit(1);
         }
 
@@ -31,7 +32,7 @@ if (!siteId) {
         const logSizeMB = await Database.getSetting('log_max_size', 5);
         Logger.setMaxSize(logSizeMB * 1024 * 1024);
 
-        console.log(`Starting Crawl for ${site.name} (${site.base_url})...`);
+        logger.info(`Starting Crawl for ${site.name} (${site.base_url})...`);
 
         // Scanner is already instantiated in the require
         const maxPages = site.max_pages || 100;
@@ -44,16 +45,16 @@ if (!siteId) {
 
         if (discoveredUrls.length > 0) {
             const stats = await Database.updateSitePages(site.id, discoveredUrls, maxPages);
-            console.log(`Crawler Result: ${stats.queued} queued, ${stats.discovered} discovered.`);
+            logger.info(`Crawler Result: ${stats.queued} queued, ${stats.discovered} discovered.`);
         } else {
-            console.log("No new URLs found.");
+            logger.info("No new URLs found.");
         }
 
-        console.log("Done.");
+        logger.info("Done.");
         process.exit(0);
 
     } catch (e) {
-        console.error("Crawler Error:", e);
+        logger.error("Crawler Error:", { error: e.message, stack: e.stack });
         process.exit(1);
     }
 })();

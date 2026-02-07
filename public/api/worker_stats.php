@@ -132,15 +132,9 @@ if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
 }
 
 // 5. Crawler Logs
-$logFile = __DIR__ . '/../../logs/cli_debug.txt';
-$crawlerLog = [];
-if (file_exists($logFile)) {
-    // Read last 20 lines
-    $lines = file($logFile);
-    if ($lines !== false) {
-        $crawlerLog = array_slice($lines, -20);
-    }
-}
+$logFile = __DIR__ . '/../../logs/discovery_crawler.log';
+// removed log tail to reduce payload size
+$lastActive = file_exists($logFile) ? filemtime($logFile) : 0;
 
 echo json_encode([
     'queued' => $queued,
@@ -151,7 +145,7 @@ echo json_encode([
     'queued_list' => $queuedList,
     'crawler_status' => [
         'running' => $crawlerRunning,
-        'log_tail' => $crawlerLog,
+        'last_active' => $lastActive,
         'log_file_exists' => file_exists($logFile)
     ]
 ]);

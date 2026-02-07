@@ -21,57 +21,60 @@ require_once __DIR__ . '/includes/header.php'; ?>
     <h2 class="mb-4">Background Worker Monitor</h2>
     
     <div class="row mb-4">
-        <div class="col-md-4">
-            <div class="card text-white bg-info mb-3 h-100">
+        <!-- 1. Worker Status -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card text-white bg-secondary mb-3 h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span>Worker Status</span>
-                    <a href="admin_logs.php" class="btn btn-sm btn-light text-dark" style="font-size: 0.7em;">Logs</a>
+                    <a href="admin_logs.php?log=worker" class="btn btn-sm btn-light text-dark" style="font-size: 0.7em;">Logs</a>
                 </div>
                 <div class="card-body">
-                    <h1 class="card-title" id="workerStatus">-</h1>
-                    <p class="card-text" id="workerLastRun">Last seen: Never</p>
+                    <h5 class="card-title" id="workerStatus">-</h5>
+                    <p class="card-text small" id="workerLastRun">Last seen: Never</p>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+
+        <!-- 2. Discovery Crawler -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card text-white bg-secondary mb-3 h-100" id="crawlerCard">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Discovery Crawler</span>
+                    <a href="admin_logs.php?log=crawler" class="btn btn-sm btn-light text-dark" style="font-size: 0.7em;">Logs</a>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title" id="crawlerStatusBadge">Idle</h5>
+                    <p class="card-text small" id="crawlerLastActive">Last activity: Never</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Queued Jobs -->
+        <div class="col-lg-3 col-md-6">
             <div class="card text-white bg-primary mb-3 h-100">
                 <div class="card-header">Queued Jobs</div>
                 <div class="card-body">
                     <h1 class="card-title display-4" id="queueCount">-</h1>
-                    <p class="card-text">Pages waiting to be scanned</p>
+                    <p class="card-text small">Pages waiting to be scanned</p>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
+
+        <!-- 4. Active Job -->
+        <div class="col-lg-3 col-md-6">
             <div class="card text-white bg-success mb-3 h-100">
                 <div class="card-header">Active Job</div>
                 <div class="card-body">
                     <div id="activeJobContent">
                         <h5 class="card-title">Idle</h5>
-                        <p class="card-text">No page is currently being processed.</p>
+                        <p class="card-text small">No page is currently being processed.</p>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Discovery Crawler Monitor -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card border-info">
-                <div class="card-header d-flex justify-content-between align-items-center bg-light">
-                    <h5 class="mb-0"><i class="bi bi-robot me-2"></i>Discovery Crawler (Manual / Fallback)</h5>
-                    <div>
-                        <span id="crawlerStatusBadge" class="badge bg-secondary me-2">Idle</span>
-                        <a href="api/debug_logs.php?action=read&file=cli_debug.txt" target="_blank" class="btn btn-sm btn-outline-dark"><i class="bi bi-file-text me-1"></i>View Full Log</a>
-                    </div>
-                </div>
-                <div class="card-body bg-dark text-white font-monospace p-3" style="max-height: 200px; overflow-y: auto;">
-                    <div id="crawlerLogPreview" class="small">Waiting for log data...</div>
-                </div>
-            </div>
-        </div>
-    </div>
+
 
     <div class="row">
         <div class="col-12">
@@ -205,29 +208,28 @@ require_once __DIR__ . '/includes/header.php'; ?>
 
                     // --- CRAWLER STATUS ---
                     if (data.crawler_status) {
+                        const cCardEl = document.getElementById('crawlerCard');
                         const cStatusEl = document.getElementById('crawlerStatusBadge');
-                        const cLogEl = document.getElementById('crawlerLogPreview');
+                        const cLastEl = document.getElementById('crawlerLastActive');
                         
                         // Status Badge
                         if (data.crawler_status.running) {
                             cStatusEl.innerText = 'Running';
-                            cStatusEl.classList.replace('bg-secondary', 'bg-success');
-                            cStatusEl.classList.add('blink'); 
+                            cCardEl.classList.remove('bg-secondary');
+                            cCardEl.classList.add('bg-success');
                         } else {
                             cStatusEl.innerText = 'Idle';
-                            cStatusEl.classList.replace('bg-success', 'bg-secondary');
-                            cStatusEl.classList.remove('blink');
+                            cCardEl.classList.remove('bg-success');
+                            cCardEl.classList.add('bg-secondary');
                         }
 
-                        // Log Tail
-                        if (data.crawler_status.log_tail && data.crawler_status.log_tail.length > 0) {
-                            cLogEl.innerText = data.crawler_status.log_tail.join('');
-                            // Auto-scroll to bottom
-                            cLogEl.parentElement.scrollTop = cLogEl.parentElement.scrollHeight;
-                        } else if (!data.crawler_status.log_file_exists) {
-                            cLogEl.innerText = "Log file not found (no activity yet).";
+                        // Last Activity
+                        const lastActive = data.crawler_status.last_active ? parseInt(data.crawler_status.last_active) : 0;
+                        if (lastActive > 0) {
+                            const diff = now - lastActive;
+                            cLastEl.innerText = 'Last activity: ' + diff + 's ago';
                         } else {
-                            cLogEl.innerText = "No recent log activity.";
+                             cLastEl.innerText = 'Last activity: Never';
                         }
                     } 
                 })
