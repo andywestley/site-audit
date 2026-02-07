@@ -8,6 +8,8 @@ Thumbs.db
 # Ignore Database
 db/database.sqlite
 db/database.sqlite-journal
+db/database.sqlite-shm
+db/database.sqlite-wal
 
 # Ignore Logs
 logs/*.log
