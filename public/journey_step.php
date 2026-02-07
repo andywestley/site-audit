@@ -134,7 +134,16 @@ include 'includes/header.php';
 <!-- PrismJS for inline snippet (Coy theme) -->
 <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" rel="stylesheet" />
 <style> 
-    pre[class*="language-"] { margin: 0; border-radius: 4px; box-shadow: none !important; border: 1px solid #e9ecef !important; background-color: #f8f9fa !important; } 
+    pre[class*="language-"] { 
+        margin: 0; 
+        border-radius: 4px; 
+        border: 1px solid #e9ecef !important; 
+        background-color: #f8f9fa !important; 
+        box-shadow: none !important; 
+    }
+    pre[class*="language-"]:after, pre[class*="language-"]:before {
+        box-shadow: none !important; 
+    }
     code[class*="language-"] { box-shadow: none !important; } 
     .sticky-sidebar {
         position: -webkit-sticky;
