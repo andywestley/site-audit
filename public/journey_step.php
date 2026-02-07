@@ -146,6 +146,24 @@ include 'includes/header.php';
 </style>
 
 <div class="container mt-4">
+    <!-- DEBUG HEADER -->
+    <div class="alert alert-info small">
+        <strong>Debug Diagnostics:</strong><br>
+        Journey ID: <?= $journeyId ?> | Site ID: <?= $site_id ?><br>
+        Page Lookup: <?= $pageRow ? "Found (ID: {$pageRow['id']})" : "NOT FOUND (Url: JOURNEY:$journeyId)" ?><br>
+        Total Issues on Page: <?= count($issues) ?><br>
+        Step Index Request: <?= $currentStepIdx ?><br>
+        Filtered Issues for Step: <?= count($stepIssues) ?><br>
+        <?php if (!empty($issues) && empty($stepIssues)): ?>
+            <strong>First 3 available contexts:</strong><br>
+            <?php 
+            for($i=0; $i<min(3, count($issues)); $i++) {
+                echo htmlspecialchars($issues[$i]['context']) . "<br>";
+            }
+            ?>
+        <?php endif; ?>
+    </div>
+    
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h1 class="h3 mb-0">Step <?= $currentStepIdx ?>: <span class="text-muted fw-normal"><?= htmlspecialchars($stepDesc) ?></span></h1>
