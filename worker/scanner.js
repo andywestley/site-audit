@@ -102,7 +102,9 @@ class Scanner {
                     // Throttling
                     if (throttle > 0) await new Promise(r => setTimeout(r, throttle));
 
-                    const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+                    // Use networkidle2 (less strict than 0) for SPAs with background chatter to ensure hydration
+                    const response = await page.goto(url, { waitUntil: 'networkidle2', timeout: 60000 });
+
                     if (!response || response.status() >= 400) {
                         logger.warn(`Skipping ${url} (Status ${response ? response.status() : 'Error'})`);
                         continue;
@@ -236,7 +238,7 @@ class Scanner {
             }
 
             logger.info(`Journey [${journey.name}]: Going to ${startUrl}`);
-            await page.goto(startUrl, { waitUntil: 'networkidle0', timeout: 60000 });
+            await page.goto(startUrl, { waitUntil: 'networkidle2', timeout: 60000 });
 
             // HANDLE COOKIE CONSENT / EXTRA CSS
             await this.setupPage(page, options);
@@ -520,7 +522,7 @@ class Scanner {
                 break;
             case 'navigate':
                 if (step.url && step.url !== page.url()) {
-                    await page.goto(step.url, { waitUntil: 'networkidle0' });
+                    await page.goto(step.url, { waitUntil: 'networkidle2' });
                 }
                 break;
             case 'setViewport':
@@ -558,7 +560,7 @@ class Scanner {
             await page.setViewport({ width: 1280, height: 1024 });
             await page.setUserAgent('AccessibilityAnalyser/3.0 (Puppeteer)');
 
-            const response = await page.goto(url, { waitUntil: 'networkidle0', timeout: 60000 });
+            const response = await page.goto(url, { waitUntil: 'networkidle2', timeout: 60000 });
 
             // HANDLE COOKIE CONSENT / EXTRA CSS
             await this.setupPage(page, options);
