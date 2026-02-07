@@ -75,8 +75,6 @@ try {
                 $data = ['affected_rows' => $affected];
                 $message = "Query executed. Affected rows: $affected";
             }
-            break;
-
         case 'db_info':
             $dbFile = __DIR__ . '/../../db/database.sqlite';
             $data = [
@@ -84,6 +82,19 @@ try {
                 'size' => file_exists($dbFile) ? filesize($dbFile) : 0,
                 'permissions' => substr(sprintf('%o', fileperms($dbFile)), -4),
             ];
+            break;
+
+        case 'debug_focus_issue':
+            $stmt = $pdo->query("SELECT id, page_id, context FROM issues WHERE code = 'focus-occlusion' ORDER BY id DESC LIMIT 5");
+            $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($data as &$row) {
+                 $parts = explode('|||', $row['context']);
+                 $row['has_payload'] = isset($parts[1]);
+                 if (isset($parts[1])) {
+                     $row['payload_preview'] = $parts[1];
+                     $row['json_valid'] = (json_decode($parts[1]) !== null);
+                 }
+            }
             break;
 
         default:
