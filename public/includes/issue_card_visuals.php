@@ -133,12 +133,24 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
             ?>
             
             <!-- Active Element -->
-            <div style="
-                position: absolute;
-                left: <?= $ax ?>%; top: <?= $ay ?>%; width: <?= $aw ?>%; height: <?= $ah ?>%;
-                border: 3px solid #0d6efd; background-color: rgba(13, 110, 253, 0.4);
-                z-index: 10; pointer-events: none;
-            " title="Active Element (Obscured)"></div>
+            <?php if ($aw <= 0 || $ah <= 0): ?>
+                <div style="
+                    position: absolute;
+                    top: 50%; left: 50%; transform: translate(-50%, -50%);
+                    background: rgba(255, 193, 7, 0.9); border: 2px solid #ffc107; color: #000;
+                    padding: 5px 10px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;
+                    z-index: 30; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                ">
+                    <i class="bi bi-eye-slash-fill me-1"></i> Active Element Hidden (0x0)
+                </div>
+            <?php else: ?>
+                <div style="
+                    position: absolute;
+                    left: <?= $ax ?>%; top: <?= $ay ?>%; width: <?= $aw ?>%; height: <?= $ah ?>%;
+                    border: 3px solid #0d6efd; background-color: rgba(13, 110, 253, 0.4);
+                    z-index: 10; pointer-events: none;
+                " title="Active Element (Obscured)"></div>
+            <?php endif; ?>
 
             <!-- Occluding Element -->
             <div style="
@@ -168,12 +180,24 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
                 $w = ($boundingBox['width'] / $vpW) * 100;
                 $h = ($boundingBox['height'] / $vpH) * 100;
             ?>
-            <div style="
-                position: absolute;
-                left: <?= $l ?>%; top: <?= $t ?>%; width: <?= $w ?>%; height: <?= $h ?>%;
-                border: 3px solid #dc3545; background-color: rgba(220, 53, 69, 0.2);
-                box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5); pointer-events: none;
-            "></div>
+            <?php if ($w <= 0 || $h <= 0): ?>
+                <div style="
+                    position: absolute;
+                    top: 50%; left: 50%; transform: translate(-50%, -50%);
+                    background: rgba(220, 53, 69, 0.9); border: 2px solid #dc3545; color: #fff;
+                    padding: 5px 10px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;
+                    z-index: 30; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                ">
+                    <i class="bi bi-eye-slash-fill me-1"></i> Element is not visible (0x0)
+                </div>
+            <?php else: ?>
+                <div style="
+                    position: absolute;
+                    left: <?= $l ?>%; top: <?= $t ?>%; width: <?= $w ?>%; height: <?= $h ?>%;
+                    border: 3px solid #dc3545; background-color: rgba(220, 53, 69, 0.2);
+                    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5); pointer-events: none;
+                "></div>
+            <?php endif; ?>
         </div>
     </div>
 </div>
