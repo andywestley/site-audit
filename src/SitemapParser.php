@@ -28,7 +28,14 @@ class SitemapParser {
         }
     }
     public function parse($url) {
-        $content = @file_get_contents($url);
+        $options = [
+             "http" => [
+                 "method" => "GET",
+                 "header" => "User-Agent: Mozilla/5.0 (compatible; AccessibilityAnalyser/1.0; +https://accessibility.andrewwestley.co.uk/)\r\n"
+             ]
+        ];
+        $context = stream_context_create($options);
+        $content = @file_get_contents($url, false, $context);
         if ($content === false) {
             throw new Exception("Could not fetch sitemap from URL: " . $url);
         }
