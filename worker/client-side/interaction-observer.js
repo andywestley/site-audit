@@ -42,7 +42,8 @@
                 ariaPressed: target.getAttribute('aria-pressed'),
                 ariaSelected: target.getAttribute('aria-selected'),
                 ariaHidden: target.getAttribute('aria-hidden'),
-                visible: isVisible(target) // Capture visibility state
+                visible: isVisible(target), // Capture visibility state
+                outerHTML: target.outerHTML // Capture source for line number lookup
             },
             details: extraData || {}
         };

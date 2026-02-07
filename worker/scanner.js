@@ -359,37 +359,41 @@ class Scanner {
                                 text: (el.innerText || '').substring(0, 30).replace(/\n/g, ' '),
                                 isOccluded: isOccluded,
                                 occludingSelector: occludingSelector,
-                                occludingRect: occludingRect
+                                occludingRect: occludingRect,
+                                outerHTML: el.outerHTML // Capture source for line number lookup
                             };
                         });
 
+                        // Capture Full Page Source for Line Number Lookup
+                        const pageSource = await page.content();
+
                         // Run Visual Heuristics (Ghost Modal Check)
-                        const visualIssues = await this.checkVisualHeuristics(page, stepNum);
+                        const visualIssues = await this.checkVisualHeuristics(page, stepNum, pageSource);
                         allIssues.push(...visualIssues);
 
                         // Run Occlusion Check
-                        allIssues.push(...this.checkFocusOcclusion(activeState, stepNum));
+                        allIssues.push(...this.checkFocusOcclusion(activeState, stepNum, pageSource));
 
                         // TRACK FOCUS HISTORY FOR TRAPS
                         if (step.type === 'keyDown' && step.key && step.key.toLowerCase() === 'tab') {
                             logger.info(`[Focus Track] Tab pressed at Step ${stepNum}. Active: ${activeState.selector}`);
                             tabFocusHistory.push(activeState);
                             // Run Focus Order Check immediately
-                            allIssues.push(...this.checkFocusOrder(tabFocusHistory, stepNum));
+                            allIssues.push(...this.checkFocusOrder(tabFocusHistory, stepNum, pageSource));
                         } else if (step.type === 'keyUp' && step.key && step.key.toLowerCase() === 'tab') {
                             // Debounce/ignore keyUp
                         }
 
                         // Run Modular Interactivity Checks
                         if (interactionLogs && interactionLogs.length > 0) {
-                            allIssues.push(...this.checkIntegrityFailures(interactionLogs, stepNum));
-                            allIssues.push(...this.checkFocusManagement(step, interactionLogs, activeState, stepNum));
-                            allIssues.push(...this.checkFormValidation(interactionLogs, stepNum));
-                            allIssues.push(...this.checkSilentUpdates(step, interactionLogs, stepNum));
-                            allIssues.push(...this.checkStateIntegrity(step, interactionLogs, stepNum));
-                            allIssues.push(...this.checkKeyboardTrap(tabFocusHistory, stepNum));
-                            allIssues.push(...this.checkLayoutShift(interactionLogs, stepNum));
-                            allIssues.push(...this.checkVanishingContent(interactionLogs, visualMutationHistory, stepNum));
+                            allIssues.push(...this.checkIntegrityFailures(interactionLogs, stepNum, pageSource));
+                            allIssues.push(...this.checkFocusManagement(step, interactionLogs, activeState, stepNum, pageSource));
+                            allIssues.push(...this.checkFormValidation(interactionLogs, stepNum, pageSource));
+                            allIssues.push(...this.checkSilentUpdates(step, interactionLogs, stepNum, pageSource));
+                            allIssues.push(...this.checkStateIntegrity(step, interactionLogs, stepNum, pageSource));
+                            allIssues.push(...this.checkKeyboardTrap(tabFocusHistory, stepNum, pageSource));
+                            allIssues.push(...this.checkLayoutShift(interactionLogs, stepNum, pageSource));
+                            allIssues.push(...this.checkVanishingContent(interactionLogs, visualMutationHistory, stepNum, pageSource));
 
                             // Check Unstoppable Motion
                             const motionIssues = await this.checkUnstoppableMotion(page, interactionLogs, stepNum);
@@ -762,6 +766,18 @@ class Scanner {
 
     // --- Shared Helper Methods ---
 
+    identifyLineNumber(sourceHtml, snippet) {
+        if (!sourceHtml || !snippet) return 0;
+
+        // Simple string search
+        const index = sourceHtml.indexOf(snippet);
+        if (index !== -1) {
+            // Count newlines up to the match
+            return sourceHtml.substring(0, index).split('\n').length;
+        }
+        return 0;
+    }
+
     async setupPage(page, options) {
         // Strategy Override Logic
         const strategy = options.cookieStrategy || 'default';
@@ -804,11 +820,14 @@ class Scanner {
 
     // --- Helper Check Methods ---
 
-    checkIntegrityFailures(logs, stepNum) {
+    checkIntegrityFailures(logs, stepNum, pageSource = '') {
         const issues = [];
         const integrityFailures = logs.filter(l => l.type === 'integrity-check' && l.status !== 'pass');
 
         integrityFailures.forEach(fail => {
+            let ln = 0;
+            if (fail.target && fail.target.outerHTML && pageSource) ln = this.identifyLineNumber(pageSource, fail.target.outerHTML);
+
             issues.push({
                 code: 'aria-integrity',
                 message: fail.message,
@@ -816,7 +835,7 @@ class Scanner {
                 context: `[Step ${stepNum}: Integrity] ${fail.details?.trigger || 'Trigger'} state mismatch |||` + JSON.stringify(fail.details),
                 selector: fail.target.selector,
                 wcag: 'wcag412,wcag21a',
-                lineNumber: 0
+                lineNumber: ln
             });
         });
         return issues;
@@ -873,7 +892,7 @@ class Scanner {
         return issues;
     }
 
-    checkFocusManagement(step, logs, activeState, stepNum) {
+    checkFocusManagement(step, logs, activeState, stepNum, pageSource = '') {
         const issues = [];
         const focusEvents = logs.filter(l => l.type === 'focus');
         const lastFocus = focusEvents.length > 0 ? focusEvents[focusEvents.length - 1] : null;
@@ -895,13 +914,13 @@ class Scanner {
                 context: `[Step ${stepNum}: Focus] Focus dropped to <body> during this interaction (Active: ${activeState.tagName}).`,
                 selector: 'body',
                 wcag: 'wcag243,wcag21a,wcag2a',
-                lineNumber: 0
+                lineNumber: 0 // Body is usually line 1 or relevant to entire page, 0 is fine.
             });
         }
         return issues;
     }
 
-    checkFormValidation(logs, stepNum) {
+    checkFormValidation(logs, stepNum, pageSource = '') {
         const issues = [];
         const blockedSubmits = logs.filter(l => l.type === 'form-submission-blocked');
 
@@ -909,6 +928,9 @@ class Scanner {
             const postBlockFocus = logs.find(l => l.type === 'focus-after-block' && l.timestamp > sub.timestamp);
 
             if (!postBlockFocus) {
+                let ln = 0;
+                if (sub.target.outerHTML && pageSource) ln = this.identifyLineNumber(pageSource, sub.target.outerHTML);
+
                 issues.push({
                     code: 'validation-focus-fail',
                     message: 'Form submission was blocked, but focus did not move to an error or invalid field.',
@@ -916,11 +938,14 @@ class Scanner {
                     context: `[Step ${stepNum}: Validation] Submission blocked, but focus remained on sender.`,
                     selector: sub.target.selector,
                     wcag: 'wcag331,wcag333,wcag2a',
-                    lineNumber: 0
+                    lineNumber: ln
                 });
             } else {
                 const t = postBlockFocus.target;
                 const hasErrorState = t.ariaInvalid === 'true' || t.ariaErrorMessage || t.ariaDescribedBy;
+
+                let ln = 0;
+                if (t.outerHTML && pageSource) ln = this.identifyLineNumber(pageSource, t.outerHTML);
 
                 if (!hasErrorState) {
                     issues.push({
@@ -930,7 +955,7 @@ class Scanner {
                         context: `[Step ${stepNum}: Validation] Focus moved to ${t.selector} without aria-invalid/describedby.`,
                         selector: t.selector,
                         wcag: 'wcag331,wcag333,wcag2a',
-                        lineNumber: 0
+                        lineNumber: ln
                     });
                 } else {
                     issues.push({
@@ -940,7 +965,7 @@ class Scanner {
                         context: `[Step ${stepNum}: Validation] Correctly focused invalid field.`,
                         selector: t.selector,
                         wcag: 'best-practice',
-                        lineNumber: 0
+                        lineNumber: ln
                     });
                 }
             }
@@ -948,7 +973,7 @@ class Scanner {
         return issues;
     }
 
-    checkSilentUpdates(step, logs, stepNum) {
+    checkSilentUpdates(step, logs, stepNum, pageSource = '') {
         const issues = [];
         const actionTypes = ['click', 'type', 'submit', 'action-trigger'];
         const userActions = logs.filter(l => actionTypes.includes(l.type));
@@ -969,6 +994,9 @@ class Scanner {
 
                 if (liveRegionEvents.length === 0) {
                     const significant = subsequentMutations[0];
+                    let ln = 0;
+                    if (significant.target.outerHTML && pageSource) ln = this.identifyLineNumber(pageSource, significant.target.outerHTML);
+
                     issues.push({
                         code: 'silent-update',
                         message: 'Content updated dynamically without an ARIA live region announcement.',
@@ -976,7 +1004,7 @@ class Scanner {
                         context: `[Step ${stepNum}: Silent Update] Action on ${action.target.tagName} triggered visible mutation on ${significant.target.tagName} without alert.`,
                         selector: significant.target.selector,
                         wcag: 'wcag413,wcag21a',
-                        lineNumber: 0
+                        lineNumber: ln
                     });
                 }
             }
@@ -984,7 +1012,7 @@ class Scanner {
         return issues;
     }
 
-    checkStateIntegrity(step, logs, stepNum) {
+    checkStateIntegrity(step, logs, stepNum, pageSource = '') {
         const issues = [];
         const clicks = logs.filter(l => l.type === 'click');
 
@@ -1005,6 +1033,9 @@ class Scanner {
                 // We identify state attribute changes specifically on the clicked element or related controls
                 const stateChanges = subsequentMutations.filter(l => l.type === 'mutation-state').length > 0;
 
+                let ln = 0;
+                if (t.outerHTML && pageSource) ln = this.identifyLineNumber(pageSource, t.outerHTML);
+
                 if (stateChanges && !visualChanges) {
                     issues.push({
                         code: 'state-mismatch-ghost',
@@ -1013,7 +1044,7 @@ class Scanner {
                         context: `[Step ${stepNum}: State] Control ${t.tagName} toggled ARIA state but no content changed.`,
                         selector: t.selector,
                         wcag: 'wcag412,wcag21a',
-                        lineNumber: 0
+                        lineNumber: ln
                     });
                 } else if (visualChanges && !stateChanges) {
                     // This is tricky: visual change without state change might be okay (e.g. valid expansion),
@@ -1031,7 +1062,7 @@ class Scanner {
                         context: `[Step ${stepNum}: State] Clicked ${t.tagName} (ARIA-enabled) but nothing happened.`,
                         selector: t.selector,
                         wcag: 'wcag412,wcag21a',
-                        lineNumber: 0
+                        lineNumber: ln
                     });
                 }
                 // If (stateChanges && visualChanges) -> SUCCESS (Good Practice)
@@ -1041,7 +1072,7 @@ class Scanner {
         return issues;
     }
 
-    checkKeyboardTrap(historyObjects, stepNum) {
+    checkKeyboardTrap(historyObjects, stepNum, pageSource = '') {
         // Map back to selectors for cycle detection
         const history = historyObjects.map(h => h.selector);
 
@@ -1084,6 +1115,13 @@ class Scanner {
 
             const cycleString = result.cycle.join(' -> ');
 
+            // Get line number of the element we are stuck on (last one)
+            let ln = 0;
+            const stuckObj = historyObjects[historyObjects.length - 1];
+            if (stuckObj && stuckObj.outerHTML && pageSource) {
+                ln = this.identifyLineNumber(pageSource, stuckObj.outerHTML);
+            }
+
             issues.push({
                 code: 'keyboard-trap',
                 message: 'Keyboard Trap detected: Focus is cycling between a limited set of elements.',
@@ -1091,13 +1129,13 @@ class Scanner {
                 context: `[Step ${stepNum}: Focus History] Focus stuck in loop: ${cycleString}...`,
                 selector: result.cycle[0], // Blame the first element in the cycle
                 wcag: 'wcag212,wcag21a',
-                lineNumber: 0
+                lineNumber: ln
             });
         }
         return issues;
     }
 
-    async checkVisualHeuristics(page, stepNum) {
+    async checkVisualHeuristics(page, stepNum, pageSource = '') {
         const issues = [];
 
         try {
@@ -1138,7 +1176,8 @@ class Scanner {
                             zIndex: z,
                             isDialog: isDialog,
                             isModal: isModal,
-                            tagName: el.tagName
+                            tagName: el.tagName,
+                            outerHTML: el.outerHTML // Capture for line number
                         });
                     }
                 });
@@ -1149,6 +1188,11 @@ class Scanner {
             for (const modal of detectedModals) {
                 // Heuristic: If it looks like a modal but lacks semantics
                 if (!modal.isDialog && !modal.isModal) {
+                    let lineNumber = 0;
+                    if (modal.outerHTML && pageSource) {
+                        lineNumber = this.identifyLineNumber(pageSource, modal.outerHTML);
+                    }
+
                     issues.push({
                         code: 'ghost-modal',
                         message: `Ghost Modal Detected: Visual overlay found without 'dialog' role or 'aria-modal'`,
@@ -1156,7 +1200,7 @@ class Scanner {
                         context: `[Step ${stepNum}: Visual Heuristics] Element '${modal.selector}' appears to be a modal (Fixed pos, Z-index ${modal.zIndex}, Centered) but lacks accessibility semantics.`,
                         selector: modal.selector,
                         wcag: 'wcag412,wcag2a', // Name, Role, Value (Level A)
-                        lineNumber: 0
+                        lineNumber: lineNumber
                     });
                 }
             }
@@ -1168,7 +1212,7 @@ class Scanner {
         return issues;
     }
 
-    checkLayoutShift(logs, stepNum) {
+    checkLayoutShift(logs, stepNum, pageSource = '') {
         const issues = [];
         // Filter for Layout Shift events
         const shifts = logs.filter(l => l.type === 'layout-shift');
@@ -1181,6 +1225,9 @@ class Scanner {
             const contextStr = shift.details ? shift.details.context : '';
 
             if (!hadInput && score > 0.005) {
+                let ln = 0;
+                if (shift.target && shift.target.outerHTML && pageSource) ln = this.identifyLineNumber(pageSource, shift.target.outerHTML);
+
                 issues.push({
                     code: 'layout-shift',
                     message: `Unexpected Layout Shift detected (CLS: ${score.toFixed(3)})`,
@@ -1188,7 +1235,7 @@ class Scanner {
                     context: `[Step ${stepNum}: Layout Shift] ${contextStr || 'Content'} shifted unexpectedly.`,
                     selector: shift.target && shift.target.selector ? shift.target.selector : 'body',
                     wcag: 'visual-stability',
-                    lineNumber: 0
+                    lineNumber: ln
                 });
             }
         });
@@ -1196,7 +1243,7 @@ class Scanner {
         return issues;
     }
 
-    checkVanishingContent(logs, history, stepNum) {
+    checkVanishingContent(logs, history, stepNum, pageSource = '') {
         const issues = [];
         // Time threshold: Content must disappear within 5s of appearing to be suspicious
 
@@ -1240,6 +1287,9 @@ class Scanner {
                 );
 
                 if (!recentInteraction) {
+                    let ln = 0;
+                    if (matchingApp.target.outerHTML && pageSource) ln = this.identifyLineNumber(pageSource, matchingApp.target.outerHTML);
+
                     issues.push({
                         code: 'vanishing-content',
                         message: 'Content appeared and vanished automatically within 5 seconds (Time Limit) without recent interaction.',
@@ -1247,7 +1297,7 @@ class Scanner {
                         context: `[Step ${stepNum}: Vanishing Content] Element ${matchingApp.target.tagName} ("${matchingApp.target.text}") vanished after ${(rem.timestamp - matchingApp.timestamp)}ms.`,
                         selector: matchingApp.target.selector,
                         wcag: 'wcag221,wcag224',
-                        lineNumber: 0
+                        lineNumber: ln
                     });
                 }
             }
@@ -1255,12 +1305,17 @@ class Scanner {
 
         return issues;
     }
-    checkFocusOrder(history, stepNum) {
+    checkFocusOrder(history, stepNum, pageSource = '') {
         if (history.length < 2) return [];
 
         const current = history[history.length - 1];
         const prev = history[history.length - 2];
         const issues = [];
+
+        let currentLineNumber = 0;
+        if (current.outerHTML && pageSource) {
+            currentLineNumber = this.identifyLineNumber(pageSource, current.outerHTML);
+        }
 
         // 1. Visual Order Check (Significant Upward Jump)
         // Ignoring small jumps (flex-wrap/grid rows) -> Threshold 50px?
@@ -1278,7 +1333,7 @@ class Scanner {
                     context: `[Step ${stepNum}: Focus Order] Focus moved UP from Y=${Math.round(prev.rect.y)} to Y=${Math.round(current.rect.y)} (gap > 50px).`,
                     selector: current.selector,
                     wcag: 'wcag132,wcag2a', // Meaningful Sequence
-                    lineNumber: 0
+                    lineNumber: currentLineNumber
                 });
             }
         }
@@ -1301,7 +1356,7 @@ class Scanner {
                     context: `[Step ${stepNum}: Focus Order] Tabindex changed from ${prevIdx} to 0.`,
                     selector: current.selector,
                     wcag: 'wcag243,wcag2a',
-                    lineNumber: 0
+                    lineNumber: currentLineNumber
                 });
             }
             // If we moved backwards in tabindex?
@@ -1313,7 +1368,7 @@ class Scanner {
                     context: `[Step ${stepNum}: Focus Order] Tabindex decreased from ${prevIdx} to ${curIdx}.`,
                     selector: current.selector,
                     wcag: 'wcag243,wcag2a',
-                    lineNumber: 0
+                    lineNumber: currentLineNumber
                 });
             }
         }
@@ -1321,9 +1376,15 @@ class Scanner {
         return issues;
     }
 
-    checkFocusOcclusion(activeState, stepNum) {
+    checkFocusOcclusion(activeState, stepNum, pageSource = '') {
         const issues = [];
         if (activeState.isOccluded) {
+            let lineNumber = 0;
+            // Use outerHTML from activeState (captured in scanJourney)
+            if (activeState.outerHTML && pageSource) {
+                lineNumber = this.identifyLineNumber(pageSource, activeState.outerHTML);
+            }
+
             issues.push({
                 code: 'focus-occlusion',
                 message: 'Focus is obscured by a sticky/fixed element (User cannot see what they are typing/clicking).',
@@ -1331,7 +1392,7 @@ class Scanner {
                 context: `[Step ${stepNum}: Focus Visibility] Active element ${activeState.selector} is covered by ${activeState.occludingSelector || 'an overlay'}.|||${JSON.stringify({ activeRect: activeState.rect, occludingRect: activeState.occludingRect })}`,
                 selector: activeState.selector,
                 wcag: 'wcag2411,wcag2aa', // Focus Not Obscured (Minimum)
-                lineNumber: 0
+                lineNumber: lineNumber
             });
         }
         return issues;
