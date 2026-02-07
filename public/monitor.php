@@ -35,7 +35,31 @@ require_once __DIR__ . '/includes/header.php'; ?>
             </div>
         </div>
 
-        <!-- 2. Discovery Crawler -->
+        <!-- 2. Worker Queue -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card text-white bg-primary mb-3 h-100">
+                <div class="card-header">Worker Queue</div>
+                <div class="card-body">
+                    <h1 class="card-title display-4" id="queueCount">-</h1>
+                    <p class="card-text small">Pages waiting to be scanned</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Active Worker Job -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card text-white bg-success mb-3 h-100">
+                <div class="card-header">Active Worker Job</div>
+                <div class="card-body">
+                    <div id="activeJobContent">
+                        <h5 class="card-title">Idle</h5>
+                        <p class="card-text small">No page is currently being processed.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Discovery Crawler -->
         <div class="col-lg-3 col-md-6">
             <div class="card text-white bg-secondary mb-3 h-100" id="crawlerCard">
                 <div class="card-header d-flex justify-content-between align-items-center">
@@ -45,30 +69,6 @@ require_once __DIR__ . '/includes/header.php'; ?>
                 <div class="card-body">
                     <h5 class="card-title" id="crawlerStatusBadge">Idle</h5>
                     <p class="card-text small" id="crawlerLastActive">Last activity: Never</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- 3. Queued Jobs -->
-        <div class="col-lg-3 col-md-6">
-            <div class="card text-white bg-primary mb-3 h-100">
-                <div class="card-header">Queued Jobs</div>
-                <div class="card-body">
-                    <h1 class="card-title display-4" id="queueCount">-</h1>
-                    <p class="card-text small">Pages waiting to be scanned</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- 4. Active Job -->
-        <div class="col-lg-3 col-md-6">
-            <div class="card text-white bg-success mb-3 h-100">
-                <div class="card-header">Active Job</div>
-                <div class="card-body">
-                    <div id="activeJobContent">
-                        <h5 class="card-title">Idle</h5>
-                        <p class="card-text small">No page is currently being processed.</p>
-                    </div>
                 </div>
             </div>
         </div>
