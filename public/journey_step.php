@@ -228,7 +228,10 @@ include 'includes/header.php';
                                         $aw = ($a['width'] / $vpW) * 100;
                                         $ah = ($a['height'] / $vpH) * 100;
                                         
-                                        echo "<div style='position:absolute; left:{$ax}%; top:{$ay}%; width:{$aw}%; height:{$ah}%; border: 3px solid #0d6efd; background: rgba(13, 110, 253, 0.2); z-index: 10; pointer-events: none;' title='Active Element'></div>";
+                                        // DEBUG: Output coords to HTML comment
+                                        echo "<!-- Active: L{$ax}% T{$ay}% W{$aw}% H{$ah}% -->";
+
+                                        echo "<div style='position:absolute; left:{$ax}%; top:{$ay}%; width:{$aw}%; height:{$ah}%; border: 3px solid #0d6efd; background: rgba(13, 110, 253, 0.2); z-index: 100; pointer-events: none;' title='Active Element'></div>";
 
                                         // Render Occluder (Blocker)
                                         if ($o) {
@@ -237,7 +240,10 @@ include 'includes/header.php';
                                             $ow = ($o['width'] / $vpW) * 100;
                                             $oh = ($o['height'] / $vpH) * 100;
                                             
-                                            echo "<div style='position:absolute; left:{$ox}%; top:{$oy}%; width:{$ow}%; height:{$oh}%; border: 2px dashed #dc3545; background: repeating-linear-gradient(45deg, rgba(220, 53, 69, 0.3), rgba(220, 53, 69, 0.3) 10px, rgba(220, 53, 69, 0.5) 10px, rgba(220, 53, 69, 0.5) 20px); z-index: 20; pointer-events: none;' title='Occluding Element'></div>";
+                                            // DEBUG
+                                            echo "<!-- Occluder: L{$ox}% T{$oy}% -->";
+                                            
+                                            echo "<div style='position:absolute; left:{$ox}%; top:{$oy}%; width:{$ow}%; height:{$oh}%; border: 2px dashed #dc3545; background: repeating-linear-gradient(45deg, rgba(220, 53, 69, 0.3), rgba(220, 53, 69, 0.3) 10px, rgba(220, 53, 69, 0.5) 10px, rgba(220, 53, 69, 0.5) 20px); z-index: 200; pointer-events: none;' title='Occluding Element'></div>";
                                         }
                                     }
                                 }
@@ -245,6 +251,14 @@ include 'includes/header.php';
                         }
                         ?>
                     </div>
+                    <?php if(!empty($stepIssues)): ?>
+                         <div class="card-footer small text-muted">
+                            <strong>Debug Info:</strong> Found <?= count($stepIssues) ?> issues on this step.
+                            <?php foreach($stepIssues as $i): 
+                                if($i['code'] === 'focus-occlusion') echo "<br>Focus Occlusion at " . htmlspecialchars(substr($i['context'], 0, 50)) . "..."; 
+                            endforeach; ?>
+                         </div>
+                    <?php endif; ?>
                 </div>
 
                 <!-- Focus Path Timeline -->
