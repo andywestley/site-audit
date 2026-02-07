@@ -74,8 +74,7 @@ class Scheduler {
 
             if (site.discovery_mode === 'crawl') {
                 logger.info(`Running Crawler for site: ${site.name}`);
-                const Scanner = require('./scanner');
-                const scanner = new Scanner();
+                const scanner = require('./scanner');
                 try {
                     const maxPages = site.max_pages || 100;
                     const throttle = site.crawl_throttle || 2000;
