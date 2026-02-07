@@ -41,7 +41,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                 <div class="card-header">Worker Queue</div>
                 <div class="card-body">
                     <h1 class="card-title display-4" id="queueCount">-</h1>
-                    <p class="card-text small">Pages waiting to be scanned</p>
+                    <p class="card-text small">Jobs waiting to be processed</p>
                 </div>
             </div>
         </div>
@@ -53,7 +53,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                 <div class="card-body">
                     <div id="activeJobContent">
                         <h5 class="card-title">Idle</h5>
-                        <p class="card-text small">No page is currently being processed.</p>
+                        <p class="card-text small">No job is currently being processed.</p>
                     </div>
                 </div>
             </div>
@@ -79,13 +79,13 @@ require_once __DIR__ . '/includes/header.php'; ?>
     <div class="row">
         <div class="col-12">
             <div class="card mb-4">
-                <div class="card-header">Queued Pages (Next 50)</div>
+                <div class="card-header">Queued Jobs (Next 50)</div>
                 <div class="card-body">
                         <table class="table table-sm table-striped">
                         <thead>
                             <tr>
                                 <th>Site</th>
-                                <th>URL</th>
+                                <th>Job Target</th>
                             </tr>
                         </thead>
                         <tbody id="queuedJobsTable">
