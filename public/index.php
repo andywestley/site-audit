@@ -30,14 +30,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             // Auto-detect mode
             $isSitemap = str_ends_with(strtolower($url), '.xml');
             $discovery_mode = $isSitemap ? 'sitemap' : 'crawl';
+            
+            // Flags
+            $run_crawl_on_import = isset($_POST['run_crawl_on_import']) ? 1 : 0;
+            $initial_scan = isset($_POST['initial_scan']) ? 1 : 0;
 
             // Insert Site
-            $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, scan_time, last_scan_date, enabled, discovery_mode) VALUES (?, ?, ?, ?, NULL, 1, ?)");
-            $stmt->execute([$name, $url, $frequency, $scan_time, $discovery_mode]);
+            $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, scan_time, last_scan_date, enabled, discovery_mode, run_crawl_on_import) VALUES (?, ?, ?, ?, NULL, 1, ?, ?)");
+            $stmt->execute([$name, $url, $frequency, $scan_time, $discovery_mode, $run_crawl_on_import]);
             $site_id = $pdo->lastInsertId();
             
             // Import Pages (Only if Sitemap)
             if ($isSitemap) {
+                // Sitemap logic remains same for synchronous first load to show pages immediately
                 $parser = new \App\SitemapParser($db);
                 try {
                     $urls = $parser->parse($url);
@@ -49,15 +54,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 } catch (Exception $e) {
                     error_log("Sitemap parse error: " . $e->getMessage());
                 }
-            } else {
-                // For Crawler, we do nothing yet. The scheduler will pick it up, 
-                // or we could add the base URL as a 'discovered' start point? 
-                // But the crawler takes the base_url from site config.
-                // Just let the scheduler handle it.
+            } 
+            
+            // Initial Scan Trigger
+            if ($initial_scan) {
+                // Trigger CLI Import in Background
+                $script = __DIR__ . '/cli_import.php';
+                $logFile = __DIR__ . '/../logs/cli_debug.txt';
+                
+                // Determine PHP Path (Copy-Pasta from edit_site.php basically)
+                $phpBin = 'php'; 
+                if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
+                    $detected = @exec("which php");
+                    if ($detected) $phpBin = $detected;
+                }
+                
+                $cmd = "\"$phpBin\" \"$script\" $site_id";
+                
+                if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+                    pclose(popen("start /B $cmd", "r")); 
+                } else {
+                    exec("$cmd >> \"$logFile\" 2>&1 &");
+                }
             }
-
-            header("Location: /"); // Restart to show
-            exit;
 
             header("Location: /"); // Restart to show
             exit;
@@ -334,6 +353,18 @@ require_once __DIR__ . '/includes/header.php'; ?>
                         <div class="mb-3">
                             <label class="form-label">Preferred Scan Time (for Nightly/Weekly)</label>
                             <input type="time" name="scan_time" class="form-control" value="00:00">
+                        </div>
+                        
+                        <div class="mb-3 p-3 bg-light rounded border">
+                            <h6 class="small fw-bold text-muted mb-2">Discovery Options</h6>
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" name="run_crawl_on_import" id="add_run_crawl_on_import">
+                                <label class="form-check-label small" for="add_run_crawl_on_import">Auto-Run Discovery on Import (before every scan)</label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="initial_scan" id="add_initial_scan" checked>
+                                <label class="form-check-label small" for="add_initial_scan">Run Initial Scan/Crawl Immediately</label>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer">

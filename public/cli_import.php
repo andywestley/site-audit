@@ -36,6 +36,13 @@ if (!$site) {
 
 // Check Discovery Mode
 if (($site['discovery_mode'] ?? 'sitemap') === 'crawl') {
+    
+    // Check if Auto-Crawl is enabled
+    if (empty($site['run_crawl_on_import'])) {
+        echo " Discovery Mode: Crawler. Auto-Run Disabled (Skipping).\n";
+        exit(0);
+    }
+    
     echo " Discovery Mode: Crawler. Triggering Node Crawler...\n";
     
     // We need to trigger the worker's crawler.

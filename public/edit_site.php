@@ -32,6 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $discovery_mode = $_POST['discovery_mode'] ?? 'sitemap';
         $max_pages = (int)($_POST['max_pages'] ?? 100);
         $crawl_throttle = (int)($_POST['crawl_throttle'] ?? 2000);
+        $run_crawl_on_import = isset($_POST['run_crawl_on_import']) ? 1 : 0;
         
         // Statement Details
         $org_name = $_POST['org_name'] ?? '';
@@ -49,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 org_name = ?, statement_contact_email = ?, statement_contact_phone = ?,
                 statement_response_days = ?, statement_feedback_contact = ?, statement_fix_date = ?,
                 cookie_selector = ?, extra_css = ?,
-                discovery_mode = ?, max_pages = ?, crawl_throttle = ?
+                discovery_mode = ?, max_pages = ?, crawl_throttle = ?, run_crawl_on_import = ?
                 WHERE id = ?";
                 
         $stmt = $pdo->prepare($sql);
@@ -58,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $org_name, $statement_contact_email, $statement_contact_phone,
             $statement_response_days, $statement_feedback_contact, $statement_fix_date,
             $cookie_selector, $extra_css,
-            $discovery_mode, $max_pages, $crawl_throttle,
+            $discovery_mode, $max_pages, $crawl_throttle, $run_crawl_on_import,
             $id
         ]);
         
@@ -254,6 +255,15 @@ require_once __DIR__ . '/includes/header.php';
                                     <div class="col-md-4 crawl-settings" style="display:none;">
                                         <label class="form-label">Throttle (ms)</label>
                                         <input type="number" class="form-control" name="crawl_throttle" value="<?= $site['crawl_throttle'] ?? 2000 ?>">
+                                    </div>
+                                </div>
+                                <div class="row g-3 mb-4 crawl-settings" style="display:none;">
+                                    <div class="col-12">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="run_crawl_on_import" name="run_crawl_on_import" <?= ($site['run_crawl_on_import'] ?? 0) ? 'checked' : '' ?>>
+                                            <label class="form-check-label" for="run_crawl_on_import"><strong>Auto-Run Discovery on Import</strong></label>
+                                            <div class="form-text">If enabled, the crawler will run automatically during scheduled imports/scans. If disabled, new pages will only be found via Manual Crawl.</div>
+                                        </div>
                                     </div>
                                 </div>
                                 
