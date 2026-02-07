@@ -271,7 +271,7 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 <?php endif; ?>
 
 <!-- 9. Snippet & Selector -->
-<?php if($htmlSnippet && $code !== 'aria-integrity'): ?>
+<?php if($htmlSnippet && $code !== 'aria-integrity' && $code !== 'focus-occlusion'): ?>
 <div class="mb-3">
     <label class="form-label text-muted small text-uppercase fw-bold mb-1">Code Snippet</label>
     <pre><code class="language-html"><?= htmlspecialchars($htmlSnippet) ?></code></pre>
@@ -285,49 +285,24 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
     </div>
 </div>
 
-<!-- 10. Inspection Tools (Tabs) -->
+<!-- 10. Inspection Tools (Source Only) -->
 <div class="d-grid mb-2">
     <button class="btn btn-sm btn-outline-dark" type="button" data-bs-toggle="collapse" data-bs-target="#inspect-<?= $uniqueId ?>" 
         aria-expanded="false" 
         onclick="loadSource('<?= $uniqueId ?>', '<?= urlencode($url) ?>', '<?= $issue['line_number'] ?? 0 ?>', '<?= urlencode($htmlSnippet) ?>')">
-        <i class="bi bi-search me-1"></i> Inspect (Source & Visual)
+        <i class="bi bi-code-slash me-1"></i> Inspect Source
     </button>
 </div>
 
 <div class="collapse" id="inspect-<?= $uniqueId ?>">
     <div class="card card-body p-0 border-0">
-        <ul class="nav nav-tabs" role="tablist">
-            <li class="nav-item">
-                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#source-tab-<?= $uniqueId ?>" type="button" 
-                    onclick="loadSource('<?= $uniqueId ?>', '<?= urlencode($url) ?>', '<?= $issue['line_number'] ?? 0 ?>', '<?= urlencode($htmlSnippet) ?>')">
-                    Source
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#visual-tab-<?= $uniqueId ?>" type="button" 
-                    onclick="loadIframe('<?= $uniqueId ?>', '<?= urlencode($url) ?>', '<?= urlencode($issue['selector']) ?>', '<?= $issue['code'] ?>')">
-                    Visual
-                </button>
-            </li>
-        </ul>
-        <div class="tab-content border-start border-end border-bottom p-3 bg-white">
-            <div class="tab-pane fade show active" id="source-tab-<?= $uniqueId ?>" style="position: relative;">
+        <div class="p-3 bg-white border rounded-bottom">
+            <div style="position: relative;">
                  <div id="loader-source-<?= $uniqueId ?>" class="position-absolute top-50 start-50 translate-middle d-none">
                     <div class="spinner-border text-primary spinner-border-sm" role="status"></div>
                 </div>
                 <div class="ratio ratio-16x9">
                     <iframe id="iframe-source-<?= $uniqueId ?>" src="about:blank" title="Source" class="border" onload="hideLoader('source', '<?= $uniqueId ?>')"></iframe>
-                </div>
-            </div>
-            <div class="tab-pane fade" id="visual-tab-<?= $uniqueId ?>" style="position: relative;">
-                <div id="loader-visual-<?= $uniqueId ?>" class="position-absolute top-50 start-50 translate-middle d-none">
-                     <div class="spinner-border text-primary spinner-border-sm" role="status"></div>
-                </div>
-                <div class="ratio ratio-16x9">
-                    <iframe id="iframe-visual-<?= $uniqueId ?>" src="about:blank" title="Visual" class="border" onload="hideLoader('visual', '<?= $uniqueId ?>')"></iframe>
-                </div>
-                <div class="text-center mt-2 small text-muted">
-                    <i class="bi bi-info-circle"></i> Element should be highlighted.
                 </div>
             </div>
         </div>
