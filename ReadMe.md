@@ -47,6 +47,20 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
     *   **Queue Health**: Visual indicators for pending jobs and average scan times.
     *   **Crawler Control**: Manually trigger the discovery crawler and watch its progress via the output stream.
 
+### Discovery Crawler
+For sites without a standardized `sitemap.xml`, the system includes a **Discovery Crawler** that autonomously builds the page list.
+
+*   **Behavior**:
+    *   Starts at the configured Base URL.
+    *   Follows all internal links (same domain) using a Breadth-First strategy.
+    *   Respects `robots.txt` rules and `crawl_throttle` settings.
+    *   Executes JavaScript to find links injected by client-side frameworks (SPA aware).
+*   **Configuration**:
+    *   **Max Pages**: Limits the crawl depth (Default: 100).
+    *   **Throttle**: Delays between requests to prevent server overload (Default: 2000ms).
+    *   **Mode**: Toggle between "Sitemap" and "Crawl" in the Site Settings.
+*   **Trigger**: Automatically runs during the import phase if "Crawl" mode is enabled, or can be manually triggered via the CLI or Monitor dashboard.
+
 ### Analysis Types & Methodology
 
 The tool uses two distinct analysis methods that complement each other without double-counting scores:
