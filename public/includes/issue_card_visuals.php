@@ -20,15 +20,24 @@ $parts = explode('|||', $rawContext);
 $htmlSnippet = preg_replace('/^\[Step \d+:.*?\]\s*/', '', $parts[0] ?? '');
 $failureDetails = $parts[1] ?? $issue['message'];
 
-// Parse Bounding Box
+// Parse Bounding Box & Occlusion Data
 $boundingBox = null;
+$occlusionData = null;
+
 if (count($parts) > 1) {
     $lastPart = end($parts);
     $decoded = json_decode($lastPart, true);
-    if (is_array($decoded) && isset($decoded['x']) && isset($decoded['width'])) {
-        $boundingBox = $decoded;
-        if (count($parts) === 2 && $decoded) {
-             $failureDetails = $issue['message'];
+    
+    if (is_array($decoded)) {
+        // Standard Bounding Box
+        if (isset($decoded['x']) && isset($decoded['width'])) {
+            $boundingBox = $decoded;
+            if (count($parts) === 2) $failureDetails = $issue['message'];
+        }
+        // Focus Occlusion Data
+        elseif (isset($decoded['activeRect']) && isset($decoded['occludingRect'])) {
+            $occlusionData = $decoded;
+            if (count($parts) === 2) $failureDetails = $issue['message'];
         }
     }
 }
@@ -94,7 +103,57 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 </div>
 <?php endif; ?>
 
-<!-- 3. Element Highlight (Bounding Box) -->
+<!-- 3a. Focus Occlusion Visualization -->
+<?php if ($occlusionData && isset($screenshotPath)): ?>
+<div class="card mb-3 border-start border-4 border-danger">
+    <div class="card-body p-3">
+        <h6 class="text-uppercase text-danger fw-bold small mb-2"><i class="bi bi-layers-fill me-1"></i> Focus Occlusion Visualization</h6>
+        <p class="small text-muted mb-2">
+            The <span class="text-primary fw-bold">Active Element (Blue)</span> is covered by an <span class="text-danger fw-bold">Occluding Element (Red)</span>.
+        </p>
+        <div class="position-relative d-inline-block border rounded overflow-hidden shadow-sm" style="max-width: 100%;">
+            <img src="<?= $screenshotPath ?>" alt="Screenshot" style="display: block; max-width: 100%; height: auto;">
+            <?php
+                // Calculate Percentages (assuming 1280x1024 viewport capture)
+                $vpW = 1280; $vpH = 1024;
+                
+                // Active Element (Blue)
+                $a = $occlusionData['activeRect'];
+                $ax = ($a['x'] / $vpW) * 100;
+                $ay = ($a['y'] / $vpH) * 100;
+                $aw = ($a['width'] / $vpW) * 100;
+                $ah = ($a['height'] / $vpH) * 100;
+
+                // Occluding Element (Red)
+                $o = $occlusionData['occludingRect'];
+                $ox = ($o['x'] / $vpW) * 100;
+                $oy = ($o['y'] / $vpH) * 100;
+                $ow = ($o['width'] / $vpW) * 100;
+                $oh = ($o['height'] / $vpH) * 100;
+            ?>
+            
+            <!-- Active Element -->
+            <div style="
+                position: absolute;
+                left: <?= $ax ?>%; top: <?= $ay ?>%; width: <?= $aw ?>%; height: <?= $ah ?>%;
+                border: 3px solid #0d6efd; background-color: rgba(13, 110, 253, 0.4);
+                z-index: 10; pointer-events: none;
+            " title="Active Element (Obscured)"></div>
+
+            <!-- Occluding Element -->
+            <div style="
+                position: absolute;
+                left: <?= $ox ?>%; top: <?= $oy ?>%; width: <?= $ow ?>%; height: <?= $oh ?>%;
+                border: 2px dashed #dc3545; 
+                background: repeating-linear-gradient(45deg, rgba(220, 53, 69, 0.3), rgba(220, 53, 69, 0.3) 10px, rgba(220, 53, 69, 0.5) 10px, rgba(220, 53, 69, 0.5) 20px);
+                z-index: 20; pointer-events: none;
+            " title="Occluding Element (Blocker)"></div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- 3b. Element Highlight (Bounding Box) -->
 <?php if ($boundingBox && isset($screenshotPath)): ?>
 <div class="card mb-3 border-start border-4 border-danger">
     <div class="card-body p-3">

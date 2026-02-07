@@ -146,23 +146,7 @@ include 'includes/header.php';
 </style>
 
 <div class="container mt-4">
-    <!-- DEBUG HEADER -->
-    <div class="alert alert-info small">
-        <strong>Debug Diagnostics:</strong><br>
-        Journey ID: <?= $journeyId ?> | Site ID: <?= $site_id ?><br>
-        Page Lookup: <?= $pageRow ? "Found (ID: {$pageRow['id']})" : "NOT FOUND (Url: JOURNEY:$journeyId)" ?><br>
-        Total Issues on Page: <?= count($issues) ?><br>
-        Step Index Request: <?= $currentStepIdx ?><br>
-        Filtered Issues for Step: <?= count($stepIssues) ?><br>
-        <?php if (!empty($issues) && empty($stepIssues)): ?>
-            <strong>First 3 available contexts:</strong><br>
-            <?php 
-            for($i=0; $i<min(3, count($issues)); $i++) {
-                echo htmlspecialchars($issues[$i]['context']) . "<br>";
-            }
-            ?>
-        <?php endif; ?>
-    </div>
+    <!-- DEBUG HEADER REMOVED -->
     
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -220,90 +204,14 @@ include 'includes/header.php';
                             <img src="<?= $screenshotPath ?>" class="img-fluid w-100" style="object-fit: contain;" onerror="this.src='https://placehold.co/1280x1024?text=No+Screenshot'">
                         </a>
 
-                        <!-- Occlusion Overlay Debug -->
-                        <!-- Step Index: <?= $currentStepIdx ?> -->
-                        <!-- Issues Count: <?= count($stepIssues) ?> -->
+                        <!-- Occlusion Overlay Removed (Moved to Main Content) -->
                         <?php 
-                        foreach ($stepIssues as $issue) {
-                            // echo "<!-- Issue Code: {$issue['code']} -->\n";
-                            if ($issue['code'] === 'focus-occlusion') {
-                                // context format: ... ||| json
-                                $parts = explode('|||', $issue['context']);
-                                // echo "<!-- Context Parsed. Parts: " . count($parts) . " -->\n";
-                                if (isset($parts[1])) {
-                                    $data = json_decode($parts[1], true);
-                                    // echo "<!-- JSON Decode: " . ($data ? 'Success' : 'Fail') . " -->\n";
-                                    if ($data && isset($data['activeRect'])) {
-                                        $a = $data['activeRect'];
-                                        $o = $data['occludingRect'] ?? null;
-                                        
-                                        // Standard Viewport 1280x1024
-                                        $vpW = 1280; $vpH = 1024;
-                                        
-                                        // Render Active Element (Target)
-                                        $ax = ($a['x'] / $vpW) * 100;
-                                        $ay = ($a['y'] / $vpH) * 100;
-                                        $aw = ($a['width'] / $vpW) * 100;
-                                        $ah = ($a['height'] / $vpH) * 100;
-                                        
-                                        // DEBUG: Output coords to HTML comment
-                                        echo "<!-- Active: L{$ax}% T{$ay}% W{$aw}% H{$ah}% -->";
-
-                                        echo "<div style='position:absolute; left:{$ax}%; top:{$ay}%; width:{$aw}%; height:{$ah}%; border: 3px solid #0d6efd; background: rgba(13, 110, 253, 0.2); z-index: 100; pointer-events: none;' title='Active Element'></div>";
-
-                                        // Render Occluder (Blocker)
-                                        if ($o) {
-                                            $ox = ($o['x'] / $vpW) * 100;
-                                            $oy = ($o['y'] / $vpH) * 100;
-                                            $ow = ($o['width'] / $vpW) * 100;
-                                            $oh = ($o['height'] / $vpH) * 100;
-                                            
-                                            // DEBUG
-                                            echo "<!-- Occluder: L{$ox}% T{$oy}% -->";
-                                            
-                                            echo "<div style='position:absolute; left:{$ox}%; top:{$oy}%; width:{$ow}%; height:{$oh}%; border: 2px dashed #dc3545; background: repeating-linear-gradient(45deg, rgba(220, 53, 69, 0.3), rgba(220, 53, 69, 0.3) 10px, rgba(220, 53, 69, 0.5) 10px, rgba(220, 53, 69, 0.5) 20px); z-index: 200; pointer-events: none;' title='Occluding Element'></div>";
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        // Original Logic Removed
                         ?>
                     </div>
-                    <?php if(!empty($stepIssues)): ?>
-                         <div class="card-footer small text-muted">
-                            <strong>Debug Info:</strong> Found <?= count($stepIssues) ?> issues on this step.
-                            <?php foreach($stepIssues as $i): 
-                                if($i['code'] === 'focus-occlusion') echo "<br>Focus Occlusion at " . htmlspecialchars(substr($i['context'], 0, 50)) . "..."; 
-                            endforeach; ?>
-                         </div>
-                    <?php endif; ?>
                 </div>
 
-                <!-- Debug Table of Parsed Data -->
-                <div class="card mt-3 border-danger">
-                    <div class="card-header bg-danger text-white">Advanced Debug Data</div>
-                    <div class="card-body small">
-                        <?php foreach($stepIssues as $idx => $issue): ?>
-                            <hr>
-                            <strong>Issue #<?= $idx ?>: <?= htmlspecialchars($issue['code']) ?></strong><br>
-                            Raw Context Length: <?= strlen($issue['context']) ?><br>
-                            <?php 
-                                $parts = explode('|||', $issue['context']);
-                                echo "Parts count: " . count($parts) . "<br>";
-                                if (isset($parts[1])) {
-                                    echo "Payload present. Length: " . strlen($parts[1]) . "<br>";
-                                    $json = json_decode($parts[1], true);
-                                    echo "JSON Decode: " . ($json ? "OK" : "FAILED (Error: " . json_last_error_msg() . ")") . "<br>";
-                                    if ($json) {
-                                        echo "ActiveRect: " . print_r($json['activeRect'] ?? 'MISSING', true) . "<br>";
-                                    }
-                                } else {
-                                    echo "No Payload found in context.<br>";
-                                }
-                            ?>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
+                <!-- Debug Table Removed -->
 
                 <!-- Focus Path Timeline -->
                 <?php
