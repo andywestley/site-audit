@@ -61,19 +61,28 @@ For sites without a standardized `sitemap.xml`, the system includes a **Discover
     *   **Mode**: Toggle between "Sitemap" and "Crawl" in the Site Settings.
 *   **Trigger**: Automatically runs during the import phase if "Crawl" mode is enabled, or can be manually triggered via the CLI or Monitor dashboard.
 
+### Target Compliance & Audit Mandates
+The system is designed to audit against specific legal mandates while simultaneously tracking overall accessibility "Excellence".
+
+*   **WCAG 2.2 Baseline**: The application is standardized to **WCAG 2.2** as the minimum required version. Options for legacy 2.0 and 2.1 has been deprecated to ensure all audits meet modern standards.
+*   **Custom Compliance Levels**: Sites can be configured to target **Level A**, **Level AA** (Standard), or **Level AAA** (Optimal).
+*   **Intelligent Penalty Filtering**: The core **Compliance Score** only reflects failures within the chosen mandate. For example, if a site targets AA, AAA failures are tracked for "Excellence" but do not lower the primary compliance grade.
+*   **Dynamic Visual Highlighting**: The dashboard automatically dims ("lowlights") issues that fall outside the current audit scope, allowing teams to focus on their primary legal requirements first.
+
 ### In-Tool Remediation & Flagging
-65: Maintains clean, actionable reports by allowing practitioners to flag issues that cannot or should not be fixed, without deleting the historical data.
-66: 
-67: *   **Stable Hashing Architecture**: Every issue is assigned a unique **SHA-256 fingerprint** based on its Violation Code, CSS Selector, and Normalized HTML Context. Decisions remain "pinned" to the element even if the page content shifts or the scanner re-crawls the site.
-68: *   **Hierarchical Decision Scoping**:
-69:     *   **Instance**: Flags one specific element on one specific page.
-70:     *   **Page**: Flags all occurrences of an issue type on a specific page.
-71:     *   **Site-wide (Global)**: Flags systemic issues (e.g., third-party widgets) across the entire domain.
-72: *   **User Experience (UX) Flow**:
-73:     *   **Justification Log**: Practitioners can record the rationale for every decision (e.g., "Accepted risk: Legacy widget slated for replacement Q3") to maintain an audit trail.
-74:     *   **Scoring Integrity**: Remediated items are automatically excluded from Weighted Scores and "To-Do" counts. The UI maintains transparency by showing both the "Raw Score" and the "Target Score".
-75:     *   **Audit Trail**: A dedicated "Remediated & Ignored" log allows compliance officers to review and revoke decisions.
-76: *   **Status Types**: Supports `False Positive`, `Won't Fix`, `Misidentified`, `Needs Review`, and `Third-Party Issue`.
+
+Maintains clean, actionable reports by allowing practitioners to flag issues that cannot or should not be fixed, without deleting the historical data.
+
+*   **Stable Hashing Architecture**: Every issue is assigned a unique **SHA-256 fingerprint** based on its Violation Code, CSS Selector, and Normalized HTML Context. Decisions remain "pinned" to the element even if the page content shifts or the scanner re-crawls the site.
+*   **Hierarchical Decision Scoping**:
+    *   **Instance**: Flags one specific element on one specific page.
+    *   **Page**: Flags all occurrences of an issue type on a specific page.
+    *   **Site-wide (Global)**: Flags systemic issues (e.g., third-party widgets) across the entire domain.
+*   **User Experience (UX) Flow**:
+    *   **Justification Log**: Practitioners can record the rationale for every decision (e.g., "Accepted risk: Legacy widget slated for replacement Q3") to maintain an audit trail.
+    *   **Scoring Integrity**: Remediated items are automatically excluded from Weighted Scores and "To-Do" counts. The UI maintains transparency by showing both the "Raw Score" and the "Target Score".
+    *   **Audit Trail**: A dedicated "Remediated & Ignored" log allows compliance officers to review and revoke decisions.
+*   **Status Types**: Supports `False Positive`, `Won't Fix`, `Misidentified`, `Needs Review`, and `Third-Party Issue`.
 
 ### Analysis Types & Methodology
 
