@@ -12,10 +12,31 @@ use App\Database;
 use App\Logger;
 
 $site_id = $_GET['site_id'] ?? null;
+$db = new Database(__DIR__ . '/../db/database.sqlite');
+$pdo = $db->getPdo();
+
+$breadcrumbs = [
+    ['label' => 'Home', 'url' => '/'],
+];
+
+if ($site_id) {
+    $stmt = $pdo->prepare("SELECT name FROM sites WHERE id = ?");
+    $stmt->execute([$site_id]);
+    $siteName = $stmt->fetchColumn();
+    
+    if ($siteName) {
+        $breadcrumbs[] = ['label' => $siteName, 'url' => "site.php?id=$site_id"];
+    } else {
+        $breadcrumbs[] = ['label' => 'Admin Settings', 'url' => 'settings.php'];
+    }
+} else {
+    $breadcrumbs[] = ['label' => 'Admin Settings', 'url' => 'settings.php'];
+}
+$breadcrumbs[] = ['label' => 'Database Maintenance'];
+
 if (!$site_id) {
     // Show Site Selector if no ID provided
-    $db = new Database(__DIR__ . '/../db/database.sqlite');
-    $stmt = $db->getPdo()->query("SELECT id, name FROM sites");
+    $stmt = $pdo->query("SELECT id, name FROM sites");
     $sites = $stmt->fetchAll(PDO::FETCH_ASSOC);
     ?>
     <div class="container mt-5">

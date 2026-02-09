@@ -26,10 +26,9 @@ CREATE TABLE IF NOT EXISTS pages (
     url TEXT NOT NULL,
     status TEXT DEFAULT 'queued', -- queued, scanned, error, processing, excluded, unscannable
     last_checked DATETIME,
-    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE,
+    UNIQUE(site_id, url)
 );
--- Unique index handling (previously done via constraint or index)
-CREATE UNIQUE INDEX IF NOT EXISTS idx_pages_site_url ON pages (site_id, url);
 
 CREATE TABLE IF NOT EXISTS issues (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
