@@ -480,7 +480,7 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
       </div>
       <div class="modal-body p-4">
          <div class="text-center mb-4">
-             <div class="display-2 fw-bold text-primary"><?= $interactiveStats['score'] ?></div>
+             <div class="display-2 fw-bold text-primary"><?= $journeyStats['score'] ?></div>
              <p class="mb-0 text-muted">Measures interaction quality against target <strong>WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?></strong>.</p>
          </div>
 
@@ -506,7 +506,7 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
                      <tr>
                          <td><strong>1. Interaction Density</strong></td>
                          <td class="text-center">60%</td>
-                         <td class="text-center fw-bold text-primary"><?= $interactiveStats['breakdown']['compliance'] ?></td>
+                         <td class="text-center fw-bold text-primary"><?= $journeyStats['breakdown']['compliance'] ?></td>
                          <td>
                              <small>Penalizes functional blockers like <strong>Keyboard Traps</strong>, <strong>Focus Loss</strong>, and <strong>Silent Updates</strong>.</small>
                          </td>
@@ -514,7 +514,7 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
                      <tr>
                          <td><strong>2. Flow Health</strong></td>
                          <td class="text-center">20%</td>
-                         <td class="text-center fw-bold text-primary"><?= $interactiveStats['breakdown']['breadth'] ?></td>
+                         <td class="text-center fw-bold text-primary"><?= $journeyStats['breakdown']['breadth'] ?></td>
                          <td>
                              <small>Percentage of steps completed without "Critical" AA failures.</small>
                          </td>
@@ -522,7 +522,7 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
                      <tr>
                          <td><strong>3. Advanced Heuristics</strong></td>
                          <td class="text-center">20%</td>
-                         <td class="text-center fw-bold text-primary"><?= $interactiveStats['breakdown']['excellence'] ?></td>
+                         <td class="text-center fw-bold text-primary"><?= $journeyStats['breakdown']['excellence'] ?></td>
                          <td>
                              <small>Excellence score for passing advanced checks like Focus Occlusion and Layout Shifts (CLS).</small>
                          </td>

@@ -238,9 +238,7 @@ document.querySelectorAll('.btn-scan-journey').forEach(btn => {
         this.disabled = true;
         this.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
 
-        if (window.Logger) window.Logger.info('Initiating manual journey scan', {journey_id: id});
-
-        fetch('api/queue_journey.php', {
+        fetch('api/queue_scan.php', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({ journey_id: id })
@@ -248,20 +246,16 @@ document.querySelectorAll('.btn-scan-journey').forEach(btn => {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                if (window.Logger) window.Logger.info('Journey queued successfully', {journey_id: id});
                 alert('Journey queued successfully!');
+                location.reload();
             } else {
-                const errMsg = data.error || 'Unknown error';
-                if (window.Logger) window.Logger.error('Journey queue failed', {error: errMsg, journey_id: id});
-                alert('Error: ' + errMsg);
+                alert('Error: ' + (data.error || 'Unknown error'));
             }
             this.disabled = false;
             this.innerHTML = origText;
         })
         .catch(err => {
-            if (window.Logger) window.Logger.error('Journey scan request network/parsing error', {error: err.toString(), journey_id: id});
-            else console.error(err);
-            
+            console.error(err);
             alert('Request failed. See logs for details.');
             this.disabled = false;
             this.innerHTML = origText;
