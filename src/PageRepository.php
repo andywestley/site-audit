@@ -107,4 +107,10 @@ class PageRepository {
         $stmtUpd = $this->pdo->prepare("UPDATE pages SET status = 'queued', last_checked = NULL WHERE url = ? AND site_id = ?");
         $stmtUpd->execute([$jUrl, $siteId]);
     }
+
+    public function getSitePageCount(int $siteId): int {
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND url NOT LIKE 'JOURNEY:%'");
+        $stmt->execute([$siteId]);
+        return (int)$stmt->fetchColumn();
+    }
 }

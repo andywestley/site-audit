@@ -196,4 +196,8 @@ class ReportRepository {
     public function getJourneyRunStats(int $siteId, int $journeyId): ?array {
         return $this->pageRepo->getJourneyRunStats($siteId, $journeyId);
     }
+
+    public function getSitePageCount(int $siteId): int {
+        return $this->pageRepo->getSitePageCount($siteId);
+    }
 }

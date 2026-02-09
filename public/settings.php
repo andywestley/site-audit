@@ -172,6 +172,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
              $error = "Passwords do not match.";
          }
     }
+
+    if ($_POST['action'] === 'normalize_tags') {
+        $migrationScript = __DIR__ . '/../db/updates/update_db_v26_normalize_tags.php';
+        if (file_exists($migrationScript)) {
+            ob_start();
+            include $migrationScript;
+            $migrationOutput = ob_get_clean();
+            $success = "Tag normalization complete. Check output below.";
+        } else {
+            $error = "Migration script not found.";
+        }
+    }
 }
 
 // Fetch current
@@ -379,6 +391,10 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 <a href="admin_logs.php" class="btn btn-outline-dark"><i class="bi bi-journal-text me-2"></i> View Logs</a>
                                 <a href="verify_db.php" class="btn btn-outline-info"><i class="bi bi-shield-check me-2"></i> Verify DB Schema</a>
                                 <a href="cleanup_duplicates.php" class="btn btn-outline-danger"><i class="bi bi-trash me-2"></i> Clean Up Data</a>
+                                <form method="post" style="display:inline;">
+                                    <input type="hidden" name="action" value="normalize_tags">
+                                    <button type="submit" class="btn btn-outline-primary"><i class="bi bi-tag-fill me-2"></i> Normalize Score Tags</button>
+                                </form>
                                 <a href="migrate.php" class="btn btn-outline-warning"><i class="bi bi-database-fill-gear me-2"></i> Run Migrations</a>
                             </div>
 
@@ -397,6 +413,13 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             <?php if (isset($debugOutput) && $debugOutput): ?>
                                 <div class="alert alert-dark font-monospace" style="max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 0.8em; background: #111; color: #0f0;">
 <?= htmlspecialchars($debugOutput) ?>
+                                </div>
+                            <?php endif; ?>
+
+                            <?php if (isset($migrationOutput) && $migrationOutput): ?>
+                                <div class="alert alert-primary font-monospace" style="max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 0.8em;">
+<strong>Tag Normalization Output:</strong>
+<?= htmlspecialchars($migrationOutput) ?>
                                 </div>
                             <?php endif; ?>
 

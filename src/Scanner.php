@@ -239,40 +239,40 @@ class Scanner {
     private function getWcagCriteria($code) {
         $mapping = [
             // Image Accessibility
-            'NO_ALT' => '1.1.1 Non-text Content',
-            'EMPTY_ALT' => '1.1.1 Non-text Content',
-            'FILENAME_ALT' => '1.1.1 Non-text Content',
+            'NO_ALT' => 'wcag2a,wcag111',
+            'EMPTY_ALT' => 'wcag2a,wcag111',
+            'FILENAME_ALT' => 'wcag2a,wcag111',
             
             // Color Contrast
-            'LOW_CONTRAST' => '1.4.3 Contrast (Minimum)',
-            'INVALID_COLOR' => '4.1.1 Parsing (CSS Syntax)',
-            'INVALID_SIZE' => '4.1.1 Parsing (CSS Syntax)',
+            'LOW_CONTRAST' => 'wcag2aa,wcag143',
+            'INVALID_COLOR' => 'best-practice',
+            'INVALID_SIZE' => 'best-practice',
             
             // Link Accessibility - Text
-            'EMPTY_LINK' => '2.4.4 Link Purpose (In Context)',
-            'POOR_LINK_TEXT' => '2.4.4 Link Purpose (In Context)',
-            'URL_LINK_TEXT' => '2.4.4 Link Purpose (In Context)',
+            'EMPTY_LINK' => 'wcag2a,wcag244',
+            'POOR_LINK_TEXT' => 'wcag2a,wcag244',
+            'URL_LINK_TEXT' => 'wcag2a,wcag244',
             
             // Link Accessibility - Quality/Best Practice
-            'DEAD' => 'Best Practice (Broken Link)',
-            'SLOW_CONNECTION' => 'Best Practice (Performance)',
-            'REDIRECT' => 'Best Practice (SEO)',
-            'DOMAIN_OVERLAP' => 'Best Practice (SEO)',
-            'BAD_TEXT_LENGTH' => 'Best Practice (Usability)',
-            'UNCLEAR_PDF_LINK' => '3.2.4 Consistent Identification',
-            'UNCLEAR_DOWNLOAD_LINK' => '3.2.4 Consistent Identification',
+            'DEAD' => 'best-practice',
+            'SLOW_CONNECTION' => 'best-practice',
+            'REDIRECT' => 'best-practice',
+            'DOMAIN_OVERLAP' => 'best-practice',
+            'BAD_TEXT_LENGTH' => 'best-practice',
+            'UNCLEAR_PDF_LINK' => 'wcag2aa,wcag324',
+            'UNCLEAR_DOWNLOAD_LINK' => 'wcag2aa,wcag324',
             
             // Heading Structure
-            'HEADING_SKIPPED' => '1.3.1 Info and Relationships',
-            'NO_HEADING' => '1.3.1 Info and Relationships',
+            'HEADING_SKIPPED' => 'wcag2a,wcag131',
+            'NO_HEADING' => 'wcag2a,wcag131',
 
             // Best Practices (Custom codes)
-            'BP.ARIA.BROKENREF' => '1.3.1 Info and Relationships',
-            'BP.LINK.SUSPICIOUSTEXT' => '2.4.4 Link Purpose (In Context)',
-            'BP.NAV.NOSKIPLINK' => '2.4.1 Bypass Blocks',
-            'BP.ARIA.REDUNDANTROLE' => '4.1.1 Parsing'
+            'BP.ARIA.BROKENREF' => 'wcag2a,wcag131',
+            'BP.LINK.SUSPICIOUSTEXT' => 'wcag2a,wcag244',
+            'BP.NAV.NOSKIPLINK' => 'wcag2a,wcag241',
+            'BP.ARIA.REDUNDANTROLE' => 'wcag2a,wcag411'
         ];
 
-        return $mapping[$code] ?? 'Best Practice / Other';
+        return $mapping[$code] ?? 'best-practice';
     }
 }
