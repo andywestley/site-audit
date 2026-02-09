@@ -358,22 +358,25 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             <input type="time" name="scan_time" class="form-control" value="00:00">
                         </div>
 
-                        <div class="row g-3 mb-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Target WCAG Version</label>
-                                <select name="target_version" class="form-select">
-                                    <option value="2.0">WCAG 2.0</option>
-                                    <option value="2.1">WCAG 2.1</option>
-                                    <option value="2.2" selected>WCAG 2.2</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Compliance Level</label>
-                                <select name="target_level" class="form-select">
-                                    <option value="A">Level A</option>
-                                    <option value="AA" selected>Level AA</option>
-                                    <option value="AAA">Level AAA</option>
-                                </select>
+                        <div class="mb-3 p-3 bg-light rounded border border-warning-subtle">
+                            <h6 class="small fw-bold text-muted mb-2 text-uppercase"><i class="bi bi-bullseye me-2"></i>Audit Mandate & Compliance Target</h6>
+                            <p class="small text-muted mb-3">Define your target mandate. Failing grades within this target will penalize your <strong>primary score</strong>. Issues outside this target are tracked as recommendations.</p>
+                            
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold">Target WCAG Version</label>
+                                    <select name="target_version" class="form-select form-select-sm">
+                                        <option value="2.2" selected>WCAG 2.2 (Current Standard)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold">Compliance Level</label>
+                                    <select name="target_level" class="form-select form-select-sm">
+                                        <option value="A">Level A (Minimum)</option>
+                                        <option value="AA" selected>Level AA (Standard)</option>
+                                        <option value="AAA">Level AAA (Optimal)</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
                         

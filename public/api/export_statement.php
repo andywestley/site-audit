@@ -285,6 +285,7 @@ try {
 
     $snap = $repo->getLiveSnapshot($site_id);
     $targetV = $site['target_version'] ?? '2.2';
+    if ((float)$targetV < 2.2) $targetV = '2.2'; // Floor at 2.2
     $targetL = $site['target_level'] ?? 'AA';
     
     $scoreStats = $repo->calculateScore($snap); 

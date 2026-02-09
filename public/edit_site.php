@@ -241,25 +241,31 @@ require_once __DIR__ . '/includes/header.php';
 
                                     <div class="col-12"><hr class="my-2"></div>
 
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold">Target WCAG Version</label>
-                                        <select name="target_version" class="form-select">
-                                            <option value="2.0" <?= ($site['target_version'] ?? '') === '2.0' ? 'selected' : '' ?>>WCAG 2.0</option>
-                                            <option value="2.1" <?= ($site['target_version'] ?? '') === '2.1' ? 'selected' : '' ?>>WCAG 2.1</option>
-                                            <option value="2.2" <?= ($site['target_version'] ?? '2.2') === '2.2' ? 'selected' : '' ?>>WCAG 2.2 (Recommended)</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold">Target Compliance Level</label>
-                                        <select name="target_level" class="form-select">
-                                            <option value="A" <?= ($site['target_level'] ?? '') === 'A' ? 'selected' : '' ?>>Level A (Essential)</option>
-                                            <option value="AA" <?= ($site['target_level'] ?? 'AA') === 'AA' ? 'selected' : '' ?>>Level AA (Standard)</option>
-                                            <option value="AAA" <?= ($site['target_level'] ?? '') === 'AAA' ? 'selected' : '' ?>>Level AAA (Optimal)</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-12">
-                                        <div class="alert alert-info py-2 mb-0 small">
-                                            <i class="bi bi-info-circle"></i> Issues exceeding this target will still be recorded but won't penalize the primary compliance score.
+                                    <div class="col-12 mt-4">
+                                        <div class="card border-warning-subtle shadow-sm">
+                                            <div class="card-header bg-light py-2">
+                                                <h6 class="mb-0 small fw-bold text-muted text-uppercase"><i class="bi bi-bullseye me-2"></i>Audit Mandate & Compliance Target</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <p class="small text-muted mb-3">Select the WCAG version and level you are legally or contractually required to meet. Failing criteria within this target will penalize your <strong>primary compliance score</strong>. Issues outside this target are tracked as recommended enhancements.</p>
+                                                
+                                                <div class="row g-3">
+                                                    <div class="col-md-6">
+                                                        <label class="form-label fw-bold small">Target WCAG Version</label>
+                                                        <select name="target_version" class="form-select">
+                                                            <option value="2.2" selected>WCAG 2.2 (Current Standard)</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label fw-bold small">Target Compliance Level</label>
+                                                        <select name="target_level" class="form-select">
+                                                            <option value="A" <?= ($site['target_level'] ?? '') === 'A' ? 'selected' : '' ?>>Level A (Minimum)</option>
+                                                            <option value="AA" <?= ($site['target_level'] ?? 'AA') === 'AA' ? 'selected' : '' ?>>Level AA (Standard)</option>
+                                                            <option value="AAA" <?= ($site['target_level'] ?? '') === 'AAA' ? 'selected' : '' ?>>Level AAA (Optimal)</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>

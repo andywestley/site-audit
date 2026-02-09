@@ -147,7 +147,14 @@
             <div class="card h-100 shadow-sm border-0 <?= $c['border'] ?? '' ?> <?= ($c['is_beyond'] ?? false) ? 'opacity-50' : '' ?>" 
                  style="<?= ($c['is_beyond'] ?? false) ? 'filter: grayscale(1); transition: opacity 0.3s;' : '' ?>">
                 <div class="card-body text-center p-3">
-                     <h6 class="card-subtitle mb-3 text-muted text-uppercase" style="font-size: 0.75rem;"><?= $c['title'] ?></h6>
+                     <h6 class="card-subtitle mb-3 text-muted text-uppercase d-flex align-items-center justify-content-center" style="font-size: 0.75rem;">
+                         <?= $c['title'] ?>
+                         <?php if ($c['is_beyond'] ?? false): ?>
+                             <i class="bi bi-info-circle ms-1 cursor-pointer" 
+                                data-bs-toggle="tooltip" 
+                                title="This category is beyond your current target. Issues here lower your 'Excellence' score but do not penalize primary compliance."></i>
+                         <?php endif; ?>
+                     </h6>
                      
                      <div class="mb-3">
                         <div class="fs-2 fw-bold text-dark"><?= number_format($c['unique']) ?></div>

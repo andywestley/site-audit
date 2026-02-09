@@ -150,7 +150,7 @@ class ScoringService {
     }
 
     public function classifyTag(string $tag, string $targetVersion, string $targetLevel): string {
-        if ($tag === 'section508') return 'IN_SCOPE'; // Always in scope for compliance?
+        if ($tag === 'section508') return 'BEYOND'; // Treat as extra-compliance beyond WCAG
         if (!str_contains($tag, 'wcag')) return 'BEYOND'; // Best practice, act rules etc
 
         // Extract version and level
@@ -162,6 +162,7 @@ class ScoringService {
         $level = strlen($m[3]); // 1=A, 2=AA, 3=AAA
 
         $targetVNum = (float)$targetVersion;
+        if ($targetVNum < 2.2) $targetVNum = 2.2; // WCAG 2.2 is the floor
         $tagVNum = (float)($vMajor . '.' . $vMinor);
         
         $targetLvlNum = ['A'=>1, 'AA'=>2, 'AAA'=>3][$targetLevel] ?? 2;
