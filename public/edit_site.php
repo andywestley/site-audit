@@ -45,12 +45,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $cookie_selector = $_POST['cookie_selector'] ?? null;
         $extra_css = $_POST['extra_css'] ?? null;
         
+        $target_version = $_POST['target_version'] ?? '2.2';
+        $target_level = $_POST['target_level'] ?? 'AA';
+        
         $sql = "UPDATE sites SET 
                 name = ?, enabled = ?, frequency = ?, scan_time = ?,
                 org_name = ?, statement_contact_email = ?, statement_contact_phone = ?,
                 statement_response_days = ?, statement_feedback_contact = ?, statement_fix_date = ?,
                 cookie_selector = ?, extra_css = ?,
-                discovery_mode = ?, max_pages = ?, crawl_throttle = ?, run_crawl_on_import = ?
+                discovery_mode = ?, max_pages = ?, crawl_throttle = ?, run_crawl_on_import = ?,
+                target_version = ?, target_level = ?
                 WHERE id = ?";
                 
         $stmt = $pdo->prepare($sql);
@@ -60,6 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $statement_response_days, $statement_feedback_contact, $statement_fix_date,
             $cookie_selector, $extra_css,
             $discovery_mode, $max_pages, $crawl_throttle, $run_crawl_on_import,
+            $target_version, $target_level,
             $id
         ]);
         
@@ -312,6 +317,31 @@ require_once __DIR__ . '/includes/header.php';
                             <!-- TAB: SCANNER -->
                             <div class="tab-pane fade" id="scanner">
                                 <h5 class="mb-3 text-secondary">Scanner Configuration</h5>
+                                
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Target WCAG Version</label>
+                                        <select name="target_version" class="form-select">
+                                            <option value="2.0" <?= ($site['target_version'] ?? '') === '2.0' ? 'selected' : '' ?>>WCAG 2.0</option>
+                                            <option value="2.1" <?= ($site['target_version'] ?? '') === '2.1' ? 'selected' : '' ?>>WCAG 2.1</option>
+                                            <option value="2.2" <?= ($site['target_version'] ?? '2.2') === '2.2' ? 'selected' : '' ?>>WCAG 2.2 (Recommended)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Target Compliance Level</label>
+                                        <select name="target_level" class="form-select">
+                                            <option value="A" <?= ($site['target_level'] ?? '') === 'A' ? 'selected' : '' ?>>Level A (Essential)</option>
+                                            <option value="AA" <?= ($site['target_level'] ?? 'AA') === 'AA' ? 'selected' : '' ?>>Level AA (Standard)</option>
+                                            <option value="AAA" <?= ($site['target_level'] ?? '') === 'AAA' ? 'selected' : '' ?>>Level AAA (Optimal)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="alert alert-info py-2 small">
+                                            <i class="bi bi-info-circle"></i> Issues exceeding this target will still be recorded but won't penalize the primary compliance score.
+                                        </div>
+                                    </div>
+                                </div>
+
                                 <div class="mb-3">
                                     <label class="form-label">Cookie Consent Selector</label>
                                     <input type="text" class="form-control" name="cookie_selector" value="<?= htmlspecialchars($site['cookie_selector'] ?? '') ?>" placeholder="e.g. #accept-cookies-btn">

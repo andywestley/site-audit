@@ -121,6 +121,7 @@ class StatsRepository {
         }
 
         return [
+            'site_id' => $siteId,
             'total_issues' => $total_issues,
             'total_pages' => $total_pages,
             'issue_breakdown' => json_encode($tagCounts),
@@ -173,6 +174,7 @@ class StatsRepository {
         }
 
         return [
+            'site_id' => $siteId,
             'total_issues' => $total_issues,
             'total_pages' => $total_pages,
             'issue_breakdown' => json_encode($tagCounts),

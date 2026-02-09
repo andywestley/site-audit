@@ -1,5 +1,10 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1><?= htmlspecialchars($site['name']) ?></h1>
+    <div class="d-flex align-items-center">
+        <h1 class="mb-0 me-3"><?= htmlspecialchars($site['name']) ?></h1>
+        <span class="badge bg-outline-secondary border text-secondary fw-normal">
+            Target: WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?>
+        </span>
+    </div>
     
     <div>
         <!-- Actions Dropdown -->

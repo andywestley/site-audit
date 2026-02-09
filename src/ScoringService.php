@@ -40,87 +40,76 @@ class ScoringService {
         ];
     }
 
-    public function calculateScore(array $snapshot): array {
+    public function calculateScore(array $snapshot, string $targetVersion = '2.2', string $targetLevel = 'AA'): array {
         if (!$snapshot || ($snapshot['total_pages'] ?? 0) <= 0) {
             return [
                 'score' => 0, 
-                'breakdown' => ['compliance' => 0, 'best_practice' => 0, 'excellence' => 0],
+                'breakdown' => ['compliance' => 0, 'breadth' => 0, 'excellence' => 0],
                 'counts' => ['A'=>0,'AA'=>0,'AAA'=>0,'508'=>0,'BP'=>0,'Review'=>0],
-                'total_pages' => 0
+                'total_pages' => 0,
+                'target' => "WCAG $targetVersion $targetLevel"
             ];
         }
 
         $bd = json_decode($snapshot['issue_breakdown'] ?? '{}', true);
         if (!is_array($bd)) $bd = [];
         
-        // Unique Breakdown
-        $uniqueBd = isset($snapshot['unique_breakdown']) ? json_decode($snapshot['unique_breakdown'], true) : $bd; // Fallback to total
+        $uniqueBd = isset($snapshot['unique_breakdown']) ? json_decode($snapshot['unique_breakdown'], true) : $bd;
         if (!is_array($uniqueBd)) $uniqueBd = $bd;
 
-        // 1. Consolidate Counts (Total vs Unique)
-        // Helper to sum tags
-        $sumTags = fn($arr, $tags) => array_sum(array_map(fn($t) => $arr[$t]??0, $tags));
-        
-        $tagsA = ['wcag2a', 'wcag21a', 'wcag22a'];
-        $tagsAA = ['wcag2aa', 'wcag21aa', 'wcag22aa'];
-        $tagsAAA = ['wcag2aaa', 'wcag21aaa', 'wcag22aaa'];
-        
-        $totalA = $sumTags($bd, $tagsA);
-        $totalAA = $sumTags($bd, $tagsAA);
-        $totalAAA = $sumTags($bd, $tagsAAA);
-        $total508 = $bd['section508'] ?? 0;
-        
-        $uniqueA = $sumTags($uniqueBd, $tagsA);
-        $uniqueAA = $sumTags($uniqueBd, $tagsAA);
-        $uniqueAAA = $sumTags($uniqueBd, $tagsAAA);
-        
         $totalPages = $snapshot['total_pages'];
-        
-        // --- SCORE COMPONENT 1: ISSUE DENSITY (60%) ---
-        // Formula: Effective Errors = (Unique * 0.8) + (Total * 0.2)
-        // We sum effective errors across categories with Weights.
-        
-        $calcEffective = function($total, $unique, $weight) {
-            $effCount = ($unique * 0.8) + ($total * 0.2);
-            return $effCount * $weight;
-        };
 
-        $wA = 3.0; $wAA = 2.0; $w508 = 2.0;
+        // --- TAG CLASSIFICATION ---
+        $inScopeTotal = 0;
+        $inScopeUniqueCount = 0;
+        $inScopeUniqueCriteria = [];
         
-        $effA = $calcEffective($totalA, $uniqueA, $wA);
-        $effAA = $calcEffective($totalAA, $uniqueAA, $wAA);
-        $eff508 = $calcEffective($total508, ($uniqueBd['section508']??0), $w508);
-        
-        $totalEffectiveErrors = $effA + $effAA + $eff508;
-        $density = $totalEffectiveErrors / $totalPages;
-        
-        // Decay K=5 (5 weighted effective errors per page = 50% score)
+        $beyondScopeTotal = 0;
+        $beyondScopeUniqueCount = 0;
+
+        $totalA = 0; $totalAA = 0; $totalAAA = 0; $total508 = 0; $totalBP = 0;
+        $uniqueA = 0; $uniqueAA = 0; $uniqueAAA = 0;
+
+        foreach ($bd as $tag => $count) {
+            $uniqueCount = $uniqueBd[$tag] ?? 0;
+            $classification = $this->classifyTag($tag, $targetVersion, $targetLevel);
+
+            // Basic Counts for UI
+            if (str_contains($tag, 'wcag')) {
+                if (str_ends_with($tag, 'aaa')) { $totalAAA += $count; $uniqueAAA += $uniqueCount; }
+                elseif (str_ends_with($tag, 'aa')) { $totalAA += $count; $uniqueAA += $uniqueCount; }
+                elseif (str_ends_with($tag, 'a')) { $totalA += $count; $uniqueA += $uniqueCount; }
+            } elseif ($tag === 'section508') {
+                $total508 += $count;
+            } elseif ($tag === 'best-practice') {
+                $totalBP += $count;
+            }
+
+            if ($classification === 'IN_SCOPE') {
+                $weight = $this->getTagWeight($tag);
+                $inScopeTotal += (($uniqueCount * 0.8) + ($count * 0.2)) * $weight;
+                if ($uniqueCount > 0) $inScopeUniqueCriteria[] = $tag;
+            } else {
+                // Beyond target or Best Practice
+                $weight = $this->getTagWeight($tag);
+                $beyondScopeTotal += (($uniqueCount * 0.8) + ($count * 0.2)) * $weight;
+            }
+        }
+
+        // --- SCORE COMPONENT 1: COMPLIANCE DENSITY (60%) ---
+        $density = $inScopeTotal / $totalPages;
         $kDensity = 5; 
         $densityScore = $density > 0 ? (100 / (1 + ($density / $kDensity))) : 100;
 
         // --- SCORE COMPONENT 2: CRITERIA BREADTH (20%) ---
-        // Penalty for % of WCAG criteria failed.
-        // Baseline: 50 success criteria.
-        
-        $uniqueCriteriaCount = 0;
-        foreach ($uniqueBd as $tag => $cnt) {
-             if ($cnt > 0 && (str_contains($tag, 'wcag') || $tag === 'section508')) {
-                 $uniqueCriteriaCount++;
-             }
-        }
-        // Baseline
-        $baseline = 50; 
-        $breadthPenalty = ($uniqueCriteriaCount / $baseline) * 100; // % of criteria failed
+        $uniqueCriteriaCount = count(array_unique($inScopeUniqueCriteria));
+        $baseline = 30; // Reduced baseline for targeted criteria
+        $breadthPenalty = ($uniqueCriteriaCount / $baseline) * 100;
         $breadthScore = max(0, 100 - $breadthPenalty);
 
         // --- SCORE COMPONENT 3: EXCELLENCE (20%) ---
-        // Bonus for Best Practice / AAA
-        
-        $effAAA = $calcEffective($totalAAA, $uniqueAAA, 1.0);
-        $effBP = $calcEffective(($bd['best-practice']??0), ($uniqueBd['best-practice']??0), 0.5);
-        
-        $effExcellence = $effAAA + $effBP;
-        $excDensity = $effExcellence / $totalPages;
+        // Excellence is penalized by beyond-scope failures and BP failures
+        $excDensity = $beyondScopeTotal / $totalPages;
         $kExc = 15;
         $excScore = $excDensity > 0 ? (100 / (1 + ($excDensity / $kExc))) : 100;
 
@@ -130,24 +119,62 @@ class ScoringService {
 
         return [
             'score' => $finalScore,
+            'target' => "WCAG $targetVersion $targetLevel",
             'breakdown' => [
                 'compliance' => round($densityScore),
                 'breadth' => round($breadthScore),
                 'excellence' => round($excScore)
             ],
-            'counts' => [ // Total Counts for Display
+            'counts' => [
                 'A' => $totalA,
                 'AA' => $totalAA,
                 'AAA' => $totalAAA,
                 '508' => $total508,
-                'BP' => $bd['best-practice']??0,
-                'Review' => $bd['review-item']??0
+                'BP' => $totalBP,
+                'Review' => $bd['review-item'] ?? 0
             ],
-            'unique_counts' => [ // Pass back for UI if needed
+            'unique_counts' => [
                 'A' => $uniqueA,
-                'AA' => $uniqueAA
+                'AA' => $uniqueAA,
+                'AAA' => $uniqueAAA
             ],
             'total_pages' => $totalPages
         ];
+    }
+
+    public function classifyTag(string $tag, string $targetVersion, string $targetLevel): string {
+        if ($tag === 'section508') return 'IN_SCOPE'; // Always in scope for compliance?
+        if (!str_contains($tag, 'wcag')) return 'BEYOND'; // Best practice, act rules etc
+
+        // Extract version and level
+        // Tag format: wcag2a, wcag21aa, wcag22aaa
+        if (!preg_match('/wcag(\d)(\d)?(a+)/', $tag, $m)) return 'BEYOND';
+        
+        $vMajor = $m[1];
+        $vMinor = $m[2] === '' ? 0 : (int)$m[2];
+        $level = strlen($m[3]); // 1=A, 2=AA, 3=AAA
+
+        $targetVNum = (float)$targetVersion;
+        $tagVNum = (float)($vMajor . '.' . $vMinor);
+        
+        $targetLvlNum = ['A'=>1, 'AA'=>2, 'AAA'=>3][$targetLevel] ?? 2;
+
+        // In scope if version <= target AND level <= target
+        if ($tagVNum <= $targetVNum && $level <= $targetLvlNum) {
+            return 'IN_SCOPE';
+        }
+
+        return 'BEYOND';
+    }
+
+    private function getTagWeight(string $tag): float {
+        if (str_contains($tag, 'wcag')) {
+            if (str_ends_with($tag, 'aaa')) return 1.0;
+            if (str_ends_with($tag, 'aa')) return 2.0;
+            if (str_ends_with($tag, 'a')) return 3.0;
+        }
+        if ($tag === 'section508') return 2.0;
+        if ($tag === 'best-practice') return 0.5;
+        return 1.0;
     }
 }

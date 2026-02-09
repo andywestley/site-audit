@@ -146,7 +146,19 @@ class ReportRepository {
     }
 
     public function calculateScore(array $snapshot): array {
-        return $this->scoringService->calculateScore($snapshot);
+        $siteId = $snapshot['site_id'] ?? null;
+        $targetVersion = '2.2';
+        $targetLevel = 'AA';
+
+        if ($siteId) {
+            $site = $this->getSite($siteId);
+            if ($site) {
+                $targetVersion = $site['target_version'] ?? '2.2';
+                $targetLevel = $site['target_level'] ?? 'AA';
+            }
+        }
+
+        return $this->scoringService->calculateScore($snapshot, $targetVersion, $targetLevel);
     }
     
     // --- Helper Proxy ---
@@ -156,6 +168,16 @@ class ReportRepository {
 
     public function formatIssueTitle(string $message, string $criteriaStr, string $code = ''): string {
         return $this->violationRepo->enrichMessage($message, $criteriaStr, $code);
+    }
+
+    public function isIssueInScope(string $wcagCriteria, string $targetVersion, string $targetLevel): bool {
+        $tags = explode(',', $wcagCriteria);
+        foreach ($tags as $tag) {
+            if ($this->scoringService->classifyTag(trim($tag), $targetVersion, $targetLevel) === 'IN_SCOPE') {
+                return true;
+            }
+        }
+        return false;
     }
     
     public function getWcagDefinitions(): array {

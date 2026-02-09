@@ -318,9 +318,9 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
-         <div class="text-center mb-4">
+          <div class="text-center mb-4">
              <div class="display-2 fw-bold text-success"><?= $staticStats['score'] ?></div>
-             <p class="mb-0 text-muted">Measures technical compliance across <strong><?= number_format($staticStats['total_pages']) ?></strong> pages.</p>
+             <p class="mb-0 text-muted">Measures target compliance (<strong>WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?></strong>) across <strong><?= number_format($staticStats['total_pages']) ?></strong> pages.</p>
          </div>
 
          <div class="table-responsive">
@@ -377,7 +377,7 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
       <div class="modal-body p-4">
          <div class="text-center mb-4">
              <div class="display-2 fw-bold text-primary"><?= $interactiveStats['score'] ?></div>
-             <p class="mb-0 text-muted">Measures accessibility of <strong><?= number_format($interactiveStats['total_pages']) ?></strong> critical user journeys.</p>
+             <p class="mb-0 text-muted">Measures interaction quality against target <strong>WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?></strong>.</p>
          </div>
 
          <div class="row mb-4">

@@ -284,13 +284,19 @@ try {
     });
 
     $snap = $repo->getLiveSnapshot($site_id);
+    $targetV = $site['target_version'] ?? '2.2';
+    $targetL = $site['target_level'] ?? 'AA';
+    
     $scoreStats = $repo->calculateScore($snap); 
+    $totalInScopeIssues = $scoreStats['counts']['A'] + $scoreStats['counts']['AA'];
+    if ($targetL === 'AAA') $totalInScopeIssues += $scoreStats['counts']['AAA'];
+    
     $totalAllIssues = array_sum($scoreStats['counts']);
 
     $staticOverviewHtml = $fnRenderSummaryBox([
         ['label' => 'Compliance Status', 'value' => $complianceStatus, 'bold' => true, 'sub' => ''],
-        ['label' => 'WCAG Standard', 'value' => 'Level AA (2.2)', 'bold' => false, 'sub' => ''],
-        ['label' => 'Issues Found', 'value' => $totalAllIssues, 'bold' => false, 'sub' => 'Across all pages']
+        ['label' => 'WCAG Target', 'value' => "Level $targetL ($targetV)", 'bold' => false, 'sub' => 'Audit Mandate'],
+        ['label' => 'Issues Found', 'value' => $totalInScopeIssues, 'bold' => false, 'sub' => 'In-scope violations']
     ]);
 
     // --- 2. Static Analysis Stats ---
@@ -310,26 +316,28 @@ try {
     
 
 
-    // 2b. Details (Grouped by Criteria -> Subheadings)
-    // Refactored to use the grouped array for details, but we need page counts for badges.
-    // The groupedIssues array keys were 'criterion_md5'.
-    // Let's iterate groupedIssues and calculate page counts.
+    // 2b. Details (Grouped by Required vs Recommended)
     $staticDetailsHtml = '';
-    if (empty($groupedIssues)) {
-        $staticDetailsHtml = '<p>No static analysis issues were found.</p>';
-    } else {
-        // V2 Clean Table "Issues arising from static analysis"
-        $staticDetailsHtml = '<table class="data-table"><thead><tr><th style="width: 60%">Issue description</th><th style="width: 40%">Affected Pages</th></tr></thead><tbody>';
+    
+    $requiredIssues = [];
+    $recommendedIssues = [];
+    
+    foreach ($groupedIssues as $g) {
+        if ($repo->isIssueInScope($g['criterion'], $targetV, $targetL)) {
+            $requiredIssues[] = $g;
+        } else {
+            $recommendedIssues[] = $g;
+        }
+    }
+
+    $fnRenderIssueTable = function($issues) {
+        if (empty($issues)) return '<p class="text-muted">No issues identified in this category.</p>';
         
-        foreach ($groupedIssues as $g) {
+        $html = '<table class="data-table"><thead><tr><th style="width: 60%">Issue description</th><th style="width: 40%">Affected Pages</th></tr></thead><tbody>';
+        foreach ($issues as $g) {
             $desc = htmlspecialchars(htmlspecialchars_decode($g['description']));
             $pages = $g['pages'];
-            $pCount = count($pages);
             
-
-            
-            // Bullet list of pages (Limit to 5 for statement readability, or show all?)
-            // Statements usually lists detailed evidence. Let's limit to 10.
             $pageLinks = '<ul style="margin: 0; padding-left: 1.2rem;">';
             $shown = 0;
             foreach($pages as $p) {
@@ -342,12 +350,20 @@ try {
             }
             $pageLinks .= '</ul>';
             
-            $staticDetailsHtml .= '<tr>';
-            $staticDetailsHtml .= '<td>'.($desc) . '</td>';
-            $staticDetailsHtml .= '<td>'.$pageLinks.'</td>';
-            $staticDetailsHtml .= '</tr>';
+            $html .= '<tr><td>'.($desc) . '</td><td>'.$pageLinks.'</td></tr>';
         }
-        $staticDetailsHtml .= '</tbody></table>';
+        $html .= '</tbody></table>';
+        return $html;
+    };
+
+    $staticDetailsHtml = '<h3 style="margin-top:2rem; color: #b00;">Required Remediation</h3>';
+    $staticDetailsHtml .= '<p class="small text-muted">Issues that must be resolved to meet the target mandate (WCAG ' . $targetV . ' ' . $targetL . ').</p>';
+    $staticDetailsHtml .= $fnRenderIssueTable($requiredIssues);
+    
+    if (!empty($recommendedIssues)) {
+        $staticDetailsHtml .= '<h3 style="margin-top:2rem; color: #222;">Recommended Enhancements</h3>';
+        $staticDetailsHtml .= '<p class="small text-muted">Issues that exceed the current compliance target but are recommended for improved accessibility.</p>';
+        $staticDetailsHtml .= $fnRenderIssueTable($recommendedIssues);
     }
     
     // --- Journey Section ---
