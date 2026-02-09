@@ -331,7 +331,6 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
 </div>
 
 <!-- MODALS -->
-<!-- MODALS -->
 <!-- Composite Score Modal -->
 <div class="modal fade" id="compositeScoreModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg">
@@ -351,15 +350,16 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
 
         <h6 class="border-bottom pb-2 mb-3">Formula Breakdown</h6>
         <div class="row g-4 text-center">
-            <div class="col-md-5">
+            <div class="<?= $unifiedStats['interactive_score'] !== null ? 'col-md-5' : 'col-md-5' ?>">
                 <div class="card bg-white border-success h-100">
-                    <div class="card-header bg-success text-white fw-bold">Static Analysis (80%)</div>
+                    <div class="card-header bg-success text-white fw-bold">Static Analysis (<?= $unifiedStats['interactive_score'] !== null ? '80%' : '100%' ?>)</div>
                     <div class="card-body">
                         <div class="display-6"><?= $unifiedStats['static_score'] ?></div>
                         <small>Compliance Breadth</small>
                     </div>
                 </div>
             </div>
+            <?php if ($unifiedStats['interactive_score'] !== null): ?>
             <div class="col-md-2 d-flex align-items-center justify-content-center">
                 <div class="display-6 text-muted">+</div>
             </div>
@@ -372,15 +372,29 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
                     </div>
                 </div>
             </div>
+            <?php else: ?>
+            <div class="col-md-7 d-flex align-items-center justify-content-center">
+                <div class="text-muted italic">No Interactivity Data Available</div>
+            </div>
+            <?php endif; ?>
         </div>
 
-        <div class="alert alert-warning mt-4 d-flex align-items-start">
-            <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
-            <div>
-                <strong>Critical Safety Valve:</strong><br>
-                If the <strong>Interactive Score</strong> falls below <strong>40</strong> (indicating a broken critical user journey like "Checkout"), the unified score is strictly capped at <strong>60</strong>. A site cannot be considered "Good" if its core functionality is broken, regardless of static compliance.
+        <?php if ($unifiedStats['interactive_score'] !== null): ?>
+            <div class="alert alert-warning mt-4 d-flex align-items-start">
+                <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+                <div>
+                    <strong>Critical Safety Valve:</strong><br>
+                    If the <strong>Interactive Score</strong> falls below <strong>40</strong> (indicating a broken critical user journey like "Checkout"), the unified score is strictly capped at <strong>60</strong>. A site cannot be considered "Good" if its core functionality is broken, regardless of static compliance.
+                </div>
             </div>
-        </div>
+        <?php else: ?>
+            <div class="alert alert-info mt-4 d-flex align-items-middle">
+                <i class="bi bi-info-circle-fill fs-4 me-3"></i>
+                <div>
+                    <strong>Static-Only Mode:</strong> This site currently has no Interactive Journeys defined. The composite score is derived 100% from Static Analysis, and no "Safety Valve" penalties are applied.
+                </div>
+            </div>
+        <?php endif; ?>
       </div>
     </div>
   </div>
