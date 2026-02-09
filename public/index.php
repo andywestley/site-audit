@@ -34,10 +34,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             // Flags
             $run_crawl_on_import = isset($_POST['run_crawl_on_import']) ? 1 : 0;
             $initial_scan = isset($_POST['initial_scan']) ? 1 : 0;
+            
+            $target_version = $_POST['target_version'] ?? '2.2';
+            $target_level = $_POST['target_level'] ?? 'AA';
 
             // Insert Site
-            $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, scan_time, last_scan_date, enabled, discovery_mode, run_crawl_on_import) VALUES (?, ?, ?, ?, NULL, 1, ?, ?)");
-            $stmt->execute([$name, $url, $frequency, $scan_time, $discovery_mode, $run_crawl_on_import]);
+            $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, scan_time, last_scan_date, enabled, discovery_mode, run_crawl_on_import, target_version, target_level) VALUES (?, ?, ?, ?, NULL, 1, ?, ?, ?, ?)");
+            $stmt->execute([$name, $url, $frequency, $scan_time, $discovery_mode, $run_crawl_on_import, $target_version, $target_level]);
             $site_id = $pdo->lastInsertId();
             
             // Import Pages (Only if Sitemap)
@@ -353,6 +356,25 @@ require_once __DIR__ . '/includes/header.php'; ?>
                         <div class="mb-3">
                             <label class="form-label">Preferred Scan Time (for Nightly/Weekly)</label>
                             <input type="time" name="scan_time" class="form-control" value="00:00">
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Target WCAG Version</label>
+                                <select name="target_version" class="form-select">
+                                    <option value="2.0">WCAG 2.0</option>
+                                    <option value="2.1">WCAG 2.1</option>
+                                    <option value="2.2" selected>WCAG 2.2</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Compliance Level</label>
+                                <select name="target_level" class="form-select">
+                                    <option value="A">Level A</option>
+                                    <option value="AA" selected>Level AA</option>
+                                    <option value="AAA">Level AAA</option>
+                                </select>
+                            </div>
                         </div>
                         
                         <div class="mb-3 p-3 bg-light rounded border">

@@ -238,6 +238,30 @@ require_once __DIR__ . '/includes/header.php';
                                         <label class="form-label">Preferred Scan Time (Nightly/Weekly)</label>
                                         <input type="time" name="scan_time" class="form-control" value="<?= htmlspecialchars($site['scan_time'] ?? '00:00') ?>">
                                     </div>
+
+                                    <div class="col-12"><hr class="my-2"></div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Target WCAG Version</label>
+                                        <select name="target_version" class="form-select">
+                                            <option value="2.0" <?= ($site['target_version'] ?? '') === '2.0' ? 'selected' : '' ?>>WCAG 2.0</option>
+                                            <option value="2.1" <?= ($site['target_version'] ?? '') === '2.1' ? 'selected' : '' ?>>WCAG 2.1</option>
+                                            <option value="2.2" <?= ($site['target_version'] ?? '2.2') === '2.2' ? 'selected' : '' ?>>WCAG 2.2 (Recommended)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Target Compliance Level</label>
+                                        <select name="target_level" class="form-select">
+                                            <option value="A" <?= ($site['target_level'] ?? '') === 'A' ? 'selected' : '' ?>>Level A (Essential)</option>
+                                            <option value="AA" <?= ($site['target_level'] ?? 'AA') === 'AA' ? 'selected' : '' ?>>Level AA (Standard)</option>
+                                            <option value="AAA" <?= ($site['target_level'] ?? '') === 'AAA' ? 'selected' : '' ?>>Level AAA (Optimal)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="alert alert-info py-2 mb-0 small">
+                                            <i class="bi bi-info-circle"></i> Issues exceeding this target will still be recorded but won't penalize the primary compliance score.
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
@@ -318,30 +342,6 @@ require_once __DIR__ . '/includes/header.php';
                             <div class="tab-pane fade" id="scanner">
                                 <h5 class="mb-3 text-secondary">Scanner Configuration</h5>
                                 
-                                <div class="row g-3 mb-4">
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold">Target WCAG Version</label>
-                                        <select name="target_version" class="form-select">
-                                            <option value="2.0" <?= ($site['target_version'] ?? '') === '2.0' ? 'selected' : '' ?>>WCAG 2.0</option>
-                                            <option value="2.1" <?= ($site['target_version'] ?? '') === '2.1' ? 'selected' : '' ?>>WCAG 2.1</option>
-                                            <option value="2.2" <?= ($site['target_version'] ?? '2.2') === '2.2' ? 'selected' : '' ?>>WCAG 2.2 (Recommended)</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold">Target Compliance Level</label>
-                                        <select name="target_level" class="form-select">
-                                            <option value="A" <?= ($site['target_level'] ?? '') === 'A' ? 'selected' : '' ?>>Level A (Essential)</option>
-                                            <option value="AA" <?= ($site['target_level'] ?? 'AA') === 'AA' ? 'selected' : '' ?>>Level AA (Standard)</option>
-                                            <option value="AAA" <?= ($site['target_level'] ?? '') === 'AAA' ? 'selected' : '' ?>>Level AAA (Optimal)</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-12">
-                                        <div class="alert alert-info py-2 small">
-                                            <i class="bi bi-info-circle"></i> Issues exceeding this target will still be recorded but won't penalize the primary compliance score.
-                                        </div>
-                                    </div>
-                                </div>
-
                                 <div class="mb-3">
                                     <label class="form-label">Cookie Consent Selector</label>
                                     <input type="text" class="form-control" name="cookie_selector" value="<?= htmlspecialchars($site['cookie_selector'] ?? '') ?>" placeholder="e.g. #accept-cookies-btn">
