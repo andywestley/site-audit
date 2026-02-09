@@ -115,12 +115,14 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             $journeyRepo = new \App\JourneyRepository($pdo);
                             foreach ($sites as $site): 
                                 $sSnap = $repo->getLiveSnapshot($site['id']);
+                                $hSnap = $repo->getLiveHeuristicSnapshot($site['id']);
                                 $jSnap = $repo->getLiveJourneySnapshot($site['id']);
                                 
                                 $sStats = $repo->calculateScore($sSnap);
+                                $hStats = $repo->calculateScore($hSnap);
                                 $jStats = $repo->calculateScore($jSnap);
                                 
-                                $uStats = $repo->calculateUnifiedScore($sStats, $jStats);
+                                $uStats = $repo->calculateUnifiedScore($sStats, $hStats, $jStats);
                                 
                                 $lastScan = $repo->getLastScanTime($site['id']);
                                 $score = $uStats['score'];
