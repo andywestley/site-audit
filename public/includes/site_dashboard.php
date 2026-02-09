@@ -1,36 +1,47 @@
 <?php if ($view === 'issues' || $view === 'pages' || $view === 'journeys'): ?>
     <div class="row g-3 mb-4">
-        <!-- 1. SCORE -->
-        <div class="col-md-4">
-            <div class="card h-100 shadow-sm border-0">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <?php if ($countValue > 0): ?>
-                        <h6 class="card-title text-muted text-uppercase small"><?= $scoreLabel ?>
-                            <?php if (isset($scoreTooltip)): ?>
-                                <i class="bi bi-info-circle ms-1" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#<?= $scoreTooltip ?>"></i>
-                            <?php endif; ?>
+        <!-- TRINITY SCORE ROW -->
+        <?php 
+            // Prepare segments for the Trinity view
+            $segments = [
+                ['val' => $unifiedScore['static_score'], 'label' => 'Static', 'id' => 'staticScoreModal'],
+                ['val' => $unifiedScore['heuristic_score'], 'label' => 'Heuristic', 'id' => 'heuristicScoreModal'],
+                ['val' => $unifiedScore['journey_score'], 'label' => 'Journey', 'id' => 'journeyScoreModal']
+            ];
+        ?>
+        <?php foreach ($segments as $seg): ?>
+            <div class="col-md-4">
+                <div class="card h-100 shadow-sm border-0">
+                    <div class="card-body text-center d-flex flex-column justify-content-center">
+                        <h6 class="card-title text-muted text-uppercase small"><?= $seg['label'] ?> Analysis
+                            <i class="bi bi-info-circle ms-1" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#<?= $seg['id'] ?>"></i>
                         </h6>
-                        <?php 
-                            $textClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger'); 
-                            $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger'); 
-                        ?>
-                        <div class="display-3 fw-bold my-1 <?= $textClass ?>"><?= $score ?></div>
-                        <div>
-                            <span class="badge <?= $badgeClass ?>"><?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?></span>
-                        </div>
-                    <?php else: ?>
-                            <h6 class="card-title text-muted text-uppercase small">Analysis Score</h6>
+                        <?php if ($seg['val'] !== null): ?>
+                            <?php 
+                                $val = $seg['val'];
+                                $textClass = $val >= 80 ? 'text-success' : ($val >= 50 ? 'text-warning' : 'text-danger'); 
+                                $badgeClass = $val >= 80 ? 'bg-success' : ($val >= 50 ? 'bg-warning' : 'bg-danger'); 
+                            ?>
+                            <div class="display-4 fw-bold my-1 <?= $textClass ?>"><?= $val ?></div>
+                            <div>
+                                <span class="badge <?= $badgeClass ?>"><?= $val >= 90 ? 'Excellent' : ($val >= 80 ? 'Good' : ($val >= 50 ? 'Needs Work' : 'Critical')) ?></span>
+                            </div>
+                        <?php else: ?>
                             <div class="display-4 fw-bold my-2 text-secondary opacity-50">--</div>
-                    <?php endif; ?>
+                            <span class="badge bg-light text-muted">Untested</span>
+                        <?php endif; ?>
+                    </div>
                 </div>
             </div>
-        </div>
-        
+        <?php endforeach; ?>
+    </div>
+
+    <div class="row g-3 mb-4">
         <!-- 2. UNIQUE ISSUES -->
-        <div class="col-md-4">
+        <div class="col-md-6">
             <div class="card h-100 shadow-sm border-0 border-start border-4 border-warning">
                 <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="card-title text-muted text-uppercase small">Unique Issues</h6>
+                    <h6 class="card-title text-muted text-uppercase small">Unique Issues (<?= ucwords($view) ?>)</h6>
                     <div class="display-4 fw-bold text-dark my-2"><?= number_format($dashUnique) ?></div>
                     <small class="text-muted">Distinct Violation Types</small>
                 </div>
@@ -38,10 +49,10 @@
         </div>
 
         <!-- 3. TOTAL INSTANCES -->
-        <div class="col-md-4">
+        <div class="col-md-6">
             <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
                 <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="card-title text-muted text-uppercase small">Total Instances</h6>
+                    <h6 class="card-title text-muted text-uppercase small">Total Instances (<?= ucwords($view) ?>)</h6>
                     <div class="display-4 fw-bold text-dark my-2"><?= number_format($dashInstances) ?></div>
                     <small class="text-muted">Total Occurrences Found</small>
                 </div>

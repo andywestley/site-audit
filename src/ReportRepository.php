@@ -114,7 +114,11 @@ class ReportRepository {
     }
 
     public function getLiveSnapshot(int $siteId): array {
-        return $this->statsRepo->getLiveSnapshot($siteId);
+        return $this->statsRepo->getLiveSnapshot($siteId, 'static');
+    }
+
+    public function getLiveHeuristicSnapshot(int $siteId): array {
+        return $this->statsRepo->getLiveHeuristicSnapshot($siteId);
     }
     
     public function getLiveJourneySnapshot(int $siteId): array {
@@ -141,8 +145,8 @@ class ReportRepository {
         return $this->statsRepo->getLastScanTime($siteId);
     }
 
-    public function calculateUnifiedScore(array $staticStats, array $interactiveStats): array {
-        return $this->scoringService->calculateUnifiedScore($staticStats, $interactiveStats);
+    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats): array {
+        return $this->scoringService->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats);
     }
 
     public function calculateScore(array $snapshot): array {

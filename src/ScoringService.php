@@ -3,40 +3,73 @@ namespace App;
 
 class ScoringService {
     
-    public function calculateUnifiedScore(array $staticStats, array $interactiveStats): array {
-        $sScore = $staticStats['score'];
-        $iScore = $interactiveStats['score'];
+    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats): array {
+        $sScore = $staticStats['score'] ?? 0;
+        $hScore = $heuristicStats['score'] ?? null;
+        $jScore = $journeyStats['score'] ?? null;
         
-        // Check if Journeys exist (if total_pages/journeys > 0)
-        $hasJourneys = ($interactiveStats['total_pages'] ?? 0) > 0;
+        $hasHeuristic = ($heuristicStats['total_pages'] ?? 0) > 0;
+        $hasJourneys = ($journeyStats['total_pages'] ?? 0) > 0;
         
-        if (!$hasJourneys) {
+        // Mode Determination
+        if (!$hasHeuristic && !$hasJourneys) {
             return [
                 'score' => $sScore,
                 'label' => 'Static Only',
                 'static_score' => $sScore,
-                'interactive_score' => null
+                'heuristic_score' => null,
+                'journey_score' => null
             ];
         }
         
         // Composite Calculation
-        // 80% Static, 20% Interactive
-        $composite = ($sScore * 0.8) + ($iScore * 0.2);
+        // Initial weights: 60% Static, 20% Heuristic, 20% Journey
+        // If a category is missing, we redistribute its weight proportionally to the others?
+        // Actually, simpler: calculate based on what we have.
         
-        // Critical Path Safety Valve
-        // If Interactive Score < 40 (Critical Fail), Cap Overall at 60.
-        if ($iScore < 40) {
-            $composite = min($composite, 60);
-            $label = 'Capped (Critical Journey Fail)';
-        } else {
-            $label = 'Composite';
+        $totalWeight = 0.6;
+        $weightedSum = ($sScore * 0.6);
+        
+        if ($hasHeuristic) {
+            $weightedSum += ($hScore * 0.2);
+            $totalWeight += 0.2;
         }
         
+        if ($hasJourneys) {
+            $weightedSum += ($jScore * 0.2);
+            $totalWeight += 0.2;
+        }
+        
+        $composite = $weightedSum / $totalWeight;
+        $label = 'Trinity Composite';
+        
+        // --- SAFETY VALVES ---
+        
+        // 1. Critical Journey Fail (Journey Score < 40)
+        // If journeys exist and are failing critically, cap at 60.
+        if ($hasJourneys && $jScore < 40) {
+            $composite = min($composite, 60);
+            $label = 'Capped (Critical Journey Fail)';
+        }
+        
+        // 2. Critical Heuristic Fail (Heuristic Score < 50)
+        // If heuristics exist and are failing significantly, cap at 75.
+        // Heuristics are broader than journeys but less "business critical" than a broken flow.
+        if ($hasHeuristic && $hScore < 50) {
+            $composite = min($composite, 75);
+            if ($label === 'Trinity Composite') $label = 'Capped (Heuristic Fail)';
+        }
+        
+        // 3. Static Excellence Floor
+        // If Static is great (>90) but Interactive tiers are untested, we don't punish.
+        // (Handled by the redistribution logic above)
+
         return [
             'score' => round($composite),
             'label' => $label,
             'static_score' => $sScore,
-            'interactive_score' => $iScore
+            'heuristic_score' => $hScore,
+            'journey_score' => $jScore
         ];
     }
 

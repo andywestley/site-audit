@@ -257,7 +257,7 @@ class Scanner {
             await updateSignatureAndReset(page); // Check signature for Step 0
             const initialResults = await this.runAxeSafe(page);
             const filteredInitial = filterAxeResults(initialResults);
-            allIssues.push(...this.mapAxeResults(filteredInitial, null, `Step 0: Load ${journey.start_url}`));
+            allIssues.push(...this.mapAxeResults(filteredInitial, null, `Step 0: Load ${journey.start_url}`, 'static'));
 
             // Capture Initial Screenshot
             await page.screenshot({ path: path.join(screenshotDir, 'step_0.jpg') });
@@ -319,7 +319,7 @@ class Scanner {
                             }
                         }
 
-                        const mapped = this.mapAxeResults(filteredStepResults, null, `Step ${stepNum}: ${stepDesc}`);
+                        const mapped = this.mapAxeResults(filteredStepResults, null, `Step ${stepNum}: ${stepDesc}`, 'journey');
 
                         // Explicit Focus State Check
                         const activeState = await page.evaluate(() => {
@@ -653,7 +653,7 @@ class Scanner {
                 }
             }
 
-            return this.mapAxeResults(results, null); // No raw html needed for Puppeteer mapping yet
+            return this.mapAxeResults(results, null, '', 'static'); // No raw html needed for Puppeteer mapping yet
 
         } finally {
             if (browser) await browser.close();
@@ -696,7 +696,7 @@ class Scanner {
             delete global.document;
             // etc...
 
-            return this.mapAxeResults(results, html);
+            return this.mapAxeResults(results, html, '', 'static');
 
         } catch (error) {
             if (error.custom) throw error;
@@ -705,7 +705,7 @@ class Scanner {
         }
     }
 
-    mapAxeResults(results, rawHtml, stepContext = '') {
+    mapAxeResults(results, rawHtml, stepContext = '', sourceType = 'static') {
         const mappedIssues = [];
 
         const processViolation = (v, type) => {
@@ -752,7 +752,8 @@ class Scanner {
                     context: context,
                     selector: node.target.join(', '),
                     wcag: tags.join(', '),
-                    lineNumber: lineNumber
+                    lineNumber: lineNumber,
+                    source_type: sourceType
                 });
             });
         };
@@ -887,7 +888,8 @@ class Scanner {
                     context: `[Step ${stepNum}: Motion] Element ${target.tagName} (${target.selector}) updated repeatedly (Span: ${Math.round(timeSpan)}ms).`,
                     selector: target.selector,
                     wcag: 'wcag222,wcag2a', // Pause, Stop, Hide
-                    lineNumber: 0
+                    lineNumber: 0,
+                    source_type: 'heuristic'
                 });
             }
         }
@@ -916,7 +918,8 @@ class Scanner {
                 context: `[Step ${stepNum}: Focus] Focus dropped to <body> during this interaction (Active: ${activeState.tagName}).`,
                 selector: 'body',
                 wcag: 'wcag243,wcag21a,wcag2a',
-                lineNumber: 0 // Body is usually line 1 or relevant to entire page, 0 is fine.
+                lineNumber: 0, // Body is usually line 1 or relevant to entire page, 0 is fine.
+                source_type: 'heuristic'
             });
         }
         return issues;
@@ -940,7 +943,8 @@ class Scanner {
                     context: `[Step ${stepNum}: Validation] Submission blocked, but focus remained on sender.`,
                     selector: sub.target.selector,
                     wcag: 'wcag331,wcag333,wcag2a',
-                    lineNumber: ln
+                    lineNumber: ln,
+                    source_type: 'heuristic'
                 });
             } else {
                 const t = postBlockFocus.target;
@@ -957,7 +961,8 @@ class Scanner {
                         context: `[Step ${stepNum}: Validation] Focus moved to ${t.selector} without aria-invalid/describedby.`,
                         selector: t.selector,
                         wcag: 'wcag331,wcag333,wcag2a',
-                        lineNumber: ln
+                        lineNumber: ln,
+                        source_type: 'heuristic'
                     });
                 } else {
                     issues.push({
@@ -1006,7 +1011,8 @@ class Scanner {
                         context: `[Step ${stepNum}: Silent Update] Action on ${action.target.tagName} triggered visible mutation on ${significant.target.tagName} without alert.`,
                         selector: significant.target.selector,
                         wcag: 'wcag413,wcag21a',
-                        lineNumber: ln
+                        lineNumber: ln,
+                        source_type: 'heuristic'
                     });
                 }
             }
@@ -1064,7 +1070,8 @@ class Scanner {
                         context: `[Step ${stepNum}: State] Clicked ${t.tagName} (ARIA-enabled) but nothing happened.`,
                         selector: t.selector,
                         wcag: 'wcag412,wcag21a',
-                        lineNumber: ln
+                        lineNumber: ln,
+                        source_type: 'heuristic'
                     });
                 }
                 // If (stateChanges && visualChanges) -> SUCCESS (Good Practice)
@@ -1131,7 +1138,8 @@ class Scanner {
                 context: `[Step ${stepNum}: Focus History] Focus stuck in loop: ${cycleString}...`,
                 selector: result.cycle[0], // Blame the first element in the cycle
                 wcag: 'wcag212,wcag21a',
-                lineNumber: ln
+                lineNumber: ln,
+                source_type: 'heuristic'
             });
         }
         return issues;
@@ -1202,7 +1210,8 @@ class Scanner {
                         context: `[Step ${stepNum}: Visual Heuristics] Element '${modal.selector}' appears to be a modal (Fixed pos, Z-index ${modal.zIndex}, Centered) but lacks accessibility semantics.`,
                         selector: modal.selector,
                         wcag: 'wcag412,wcag2a', // Name, Role, Value (Level A)
-                        lineNumber: lineNumber
+                        lineNumber: lineNumber,
+                        source_type: 'heuristic'
                     });
                 }
             }
@@ -1237,7 +1246,8 @@ class Scanner {
                     context: `[Step ${stepNum}: Layout Shift] ${contextStr || 'Content'} shifted unexpectedly.`,
                     selector: shift.target && shift.target.selector ? shift.target.selector : 'body',
                     wcag: 'visual-stability',
-                    lineNumber: ln
+                    lineNumber: ln,
+                    source_type: 'heuristic'
                 });
             }
         });
@@ -1299,7 +1309,8 @@ class Scanner {
                         context: `[Step ${stepNum}: Vanishing Content] Element ${matchingApp.target.tagName} ("${matchingApp.target.text}") vanished after ${(rem.timestamp - matchingApp.timestamp)}ms.`,
                         selector: matchingApp.target.selector,
                         wcag: 'wcag221,wcag224',
-                        lineNumber: ln
+                        lineNumber: ln,
+                        source_type: 'heuristic'
                     });
                 }
             }
@@ -1335,7 +1346,8 @@ class Scanner {
                     context: `[Step ${stepNum}: Focus Order] Focus moved UP from Y=${Math.round(prev.rect.y)} to Y=${Math.round(current.rect.y)} (gap > 50px).`,
                     selector: current.selector,
                     wcag: 'wcag132,wcag2a', // Meaningful Sequence
-                    lineNumber: currentLineNumber
+                    lineNumber: currentLineNumber,
+                    source_type: 'heuristic'
                 });
             }
         }
@@ -1394,7 +1406,8 @@ class Scanner {
                 context: `[Step ${stepNum}: Focus Visibility] Active element ${activeState.selector} is covered by ${activeState.occludingSelector || 'an overlay'}.|||${JSON.stringify({ activeRect: activeState.rect, occludingRect: activeState.occludingRect })}`,
                 selector: activeState.selector,
                 wcag: 'wcag2411,wcag2aa', // Focus Not Obscured (Minimum)
-                lineNumber: lineNumber
+                lineNumber: lineNumber,
+                source_type: 'heuristic'
             });
         }
         return issues;

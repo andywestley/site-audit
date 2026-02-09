@@ -66,21 +66,21 @@ class StatsRepository {
     }
 
     // Live Snapshot for real-time score
-    public function getLiveSnapshot(int $siteId): array {
+    public function getLiveSnapshot(int $siteId, string $sourceType = 'static'): array {
         // 1. Calculate Totals
-        // Get Total Pages
+        // Get Total Pages (Note: Static and Heuristic usually cover the same set of "Pages", whereas Journeys are distinct)
         $stmtPage = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND status = 'scanned' AND url NOT LIKE 'JOURNEY:%'");
         $stmtPage->execute([$siteId]);
         $total_pages = (int)$stmtPage->fetchColumn();
 
-        // Get Total Issues
+        // Get Total Issues filtered by source_type
         $stmtIssue = $this->pdo->prepare("
             SELECT COUNT(i.id) 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND p.status = 'scanned' AND p.url NOT LIKE 'JOURNEY:%'
+            WHERE p.site_id = ? AND p.status = 'scanned' AND p.url NOT LIKE 'JOURNEY:%' AND i.source_type = ?
         ");
-        $stmtIssue->execute([$siteId]);
+        $stmtIssue->execute([$siteId, $sourceType]);
         $total_issues = (int)$stmtIssue->fetchColumn();
 
         // 3. Calculate Site-Wide Issues & Unique Breakdown
@@ -96,9 +96,9 @@ class StatsRepository {
              SELECT i.wcag_criteria, i.code, i.message
              FROM issues i 
              JOIN pages p ON i.page_id = p.id 
-             WHERE p.site_id = ? AND p.status = 'scanned' AND p.url NOT LIKE 'JOURNEY:%'
+             WHERE p.site_id = ? AND p.status = 'scanned' AND p.url NOT LIKE 'JOURNEY:%' AND i.source_type = ?
         ");
-        $stmtAll->execute([$siteId]);
+        $stmtAll->execute([$siteId, $sourceType]);
         $rowsAll = $stmtAll->fetchAll(PDO::FETCH_ASSOC);
 
         foreach ($rowsAll as $row) {
@@ -109,7 +109,7 @@ class StatsRepository {
                 $t = trim($tag);
                 if (!$t) continue;
                 
-                // Track Total (Flattened loop from previous logic)
+                // Track Total
                 $tagCounts[$t] = ($tagCounts[$t] ?? 0) + 1;
                 
                 // Track Unique
@@ -122,6 +122,7 @@ class StatsRepository {
 
         return [
             'site_id' => $siteId,
+            'source_type' => $sourceType,
             'total_issues' => $total_issues,
             'total_pages' => $total_pages,
             'issue_breakdown' => json_encode($tagCounts),
@@ -129,6 +130,10 @@ class StatsRepository {
             'site_wide_issues' => $site_wide_issues,
             'recorded_at' => date('Y-m-d H:i:s')
         ];
+    }
+
+    public function getLiveHeuristicSnapshot(int $siteId): array {
+        return $this->getLiveSnapshot($siteId, 'heuristic');
     }
     
     public function getLiveJourneySnapshot(int $siteId): array {
@@ -143,7 +148,7 @@ class StatsRepository {
             SELECT i.wcag_criteria, i.code, i.message
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND p.status = 'scanned' AND p.url LIKE 'JOURNEY:%'
+            WHERE p.site_id = ? AND p.status = 'scanned' AND p.url LIKE 'JOURNEY:%' AND i.source_type = 'journey'
         ");
         $stmtIssue->execute([$siteId]);
         $allIssues = $stmtIssue->fetchAll(PDO::FETCH_ASSOC);

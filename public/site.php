@@ -77,12 +77,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Live Snapshots
 $staticSnapshot = $repo->getLiveSnapshot($site_id);
+$heuristicSnapshot = $repo->getLiveHeuristicSnapshot($site_id);
 $journeySnapshot = $repo->getLiveJourneySnapshot($site_id);
 
 // Computed Stats
 $staticStats = $repo->calculateScore($staticSnapshot);
-$interactiveStats = $repo->calculateScore($journeySnapshot);
-$unifiedStats = $repo->calculateUnifiedScore($staticStats, $interactiveStats);
+$heuristicStats = $repo->calculateScore($heuristicSnapshot);
+$journeyStats = $repo->calculateScore($journeySnapshot);
+
+$unifiedScore = $repo->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats);
+$dashUnified = $unifiedScore['score'];
 
 // Fetch Lists based on View
 $siteIssues = [];
@@ -134,9 +138,9 @@ if ($isJourneyView) {
     
     $historyData = $repo->getJourneyHistory($site_id);
     
-    // BREAKDOWN CARDS (Interactive)
-    $c = $interactiveStats['counts']; 
-    $uc = $interactiveStats['unique_counts'];
+    // BREAKDOWN CARDS (Interactive/Journey)
+    $c = $journeyStats['counts']; 
+    $uc = $journeyStats['unique_counts'];
 
     $cardsData = [
         [
@@ -184,40 +188,28 @@ if ($isJourneyView) {
         ],
     ];
 
-    // Filter Interactive dashUnique/dashInstances by mandate
-    $jStatsUnique = json_decode($journeySnapshot['unique_breakdown'] ?? '{}', true);
-    $jStatsTotal = json_decode($journeySnapshot['issue_breakdown'] ?? '{}', true);
-    $dashUnique = 0; $dashInstances = 0;
-    foreach ($jStatsTotal as $tag => $count) {
-        if ($repo->scoringService->classifyTag($tag, $targetV, $targetL) === 'IN_SCOPE') {
-            $dashInstances += $count;
-            $dashUnique += ($jStatsUnique[$tag] ?? 0);
-        }
-    }
-
 } else {
-    // -- STATIC DASHBOARD --
+    // -- STATIC/GENERAL DASHBOARD --
     $currentStats = $staticStats;
     $score = $staticStats['score'];
-    $scoreLabel = "Static Analysis (WCAG $targetV $targetL)";
-    $scoreTooltip = "staticScoreModal";
-    
-    // Filter allStats to find in-scope counts for the header
+    // dashUnique and dashInstances for Static view are filtered by scope
     $inScopeUnique = 0;
     $inScopeInstances = 0;
-    foreach ($allStats as $issue) {
-        if ($repo->isIssueInScope($issue['wcag_criteria'] ?? '', $targetV, $targetL)) {
-            $inScopeUnique++;
-            $inScopeInstances += $issue['total_count'];
+    
+    $sStatsUnique = json_decode($staticSnapshot['unique_breakdown'] ?? '{}', true);
+    $sStatsTotal = json_decode($staticSnapshot['issue_breakdown'] ?? '{}', true);
+    
+    foreach ($sStatsTotal as $tag => $count) {
+        if ($repo->scoringService->classifyTag($tag, $targetV, $targetL) === 'IN_SCOPE') {
+            $inScopeInstances += $count;
+            $inScopeUnique += ($sStatsUnique[$tag] ?? 0);
         }
     }
 
     $dashUnique = $inScopeUnique; 
     $dashInstances = $inScopeInstances; 
-
     $countValue = $staticSnapshot['total_pages'];
     $countLabel = "Static Pages";
-    
     $historyData = $repo->getSiteHistory($site_id);
     
     // BREAKDOWN CARDS (Static)
@@ -350,48 +342,64 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
 
         <h6 class="border-bottom pb-2 mb-3">Formula Breakdown</h6>
         <div class="row g-4 text-center">
-            <div class="<?= $unifiedStats['interactive_score'] !== null ? 'col-md-5' : 'col-md-5' ?>">
+            <!-- Tier 1: Static -->
+            <div class="col-md-4">
                 <div class="card bg-white border-success h-100">
-                    <div class="card-header bg-success text-white fw-bold">Static Analysis (<?= $unifiedStats['interactive_score'] !== null ? '80%' : '100%' ?>)</div>
+                    <div class="card-header bg-success text-white fw-bold">Static Analysis (60%)</div>
                     <div class="card-body">
-                        <div class="display-6"><?= $unifiedStats['static_score'] ?></div>
+                        <div class="display-6"><?= $staticStats['score'] ?></div>
                         <small>Compliance Breadth</small>
                     </div>
                 </div>
             </div>
-            <?php if ($unifiedStats['interactive_score'] !== null): ?>
-            <div class="col-md-2 d-flex align-items-center justify-content-center">
-                <div class="display-6 text-muted">+</div>
-            </div>
-            <div class="col-md-5">
-                <div class="card bg-white border-primary h-100">
-                    <div class="card-header bg-primary text-white fw-bold">Interactive Journeys (20%)</div>
+
+            <!-- Tier 2: Heuristic -->
+            <div class="col-md-4">
+                <div class="card bg-white border-warning h-100">
+                    <div class="card-header bg-warning text-dark fw-bold">Heuristic Analysis (20%)</div>
                     <div class="card-body">
-                        <div class="display-6"><?= $unifiedStats['interactive_score'] ?></div>
-                        <small>Experience Depth</small>
+                        <?php if ($unifiedScore['heuristic_score'] !== null): ?>
+                            <div class="display-6"><?= $unifiedScore['heuristic_score'] ?></div>
+                            <small>Pattern Stability</small>
+                        <?php else: ?>
+                            <div class="text-muted italic py-2">Untested</div>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
-            <?php else: ?>
-            <div class="col-md-7 d-flex align-items-center justify-content-center">
-                <div class="text-muted italic">No Interactivity Data Available</div>
+
+            <!-- Tier 3: Journey -->
+            <div class="col-md-4">
+                <div class="card bg-white border-primary h-100">
+                    <div class="card-header bg-primary text-white fw-bold">Interactive Journey (20%)</div>
+                    <div class="card-body">
+                        <?php if ($unifiedScore['journey_score'] !== null): ?>
+                            <div class="display-6"><?= $unifiedScore['journey_score'] ?></div>
+                            <small>Critical Flow Depth</small>
+                        <?php else: ?>
+                            <div class="text-muted italic py-2">Untested</div>
+                        <?php endif; ?>
+                    </div>
+                </div>
             </div>
-            <?php endif; ?>
         </div>
 
-        <?php if ($unifiedStats['interactive_score'] !== null): ?>
-            <div class="alert alert-warning mt-4 d-flex align-items-start">
-                <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+        <?php if ($unifiedScore['heuristic_score'] !== null || $unifiedScore['journey_score'] !== null): ?>
+            <div class="alert alert-warning mt-4 d-flex align-items-start border">
+                <i class="bi bi-shield-lock-fill fs-4 me-3 text-warning"></i>
                 <div>
-                    <strong>Critical Safety Valve:</strong><br>
-                    If the <strong>Interactive Score</strong> falls below <strong>40</strong> (indicating a broken critical user journey like "Checkout"), the unified score is strictly capped at <strong>60</strong>. A site cannot be considered "Good" if its core functionality is broken, regardless of static compliance.
+                    <strong>Tiered Safety Valves:</strong><br>
+                    <ul class="mb-0 small mt-1">
+                        <li><strong>Critical Journey Fail:</strong> If Journey Score is <strong>< 40</strong>, Overall Score is capped at <strong>60</strong> (Logic: The site is functionally broken).</li>
+                        <li><strong>Interaction Instability:</strong> If Heuristic Score is <strong>< 50</strong>, Overall Score is capped at <strong>75</strong> (Logic: Interactive elements are unreliable).</li>
+                    </ul>
                 </div>
             </div>
         <?php else: ?>
-            <div class="alert alert-info mt-4 d-flex align-items-middle">
-                <i class="bi bi-info-circle-fill fs-4 me-3"></i>
-                <div>
-                    <strong>Static-Only Mode:</strong> This site currently has no Interactive Journeys defined. The composite score is derived 100% from Static Analysis, and no "Safety Valve" penalties are applied.
+            <div class="alert alert-info mt-4 d-flex align-items-center border">
+                <i class="bi bi-info-circle-fill fs-4 me-3 text-info"></i>
+                <div class="small">
+                    <strong>Static-Only Mode:</strong> This site has no Heuristic or Journey analysis. The score is derived 100% from Static Analysis.
                 </div>
             </div>
         <?php endif; ?>
