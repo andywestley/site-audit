@@ -88,9 +88,13 @@ try {
         case 'db_info':
             $dbFile = __DIR__ . '/../../db/database.sqlite';
             $data = [
-                'path' => realpath($dbFile),
+                'path' => $dbFile,
+                'realpath' => realpath($dbFile),
                 'size' => file_exists($dbFile) ? filesize($dbFile) : 0,
-                'permissions' => substr(sprintf('%o', fileperms($dbFile)), -4),
+                'permissions' => file_exists($dbFile) ? substr(sprintf('%o', fileperms($dbFile)), -4) : 'N/A',
+                'cwd' => getcwd(),
+                'script' => $_SERVER['SCRIPT_FILENAME'] ?? 'N/A',
+                'uname' => php_uname()
             ];
             break;
 

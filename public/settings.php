@@ -199,6 +199,11 @@ $dbPathReal = realpath(__DIR__ . '/../db/database.sqlite');
 $pageStats = $pdo->query("SELECT status, count(*) as c FROM pages GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
 $queueSample = $pdo->query("SELECT id, url FROM pages WHERE status='queued' LIMIT 3")->fetchAll(PDO::FETCH_ASSOC);
 
+// Issue Diagnostics
+$issueCount = $pdo->query("SELECT COUNT(*) FROM issues")->fetchColumn();
+$topCodes = $pdo->query("SELECT code, COUNT(*) as c FROM issues GROUP BY code ORDER BY c DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC);
+$topCriteria = $pdo->query("SELECT wcag_criteria, COUNT(*) as c FROM issues GROUP BY wcag_criteria ORDER BY c DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC);
+
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => 'Admin Settings']
@@ -384,6 +389,29 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                         <?php foreach($queueSample as $qs) echo "<span class='d-block text-truncate text-muted'>- " . htmlspecialchars($qs['url']) . "</span>"; ?>
                                     </div>
                                 <?php endif; ?>
+
+                                <div class="mt-3 pt-2 border-top">
+                                    <h6 class="small text-muted text-uppercase fw-bold">Issue Diagnostics</h6>
+                                    <p class="mb-1">Total Issues: <strong><?= $issueCount ?></strong></p>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <span class="small text-muted">Top Codes:</span>
+                                            <ul class="list-unstyled small mb-0">
+                                                <?php foreach($topCodes as $tc): ?>
+                                                    <li><code><?= htmlspecialchars($tc['code']) ?></code> (<?= $tc['c'] ?>)</li>
+                                                <?php endforeach; ?>
+                                            </ul>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <span class="small text-muted">Top Criteria:</span>
+                                            <ul class="list-unstyled small mb-0">
+                                                <?php foreach($topCriteria as $tcr): ?>
+                                                    <li><span class="text-truncate d-inline-block" style="max-width: 150px;"><?= htmlspecialchars($tcr['wcag_criteria'] ?: '[empty]') ?></span> (<?= $tcr['c'] ?>)</li>
+                                                <?php endforeach; ?>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <h5>Database Tools</h5>
