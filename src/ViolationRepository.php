@@ -105,7 +105,7 @@ class ViolationRepository {
             SELECT i.code, i.message, i.wcag_criteria, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND p.url $op 'JOURNEY:%' 
+            WHERE p.site_id = ? AND p.url $op 'JOURNEY:%' AND i.status IN ('active', 'needs_review')
         ";
         
         $params = [$siteId];
@@ -140,8 +140,9 @@ class ViolationRepository {
         return $rows;
     }
 
-    public function getPageIssuesSummary(int $pageId, ?string $wcagFilter = null): array {
-        $sql = "SELECT * FROM issues WHERE page_id = ?";
+    public function getPageIssuesSummary(int $pageId, ?string $wcagFilter = null, bool $includeRemediated = false): array {
+        $statusClause = $includeRemediated ? "" : " AND status IN ('active', 'needs_review')";
+        $sql = "SELECT * FROM issues WHERE page_id = ? $statusClause";
         $params = [$pageId];
 
         if ($wcagFilter) {
@@ -162,6 +163,8 @@ class ViolationRepository {
                     'message' => $this->enrichMessage($i['message'], $i['wcag_criteria'] ?? '', $code),
                     'type' => $i['type'],
                     'wcag' => $i['wcag_criteria'],
+                    'status' => $i['status'],
+                    'match_hash' => $i['match_hash'],
                     'count' => 0
                 ];
             }
@@ -209,7 +212,7 @@ class ViolationRepository {
                 MIN(p.url) as location_text
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND p.url NOT LIKE 'JOURNEY:%'
+            WHERE p.site_id = ? AND p.url NOT LIKE 'JOURNEY:%' AND i.status IN ('active', 'needs_review')
             GROUP BY i.code, i.message 
             ORDER BY total_instances DESC
         ";
@@ -256,5 +259,55 @@ class ViolationRepository {
             }
         }
         return $message;
+    }
+
+    public function addRemediationRule(array $data): bool {
+        // scope: instance, page, site
+        // match_hash, site_id, new_status, justification, page_url, issue_code
+        $sql = "
+            INSERT INTO remediation_rules (site_id, scope, match_hash, page_url, issue_code, new_status, justification, user_id)
+            VALUES (:site_id, :scope, :match_hash, :page_url, :issue_code, :new_status, :justification, :user_id)
+        ";
+        $stmt = $this->pdo->prepare($sql);
+        $success = $stmt->execute([
+            ':site_id' => $data['site_id'],
+            ':scope' => $data['scope'],
+            ':match_hash' => $data['match_hash'],
+            ':page_url' => $data['page_url'] ?? null,
+            ':issue_code' => $data['issue_code'] ?? null,
+            ':new_status' => $data['new_status'],
+            ':justification' => $data['justification'] ?? '',
+            ':user_id' => $data['user_id'] ?? null
+        ]);
+
+        if ($success) {
+            // Apply rule immediately to existing issues
+            $updateSql = "UPDATE issues SET status = ? WHERE match_hash = ?";
+            $updateParams = [$data['new_status'], $data['match_hash']];
+
+            if ($data['scope'] === 'page' || $data['scope'] === 'instance') {
+                $updateSql .= " AND page_id IN (SELECT id FROM pages WHERE url = ?)";
+                $updateParams[] = $data['page_url'];
+            }
+            
+            $this->pdo->prepare($updateSql)->execute($updateParams);
+        }
+
+        return $success;
+    }
+
+    public function getRemediatedIssues(int $siteId): array {
+        $sql = "
+            SELECT i.*, p.url, r.justification, r.new_status as rule_status
+            FROM issues i
+            JOIN pages p ON i.page_id = p.id
+            LEFT JOIN remediation_rules r ON i.match_hash = r.match_hash 
+                AND (r.scope = 'site' OR (r.scope IN ('page', 'instance') AND r.page_url = p.url))
+            WHERE p.site_id = ? AND i.status NOT IN ('active', 'needs_review')
+            ORDER BY i.id DESC
+        ";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$siteId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }

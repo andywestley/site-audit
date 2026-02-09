@@ -154,30 +154,86 @@ class Scanner {
     }
 
     private function saveResults($pageId, $issues, $type) {
-        $stmt = $this->db->getPdo()->prepare("INSERT INTO issues (page_id, code, message, selector, context, type, wcag_criteria) VALUES (?, ?, ?, ?, ?, ?, ?)");
+        $pdo = $this->db->getPdo();
+
+        // Get site_id and url for rule matching
+        $stmt = $pdo->prepare("SELECT site_id, url FROM pages WHERE id = ?");
+        $stmt->execute([$pageId]);
+        $page = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $siteId = $page['site_id'];
+        $pageUrl = $page['url'];
+
+        // Pre-fetch all rules for this site to avoid N+1 queries
+        $rules = $this->getSiteRemediationRules($siteId);
+
+        $stmt = $pdo->prepare("
+            INSERT INTO issues (page_id, code, message, selector, context, type, wcag_criteria, status, match_hash) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ");
 
         foreach ($issues as $issue) {
-            // Cast to array to handle stdClass objects
             $issue = (array) $issue;
 
-            // Mapping p1ho structure to our DB generic structure
-            // P1ho errors have 'type', 'html', 'recommendation', 'tag', 'text' etc.
-            // We use: code, message, selector, context
-
-            // Construct a "code" from the issue type to help with grouping
             $code = isset($issue['type']) ? str_replace(' ', '_', strtoupper($issue['type'])) : 'UNKNOWN';
-            
-            // Construct a message from recommendation or type
             $msg = $issue['recommendation'] ?? ($issue['message'] ?? 'Accessibility Issue');
-
-            // Selector is not provided by p1ho directly as CSS selector, but we have 'html' or 'tag'
             $selector = $issue['tag'] ?? '';
-            
-            // Context is the HTML snippet or text
             $context = $issue['html'] ?? ($issue['text'] ?? '');
+            
+            // Generate stable hash
+            $hash = $this->generateMatchHash($code, $selector, $context);
 
-            $stmt->execute([$pageId, $code, $msg, $selector, $context, $type, $this->getWcagCriteria($code)]);
+            // Determine status based on remediation rules
+            $status = 'active';
+            
+            // Priority: Instance > Page > Site
+            if (isset($rules['instance'][$pageUrl][$hash])) {
+                $status = $rules['instance'][$pageUrl][$hash];
+            } elseif (isset($rules['page'][$pageUrl][$hash])) {
+                $status = $rules['page'][$pageUrl][$hash];
+            } elseif (isset($rules['site'][$hash])) {
+                $status = $rules['site'][$hash];
+            }
+
+            $stmt->execute([
+                $pageId, 
+                $code, 
+                $msg, 
+                $selector, 
+                $context, 
+                $type, 
+                $this->getWcagCriteria($code),
+                $status,
+                $hash
+            ]);
         }
+    }
+
+    private function generateMatchHash($code, $selector, $context) {
+        // Normalize context to be resilient to minor whitespace changes
+        $normalizedContext = preg_replace('/\s+/', ' ', trim($context));
+        // Use a combination of code, selector and normalized context
+        return hash('sha256', $code . '|' . $selector . '|' . $normalizedContext);
+    }
+
+    private function getSiteRemediationRules($siteId) {
+        $pdo = $this->db->getPdo();
+        $stmt = $pdo->prepare("SELECT scope, match_hash, page_url, new_status FROM remediation_rules WHERE site_id = ?");
+        $stmt->execute([$siteId]);
+        
+        $rules = ['instance' => [], 'page' => [], 'site' => []];
+        while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
+            $scope = $row['scope'];
+            $hash = $row['match_hash'];
+            $url = $row['page_url'];
+            $status = $row['new_status'];
+
+            if ($scope === 'site') {
+                $rules['site'][$hash] = $status;
+            } else {
+                $rules[$scope][$url][$hash] = $status;
+            }
+        }
+        return $rules;
     }
 
     private function getWcagCriteria($code) {

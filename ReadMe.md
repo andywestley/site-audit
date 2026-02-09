@@ -61,6 +61,20 @@ For sites without a standardized `sitemap.xml`, the system includes a **Discover
     *   **Mode**: Toggle between "Sitemap" and "Crawl" in the Site Settings.
 *   **Trigger**: Automatically runs during the import phase if "Crawl" mode is enabled, or can be manually triggered via the CLI or Monitor dashboard.
 
+### In-Tool Remediation & Flagging
+65: Maintains clean, actionable reports by allowing practitioners to flag issues that cannot or should not be fixed, without deleting the historical data.
+66: 
+67: *   **Stable Hashing Architecture**: Every issue is assigned a unique **SHA-256 fingerprint** based on its Violation Code, CSS Selector, and Normalized HTML Context. Decisions remain "pinned" to the element even if the page content shifts or the scanner re-crawls the site.
+68: *   **Hierarchical Decision Scoping**:
+69:     *   **Instance**: Flags one specific element on one specific page.
+70:     *   **Page**: Flags all occurrences of an issue type on a specific page.
+71:     *   **Site-wide (Global)**: Flags systemic issues (e.g., third-party widgets) across the entire domain.
+72: *   **User Experience (UX) Flow**:
+73:     *   **Justification Log**: Practitioners can record the rationale for every decision (e.g., "Accepted risk: Legacy widget slated for replacement Q3") to maintain an audit trail.
+74:     *   **Scoring Integrity**: Remediated items are automatically excluded from Weighted Scores and "To-Do" counts. The UI maintains transparency by showing both the "Raw Score" and the "Target Score".
+75:     *   **Audit Trail**: A dedicated "Remediated & Ignored" log allows compliance officers to review and revoke decisions.
+76: *   **Status Types**: Supports `False Positive`, `Won't Fix`, `Misidentified`, `Needs Review`, and `Third-Party Issue`.
+
 ### Analysis Types & Methodology
 
 The tool uses two distinct analysis methods that complement each other without double-counting scores:
@@ -282,20 +296,7 @@ The following features are planned for future releases. Items are prioritized by
     *   **Consistent Navigation (WCAG 3.2.3)**: Compare header/footer structure across multiple journey steps.
 
 ### Phase 5: Reporting Intelligence
-1.  **Aggregation Intelligence (Issues vs. Instances)**
-    *   **Goal**: Decouple "Quantity of Failures" from "Severity of Problem" to prevent report fatigue.
-    *   **Proposed Solution**:
-        *   **Dual-Metric Dashboard**: 
-            *   *Metric 1 (Diversity)*: "Unique Violations" (e.g., "15 Types of Error").
-            *   *Metric 2 (Volume)*: "Total Instances" (e.g., "5,000 Occurrences").
-        *   **Heuristic Classification**:
-            *   *Template Issues*: Violations appearing on >X% (e.g., 80%) of scanned pages are flagged as "Systemic/Template".
-            *   *Content Issues*: Violations appearing on <Y% (e.g., 10%) of pages are flagged as "Isolated/Content".
-        *   **"Fix Impact" Projections**: 
-            *   New sorting view: "Potential Resolutions Descending".
-            *   Highlights high-leverage fixes (e.g., "Fixing this 1 Line of Code resolves 840 Issues").
-
-2.  **Compliance Metrics Visualization**:
+1.  **Compliance Metrics Visualization**:
     *   **Goal**: Provide clear visibility of WCAG compliance levels (A, AA, AAA).
     *   **Implementation**: 
         *   Visualise the percentage of criteria met for each level in the report header.
