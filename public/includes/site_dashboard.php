@@ -144,7 +144,8 @@
 
         <?php foreach ($cards as $c): ?>
         <div class="col-md-2">
-            <div class="card h-100 shadow-sm border-0 <?= $c['border'] ?? '' ?>">
+            <div class="card h-100 shadow-sm border-0 <?= $c['border'] ?? '' ?> <?= ($c['is_beyond'] ?? false) ? 'opacity-50' : '' ?>" 
+                 style="<?= ($c['is_beyond'] ?? false) ? 'filter: grayscale(1); transition: opacity 0.3s;' : '' ?>">
                 <div class="card-body text-center p-3">
                      <h6 class="card-subtitle mb-3 text-muted text-uppercase" style="font-size: 0.75rem;"><?= $c['title'] ?></h6>
                      

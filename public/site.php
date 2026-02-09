@@ -113,11 +113,14 @@ $chartLabels = [];
 $historyData = [];
 $cardsData = []; // The breakdown cards
 
+$targetV = $site['target_version'] ?? '2.2';
+$targetL = $site['target_level'] ?? 'AA';
+
 if ($isJourneyView) {
     // -- INTERACTIVE DASHBOARD --
     $currentStats = $interactiveStats;
     $score = $interactiveStats['score'];
-    $scoreLabel = "Interactive Score";
+    $scoreLabel = "Interactive Analysis (WCAG $targetV $targetL)";
     $scoreTooltip = "interactiveScoreModal";
 
     // Unique Issues (Sum from Snapshot Breakdown)
@@ -132,33 +135,85 @@ if ($isJourneyView) {
     $historyData = $repo->getJourneyHistory($site_id);
     
     // BREAKDOWN CARDS (Interactive)
+    $c = $interactiveStats['counts']; 
+    $uc = $interactiveStats['unique_counts'];
+
+    $cardsData = [
+        [
+            'title' => 'WCAG Level A', 
+            'count' => $c['A'], 
+            'unique' => $uc['A'], 
+            'bg' => 'bg-danger', 
+            'is_beyond' => $repo->scoringService->classifyTag('wcag2a', $targetV, $targetL) === 'BEYOND'
+        ],
+        [
+            'title' => 'WCAG Level AA', 
+            'count' => $c['AA'], 
+            'unique' => $uc['AA'], 
+            'bg' => 'bg-warning', 
+            'is_beyond' => $repo->scoringService->classifyTag('wcag2aa', $targetV, $targetL) === 'BEYOND'
+        ],
+        [
+            'title' => 'WCAG Level AAA', 
+            'count' => $c['AAA'], 
+            'unique' => $uc['AAA'], 
+            'bg' => 'bg-primary', 
+            'is_beyond' => $repo->scoringService->classifyTag('wcag2aaa', $targetV, $targetL) === 'BEYOND'
+        ],
+        [
+            'title' => 'Section 508', 
+            'count' => $c['508'], 
+            'unique' => $uc['508'], 
+            'bg' => 'bg-secondary', 
+            'is_beyond' => $repo->scoringService->classifyTag('section508', $targetV, $targetL) === 'BEYOND'
+        ],
+        [
+            'title' => 'Best Practice', 
+            'count' => $c['BP'], 
+            'unique' => $uc['BP'], 
+            'bg' => 'bg-success', 
+            'is_beyond' => $repo->scoringService->classifyTag('best-practice', $targetV, $targetL) === 'BEYOND'
+        ],
+        [
+            'title' => 'Needs Review', 
+            'count' => $c['Review'], 
+            'unique' => $uc['Review'], 
+            'bg' => 'bg-warning', 
+            'border' => 'border-dark', 
+            'is_beyond' => true
+        ],
+    ];
+
+    // Filter Interactive dashUnique/dashInstances by mandate
     $jStatsUnique = json_decode($journeySnapshot['unique_breakdown'] ?? '{}', true);
     $jStatsTotal = json_decode($journeySnapshot['issue_breakdown'] ?? '{}', true);
-    
-    $sumTags = function($arr, $tags) {
-        $s = 0;
-        foreach($tags as $t) $s += ($arr[$t]??0);
-        return $s;
-    };
-    
-    $cardsData = [
-        ['title' => 'WCAG 2.2 Level A',   'unique' => $sumTags($jStatsUnique, ['wcag2a','wcag21a','wcag22a']), 'count' => $sumTags($jStatsTotal, ['wcag2a','wcag21a','wcag22a']), 'bg' => 'bg-danger', 'text' => 'text-white'],
-        ['title' => 'WCAG 2.2 Level AA',  'unique' => $sumTags($jStatsUnique, ['wcag2aa','wcag21aa','wcag22aa']), 'count' => $sumTags($jStatsTotal, ['wcag2aa','wcag21aa','wcag22aa']), 'bg' => 'bg-warning', 'text' => 'text-dark'],
-        ['title' => 'WCAG 2.2 Level AAA', 'unique' => $sumTags($jStatsUnique, ['wcag2aaa','wcag21aaa','wcag22aaa']), 'count' => $sumTags($jStatsTotal, ['wcag2aaa','wcag21aaa','wcag22aaa']), 'bg' => 'bg-primary', 'text' => 'text-white'],
-        ['title' => 'Section 508',        'unique' => $jStatsUnique['section508']??0, 'count' => $jStatsTotal['section508']??0, 'bg' => 'bg-secondary', 'text' => 'text-white'],
-        ['title' => 'Best Practice',      'unique' => $jStatsUnique['best-practice']??0, 'count' => $jStatsTotal['best-practice']??0, 'bg' => 'bg-success', 'text' => 'text-white'],
-        ['title' => 'Needs Review',       'unique' => $jStatsUnique['review-item']??0, 'count' => $jStatsTotal['review-item']??0, 'bg' => 'bg-warning', 'text' => 'text-dark', 'border' => 'border-dark'],
-    ];
+    $dashUnique = 0; $dashInstances = 0;
+    foreach ($jStatsTotal as $tag => $count) {
+        if ($repo->scoringService->classifyTag($tag, $targetV, $targetL) === 'IN_SCOPE') {
+            $dashInstances += $count;
+            $dashUnique += ($jStatsUnique[$tag] ?? 0);
+        }
+    }
 
 } else {
     // -- STATIC DASHBOARD --
     $currentStats = $staticStats;
     $score = $staticStats['score'];
-    $scoreLabel = "Static Analysis Score";
+    $scoreLabel = "Static Analysis (WCAG $targetV $targetL)";
     $scoreTooltip = "staticScoreModal";
     
-    $dashUnique = count($allStats); 
-    $dashInstances = array_sum(array_column($allStats, 'total_count')); 
+    // Filter allStats to find in-scope counts for the header
+    $inScopeUnique = 0;
+    $inScopeInstances = 0;
+    foreach ($allStats as $issue) {
+        if ($repo->isIssueInScope($issue['wcag_criteria'] ?? '', $targetV, $targetL)) {
+            $inScopeUnique++;
+            $inScopeInstances += $issue['total_count'];
+        }
+    }
+
+    $dashUnique = $inScopeUnique; 
+    $dashInstances = $inScopeInstances; 
 
     $countValue = $staticSnapshot['total_pages'];
     $countLabel = "Static Pages";
@@ -166,31 +221,53 @@ if ($isJourneyView) {
     $historyData = $repo->getSiteHistory($site_id);
     
     // BREAKDOWN CARDS (Static)
-    $uCounts = ['A'=>0, 'AA'=>0, 'AAA'=>0, 'BP'=>0, '508'=>0, 'Review'=>0];
-    foreach ($allStats as $issue) {
-        $tags = explode(',', $issue['wcag_criteria'] ?? '');
-        $catsFound = [];
-        foreach ($tags as $t) {
-            $t = trim($t);
-            if (str_contains($t, 'wcag')) {
-                if (str_ends_with($t, 'aaa')) $catsFound['AAA'] = true;
-                elseif (str_ends_with($t, 'aa')) $catsFound['AA'] = true;
-                elseif (str_ends_with($t, 'a')) $catsFound['A'] = true;
-            } elseif ($t === 'best-practice') $catsFound['BP'] = true;
-            elseif ($t === 'section508') $catsFound['508'] = true;
-            elseif ($t === 'review-item') $catsFound['Review'] = true;
-        }
-        foreach(array_keys($catsFound) as $cat) $uCounts[$cat]++;
-    }
+    $c = $staticStats['counts']; 
+    $uc = $staticStats['unique_counts'];
     
-    $c = $currentStats['counts']; 
     $cardsData = [
-        ['title' => 'WCAG 2.2 Level A', 'count' => $c['A'], 'unique' => $uCounts['A'], 'bg' => 'bg-danger', 'text' => 'text-white'],
-        ['title' => 'WCAG 2.2 Level AA', 'count' => $c['AA'], 'unique' => $uCounts['AA'], 'bg' => 'bg-warning', 'text' => 'text-dark'],
-        ['title' => 'WCAG 2.2 Level AAA', 'count' => $c['AAA'], 'unique' => $uCounts['AAA'], 'bg' => 'bg-primary', 'text' => 'text-white'],
-        ['title' => 'Section 508', 'count' => $c['508'], 'unique' => $uCounts['508'], 'bg' => 'bg-secondary', 'text' => 'text-white'],
-        ['title' => 'Best Practice', 'count' => $c['BP'], 'unique' => $uCounts['BP'], 'bg' => 'bg-success', 'text' => 'text-white'],
-        ['title' => 'Needs Review', 'count' => $c['Review'], 'unique' => $uCounts['Review'], 'bg' => 'bg-warning', 'text' => 'text-dark', 'border' => 'border-dark'],
+        [
+            'title' => 'WCAG Level A', 
+            'count' => $c['A'], 
+            'unique' => $uc['A'], 
+            'bg' => 'bg-danger', 
+            'is_beyond' => $repo->scoringService->classifyTag('wcag2a', $targetV, $targetL) === 'BEYOND'
+        ],
+        [
+            'title' => 'WCAG Level AA', 
+            'count' => $c['AA'], 
+            'unique' => $uc['AA'], 
+            'bg' => 'bg-warning', 
+            'is_beyond' => $repo->scoringService->classifyTag('wcag2aa', $targetV, $targetL) === 'BEYOND'
+        ],
+        [
+            'title' => 'WCAG Level AAA', 
+            'count' => $c['AAA'], 
+            'unique' => $uc['AAA'], 
+            'bg' => 'bg-primary', 
+            'is_beyond' => $repo->scoringService->classifyTag('wcag2aaa', $targetV, $targetL) === 'BEYOND'
+        ],
+        [
+            'title' => 'Section 508', 
+            'count' => $c['508'], 
+            'unique' => $uc['508'], 
+            'bg' => 'bg-secondary', 
+            'is_beyond' => $repo->scoringService->classifyTag('section508', $targetV, $targetL) === 'BEYOND'
+        ],
+        [
+            'title' => 'Best Practice', 
+            'count' => $c['BP'], 
+            'unique' => $uc['BP'], 
+            'bg' => 'bg-success', 
+            'is_beyond' => $repo->scoringService->classifyTag('best-practice', $targetV, $targetL) === 'BEYOND'
+        ],
+        [
+            'title' => 'Needs Review', 
+            'count' => $c['Review'], 
+            'unique' => $uc['Review'], 
+            'bg' => 'bg-warning', 
+            'border' => 'border-dark', 
+            'is_beyond' => true // Review items are generally out of core score scope
+        ],
     ];
 }
 

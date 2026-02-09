@@ -68,7 +68,7 @@ class ScoringService {
         $beyondScopeUniqueCount = 0;
 
         $totalA = 0; $totalAA = 0; $totalAAA = 0; $total508 = 0; $totalBP = 0;
-        $uniqueA = 0; $uniqueAA = 0; $uniqueAAA = 0;
+        $uniqueA = 0; $uniqueAA = 0; $uniqueAAA = 0; $unique508 = 0; $uniqueBP = 0; $uniqueReview = 0;
 
         foreach ($bd as $tag => $count) {
             $uniqueCount = $uniqueBd[$tag] ?? 0;
@@ -81,8 +81,12 @@ class ScoringService {
                 elseif (str_ends_with($tag, 'a')) { $totalA += $count; $uniqueA += $uniqueCount; }
             } elseif ($tag === 'section508') {
                 $total508 += $count;
+                $unique508 += $uniqueCount;
             } elseif ($tag === 'best-practice') {
                 $totalBP += $count;
+                $uniqueBP += $uniqueCount;
+            } elseif ($tag === 'review-item') {
+                $uniqueReview += $uniqueCount;
             }
 
             if ($classification === 'IN_SCOPE') {
@@ -136,7 +140,10 @@ class ScoringService {
             'unique_counts' => [
                 'A' => $uniqueA,
                 'AA' => $uniqueAA,
-                'AAA' => $uniqueAAA
+                'AAA' => $uniqueAAA,
+                '508' => $unique508,
+                'BP' => $uniqueBP,
+                'Review' => $uniqueReview
             ],
             'total_pages' => $totalPages
         ];
