@@ -53,11 +53,11 @@
                     <i class="bi bi-info-circle ms-1" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#compositeScoreModal"></i>
                 </h6>
                 <?php 
-                    $uScore = $unifiedStats['score'];
+                    $uScore = $unifiedScore['score'];
                     $uClass = $uScore >= 80 ? 'text-success' : ($uScore >= 50 ? 'text-warning' : 'text-danger');
                 ?>
                 <div class="display-3 fw-bold my-1 <?= $uClass ?>"><?= $uScore ?></div>
-                <div><span class="badge bg-secondary"><?= $unifiedStats['label'] ?></span></div>
+                <div><span class="badge bg-secondary"><?= $unifiedScore['label'] ?></span></div>
             </div>
         </div>
     </div>
@@ -87,6 +87,9 @@
 
 <!-- Navigation -->
 <ul class="nav nav-pills mb-4">
+    <li class="nav-item">
+        <a class="nav-link <?= $view === 'overview' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=overview">Overview</a>
+    </li>
     <li class="nav-item">
         <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=issues">Static Issues</a>
     </li>

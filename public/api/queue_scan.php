@@ -23,90 +23,94 @@ $pdo = $db->getPdo();
 
 $data = json_decode(file_get_contents('php://input'), true);
 $site_id = $data['site_id'] ?? null;
+$page_id = $data['page_id'] ?? null;
+$journey_id = $data['journey_id'] ?? null;
 
-if (!$site_id) {
+if (!$site_id && !$page_id && !$journey_id) {
     http_response_code(400);
-    echo json_encode(['error' => 'Site ID required']);
+    echo json_encode(['error' => 'Target ID required (site_id, page_id, or journey_id)']);
     exit;
 }
 
-
-// Custom Error Handler to catch Fatals
-register_shutdown_function(function() {
-    $error = error_get_last();
-    if ($error && ($error['type'] === E_ERROR || $error['type'] === E_PARSE || $error['type'] === E_CORE_ERROR || $error['type'] === E_COMPILE_ERROR)) {
-        http_response_code(500);
-        echo json_encode(['error' => "Fatal Error: {$error['message']} in {$error['file']}:{$error['line']}"]);
-    }
-});
-
 try {
-    // Check if site is enabled
+    // 1. Resolve Site ID and validate
+    if ($page_id) {
+        $stmt = $pdo->prepare("SELECT site_id FROM pages WHERE id = ?");
+        $stmt->execute([$page_id]);
+        $site_id = $stmt->fetchColumn();
+    } elseif ($journey_id) {
+        $stmt = $pdo->prepare("SELECT site_id FROM user_journeys WHERE id = ?");
+        $stmt->execute([$journey_id]);
+        $site_id = $stmt->fetchColumn();
+    }
+
     $stmt = $pdo->prepare("SELECT * FROM sites WHERE id = ?");
     $stmt->execute([$site_id]);
     $site = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (!$site) {
-        throw new Exception("Site not found");
-    }
+    if (!$site) throw new Exception("Site not found");
     if (isset($site['enabled']) && !$site['enabled']) {
         throw new Exception("Site is disabled. Enable it in Settings to scan.");
     }
 
-    // 1. IMPORT NEW PAGES (Auto-Import)
-    $parser = new \App\SitemapParser($db);
-    try {
-        $urls = $parser->parse($site['base_url']);
-        // Use INSERT OR IGNORE to add only new pages, without affecting existing ones
-        $insertStmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
+    $message = "";
+
+    // 2. Granular Logic
+    if ($page_id) {
+        // Single Page Scan
+        $stmt = $pdo->prepare("UPDATE pages SET status = 'queued' WHERE id = ?");
+        $stmt->execute([$page_id]);
+        $message = "Page queued for re-scan.";
+    } elseif ($journey_id) {
+        // Single Journey Scan
+        $pseudoUrl = "JOURNEY:" . $journey_id;
+        $stmt = $pdo->prepare("UPDATE pages SET status = 'queued' WHERE url = ? AND site_id = ?");
+        $stmt->execute([$pseudoUrl, $site_id]);
         
-        $newCount = 0;
-        foreach ($urls as $url) {
-            $status = $parser->isExcluded($url) ? 'excluded' : 'new';
-            // If inserted, rowCount would be 1. 
-            // Note: PDO exec might return 0 if ignored.
-            $insertStmt->execute([$site_id, $url, $status]);
-            // We can't easily count "newly added" with insert or ignore without checking raw count changes, 
-            // but it's fine.
+        // If it doesn't exist in pages table, create it (should exist if journey exists)
+        if ($stmt->rowCount() === 0) {
+            $stmt = $pdo->prepare("INSERT INTO pages (site_id, url, status) VALUES (?, ?, 'queued')");
+            $stmt->execute([$site_id, $pseudoUrl]);
         }
-    } catch (Exception $e) {
-        // Log sitemap failure but continue to queue existing pages?
-        // Or fail? User requested a scan, so maybe fail if sitemap is critical?
-        // Let's log and continue to allow re-scanning known pages even if sitemap is down.
-        // error_log("Auto-Import Failed: " . $e->getMessage());
-    }
+        $message = "Journey queued for re-scan.";
+    } else {
+        // Full Site Scan
+        // 2a. IMPORT NEW PAGES
+        $parser = new \App\SitemapParser($db);
+        try {
+            $urls = $parser->parse($site['base_url']);
+            $insertStmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
+            foreach ($urls as $url) {
+                $status = $parser->isExcluded($url) ? 'excluded' : 'new';
+                $insertStmt->execute([$site_id, $url, $status]);
+            }
+        } catch (Exception $e) {}
 
-    // 2. QUEUE ALL PAGES
-    // Reset all pages to 'queued' so worker picks them up
-    $stmt = $pdo->prepare("UPDATE pages SET status = 'queued' WHERE site_id = ?");
-    $stmt->execute([$site_id]);
-
-    // 3. QUEUE ALL JOURNEYS
-    // Find all journeys for this site
-    $jStmt = $pdo->prepare("SELECT id FROM user_journeys WHERE site_id = ?");
-    $jStmt->execute([$site_id]);
-    $journeys = $jStmt->fetchAll(PDO::FETCH_COLUMN);
-
-    if (!empty($journeys)) {
-        // Ensure they exist in 'pages' table
-        $checkPage = $pdo->prepare("SELECT id FROM pages WHERE url = ? AND site_id = ?");
-        $insertPage = $pdo->prepare("INSERT INTO pages (site_id, url, status) VALUES (?, ?, 'queued')");
-        $updatePage = $pdo->prepare("UPDATE pages SET status = 'queued' WHERE id = ?");
+        // 2b. QUEUE ALL
+        $stmt = $pdo->prepare("UPDATE pages SET status = 'queued' WHERE site_id = ?");
+        $stmt->execute([$site_id]);
+        
+        // Ensure all Journeys are in pages table
+        $jStmt = $pdo->prepare("SELECT id FROM user_journeys WHERE site_id = ?");
+        $jStmt->execute([$site_id]);
+        $journeys = $jStmt->fetchAll(PDO::FETCH_COLUMN);
 
         foreach ($journeys as $jid) {
             $url = 'JOURNEY:' . $jid;
+            $checkPage = $pdo->prepare("SELECT id FROM pages WHERE url = ? AND site_id = ?");
             $checkPage->execute([$url, $site_id]);
             $pid = $checkPage->fetchColumn();
             
             if ($pid) {
-                $updatePage->execute([$pid]);
+                $pdo->prepare("UPDATE pages SET status = 'queued' WHERE id = ?")->execute([$pid]);
             } else {
-                $insertPage->execute([$site_id, $url]);
+                $pdo->prepare("INSERT INTO pages (site_id, url, status) VALUES (?, ?, 'queued')")->execute([$site_id, $url]);
             }
         }
+        $message = "Full site scan queued (including all journeys).";
     }
 
-    echo json_encode(['success' => true, 'message' => "Sitemap checked. All pages queued for background scanning."]);
+    echo json_encode(['success' => true, 'message' => $message]);
 } catch (Exception $e) {
     http_response_code(500);
     echo json_encode(['error' => $e->getMessage()]);

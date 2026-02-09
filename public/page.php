@@ -41,10 +41,42 @@ $breadcrumbs = [
                 </span>
             </p>
         </div>
-        <div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-warning" id="rescanPage">
+                <i class="bi bi-arrow-clockwise me-1"></i> Request manual scan
+            </button>
             <a href="page_history.php?id=<?= $page['id'] ?>" class="btn btn-outline-secondary">View Scan History</a>
         </div>
     </div>
+
+    <script>
+    document.getElementById('rescanPage')?.addEventListener('click', function() {
+        if (!confirm('Queue this page for immediate re-scan?')) return;
+        this.disabled = true;
+        this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Queuing...';
+
+        fetch('api/queue_scan.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ page_id: <?= $page_id ?> })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                alert('Page queued successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+                this.disabled = false;
+                this.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i> Request manual scan';
+            }
+        })
+        .catch(err => {
+            alert('Connection error');
+            this.disabled = false;
+        });
+    });
+    </script>
 
 
     <!-- FILTER BAR -->

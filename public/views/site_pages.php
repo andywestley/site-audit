@@ -50,6 +50,7 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
                         <th data-type="numeric">Issues</th>
                         <th data-type="text">Issue breakdown</th>
                         <th data-type="text">Last Checked</th>
+                        <th class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -77,7 +78,7 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
                             </td>
                             <td>
                                 <?php 
-                                // Process aggregated tags for the page
+                                // ... (Process aggregated tags logic remains same)
                                 if (!empty($page['all_tags'])) {
                                     $rawTags = explode(',', $page['all_tags']);
                                     $uniqueTags = array_unique(array_map('trim', $rawTags));
@@ -117,11 +118,18 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
                                 ?>
                             </td>
                             <td><?= $page['last_checked'] ? htmlspecialchars($page['last_checked']) : '<span class="text-muted">Never</span>' ?></td>
+                            <td class="text-end">
+                                <?php if ($currentFilter === 'scannable'): ?>
+                                    <button type="button" class="btn btn-sm btn-outline-warning rescan-single-page" data-id="<?= $page['id'] ?>" title="Request manual scan">
+                                        <i class="bi bi-arrow-clockwise"></i>
+                                    </button>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                         <?php endforeach; ?>
                     <?php else: ?>
                         <tr>
-                            <td colspan="5" class="text-center py-4 text-muted">
+                            <td colspan="6" class="text-center py-4 text-muted">
                                 <?php if ($currentFilter === 'discovered'): ?>
                                     No discovered pages waiting for approval.
                                 <?php else: ?>
@@ -139,5 +147,34 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
 <script>
 document.getElementById('selectAll')?.addEventListener('change', function() {
     document.querySelectorAll('.page-select').forEach(cb => cb.checked = this.checked);
+});
+
+document.querySelectorAll('.rescan-single-page').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const id = this.getAttribute('data-id');
+        this.disabled = true;
+        this.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+        fetch('api/queue_scan.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ page_id: id })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                alert('Page queued for re-scan.');
+                location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+                this.disabled = false;
+                this.innerHTML = '<i class="bi bi-arrow-clockwise"></i>';
+            }
+        })
+        .catch(() => {
+            this.disabled = false;
+            this.innerHTML = '<i class="bi bi-arrow-clockwise"></i>';
+        });
+    });
 });
 </script>

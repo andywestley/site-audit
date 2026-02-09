@@ -490,9 +490,7 @@ document.querySelectorAll('.btn-scan-journey').forEach(btn => {
         this.disabled = true;
         this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Scanning...';
 
-        if (window.Logger) window.Logger.info('Initiating manual journey scan', {journey_id: id});
-
-        fetch('api/queue_journey.php', {
+        fetch('api/queue_scan.php', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({ journey_id: id })
@@ -500,13 +498,10 @@ document.querySelectorAll('.btn-scan-journey').forEach(btn => {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                if (window.Logger) window.Logger.info('Journey queued successfully', {journey_id: id});
-                alert('Journey queued successfully! Reload page in a few moments to see results.');
-                // Optional: Auto-reload or poll? Simple alert is fine for now.
+                alert('Journey queued successfully! Results will update in a few moments.');
+                location.reload();
             } else {
-                const errMsg = data.error || 'Unknown error';
-                if (window.Logger) window.Logger.error('Journey queue failed', {error: errMsg, journey_id: id});
-                alert('Error: ' + errMsg);
+                alert('Error: ' + (data.error || 'Unknown error'));
             }
             this.disabled = false;
             this.innerHTML = origText;

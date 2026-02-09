@@ -15,7 +15,7 @@ if (!$site_id) die("ID required");
 $site = $repo->getSite($site_id);
 if (!$site) die("Site not found");
 
-$view = $_GET['view'] ?? 'issues';
+$view = $_GET['view'] ?? 'overview';
 $wcagFilter = $_GET['wcag_filter'] ?? [];
 
 // Helper: Map WCAG Filter to Tags
@@ -122,10 +122,10 @@ $targetL = $site['target_level'] ?? 'AA';
 
 if ($isJourneyView) {
     // -- INTERACTIVE DASHBOARD --
-    $currentStats = $interactiveStats;
-    $score = $interactiveStats['score'];
-    $scoreLabel = "Interactive Analysis (WCAG $targetV $targetL)";
-    $scoreTooltip = "interactiveScoreModal";
+    $currentStats = $journeyStats;
+    $score = $journeyStats['score'];
+    $scoreLabel = "Interactive Journey Analysis";
+    $scoreTooltip = "journeyScoreModal";
 
     // Unique Issues (Sum from Snapshot Breakdown)
     $ubd = json_decode($journeySnapshot['unique_breakdown'] ?? '{}', true);
@@ -303,14 +303,19 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
 <!-- HEADER COMPONENT -->
 <?php require __DIR__ . '/includes/site_header.php'; ?>
 
-<!-- SHARED DASHBOARD -->
-<?php require __DIR__ . '/includes/site_dashboard.php'; ?>
+<!-- SHARED DASHBOARD (Omit on Overview as it has its own summary cards) -->
+<?php if ($view !== 'overview'): ?>
+    <?php require __DIR__ . '/includes/site_dashboard.php'; ?>
+<?php endif; ?>
 
 
 <!-- VIEW CONTENT -->
 <div class="card shadow-sm">
     <?php 
-    if ($view === 'issues') {
+    if ($view === 'overview') {
+        require __DIR__ . '/views/site_overview.php';
+    }
+    elseif ($view === 'issues') {
         require __DIR__ . '/views/site_issues.php';
     }
     elseif ($view === 'pages') {
@@ -333,10 +338,10 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
       </div>
       <div class="modal-body p-4">
         <div class="d-flex align-items-center justify-content-center mb-4">
-             <div class="display-1 fw-bold text-dark"><?= $unifiedStats['score'] ?></div>
+             <div class="display-1 fw-bold text-dark"><?= $unifiedScore['score'] ?></div>
              <div class="ms-3 text-start border-start ps-3">
                  <div class="small fw-bold text-uppercase text-muted">Combined Score</div>
-                 <div class="badge bg-secondary"><?= $unifiedStats['label'] ?></div>
+                 <div class="badge bg-secondary"><?= $unifiedScore['label'] ?></div>
              </div>
         </div>
 
