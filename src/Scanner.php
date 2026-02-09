@@ -238,39 +238,31 @@ class Scanner {
 
     private function getWcagCriteria($code) {
         $mapping = [
-            // Image Accessibility
+            // Standard internal codes (normalized)
             'NO_ALT' => 'wcag2a,wcag111',
             'EMPTY_ALT' => 'wcag2a,wcag111',
             'FILENAME_ALT' => 'wcag2a,wcag111',
-            
-            // Color Contrast
             'LOW_CONTRAST' => 'wcag2aa,wcag143',
-            'INVALID_COLOR' => 'best-practice',
-            'INVALID_SIZE' => 'best-practice',
-            
-            // Link Accessibility - Text
             'EMPTY_LINK' => 'wcag2a,wcag244',
             'POOR_LINK_TEXT' => 'wcag2a,wcag244',
             'URL_LINK_TEXT' => 'wcag2a,wcag244',
-            
-            // Link Accessibility - Quality/Best Practice
-            'DEAD' => 'best-practice',
-            'SLOW_CONNECTION' => 'best-practice',
-            'REDIRECT' => 'best-practice',
-            'DOMAIN_OVERLAP' => 'best-practice',
-            'BAD_TEXT_LENGTH' => 'best-practice',
-            'UNCLEAR_PDF_LINK' => 'wcag2aa,wcag324',
-            'UNCLEAR_DOWNLOAD_LINK' => 'wcag2aa,wcag324',
-            
-            // Heading Structure
             'HEADING_SKIPPED' => 'wcag2a,wcag131',
             'NO_HEADING' => 'wcag2a,wcag131',
-
-            // Best Practices (Custom codes)
             'BP.ARIA.BROKENREF' => 'wcag2a,wcag131',
             'BP.LINK.SUSPICIOUSTEXT' => 'wcag2a,wcag244',
             'BP.NAV.NOSKIPLINK' => 'wcag2a,wcag241',
-            'BP.ARIA.REDUNDANTROLE' => 'wcag2a,wcag411'
+            'BP.ARIA.REDUNDANTROLE' => 'wcag2a,wcag411',
+
+            // Axe-core style codes (as seen in user diagnostics)
+            'color-contrast' => 'wcag2aa,wcag143',
+            'region' => 'wcag2a,wcag131',
+            'color-contrast-enhanced' => 'wcag2aaa,wcag146',
+            'landmark-one-main' => 'wcag2a,wcag131',
+            'tabindex' => 'wcag2a,wcag211',
+            'label' => 'wcag2a,wcag412',
+            'frame-title' => 'wcag2a,wcag241',
+            'image-alt' => 'wcag2a,wcag111',
+            'identical-links-same-purpose' => 'wcag2aaa,wcag249'
         ];
 
         return $mapping[$code] ?? 'best-practice';
