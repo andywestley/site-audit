@@ -113,6 +113,13 @@ elseif ($view === 'journeys') {
     $journeys = $journeyRepo->getAllForSite($site_id);
     // $allStats NOT needed for Journey Dashboard, handled differently
 }
+else {
+    // Overview or other views
+    $allStats = $repo->getSiteViolations($site_id, null);
+}
+
+// Global Site Metrics for Scope Calculation
+$totalPages = $repo->getSitePageCount($site_id);
 
 
 // --- 3. PREPARE DASHBOARD DATA ---
@@ -653,7 +660,10 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
             fetch('api/queue_scan.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ site_id: <?= $site_id ?> })
+                body: JSON.stringify({ 
+                    site_id: <?= $site_id ?>,
+                    // Add support for granular scans if needed in future
+                })
             })
             .then(async response => {
                 const isJson = response.headers.get('content-type')?.includes('application/json');

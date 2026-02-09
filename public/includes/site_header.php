@@ -54,9 +54,9 @@
                 </h6>
                 <?php 
                     $uScore = $unifiedScore['score'];
-                    $uClass = $uScore >= 80 ? 'text-success' : ($uScore >= 50 ? 'text-warning' : 'text-danger');
+                    $uClass = ($uScore !== null) ? ($uScore >= 80 ? 'text-success' : ($uScore >= 50 ? 'text-warning' : 'text-danger')) : 'text-secondary';
                 ?>
-                <div class="display-3 fw-bold my-1 <?= $uClass ?>"><?= $uScore ?></div>
+                <div class="display-3 fw-bold my-1 <?= $uClass ?>"><?= $uScore ?? '--' ?></div>
                 <div><span class="badge bg-secondary"><?= $unifiedScore['label'] ?></span></div>
             </div>
         </div>
@@ -67,8 +67,8 @@
         <div class="card h-100 shadow-sm border-0">
              <div class="card-body text-center d-flex flex-column justify-content-center">
                 <h6 class="card-title text-muted text-uppercase small">Total Pages</h6>
-                <div class="display-4 fw-bold text-dark my-2"><?= $staticSnapshot['total_pages'] ?? 0 ?></div>
-                <small class="text-muted">Static crawl depth</small>
+                <div class="display-4 fw-bold text-dark my-2"><?= $totalPages ?></div>
+                <small class="text-muted">Crawled depth</small>
              </div>
         </div>
     </div>
