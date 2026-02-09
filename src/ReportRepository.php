@@ -12,7 +12,7 @@ class ReportRepository {
     private $statsRepo;
     private $violationRepo;
     private $pageRepo;
-    private $scoringService;
+    public $scoringService;
 
     public function __construct(Database $db) {
         $this->pdo = $db->getPdo();
