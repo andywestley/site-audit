@@ -64,9 +64,16 @@ $auth->requireLogin();
         <?php if (!empty($breadcrumbs)): ?>
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mt-3 mb-0">
-                    <?php foreach ($breadcrumbs as $b): ?>
+                    <?php foreach ($breadcrumbs as $index => $b): ?>
                         <?php if (isset($b['url'])): ?>
-                            <li class="breadcrumb-item"><a href="<?= htmlspecialchars($b['url']) ?>"><?= htmlspecialchars($b['label']) ?></a></li>
+                            <li class="breadcrumb-item">
+                                <a href="<?= htmlspecialchars($b['url']) ?>" class="text-decoration-none">
+                                    <?php if ($index === 0 && $b['label'] === 'Home'): ?>
+                                        <i class="bi bi-house-door-fill me-1"></i>
+                                    <?php endif; ?>
+                                    <?= htmlspecialchars($b['label']) ?>
+                                </a>
+                            </li>
                         <?php else: ?>
                             <li class="breadcrumb-item active" aria-current="page"><?= htmlspecialchars($b['label']) ?></li>
                         <?php endif; ?>

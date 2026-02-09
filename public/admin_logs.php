@@ -23,6 +23,12 @@ $fileToRead = match($logType) {
 
 $lines = tail($fileToRead, 200);
 
+$breadcrumbs = [
+    ['label' => 'Home', 'url' => '/'],
+    ['label' => 'Admin Settings', 'url' => 'settings.php'],
+    ['label' => 'Server Logs']
+];
+
 require_once __DIR__ . '/includes/header.php'; ?>
 
 <div class="d-flex justify-content-between align-items-center mb-3">

@@ -103,6 +103,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$breadcrumbs = [
+    ['label' => 'Home', 'url' => '/'],
+    ['label' => 'Admin Settings', 'url' => 'settings.php'],
+    ['label' => 'Database Migrations']
+];
+
 require_once __DIR__ . '/includes/header.php'; 
 ?>
 

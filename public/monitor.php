@@ -16,6 +16,11 @@ function monitorLog($message) {
 
 monitorLog("Monitor page accessed by IP: " . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
 
+$breadcrumbs = [
+    ['label' => 'Home', 'url' => '/'],
+    ['label' => 'System Monitor']
+];
+
 require_once __DIR__ . '/includes/header.php'; ?>
 
     <h2 class="mb-4">Background Worker Monitor</h2>

@@ -187,6 +187,11 @@ $dbPathReal = realpath(__DIR__ . '/../db/database.sqlite');
 $pageStats = $pdo->query("SELECT status, count(*) as c FROM pages GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
 $queueSample = $pdo->query("SELECT id, url FROM pages WHERE status='queued' LIMIT 3")->fetchAll(PDO::FETCH_ASSOC);
 
+$breadcrumbs = [
+    ['label' => 'Home', 'url' => '/'],
+    ['label' => 'Admin Settings']
+];
+
 require_once __DIR__ . '/includes/header.php'; ?>
 
 

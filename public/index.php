@@ -15,6 +15,10 @@ if (!is_writable($dbDir)) {
 $db = new Database($dbPath);
 $pdo = $db->getPdo();
 
+$breadcrumbs = [
+    ['label' => 'Home']
+];
+
 // Handle Site Addition
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add_site') {
     $name = $_POST['name'];

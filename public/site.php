@@ -15,6 +15,11 @@ if (!$site_id) die("ID required");
 $site = $repo->getSite($site_id);
 if (!$site) die("Site not found");
 
+$breadcrumbs = [
+    ['label' => 'Home', 'url' => '/'],
+    ['label' => $site['name']]
+];
+
 $view = $_GET['view'] ?? 'overview';
 $wcagFilter = $_GET['wcag_filter'] ?? [];
 
