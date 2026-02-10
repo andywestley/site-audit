@@ -84,24 +84,31 @@ Maintains clean, actionable reports by allowing practitioners to flag issues tha
     *   **Audit Trail**: A dedicated "Remediated & Ignored" log allows compliance officers to review and revoke decisions.
 *   **Status Types**: Supports `False Positive`, `Won't Fix`, `Misidentified`, `Needs Review`, and `Third-Party Issue`.
 
-### Analysis Types & Methodology
+### The "Trinity" Analysis Model
 
-The tool uses two distinct analysis methods that complement each other without double-counting scores:
+The tool employs a three-pillared approach ("The Trinity") to ensure comprehensive coverage, combining static code analysis with dynamic behavioral testing and exploratory discovery.
 
-1.  **Static Page Compliance** (The "Breadth" Scan):
-    *   Crawls public, scannable pages from sitemaps/links.
-    *   Checks for purely technical compliance (HTML validation, ARIA syntax, contrast).
-    *   **Score Contribution**: 100% of the Site Score comes from these pages.
+#### 1. Static Page Compliance (Breadth)
+*   **Method**: Crawls public pages and parses the DOM state.
+*   **Technique**: Uses `axe-core` for rule-based testing (HTML, ARIA, Contrast) and **Passive Heuristics** (Layout Shift, Auto-playing Motion, Ghost Modals).
+*   **Coverage**: 100% of discovered pages.
+*   **Goal**: Ensure the technical foundation is accessible.
 
-2.  **User journey analysis** (The "Depth" Scan):
-    *   Follows specific, scripted user paths (e.g., "Login -> Add to Cart -> Checkout").
-    *   Checks for interaction defects (Focus loss, Ghost States, Silent Updates).
-    *   **Score Contribution**: Scores are isolated to the specific Journey Report. *Issues found on pages typically "hidden" behind logins (e.g., Checkout) are NOT added to the global static issue list to prevent data pollution and double-counting.*
-    *   **Intelligent Deduplication**: The scanner uses a 'Page Signature' (URL + Title + H1) to detect if the user stayed on the same page during an interaction. Static issues (e.g., missing contrast) are only reported **once** per page view, preventing repetitive errors from inflating the report when multiple steps occur on a single screen.
+#### 2. User Journey Analysis (Depth)
+*   **Method**: Replays scripted, linear user flows (e.g., "Login -> Add to Cart -> Checkout").
+*   **Technique**: Monitors interactions for defects (Focus Loss, silent updates, trapping).
+*   **Coverage**: Critical business paths.
+*   **Goal**: Verify that key tasks can be completed by assistive technology users.
+
+#### 3. Heuristic Discovery (Exploratory)
+*   **Method**: "Monkey Testing" - Autonomous random exploration of page interactions.
+*   **Technique**: The scanner clicks random interactive elements (buttons, tabs, inputs) to trigger dynamic states that static analysis misses and linear journeys might overlook.
+*   **Coverage**: Unpredictable edge cases and complex UI widgets.
+*   **Goal**: Find "unknown unknowns" like focus traps in non-critical widgets or logic errors in complex applications.
 
 ### Scoring Algorithm (The "Composite Score")
 
-The tool uses two distinct analysis methods that complement each other without double-counting scores: Static Page Compliance (Breadth) and User journey analysis (Depth).
+The final score is a weighted average of these three pillars (configurable), prioritizing the **Static Score (60%)** as the baseline, with **Journey (20%)** and **Heuristic (20%)** scores rewarding functional robustness.
 
 #### 1. Component Scoring (Smart Density)
 Both Static and Interactive analyses produce a score (0-100) based on three factors:
@@ -112,54 +119,57 @@ Both Static and Interactive analyses produce a score (0-100) based on three fact
     *   Penalizes the score based on the percentage of total WCAG Success Criteria failed. A site failing 20 different criteria scores worse than a site failing just one repeated criterion.
 3.  **Excellence (20%)**: Bonus points for adherence to WCAG AAA and Best Practices.
 
-#### 2. The Unified Composite Score
-The final score shown on the dashboard is a weighted average:
-*   **Standard Weighting**: **80% Static Page Compliance** (Breadth) + **20% Interaction heuristics** (Depth).
-*   **Fairness Policy**: If no Journeys are defined, the score is **100% Static** (no penalty for unused features).
-*   **"Critical Path" Safety Valve**: If the **Interactive Score** drops below **40** (identifying a broken critical user flow like Checkout), the Overall Score is **capped at 60**. This ensures a site cannot achieve an 'A' or 'B' grade if its core functionality is inaccessible.
+### Interaction Heuristics Engine (Implemented & Planned)
 
-### Interaction heuristics Scanner Architecture (Implemented)
-The scanner's journey logic (`scanJourney`) uses a modular "Plugin" system to validate user experience. The following heuristics are **currently implemented** and active:
+The scanner's journey and monkey testing logic uses a modular "Plugin" system to validate user experience. These heuristics run **passively** during static scans and **actively** during journey/monkey scans.
 
-1.  **Focus Management (WCAG 2.4.3)**
+#### Currently Implemented:
+
+1.  **Focus Visibility (WCAG 2.4.7)**
+    *   **Logic**: Checks computed styles of the active element.
+    *   **Detection**: Flags controls with `outline: none` and no alternative `box-shadow` indicator.
+
+2.  **Focus Management (WCAG 2.4.3)**
     *   **Logic**: Monitors `document.activeElement` after every click/type interaction.
-    *   **Detection**: Flags an error if focus is unexpectedly reset to the document `<body>` (often causing keyboard users to restart navigation).
+    *   **Detection**: Flags an error if focus is unexpectedly reset to the document `<body>`.
 
-2.  **Silent Status Updates (WCAG 4.1.3)**
-    *   **Logic**: Uses a `MutationObserver` to track meaningful DOM changes (text injection, new nodes) following a user trigger.
-    *   **Detection**: Flags an error if content changes significantly without a corresponding `aria-live` region announcement.
+3.  **Silent Status Updates (WCAG 4.1.3)**
+    *   **Logic**: Uses a `MutationObserver` to track meaningful DOM changes following a user trigger.
+    *   **Detection**: Flags significant content changes without a corresponding `aria-live` region announcement.
 
-3.  **State Integrity Verification (WCAG 4.1.2)**
-    *   **Logic**: Correlates ARIA attribute changes (e.g., `aria-expanded="true"`) with visual DOM mutations.
-    *   **Detection**: Flags "Ghost States" where a screen reader is told a widget opened, but no visual change occurred (or vice versa).
-
-4.  **Form Validation Focus (WCAG 3.3.1)**
-    *   **Logic**: Monitors focus changes after form submission events.
-
-    *   **Detection**: Checks if focus was programmatically moved to an error message or invalid input. Fails if focus remains on the submit button.
+4.  **State Integrity Verification (WCAG 4.1.2)**
+    *   **Logic**: Correlates ARIA attribute changes (e.g., `aria-expanded`) with visual DOM mutations.
+    *   **Detection**: Flags "Ghost States" where a screen reader is told a widget opened, but no visual change occurred.
 
 5.  **Keyboard Trap Detection (WCAG 2.1.2)**
-    *   **Logic**: Tracks the history of focused elements during `keyDown` (Tab) sequences.
-    *   **Detection**: Identifies cyclic focus loops (e.g., A -> B -> A -> B) that prevent the user from escaping a component.
-    *   **Support**: Fully supports `keyDown` events in the Journey Builder to simulate realistic keyboard navigation.
+    *   **Logic**: Tracks the history of focused elements during navigation.
+    *   **Detection**: Identifies cyclic focus loops (e.g., A -> B -> A -> B) that prevent escape.
 
 6.  **Layout Shift Analysis (CLS)**
-    *   **Logic**: Uses a `PerformanceObserver` to capture `layout-shift` entries that occur > 500ms after an interaction.
-    *   **Detection**: Flags "Unexpected Layout Shifts" with a score > 0.005 (Warning) or > 0.1 (Error), indicating content moved disorientingly after the user thought the page was stable.
+    *   **Logic**: Uses a `PerformanceObserver` to capture `layout-shift` entries.
+    *   **Detection**: Flags unexpected shifts that occur > 500ms after an interaction.
 
 7.  **Ghost Modal Detection (User Hostile Pattern)**
-    *   **Logic**: Checks for dialogs that overlay content but fail to trap focus or obscure the background effectively.
-    *   **Detection**: Flags modals that allow interaction with the background page or fail to restrict focus to the modal.
+    *   **Logic**: Checks for dialogs that overlay content but fail to trap focus.
+    *   **Detection**: Flags modals that allow background interaction.
 
 8.  **Unstoppable Motion (WCAG 2.2.2)**
-    *   **Logic**: Detects continuous visual mutations that persist without user interaction using time-bucketed analysis.
-    *   **Detection**: Flags carousels or animations that lack pause controls or continue moving for more than 5 seconds.
+    *   **Logic**: Detects continuous visual mutations without user interaction.
+    *   **Detection**: Flags auto-playing carousels or animations > 5 seconds.
 
 9.  **Vanishing Content (WCAG 2.2)**
-    *   **Logic**: Monitors content that appears and disappears within a short timeframe (e.g., < 3 seconds).
-    *   **Detection**: Flags toasts or status messages that vanish too quickly for reading (Vanishing Toasts).
+    *   **Logic**: Monitors content that appears and disappears within < 3 seconds.
+    *   **Detection**: Flags toasts or messages that vanish too quickly for reading.
 
-All checks now utilize **Robust Selector Resolution**, iterating through every available selector captured by the Chrome Recorder (ID, CSS, XPath, ARIA) to ensure the correct element is targeted, even if the primary ID changes.
+#### In Development (Stubbed):
+
+The following checks are architected and stubbed in the codebase for future implementation:
+
+10. **Color Dependency (WCAG 1.4.1)**: Analysis of screenshots to detect color-coded information.
+11. **Pointer Gestures (WCAG 2.5.1)**: Detection of complex touch handlers (drag/pinch) without click alternatives.
+12. **Motion Actuation (WCAG 2.5.4)**: Detection of device motion listeners (shake/tilt).
+13. **Timed Session Expiry (WCAG 2.2.1)**: Monitoring for meta-refresh or JS timers without extension options.
+14. **Visual-Only CAPTCHA (WCAG 1.1.1)**: Identification of image-based CAPTCHAs lacking audio/text alternatives.
 
 ### Modular PHP Architecture
 
