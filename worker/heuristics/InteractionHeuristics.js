@@ -1,0 +1,417 @@
+const HeuristicUtils = require('./HeuristicUtils');
+
+class InteractionHeuristics {
+
+    static checkIntegrityFailures(logs, stepNum, pageSource = '') {
+        const issues = [];
+        const integrityFailures = logs.filter(l => l.type === 'integrity-check' && l.status !== 'pass');
+
+        integrityFailures.forEach(fail => {
+            let ln = 0;
+            if (fail.target && fail.target.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, fail.target.outerHTML);
+
+            issues.push({
+                code: 'aria-integrity',
+                message: fail.message,
+                type: fail.status === 'fail' ? 'error' : 'warning',
+                context: `[Step ${stepNum}: Integrity] ${fail.details?.trigger || 'Trigger'} state mismatch |||` + JSON.stringify(fail.details),
+                selector: fail.target.selector,
+                wcag: 'wcag412,wcag21a',
+                lineNumber: ln,
+                source_type: 'heuristic'
+            });
+        });
+        return issues;
+    }
+
+    static async checkUnstoppableMotion(page, logs, stepNum, logger) {
+        const issues = [];
+        // 1. Identify Background Mutations (not triggered by user)
+        // We look for clusters of visual mutations.
+        const mutations = logs.filter(l => l.type === 'mutation-visual');
+
+        if (mutations.length < 2) return issues; // Not enough movement
+
+        // Group by second to see if it's periodic
+        const buckets = {};
+        mutations.forEach(m => {
+            const sec = Math.floor(m.timestamp / 1000);
+            buckets[sec] = (buckets[sec] || 0) + 1;
+        });
+
+        const activeSeconds = Object.keys(buckets).length;
+        const timeSpan = mutations[mutations.length - 1].timestamp - mutations[0].timestamp;
+
+        if (logger) logger.info(`[Motion Check] Count: ${mutations.length}, ActiveSecs: ${activeSeconds}, Span: ${timeSpan}ms`);
+
+        // HEURISTIC: Activity in at least 2 distinct seconds AND spanning > 2.0s
+        if (activeSeconds >= 2 && timeSpan > 2000) {
+            // 2. Check for Pause Mechanism
+            const hasPause = await page.evaluate(() => {
+                const keywords = ['pause', 'stop', 'freeze', 'suspend'];
+                const buttons = Array.from(document.querySelectorAll('button, a[role="button"], input[type="button"]'));
+                return buttons.some(b => {
+                    const label = (b.innerText + ' ' + (b.getAttribute('aria-label') || '')).toLowerCase();
+                    return keywords.some(k => label.includes(k));
+                });
+            });
+
+            if (logger) logger.info(`[Motion Check] Has Pause? ${hasPause}`);
+
+            if (!hasPause) {
+                // Find the most frequent target (the moving element)
+                const target = mutations[0].target;
+                issues.push({
+                    code: 'motion-unstoppable',
+                    message: 'Continuous motion detected (e.g. Carousel/Slider) lasting > 2.5 seconds with no "Pause" or "Stop" button found.',
+                    type: 'error',
+                    context: `[Step ${stepNum}: Motion] Element ${target.tagName} (${target.selector}) updated repeatedly (Span: ${Math.round(timeSpan)}ms).`,
+                    selector: target.selector,
+                    wcag: 'wcag222,wcag2a', // Pause, Stop, Hide
+                    lineNumber: 0,
+                    source_type: 'heuristic'
+                });
+            }
+        }
+        return issues;
+    }
+
+    static checkFocusManagement(step, logs, activeState, stepNum, pageSource = '') {
+        const issues = [];
+        const focusEvents = logs.filter(l => l.type === 'focus');
+        const lastFocus = focusEvents.length > 0 ? focusEvents[focusEvents.length - 1] : null;
+        const explicitlyOnBody = activeState.tagName === 'body';
+
+        // Flatten selectors to find if any target was body
+        const targetSelector = step.selector || '';
+        const allSelectors = (step.selectors || []).flat();
+        const targetIsBody = targetSelector.includes('body') || allSelectors.some(s => s && s.includes('body'));
+
+        if (!targetIsBody && (
+            (lastFocus && lastFocus.target.tagName.toLowerCase() === 'body') ||
+            (explicitlyOnBody && ['click', 'type', 'submit', 'keyDown'].includes(step.type))
+        )) {
+            issues.push({
+                code: 'focus-reset',
+                message: 'Focus was reset to the document body (Keyboard trap risk / Loss of context).',
+                type: 'error',
+                context: `[Step ${stepNum}: Focus] Focus dropped to <body> during this interaction (Active: ${activeState.tagName}).`,
+                selector: 'body',
+                wcag: 'wcag243,wcag21a,wcag2a',
+                lineNumber: 0, // Body is usually line 1 or relevant to entire page, 0 is fine.
+                source_type: 'heuristic'
+            });
+        }
+        return issues;
+    }
+
+    static checkFormValidation(logs, stepNum, pageSource = '') {
+        const issues = [];
+        const blockedSubmits = logs.filter(l => l.type === 'form-submission-blocked');
+
+        blockedSubmits.forEach(sub => {
+            const postBlockFocus = logs.find(l => l.type === 'focus-after-block' && l.timestamp > sub.timestamp);
+
+            if (!postBlockFocus) {
+                let ln = 0;
+                if (sub.target.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, sub.target.outerHTML);
+
+                issues.push({
+                    code: 'validation-focus-fail',
+                    message: 'Form submission was blocked, but focus did not move to an error or invalid field.',
+                    type: 'error',
+                    context: `[Step ${stepNum}: Validation] Submission blocked, but focus remained on sender.`,
+                    selector: sub.target.selector,
+                    wcag: 'wcag331,wcag333,wcag2a',
+                    lineNumber: ln,
+                    source_type: 'heuristic'
+                });
+            } else {
+                const t = postBlockFocus.target;
+                const hasErrorState = t.ariaInvalid === 'true' || t.ariaErrorMessage || t.ariaDescribedBy;
+
+                let ln = 0;
+                if (t.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, t.outerHTML);
+
+                if (!hasErrorState) {
+                    issues.push({
+                        code: 'validation-association-fail',
+                        message: 'Focus moved after blocked submission, but target lacks error association.',
+                        type: 'error',
+                        context: `[Step ${stepNum}: Validation] Focus moved to ${t.selector} without aria-invalid/describedby.`,
+                        selector: t.selector,
+                        wcag: 'wcag331,wcag333,wcag2a',
+                        lineNumber: ln,
+                        source_type: 'heuristic'
+                    });
+                } else {
+                    issues.push({
+                        code: 'validation-good',
+                        message: 'Good Practice: Focus moved to invalid field.',
+                        type: 'info',
+                        context: `[Step ${stepNum}: Validation] Correctly focused invalid field.`,
+                        selector: t.selector,
+                        wcag: 'best-practice',
+                        lineNumber: ln
+                    });
+                }
+            }
+        });
+        return issues;
+    }
+
+    static checkSilentUpdates(step, logs, stepNum, pageSource = '') {
+        const issues = [];
+        const actionTypes = ['click', 'type', 'submit', 'action-trigger'];
+        const userActions = logs.filter(l => actionTypes.includes(l.type));
+
+        userActions.forEach(action => {
+            const subsequentMutations = logs.filter(l =>
+                l.type === 'mutation-visual' &&
+                l.timestamp > action.timestamp &&
+                l.timestamp < (action.timestamp + 2000)
+            );
+
+            if (subsequentMutations.length > 0) {
+                const liveRegionEvents = logs.filter(l =>
+                    l.type === 'live-region' &&
+                    l.timestamp > action.timestamp &&
+                    l.timestamp < (action.timestamp + 2500)
+                );
+
+                if (liveRegionEvents.length === 0) {
+                    const significant = subsequentMutations[0];
+                    let ln = 0;
+                    if (significant.target.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, significant.target.outerHTML);
+
+                    issues.push({
+                        code: 'silent-update',
+                        message: 'Content updated dynamically without an ARIA live region announcement.',
+                        type: 'error',
+                        context: `[Step ${stepNum}: Silent Update] Action on ${action.target.tagName} triggered visible mutation on ${significant.target.tagName} without alert.`,
+                        selector: significant.target.selector,
+                        wcag: 'wcag413,wcag21a',
+                        lineNumber: ln,
+                        source_type: 'heuristic'
+                    });
+                }
+            }
+        });
+        return issues;
+    }
+
+    static checkStateIntegrity(step, logs, stepNum, pageSource = '') {
+        const issues = [];
+        const clicks = logs.filter(l => l.type === 'click');
+
+        clicks.forEach(click => {
+            const t = click.target;
+
+            // Only check elements bearing state attributes
+            const hasState = t.ariaExpanded !== null || t.ariaPressed !== null || t.ariaSelected !== null;
+
+            if (hasState) {
+                // Look for mutations AFTER the click
+                const subsequentMutations = logs.filter(l =>
+                    l.timestamp > click.timestamp &&
+                    l.timestamp < (click.timestamp + 1000)
+                );
+
+                const visualChanges = subsequentMutations.filter(l => l.type === 'mutation-visual').length > 0;
+                // We identify state attribute changes specifically on the clicked element or related controls
+                const stateChanges = subsequentMutations.filter(l => l.type === 'mutation-state').length > 0;
+
+                let ln = 0;
+                if (t.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, t.outerHTML);
+
+                if (stateChanges && !visualChanges) {
+                    issues.push({
+                        code: 'state-mismatch-ghost',
+                        message: 'State changed (ARIA) but no visual update occurred.',
+                        type: 'error',
+                        context: `[Step ${stepNum}: State] Control ${t.tagName} toggled ARIA state but no content changed.`,
+                        selector: t.selector,
+                        wcag: 'wcag412,wcag21a',
+                        lineNumber: ln
+                    });
+                } else if (!stateChanges && !visualChanges) {
+                    issues.push({
+                        code: 'state-mismatch-broken',
+                        message: 'Interactive control failed to trigger any response (Broken?).',
+                        type: 'warning',
+                        context: `[Step ${stepNum}: State] Clicked ${t.tagName} (ARIA-enabled) but nothing happened.`,
+                        selector: t.selector,
+                        wcag: 'wcag412,wcag21a',
+                        lineNumber: ln,
+                        source_type: 'heuristic'
+                    });
+                }
+                // If (stateChanges && visualChanges) -> SUCCESS (Good Practice)
+            }
+        });
+
+        return issues;
+    }
+
+    static checkKeyboardTrap(historyObjects, stepNum, pageSource = '', logger) {
+        // Map back to selectors for cycle detection
+        const history = historyObjects.map(h => h.selector);
+
+        // Minimum cycle to detect (e.g. A -> B -> A -> B)
+        // We need at least 4 items to detect a 2-item cycle repeating twice.
+        // Relaxed from 5 to 4 to catch quick traps.
+        if (history.length < 4) return [];
+
+        const issues = [];
+
+        // Simple Cycle Detection
+        // Look for the last N elements repeating
+        const detectCycle = (arr) => {
+            const len = arr.length;
+            // Max cycle length to check = floor(len / 2)
+            const maxCycleLen = Math.floor(len / 2);
+
+            for (let cycleLen = 2; cycleLen <= maxCycleLen; cycleLen++) {
+                // Check if the last chunk matches the one before it
+                const lastChunk = arr.slice(len - cycleLen, len);
+                const prevChunk = arr.slice(len - (2 * cycleLen), len - cycleLen);
+
+                // Compare strings
+                if (JSON.stringify(lastChunk) === JSON.stringify(prevChunk)) {
+                    // We found a cycle repetition!
+                    // Is it a strict trap? 
+                    // To be sure, we might want to check if we've seen this cycle MORE than once, 
+                    // but for now, 2 repetitions of a sequence is highly suspicious causing "Keyboard Trap"
+                    return { found: true, cycle: lastChunk };
+                }
+            }
+            return { found: false };
+        };
+
+        const result = detectCycle(history);
+        if (result.found) {
+            if (logger) logger.info(`[Keyboard Trap] Cycle detected at step ${stepNum}: ${JSON.stringify(result.cycle)}`);
+            // Check if we already reported this specific trap signature to avoid spamming?
+            // For now, we return it, and let the UI handle deduplication or show it at the specific step it became obvious.
+
+            const cycleString = result.cycle.join(' -> ');
+
+            // Get line number of the element we are stuck on (last one)
+            let ln = 0;
+            const stuckObj = historyObjects[historyObjects.length - 1];
+            if (stuckObj && stuckObj.outerHTML && pageSource) {
+                ln = HeuristicUtils.identifyLineNumber(pageSource, stuckObj.outerHTML);
+            }
+
+            issues.push({
+                code: 'keyboard-trap',
+                message: 'Keyboard Trap detected: Focus is cycling between a limited set of elements.',
+                type: 'error',
+                context: `[Step ${stepNum}: Focus History] Focus stuck in loop: ${cycleString}...`,
+                selector: result.cycle[0], // Blame the first element in the cycle
+                wcag: 'wcag212,wcag21a',
+                lineNumber: ln,
+                source_type: 'heuristic'
+            });
+        }
+        return issues;
+    }
+
+    static checkLayoutShift(logs, stepNum, pageSource = '') {
+        const issues = [];
+        // Filter for Layout Shift events
+        const shifts = logs.filter(l => l.type === 'layout-shift');
+
+        shifts.forEach(shift => {
+            // CLS Logic:
+            // "Unexpected" shifts (bad UX) have hadRecentInput = false.
+            const score = shift.details ? shift.details.score : 0;
+            const hadInput = shift.details ? shift.details.hadRecentInput : false;
+            const contextStr = shift.details ? shift.details.context : '';
+
+            if (!hadInput && score > 0.005) {
+                let ln = 0;
+                if (shift.target && shift.target.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, shift.target.outerHTML);
+
+                issues.push({
+                    code: 'layout-shift',
+                    message: `Unexpected Layout Shift detected (CLS: ${score.toFixed(3)})`,
+                    type: score > 0.1 ? 'error' : 'warning',
+                    context: `[Step ${stepNum}: Layout Shift] ${contextStr || 'Content'} shifted unexpectedly.`,
+                    selector: shift.target && shift.target.selector ? shift.target.selector : 'body',
+                    wcag: 'visual-stability',
+                    lineNumber: ln,
+                    source_type: 'heuristic'
+                });
+            }
+        });
+
+        return issues;
+    }
+
+    static checkVanishingContent(logs, history, stepNum, pageSource = '') {
+        const issues = [];
+        // Time threshold: Content must disappear within 5s of appearing to be suspicious
+
+        // 1. Find pairs of Visual Appearance (From History) -> Removal (From Current Logs)
+        // Removals can be:
+        // A) 'mutation-removal' event (DOM Node Removed)
+        // B) 'mutation-visual' event where visible=false (CSS Hidden)
+        const removals = logs.filter(l =>
+            l.type === 'mutation-removal' ||
+            (l.type === 'mutation-visual' && l.target.visible === false)
+        );
+
+        // Efficiency: We iterate REMOVALS and look back at HISTORY
+        removals.forEach(rem => {
+            // Find matching appearance in history
+            const matchingApp = history.slice().reverse().find(app => {
+                // Must be BEFORE removal
+                if (app.timestamp >= rem.timestamp) return false;
+
+                // Max time check
+                if ((rem.timestamp - app.timestamp) > 5000) return false;
+
+                // If app log happens to have visible=false, it's NOT an appearance.
+                if (app.target.visible === false) return false;
+
+                // Robust Matching (Selector OR TagName+Text)
+                const selectorMatch = app.target.selector === rem.target.selector;
+                const textMatch = app.target.tagName === rem.target.tagName &&
+                    app.target.text && rem.target.text &&
+                    app.target.text === rem.target.text;
+
+                return selectorMatch || textMatch;
+            });
+
+            if (matchingApp) {
+                // Check current step logs for recent interaction
+                const recentInteraction = logs.some(l =>
+                    ['click', 'type', 'keyDown'].includes(l.type) &&
+                    l.timestamp > matchingApp.timestamp &&
+                    l.timestamp < rem.timestamp
+                );
+
+                if (!recentInteraction) {
+                    let ln = 0;
+                    if (matchingApp.target.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, matchingApp.target.outerHTML);
+
+                    issues.push({
+                        code: 'vanishing-content',
+                        message: 'Content appeared and vanished automatically within 5 seconds (Time Limit) without recent interaction.',
+                        type: 'error',
+                        context: `[Step ${stepNum}: Vanishing Content] Element ${matchingApp.target.tagName} ("${matchingApp.target.text}") vanished after ${(rem.timestamp - matchingApp.timestamp)}ms.`,
+                        selector: matchingApp.target.selector,
+                        wcag: 'wcag221,wcag224',
+                        lineNumber: ln,
+                        source_type: 'heuristic'
+                    });
+                }
+            }
+        });
+
+        return issues;
+    }
+}
+
+module.exports = InteractionHeuristics;
