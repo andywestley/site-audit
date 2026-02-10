@@ -204,6 +204,16 @@ class Scanner {
             return filtered;
         };
 
+        const filterHeuristicIssues = (issues) => {
+            return issues.filter(issue => {
+                // Key: Code + Selector + Message (Ignoring Step context for dedup)
+                const key = `HEURISTIC::${issue.code}::${issue.selector}::${issue.message.split(' (')[0]}`;
+                if (seenIssues.has(key)) return false;
+                seenIssues.add(key);
+                return true;
+            });
+        };
+
         const updateSignatureAndReset = async (p) => {
             const currentSig = await getPageSignature(p);
             const changed =
@@ -371,35 +381,33 @@ class Scanner {
 
                         // Run Visual Heuristics (Ghost Modal Check)
                         const visualIssues = await this.checkVisualHeuristics(page, stepNum, pageSource);
-                        allIssues.push(...visualIssues);
+                        allIssues.push(...filterHeuristicIssues(visualIssues));
 
                         // Run Occlusion Check
-                        allIssues.push(...this.checkFocusOcclusion(activeState, stepNum, pageSource));
+                        allIssues.push(...filterHeuristicIssues(this.checkFocusOcclusion(activeState, stepNum, pageSource)));
 
                         // TRACK FOCUS HISTORY FOR TRAPS
                         if (step.type === 'keyDown' && step.key && step.key.toLowerCase() === 'tab') {
                             logger.info(`[Focus Track] Tab pressed at Step ${stepNum}. Active: ${activeState.selector}`);
                             tabFocusHistory.push(activeState);
                             // Run Focus Order Check immediately
-                            allIssues.push(...this.checkFocusOrder(tabFocusHistory, stepNum, pageSource));
-                        } else if (step.type === 'keyUp' && step.key && step.key.toLowerCase() === 'tab') {
-                            // Debounce/ignore keyUp
+                            allIssues.push(...filterHeuristicIssues(this.checkFocusOrder(tabFocusHistory, stepNum, pageSource)));
                         }
 
                         // Run Modular Interactivity Checks
                         if (interactionLogs && interactionLogs.length > 0) {
-                            allIssues.push(...this.checkIntegrityFailures(interactionLogs, stepNum, pageSource));
-                            allIssues.push(...this.checkFocusManagement(step, interactionLogs, activeState, stepNum, pageSource));
-                            allIssues.push(...this.checkFormValidation(interactionLogs, stepNum, pageSource));
-                            allIssues.push(...this.checkSilentUpdates(step, interactionLogs, stepNum, pageSource));
-                            allIssues.push(...this.checkStateIntegrity(step, interactionLogs, stepNum, pageSource));
-                            allIssues.push(...this.checkKeyboardTrap(tabFocusHistory, stepNum, pageSource));
-                            allIssues.push(...this.checkLayoutShift(interactionLogs, stepNum, pageSource));
-                            allIssues.push(...this.checkVanishingContent(interactionLogs, visualMutationHistory, stepNum, pageSource));
+                            allIssues.push(...filterHeuristicIssues(this.checkIntegrityFailures(interactionLogs, stepNum, pageSource)));
+                            allIssues.push(...filterHeuristicIssues(this.checkFocusManagement(step, interactionLogs, activeState, stepNum, pageSource)));
+                            allIssues.push(...filterHeuristicIssues(this.checkFormValidation(interactionLogs, stepNum, pageSource)));
+                            allIssues.push(...filterHeuristicIssues(this.checkSilentUpdates(step, interactionLogs, stepNum, pageSource)));
+                            allIssues.push(...filterHeuristicIssues(this.checkStateIntegrity(step, interactionLogs, stepNum, pageSource)));
+                            allIssues.push(...filterHeuristicIssues(this.checkKeyboardTrap(tabFocusHistory, stepNum, pageSource)));
+                            allIssues.push(...filterHeuristicIssues(this.checkLayoutShift(interactionLogs, stepNum, pageSource)));
+                            allIssues.push(...filterHeuristicIssues(this.checkVanishingContent(interactionLogs, visualMutationHistory, stepNum, pageSource)));
 
                             // Check Unstoppable Motion
                             const motionIssues = await this.checkUnstoppableMotion(page, interactionLogs, stepNum);
-                            allIssues.push(...motionIssues);
+                            allIssues.push(...filterHeuristicIssues(motionIssues));
 
                             // 4. Store logs
                             mapped.push({

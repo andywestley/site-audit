@@ -7,7 +7,10 @@
         <div class="col-md-4">
             <div class="card h-100 border shadow-sm">
                 <div class="card-body text-center">
-                    <div class="mb-2 text-muted small text-uppercase fw-bold">Static Compliance</div>
+                    <div class="mb-2 text-muted small text-uppercase fw-bold">
+                        Static Page Compliance
+                        <i class="bi bi-info-circle ms-1" data-bs-toggle="tooltip" title="Baseline WCAG success rate across all crawled pages. Measures presence of errors like missing alt text, labels, and color contrast."></i>
+                    </div>
                     <?php 
                         $sVal = $unifiedScore['static_score'];
                         $sClass = $sVal >= 80 ? 'bg-success' : ($sVal >= 50 ? 'bg-warning text-dark' : 'bg-danger');
@@ -26,7 +29,10 @@
         <div class="col-md-4">
             <div class="card h-100 border shadow-sm">
                 <div class="card-body text-center">
-                    <div class="mb-2 text-muted small text-uppercase fw-bold">Interaction Stability</div>
+                    <div class="mb-2 text-muted small text-uppercase fw-bold">
+                        Interaction heuristics
+                        <i class="bi bi-info-circle ms-1" data-bs-toggle="tooltip" title="Heuristic analysis of interactive elements. Detects UX/AX issues like Ghost Modals, Focus Occlusion, and Layout Instability."></i>
+                    </div>
                     <?php 
                         $hVal = $unifiedScore['heuristic_score'];
                         if ($hVal !== null):
@@ -52,7 +58,10 @@
         <div class="col-md-4">
             <div class="card h-100 border shadow-sm">
                 <div class="card-body text-center">
-                    <div class="mb-2 text-muted small text-uppercase fw-bold">Critical Flow Safety</div>
+                    <div class="mb-2 text-muted small text-uppercase fw-bold">
+                        User journey analysis
+                        <i class="bi bi-info-circle ms-1" data-bs-toggle="tooltip" title="Success rate of critical manual/automated flows. Ensures key tasks like 'Checkouts' or 'Logins' are fully accessible."></i>
+                    </div>
                     <?php 
                         $jVal = $unifiedScore['journey_score'];
                         if ($jVal !== null):

@@ -27,7 +27,7 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
     *   **Compliance Ready**: Generates formal statements (WCAG 2.2) with dynamic placeholders for organization details.
     *   **Professional Whitepaper Theme**: Clean, typography-focused design optimized for print and high-level reporting.
     *   **Multi-Format Export**: One-click generation of **MS Word (.docx)** and **PDF** formats using native rendering engines.
-    *   **Smart Structure**: Includes auto-generated Table of Contents, Executive Summaries for both Static and Journey analysis, and automated appendices.
+    *   **Smart Structure**: Includes auto-generated Table of Contents, Executive Summaries for both Static Page Compliance and User journey analysis, and automated appendices.
 
 ### User Journey Recording & Analysis
 *   **Interactive Logic**: Records and replays complex user flows (clicks, forms, navigation) to scan dynamic states.
@@ -88,12 +88,12 @@ Maintains clean, actionable reports by allowing practitioners to flag issues tha
 
 The tool uses two distinct analysis methods that complement each other without double-counting scores:
 
-1.  **Static Analysis** (The "Breadth" Scan):
+1.  **Static Page Compliance** (The "Breadth" Scan):
     *   Crawls public, scannable pages from sitemaps/links.
     *   Checks for purely technical compliance (HTML validation, ARIA syntax, contrast).
     *   **Score Contribution**: 100% of the Site Score comes from these pages.
 
-2.  **Journey Analysis** (The "Depth" Scan):
+2.  **User journey analysis** (The "Depth" Scan):
     *   Follows specific, scripted user paths (e.g., "Login -> Add to Cart -> Checkout").
     *   Checks for interaction defects (Focus loss, Ghost States, Silent Updates).
     *   **Score Contribution**: Scores are isolated to the specific Journey Report. *Issues found on pages typically "hidden" behind logins (e.g., Checkout) are NOT added to the global static issue list to prevent data pollution and double-counting.*
@@ -101,7 +101,7 @@ The tool uses two distinct analysis methods that complement each other without d
 
 ### Scoring Algorithm (The "Composite Score")
 
-The application uses a sophisticated scoring engine designed to balance **Compliance Breadth** (Static Analysis) with **Interaction Depth** (User Journeys).
+The tool uses two distinct analysis methods that complement each other without double-counting scores: Static Page Compliance (Breadth) and User journey analysis (Depth).
 
 #### 1. Component Scoring (Smart Density)
 Both Static and Interactive analyses produce a score (0-100) based on three factors:
@@ -114,11 +114,11 @@ Both Static and Interactive analyses produce a score (0-100) based on three fact
 
 #### 2. The Unified Composite Score
 The final score shown on the dashboard is a weighted average:
-*   **Standard Weighting**: **80% Static** (Breadth) + **20% Interactive** (Depth).
+*   **Standard Weighting**: **80% Static Page Compliance** (Breadth) + **20% Interaction heuristics** (Depth).
 *   **Fairness Policy**: If no Journeys are defined, the score is **100% Static** (no penalty for unused features).
 *   **"Critical Path" Safety Valve**: If the **Interactive Score** drops below **40** (identifying a broken critical user flow like Checkout), the Overall Score is **capped at 60**. This ensures a site cannot achieve an 'A' or 'B' grade if its core functionality is inaccessible.
 
-### Interactivity Scanner Architecture (Implemented)
+### Interaction heuristics Scanner Architecture (Implemented)
 The scanner's journey logic (`scanJourney`) uses a modular "Plugin" system to validate user experience. The following heuristics are **currently implemented** and active:
 
 1.  **Focus Management (WCAG 2.4.3)**

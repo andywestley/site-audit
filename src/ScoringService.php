@@ -15,7 +15,7 @@ class ScoringService {
         if (!$hasHeuristic && !$hasJourneys) {
             return [
                 'score' => $sScore,
-                'label' => 'Static Only',
+                'label' => 'Static Page Only',
                 'static_score' => $sScore,
                 'heuristic_score' => null,
                 'journey_score' => null
@@ -41,7 +41,7 @@ class ScoringService {
         }
         
         $composite = $weightedSum / $totalWeight;
-        $label = 'Trinity Composite';
+        $label = 'Trinity analysis';
         
         // --- SAFETY VALVES ---
         

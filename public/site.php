@@ -345,7 +345,7 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header bg-light">
-        <h5 class="modal-title"><i class="bi bi-calculator me-2"></i>Site Composite Score Algorithm</h5>
+        <h5 class="modal-title"><i class="bi bi-calculator me-2"></i>Trinity score analysis</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
@@ -362,7 +362,7 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
             <!-- Tier 1: Static -->
             <div class="col-md-4">
                 <div class="card bg-white border-success h-100">
-                    <div class="card-header bg-success text-white fw-bold">Static Analysis (60%)</div>
+                    <div class="card-header bg-success text-white fw-bold">Static Page Compliance (60%)</div>
                     <div class="card-body">
                         <div class="display-6"><?= $staticStats['score'] ?></div>
                         <small>Compliance Breadth</small>
@@ -373,7 +373,7 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
             <!-- Tier 2: Heuristic -->
             <div class="col-md-4">
                 <div class="card bg-white border-warning h-100">
-                    <div class="card-header bg-warning text-dark fw-bold">Heuristic Analysis (20%)</div>
+                    <div class="card-header bg-warning text-dark fw-bold">Interaction heuristics (20%)</div>
                     <div class="card-body">
                         <?php if ($unifiedScore['heuristic_score'] !== null): ?>
                             <div class="display-6"><?= $unifiedScore['heuristic_score'] ?></div>
@@ -388,7 +388,7 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
             <!-- Tier 3: Journey -->
             <div class="col-md-4">
                 <div class="card bg-white border-primary h-100">
-                    <div class="card-header bg-primary text-white fw-bold">Interactive Journey (20%)</div>
+                    <div class="card-header bg-primary text-white fw-bold">User journey analysis (20%)</div>
                     <div class="card-body">
                         <?php if ($unifiedScore['journey_score'] !== null): ?>
                             <div class="display-6"><?= $unifiedScore['journey_score'] ?></div>
@@ -408,7 +408,7 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
                     <strong>Tiered Safety Valves:</strong><br>
                     <ul class="mb-0 small mt-1">
                         <li><strong>Critical Journey Fail:</strong> If Journey Score is <strong>< 40</strong>, Overall Score is capped at <strong>60</strong> (Logic: The site is functionally broken).</li>
-                        <li><strong>Interaction Instability:</strong> If Heuristic Score is <strong>< 50</strong>, Overall Score is capped at <strong>75</strong> (Logic: Interactive elements are unreliable).</li>
+                        <li><strong>Interaction heuristics:</strong> If Heuristic Score is <strong>< 50</strong>, Overall Score is capped at <strong>75</strong> (Logic: Interactive elements are unreliable).</li>
                     </ul>
                 </div>
             </div>
@@ -430,7 +430,7 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header bg-success text-white">
-        <h5 class="modal-title"><i class="bi bi-file-earmark-text me-2"></i>Static Analysis Score</h5>
+        <h5 class="modal-title"><i class="bi bi-file-earmark-text me-2"></i>Static Page Compliance Score</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
