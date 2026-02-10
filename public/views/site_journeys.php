@@ -13,13 +13,12 @@
             <a href="edit_journey.php?site_id=<?= $site_id ?>" class="btn btn-primary mt-2">Create Journey</a>
         </div>
     <?php else: ?>
-        
-        <form method="POST" id="bulkJourneyForm">
+        <form method="POST" id="bulkJourneyForm"></form>
             <!-- BULK ACTIONS TOOLBAR -->
             <div class="d-flex align-items-center justify-content-between bg-light p-2 mb-3 rounded border">
                 <div class="d-flex align-items-center gap-3">
                     <div class="form-check ms-2">
-                        <input class="form-check-input" type="checkbox" id="selectAllJourneys">
+                        <input class="form-check-input" type="checkbox" id="selectAllJourneys" form="bulkJourneyForm">
                         <label class="form-check-label small text-muted text-uppercase fw-bold" for="selectAllJourneys">Select All</label>
                     </div>
                 </div>
@@ -30,14 +29,14 @@
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow border-0">
                             <li>
-                                <button type="submit" name="bulk_journey_action" value="queue_journeys" class="dropdown-item d-flex align-items-center gap-2 py-2">
+                                <button type="submit" form="bulkJourneyForm" name="bulk_journey_action" value="queue_journeys" class="dropdown-item d-flex align-items-center gap-2 py-2">
                                     <i class="bi bi-arrow-clockwise text-primary"></i>
                                     <span>Rescan Selected</span>
                                 </button>
                             </li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
-                                <button type="submit" name="bulk_journey_action" value="delete_journeys" 
+                                <button type="submit" form="bulkJourneyForm" name="bulk_journey_action" value="delete_journeys" 
                                         class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger"
                                         onclick="return confirm('Delete all selected journeys?');">
                                     <i class="bi bi-trash"></i>
@@ -91,7 +90,7 @@
                             <!-- 0. Multi-select -->
                             <div class="col-auto">
                                 <div class="form-check ms-1">
-                                    <input class="form-check-input journey-checkbox" type="checkbox" name="journey_ids[]" value="<?= $j['id'] ?>">
+                                    <input class="form-check-input journey-checkbox" type="checkbox" name="journey_ids[]" value="<?= $j['id'] ?>" form="bulkJourneyForm">
                                 </div>
                             </div>
 
@@ -191,7 +190,7 @@
                 </div>
             <?php endforeach; ?>
             </div>
-        </form>
+            </div>
 
         <script>
         document.addEventListener('DOMContentLoaded', function() {
