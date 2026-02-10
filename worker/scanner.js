@@ -32,6 +32,8 @@ const AXE_CONFIG = {
 };
 
 class Scanner {
+    constructor() {
+    }
 
     async scan(url, options = {}) {
         try {
@@ -972,7 +974,7 @@ class Scanner {
             logger.info("Monkey Manager: Finding interactive elements...");
 
             // Initial visual heuristics (Ghost Modals, etc)
-            allIssues.push(...await this.checkVisualHeuristics(page, 0, pageSource));
+            allIssues.push(...await PageHeuristics.checkVisualHeuristics(page, 0, pageSource));
 
             for (let i = 1; i <= MAX_STEPS; i++) {
                 // Find candidates
@@ -1020,7 +1022,9 @@ class Scanner {
                             tabindex: el.getAttribute('tabindex'),
                             isOccluded: isOccluded,
                             occludingSelector: occludingSelector,
-                            occludingRect: occludingRect
+                            occludingRect: occludingRect,
+                            text: (el.innerText || el.textContent || '').trim().substring(0, 50),
+                            visible: true
                         };
                     });
 
@@ -1040,7 +1044,7 @@ class Scanner {
 
                 // Run Heuristics for this step using the captured data
                 if (activeState) {
-                    history.push(activeState);
+                    history.push({ target: activeState, timestamp: Date.now() });
 
                     allIssues.push(...InteractionHeuristics.checkFocusManagement({ type: 'click', selector: selector }, interactionLogs, activeState, i, pageSource));
                     allIssues.push(...PageHeuristics.checkFocusOcclusion(activeState, i, pageSource));
@@ -1059,6 +1063,7 @@ class Scanner {
                 allIssues.push(...await PageHeuristics.checkTimedSession(page, i));
                 allIssues.push(...await PageHeuristics.checkVisualCaptcha(page, i));
 
+
                 // Clear logs for next step
                 interactionLogs.length = 0;
             }
@@ -1070,7 +1075,8 @@ class Scanner {
             return allIssues;
 
         } catch (e) {
-            logger.error(`Monkey Test Failed: ${e.message}`);
+            console.error('Monkey Test Failed Error:', e);
+            logger.error(`Monkey Test Failed: ${e.message}`, e);
             return [];
         } finally {
             if (ownBrowser && browser) await browser.close();
@@ -1078,6 +1084,46 @@ class Scanner {
     }
 
 
+
+    async setupPage(page, options) {
+        // Strategy Override Logic
+        const strategy = options.cookieStrategy || 'default';
+
+        if (strategy === 'hide') {
+            logger.info("Cookie Strategy: Force Hide (Injecting CSS)");
+            await page.addStyleTag({ content: '#silktide-wrapper, .cookie-banner, [aria-label*="cookie"], #cookie-consent { display: none !important; }' });
+            // Also apply extraCss if provided
+            if (options.extraCss) await page.addStyleTag({ content: options.extraCss });
+            return; // Skip click logic
+        }
+
+        if (strategy === 'none') {
+            logger.info("Cookie Strategy: None (Leaving banner visible)");
+            if (options.extraCss) await page.addStyleTag({ content: options.extraCss });
+            return; // Skip click logic
+        }
+
+        // Default Behavior
+        if (options.extraCss) {
+            logger.info("Injecting Extra CSS...");
+            await page.addStyleTag({ content: options.extraCss });
+        }
+
+        if (options.cookieSelector) {
+            try {
+                logger.info(`Attempting to click cookie consent: ${options.cookieSelector}`);
+                // Wait for it to be visible
+                const cookieBtn = await page.waitForSelector(options.cookieSelector, { visible: true, timeout: 5000 });
+                if (cookieBtn) {
+                    await cookieBtn.click();
+                    // Wait for fade out / removal
+                    await new Promise(r => setTimeout(r, 2000));
+                }
+            } catch (e) {
+                logger.warn(`Cookie consent click failed (or not found): ${e.message}`);
+            }
+        }
+    }
 
     // --- Shared Helper Methods ---
 

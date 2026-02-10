@@ -359,7 +359,7 @@ class InteractionHeuristics {
         // B) 'mutation-visual' event where visible=false (CSS Hidden)
         const removals = logs.filter(l =>
             l.type === 'mutation-removal' ||
-            (l.type === 'mutation-visual' && l.target.visible === false)
+            (l.type === 'mutation-visual' && l.target && l.target.visible === false)
         );
 
         // Efficiency: We iterate REMOVALS and look back at HISTORY
