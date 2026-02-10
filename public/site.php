@@ -39,8 +39,8 @@ foreach ($wcagTags as $tag) $tagLabelMap[$tag['value']] = $tag['label'];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Delete Journey
     if (isset($_POST['delete_journey_id'])) {
-        $delId = $_POST['delete_journey_id'];
-        $journeyRepo->delete($delId);
+        $delId = (int)$_POST['delete_journey_id'];
+        $journeyRepo->delete($delId, (int)$site_id);
         // Also delete associated page?
         // Logic handled in Repo usually, or just leave "Zombie" page which cleans up later.
         // For now, redirect.
@@ -68,9 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 header("Location: site.php?id=$site_id&view=journeys&msg=bulk_queued");
                 exit;
             } elseif ($_POST['bulk_journey_action'] === 'delete_journeys') {
-                foreach ($jIds as $jid) {
-                    $journeyRepo->delete((int)$jid);
-                }
+                $journeyRepo->deleteMultiple($jIds, (int)$site_id);
                 header("Location: site.php?id=$site_id&view=journeys&msg=bulk_deleted");
                 exit;
             }

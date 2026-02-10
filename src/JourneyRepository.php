@@ -59,8 +59,58 @@ class JourneyRepository {
         return $stmt->execute([$name, $description, $jsonSteps, $cookieStrategy ?? 'default', $id]);
     }
 
-    public function delete($id) {
+    public function delete($id, $siteId = null) {
+        // 1. Get the journey to know its site_id (if not provided)
+        $j = $this->getById($id);
+        if (!$j) return false;
+        
+        $sId = $siteId ?? $j['site_id'];
+
+        // 2. Delete the journey
         $stmt = $this->pdo->prepare("DELETE FROM user_journeys WHERE id = ?");
-        return $stmt->execute([$id]);
+        $success = $stmt->execute([$id]);
+
+        if ($success) {
+            // 3. Clean up the "Zombie" page associated with this journey
+            $jUrl = "JOURNEY:" . $id;
+            // Note: We use site_id to be extra safe
+            $stmtPage = $this->pdo->prepare("DELETE FROM pages WHERE url = ? AND site_id = ?");
+            $stmtPage->execute([$jUrl, $sId]);
+        }
+
+        return $success;
+    }
+
+    public function deleteMultiple(array $ids, $siteId = null) {
+        if (empty($ids)) return true;
+        
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        
+        // 1. Delete Journeys
+        $sqlJ = "DELETE FROM user_journeys WHERE id IN ($placeholders)";
+        if ($siteId) {
+            $sqlJ .= " AND site_id = ?";
+            $paramsJ = array_merge($ids, [$siteId]);
+        } else {
+            $paramsJ = $ids;
+        }
+        $stmtJ = $this->pdo->prepare($sqlJ);
+        $stmtJ->execute($paramsJ);
+
+        // 2. Delete Associated Pages
+        // Each journey has a page with URL "JOURNEY:ID"
+        foreach ($ids as $id) {
+            $jUrl = "JOURNEY:" . $id;
+            $sqlP = "DELETE FROM pages WHERE url = ?";
+            $paramsP = [$jUrl];
+            if ($siteId) {
+                $sqlP .= " AND site_id = ?";
+                $paramsP[] = $siteId;
+            }
+            $stmtP = $this->pdo->prepare($sqlP);
+            $stmtP->execute($paramsP);
+        }
+
+        return true;
     }
 }

@@ -162,7 +162,8 @@ class Scanner {
             fs.mkdirSync(screenshotDir, { recursive: true });
         }
 
-        let browser = null;
+        let browser = options.browser || null;
+        let ownBrowser = false;
         const allIssues = [];
         const tabFocusHistory = [];
         const visualMutationHistory = []; // Track visual appearances across steps
@@ -229,10 +230,13 @@ class Scanner {
         };
 
         try {
-            browser = await puppeteer.launch({
-                headless: true,
-                args: ['--no-sandbox', '--disable-setuid-sandbox']
-            });
+            if (!browser) {
+                browser = await puppeteer.launch({
+                    headless: true,
+                    args: ['--no-sandbox', '--disable-setuid-sandbox']
+                });
+                ownBrowser = true;
+            }
 
             const page = await browser.newPage();
 
@@ -444,6 +448,32 @@ class Scanner {
         } catch (error) {
             logger.error(`Journey Scan Critical Error: ${error.message}`);
             throw error;
+        } finally {
+            if (browser && ownBrowser) await browser.close();
+        }
+    }
+
+    async scanMultipleJourneys(journeys, options = {}) {
+        logger.info(`Starting Batch Journey Scan [${journeys.length} journeys]`);
+
+        let browser = null;
+        try {
+            browser = await puppeteer.launch({
+                headless: true,
+                args: ['--no-sandbox', '--disable-setuid-sandbox']
+            });
+
+            const results = [];
+            for (const journey of journeys) {
+                try {
+                    const issues = await this.scanJourney(journey, { ...options, browser });
+                    results.push({ journeyId: journey.id, issues, success: true });
+                } catch (e) {
+                    logger.error(`Batch Scan: Journey [${journey.id}] failed: ${e.message}`);
+                    results.push({ journeyId: journey.id, issues: [], success: false, error: e.message });
+                }
+            }
+            return results;
         } finally {
             if (browser) await browser.close();
         }

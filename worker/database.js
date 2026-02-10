@@ -324,6 +324,36 @@ class Database {
         });
     }
 
+    queueAllJourneys(siteId) {
+        return new Promise((resolve, reject) => {
+            this.db.serialize(() => {
+                // 1. Ensure all journeys are in the pages table
+                const insertSql = `
+                    INSERT OR IGNORE INTO pages (site_id, url, status)
+                    SELECT site_id, 'JOURNEY:' || id, 'queued'
+                    FROM user_journeys
+                    WHERE site_id = ?
+                `;
+
+                this.db.run(insertSql, [siteId], (err) => {
+                    if (err) return reject(err);
+
+                    // 2. Set all journey pages to queued and clear last_checked
+                    const updateSql = `
+                        UPDATE pages 
+                        SET status = 'queued', last_checked = NULL 
+                        WHERE site_id = ? AND url LIKE 'JOURNEY:%'
+                    `;
+
+                    this.db.run(updateSql, [siteId], (err2) => {
+                        if (err2) reject(err2);
+                        else resolve();
+                    });
+                });
+            });
+        });
+    }
+
     updateLastScan(siteId) {
         return new Promise((resolve, reject) => {
             const updateSite = `UPDATE sites SET last_scan_date = datetime('now') WHERE id = ?`;

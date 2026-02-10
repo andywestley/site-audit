@@ -124,7 +124,9 @@ class Scheduler {
 
             // 2. Queue pages
             await db.resetQueuedPages(site.id);
-            // 3. Update last scan
+            // 3. Queue Journeys (Ensure Trinity is complete)
+            await db.queueAllJourneys(site.id);
+            // 4. Update last scan
             await db.updateLastScan(site.id);
         }
     }
