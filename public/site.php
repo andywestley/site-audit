@@ -57,6 +57,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    // Bulk Actions for Journeys
+    if (isset($_POST['bulk_journey_action'])) {
+        $jIds = $_POST['journey_ids'] ?? [];
+        if (!empty($jIds)) {
+            if ($_POST['bulk_journey_action'] === 'queue_journeys') {
+                foreach ($jIds as $jid) {
+                    $repo->queueJourneyScan($site_id, (int)$jid);
+                }
+                header("Location: site.php?id=$site_id&view=journeys&msg=bulk_queued");
+                exit;
+            } elseif ($_POST['bulk_journey_action'] === 'delete_journeys') {
+                foreach ($jIds as $jid) {
+                    $journeyRepo->delete((int)$jid);
+                }
+                header("Location: site.php?id=$site_id&view=journeys&msg=bulk_deleted");
+                exit;
+            }
+        }
+    }
+
     // Handle Page Actions (Approve/Delete)
     if (isset($_POST['action'])) {
         $pageIds = $_POST['page_ids'] ?? [];
