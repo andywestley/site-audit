@@ -82,13 +82,20 @@ class StatsRepository {
 
         // Total Pages check for existence
         if ($sourceType === 'heuristic') {
-            // Include journey "pages" in heuristic score calculation if they have heuristic issues
+            // Reverted: The "Trinity" model implies ALL pages should be subject to heuristic scanning.
+            // The previous "dilution" was due to JSDOM fallbacks (missing data), not an algorithmic flaw.
+            // Once re-scanned with fixed Puppeteer, static pages will contribute heuristic issues.
             $stmtPage = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND status = 'scanned'");
         } else {
             $stmtPage = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND status = 'scanned' AND url NOT LIKE 'JOURNEY:%'");
         }
         $stmtPage->execute([$siteId]);
         $total_pages = (int)$stmtPage->fetchColumn();
+
+        // Safety for zero division
+        if ($total_pages === 0 && $total_issues > 0) {
+           $total_pages = 1;
+        }
 
         // 3. Calculate Site-Wide Issues & Unique Breakdown
         $site_wide_issues = 0;
