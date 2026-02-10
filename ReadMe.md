@@ -201,6 +201,12 @@ This separation ensures that business logic (Scoring), data access (Repositories
     *   **Log Management**:
         *   **Log Rotation**: Automatically rotates log files (to `.bak`) when they exceed a configurable size limit (Default: 5MB), ensuring server disk space is protected.
 
+## AI-Assisted Development
+This project uses **[Antigravity](https://gemini.google.com/antigravity)** or other AI coding assistants. 
+
+To ensure the AI understands the critical infrastructure (Local vs Production), we maintain an **`.agentrules`** file in the root directory. 
+- **Guideline**: Always tell your AI assistant to *"read .agentrules and ReadMe.md"* before starting a task to prevent local database corruption or incorrect deployment suggestions.
+
 ## Requirements
 
 - **PHP 7.4 or 8.x** (with `pdo_sqlite` extension).

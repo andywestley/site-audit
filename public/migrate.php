@@ -35,6 +35,25 @@ $status = "";
 // Handle Execution
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $script = $_POST['script'] ?? '';
+
+    // ALWAYS Backup before any migration action (schema or script)
+    $dbPath = realpath(__DIR__ . '/../db/database.sqlite');
+    $backupDir = dirname($dbPath) . '/backups';
+    if (!is_dir($backupDir)) {
+        mkdir($backupDir, 0777, true);
+    }
+    $timestamp = date('Ymd_His');
+    $backupPath = $backupDir . "/database_$timestamp.sqlite";
+    
+    $backupStatus = "";
+    if (file_exists($dbPath)) {
+        if (copy($dbPath, $backupPath)) {
+            $backupStatus = "Automatic backup created: " . basename($backupPath) . "\n\n";
+        } else {
+            $backupStatus = "WARNING: Automatic backup failed. Proceeding with caution...\n\n";
+        }
+    }
+
     if ($script === 'schema') {
         // Run Base Schema
         $schemaFile = $rootDir . '/db/schema.sql';
@@ -44,14 +63,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Execute schema safely (split by semicolon if needed, or just exec)
                 // SQLite PDO exec supports multiple statements usually
                 $pdo->exec($sql);
-                $output = "Base schema applied successfully.";
+                $output = $backupStatus . "Base schema applied successfully.";
                 $status = "success";
             } catch (Exception $e) {
-                $output = "Schema Error: " . $e->getMessage();
+                $output = $backupStatus . "Schema Error: " . $e->getMessage();
                 $status = "danger";
             }
         } else {
-            $output = "Schema file not found.";
+            $output = $backupStatus . "Schema file not found.";
             $status = "danger";
         }
     } else {
@@ -69,6 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // This runs the script within the current PHP process, ensuring database access works
             ob_start();
             try {
+                echo $backupStatus;
                 // Helper message to distinguish output
                 echo "Executing $script ...\n\n";
                 
@@ -97,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         } else {
-            $output = "Invalid or missing script selected.";
+            $output = $backupStatus . "Invalid or missing script selected.";
             $status = "danger";
         }
     }

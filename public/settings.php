@@ -184,6 +184,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $error = "Migration script not found.";
         }
     }
+
+    if ($_POST['action'] === 'prune_orphans') {
+        $orphans = $pdo->query("SELECT COUNT(*) FROM issues WHERE page_id NOT IN (SELECT id FROM pages)")->fetchColumn();
+        if ($orphans > 0) {
+            $pdo->exec("DELETE FROM issues WHERE page_id NOT IN (SELECT id FROM pages)");
+            $success = "Successfully removed $orphans orphaned issues (Ghost Data).";
+        } else {
+            $success = "No orphaned issues found.";
+        }
+    }
 }
 
 // Fetch current
@@ -195,14 +205,24 @@ $settings = array_merge(['worker_limit' => 10, 'scan_delay' => 1, 'wcag_level' =
 $users = $pdo->query("SELECT username, created_at FROM users ORDER BY created_at DESC")->fetchAll(PDO::FETCH_ASSOC);
 
 // DIAGNOSTICS (For Maintenance Tab)
-$dbPathReal = realpath(__DIR__ . '/../db/database.sqlite');
-$pageStats = $pdo->query("SELECT status, count(*) as c FROM pages GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
-$queueSample = $pdo->query("SELECT id, url FROM pages WHERE status='queued' LIMIT 3")->fetchAll(PDO::FETCH_ASSOC);
-
 // Issue Diagnostics
 $issueCount = $pdo->query("SELECT COUNT(*) FROM issues")->fetchColumn();
 $topCodes = $pdo->query("SELECT code, COUNT(*) as c FROM issues GROUP BY code ORDER BY c DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC);
 $topCriteria = $pdo->query("SELECT wcag_criteria, COUNT(*) as c FROM issues GROUP BY wcag_criteria ORDER BY c DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC);
+
+// Advanced Diagnostics
+$sourceDistrib = $pdo->query("SELECT source_type, COUNT(*) as c FROM issues GROUP BY source_type")->fetchAll(PDO::FETCH_KEY_PAIR);
+$statusDistrib = $pdo->query("SELECT status, COUNT(*) as c FROM issues GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
+$pageStatusMismatch = $pdo->query("
+    SELECT p.status, COUNT(i.id) as c 
+    FROM issues i 
+    JOIN pages p ON i.page_id = p.id 
+    GROUP BY p.status
+")->fetchAll(PDO::FETCH_KEY_PAIR);
+
+$dbPathReal = realpath(__DIR__ . '/../db/database.sqlite');
+$pageStats = $pdo->query("SELECT status, count(*) as c FROM pages GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
+$queueSample = $pdo->query("SELECT id, url FROM pages WHERE status='queued' LIMIT 3")->fetchAll(PDO::FETCH_ASSOC);
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
@@ -389,36 +409,16 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                         <?php foreach($queueSample as $qs) echo "<span class='d-block text-truncate text-muted'>- " . htmlspecialchars($qs['url']) . "</span>"; ?>
                                     </div>
                                 <?php endif; ?>
-
-                                <div class="mt-3 pt-2 border-top">
-                                    <h6 class="small text-muted text-uppercase fw-bold">Issue Diagnostics</h6>
-                                    <p class="mb-1">Total Issues: <strong><?= $issueCount ?></strong></p>
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <span class="small text-muted">Top Codes:</span>
-                                            <ul class="list-unstyled small mb-0">
-                                                <?php foreach($topCodes as $tc): ?>
-                                                    <li><code><?= htmlspecialchars($tc['code']) ?></code> (<?= $tc['c'] ?>)</li>
-                                                <?php endforeach; ?>
-                                            </ul>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <span class="small text-muted">Top Criteria:</span>
-                                            <ul class="list-unstyled small mb-0">
-                                                <?php foreach($topCriteria as $tcr): ?>
-                                                    <li><span class="text-truncate d-inline-block" style="max-width: 150px;"><?= htmlspecialchars($tcr['wcag_criteria'] ?: '[empty]') ?></span> (<?= $tcr['c'] ?>)</li>
-                                                <?php endforeach; ?>
-                                            </ul>
-                                        </div>
-                                    </div>
-                                </div>
                             </div>
 
                             <h5>Database Tools</h5>
                             <div class="d-grid gap-2 d-md-flex mb-4">
                                 <a href="admin_logs.php" class="btn btn-outline-dark"><i class="bi bi-journal-text me-2"></i> View Logs</a>
                                 <a href="verify_db.php" class="btn btn-outline-info"><i class="bi bi-shield-check me-2"></i> Verify DB Schema</a>
-                                <a href="cleanup_duplicates.php" class="btn btn-outline-danger"><i class="bi bi-trash me-2"></i> Clean Up Data</a>
+                                <form method="post" style="display:inline;" onsubmit="return confirm('Remove all orphaned issues (Ghost Data)?');">
+                                    <input type="hidden" name="action" value="prune_orphans">
+                                    <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-2"></i> Prune Ghost Data</button>
+                                </form>
                                 <form method="post" style="display:inline;">
                                     <input type="hidden" name="action" value="normalize_tags">
                                     <button type="submit" class="btn btn-outline-primary"><i class="bi bi-tag-fill me-2"></i> Normalize Score Tags</button>

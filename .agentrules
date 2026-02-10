@@ -1,0 +1,21 @@
+# Agent Rules & Infrastructure Guidelines
+
+These rules are permanent. Always check this file before proposing any terminal commands or verification steps.
+
+### 1. Environment & Data Integrity
+- **LOCAL IS FOR DEVELOPMENT ONLY**: The local database (`db/database.sqlite`) is typically a blank or development instance. It does **not** contain production data.
+- **NO LOCAL VERIFICATION**: Never attempt to run `browser_subagent` or CLI database queries against `localhost` to verify "production-style" data. It will always return zero results or feel "empty."
+- **PRODUCTION DEPLOYMENT**: All logic, migrations, and scripts must be written for deployment to a remote production server. The user handles the physical deployment.
+
+### 2. Architecture Constraints
+- **Hybrid System**: This is a PHP (Frontend/Reporting) and Node.js (Scanning) hybrid.
+- **Deployment Safety**: 
+    - `node_modules` must NEVER be deployed from local to production (OS mismatches).
+    - Use the web interface tools (Settings > Maintenance) for dependency repair or migrations where possible.
+- **Scanning Lifecycle**: 
+    - The Node.js worker runs as an independent background process (via Cron). 
+    - PHP scripts (like `site.php`) trigger scans by updating the `pages` table status, not by calling the worker directly.
+
+### 3. Database Safety
+- **Automatic Backups**: Always ensure `migrate.php` performs an automatic backup before running any migration.
+- **Foreign Key Integrity**: Always use `PRAGMA foreign_keys = ON;` and `ON DELETE CASCADE` for relations to `pages(id)`.
