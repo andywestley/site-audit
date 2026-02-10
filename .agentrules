@@ -19,3 +19,10 @@ These rules are permanent. Always check this file before proposing any terminal 
 ### 3. Database Safety
 - **Automatic Backups**: Always ensure `migrate.php` performs an automatic backup before running any migration.
 - **Foreign Key Integrity**: Always use `PRAGMA foreign_keys = ON;` and `ON DELETE CASCADE` for relations to `pages(id)`.
+
+### 4. Production Environment Access
+- **URL**: `https://accessibility.andrewwestley.co.uk/`
+- **Username**: `antigravity`
+- **Password**: `pa55w0rd`
+- **Note**: Use the `Antigravity-Debug-Agent` User-Agent to bypass login when using debug APIs, or use these credentials for UI-based testing.
+- **MANUAL DEPLOYMENT REQUIRED**: Before testing any changes on the production server, the USER must manually deploy the updated code. Do not attempt to verify remote fixes until confirmed as deployed by the USER.

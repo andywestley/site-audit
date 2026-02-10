@@ -68,20 +68,27 @@ class StatsRepository {
     // Live Snapshot for real-time score
     public function getLiveSnapshot(int $siteId, string $sourceType = 'static'): array {
         // 1. Calculate Totals
-        // Get Total Pages (Note: Static and Heuristic usually cover the same set of "Pages", whereas Journeys are distinct)
-        $stmtPage = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND status = 'scanned' AND url NOT LIKE 'JOURNEY:%'");
-        $stmtPage->execute([$siteId]);
-        $total_pages = (int)$stmtPage->fetchColumn();
-
-        // Get Total Issues filtered by source_type
+        // Get Total Issues filtered by source_type (Allowing heuristic to include Journey pages)
+        $urlFilter = ($sourceType === 'heuristic') ? "1=1" : "p.url NOT LIKE 'JOURNEY:%'";
+        
         $stmtIssue = $this->pdo->prepare("
             SELECT COUNT(i.id) 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND p.status = 'scanned' AND p.url NOT LIKE 'JOURNEY:%' AND i.source_type = ?
+            WHERE p.site_id = ? AND p.status = 'scanned' AND $urlFilter AND i.source_type = ?
         ");
         $stmtIssue->execute([$siteId, $sourceType]);
         $total_issues = (int)$stmtIssue->fetchColumn();
+
+        // Total Pages check for existence
+        if ($sourceType === 'heuristic') {
+            // Include journey "pages" in heuristic score calculation if they have heuristic issues
+            $stmtPage = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND status = 'scanned'");
+        } else {
+            $stmtPage = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND status = 'scanned' AND url NOT LIKE 'JOURNEY:%'");
+        }
+        $stmtPage->execute([$siteId]);
+        $total_pages = (int)$stmtPage->fetchColumn();
 
         // 3. Calculate Site-Wide Issues & Unique Breakdown
         $site_wide_issues = 0;
@@ -91,12 +98,11 @@ class StatsRepository {
         $uniqueTracker = []; // [tag][code+message] = boolean
         
         // Fetch all issues to calculate unique breakdown strictly
-        // We need (wcag_criteria, code, message)
         $stmtAll = $this->pdo->prepare("
              SELECT i.wcag_criteria, i.code, i.message
              FROM issues i 
              JOIN pages p ON i.page_id = p.id 
-             WHERE p.site_id = ? AND p.status = 'scanned' AND p.url NOT LIKE 'JOURNEY:%' AND i.source_type = ?
+             WHERE p.site_id = ? AND p.status = 'scanned' AND $urlFilter AND i.source_type = ?
         ");
         $stmtAll->execute([$siteId, $sourceType]);
         $rowsAll = $stmtAll->fetchAll(PDO::FETCH_ASSOC);
@@ -143,12 +149,12 @@ class StatsRepository {
         $stmtPage->execute([$siteId]);
         $total_pages = (int)$stmtPage->fetchColumn(); 
 
-        // Get Total Issues
+        // Get Total Issues (Include ALL source types on journey pages)
         $stmtIssue = $this->pdo->prepare("
             SELECT i.wcag_criteria, i.code, i.message
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND p.status = 'scanned' AND p.url LIKE 'JOURNEY:%' AND i.source_type = 'journey'
+            WHERE p.site_id = ? AND p.status = 'scanned' AND p.url LIKE 'JOURNEY:%'
         ");
         $stmtIssue->execute([$siteId]);
         $allIssues = $stmtIssue->fetchAll(PDO::FETCH_ASSOC);
