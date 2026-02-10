@@ -407,18 +407,22 @@ class Scanner {
 
                         // Run Modular Interactivity Checks
                         if (interactionLogs && interactionLogs.length > 0) {
-                            allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkIntegrityFailures(interactionLogs, stepNum, pageSource)));
-                            allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkFocusManagement(step, interactionLogs, activeState, stepNum, pageSource)));
-                            allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkFormValidation(interactionLogs, stepNum, pageSource)));
-                            allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkSilentUpdates(step, interactionLogs, stepNum, pageSource)));
-                            allIssues.push(...filterHeuristics(InteractionHeuristics.checkStateIntegrity(step, interactionLogs, stepNum, pageSource)));
-                            allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkKeyboardTrap(tabFocusHistory, stepNum, pageSource, logger)));
-                            allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkLayoutShift(interactionLogs, stepNum, pageSource)));
-                            allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkVanishingContent(interactionLogs, visualMutationHistory, stepNum, pageSource)));
+                            try {
+                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkIntegrityFailures(interactionLogs, stepNum, pageSource)));
+                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkFocusManagement(step, interactionLogs, activeState, stepNum, pageSource)));
+                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkFormValidation(interactionLogs, stepNum, pageSource)));
+                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkSilentUpdates(step, interactionLogs, stepNum, pageSource)));
+                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkStateIntegrity(step, interactionLogs, stepNum, pageSource)));
+                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkKeyboardTrap(tabFocusHistory, stepNum, pageSource, logger)));
+                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkLayoutShift(interactionLogs, stepNum, pageSource)));
+                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkVanishingContent(interactionLogs, visualMutationHistory, stepNum, pageSource)));
 
-                            // Check Unstoppable Motion
-                            const motionIssues = await InteractionHeuristics.checkUnstoppableMotion(page, interactionLogs, stepNum, logger);
-                            allIssues.push(...filterHeuristicIssues(motionIssues));
+                                // Check Unstoppable Motion
+                                const motionIssues = await InteractionHeuristics.checkUnstoppableMotion(page, interactionLogs, stepNum, logger);
+                                allIssues.push(...filterHeuristicIssues(motionIssues));
+                            } catch (hError) {
+                                logger.error(`[Heuristic Error Step ${stepNum}] ${hError.message}`, hError);
+                            }
 
                             // 4. Store logs
                             mapped.push({
@@ -663,10 +667,7 @@ class Scanner {
             await new Promise(r => setTimeout(r, 1500));
 
             const pageSource = await page.content();
-            const results = await page.evaluate(async (config) => {
-                if (typeof axe === 'undefined') throw new Error('Axe not loaded');
-                return await axe.run(document, config);
-            }, AXE_CONFIG);
+            const results = await this.runAxeSafe(page);
 
             // CAPTURE TEXT SPACING (1.4.12) - Visualization Only
             if (options.pageId) {
