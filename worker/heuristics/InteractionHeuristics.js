@@ -373,7 +373,8 @@ class InteractionHeuristics {
                 if ((rem.timestamp - app.timestamp) > 5000) return false;
 
                 // If app log happens to have visible=false, it's NOT an appearance.
-                if (app.target.visible === false) return false;
+                // Ensure app.target exists before accessing .visible
+                if (!app.target || app.target.visible === false) return false;
 
                 // Robust Matching (Selector OR TagName+Text)
                 const selectorMatch = app.target.selector === rem.target.selector;

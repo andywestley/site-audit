@@ -40,21 +40,25 @@ class Scanner {
             logger.info(`Starting scan (Puppeteer) for: ${url}`);
             return await this.scanWithPuppeteer(url, options);
         } catch (error) {
-            // Check for known Puppeteer environment errors
-            const isEnvError = error.message.includes('while loading shared libraries') ||
-                error.message.includes('Failed to launch the browser');
+            // 1. Pass through custom errors immediately (e.g. 404, Blocked, Binary)
+            if (error.custom) throw error;
+
+            // 2. Check for known Puppeteer environment errors safe check
+            const msg = error.message || '';
+            const isEnvError = msg.includes('while loading shared libraries') ||
+                msg.includes('Failed to launch the browser');
 
             if (isEnvError) {
-                logger.error(`Puppeteer failed due to missing server libraries. Falling back to JSDOM (Results may be less accurate). Error: ${error.message}`);
+                logger.error(`Puppeteer failed due to missing server libraries. Falling back to JSDOM (Results may be less accurate). Error: ${msg}`);
                 return await this.scanWithJsdom(url);
             }
 
             // If it's a timeout or HTTP error, JSDOM won't help, so re-throw
-            if (error.custom) throw error;
+            // (Already handled by custom check above, but keeping structure if needed for future logic)
 
             // For other unknown errors, try fallback anyway? 
             // Better to try fallback to maximize robustness.
-            logger.error(`Puppeteer failed [${error.message}]. Retrying with JSDOM...`);
+            logger.error(`Puppeteer failed [${msg}]. Retrying with JSDOM...`);
             return await this.scanWithJsdom(url);
         }
     }
