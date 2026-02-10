@@ -62,9 +62,17 @@ class Scanner {
             // Clear previous issues for this page to avoid duplicates
             $this->db->getPdo()->prepare("DELETE FROM issues WHERE page_id = ?")->execute([$pageId]);
 
+            // Tag Sophisticated Static Checks as 'heuristic' for Interaction Stability score
+            foreach ($p1hoIssues['errors'] as &$e) $e['source_type'] = 'heuristic';
+            foreach ($p1hoIssues['warnings'] as &$w) $w['source_type'] = 'heuristic';
+            foreach ($bpIssues as &$bp) $bp['source_type'] = 'heuristic';
+
             // Save results
-            $this->saveResults($pageId, $allErrors, 'error');
-            $this->saveResults($pageId, $allWarnings, 'warning');
+            $this->saveResults($pageId, $allErrors, 'error', 'static');
+            $this->saveResults($pageId, $allWarnings, 'warning', 'static');
+            $this->saveResults($pageId, $p1hoIssues['errors'], 'error', 'heuristic');
+            $this->saveResults($pageId, $p1hoIssues['warnings'], 'warning', 'heuristic');
+            $this->saveResults($pageId, $bpIssues, 'warning', 'heuristic');
             
             $errorCount = count($allErrors);
             $warningCount = count($allWarnings);
@@ -153,7 +161,7 @@ class Scanner {
         $stmt->execute([$pageId, $statusCode, $success ? 1 : 0, $message, $duration, $errorCount, $warningCount]);
     }
 
-    private function saveResults($pageId, $issues, $type) {
+    private function saveResults($pageId, $issues, $type, $sourceType = 'static') {
         $pdo = $this->db->getPdo();
 
         // Get site_id and url for rule matching
@@ -167,8 +175,8 @@ class Scanner {
         $rules = $this->getSiteRemediationRules($siteId);
 
         $stmt = $pdo->prepare("
-            INSERT INTO issues (page_id, code, message, selector, context, type, wcag_criteria, status, match_hash) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO issues (page_id, code, message, selector, context, type, wcag_criteria, status, match_hash, source_type) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
 
         foreach ($issues as $issue) {
@@ -203,7 +211,8 @@ class Scanner {
                 $type, 
                 $this->getWcagCriteria($code),
                 $status,
-                $hash
+                $hash,
+                $issue['source_type'] ?? $sourceType
             ]);
         }
     }

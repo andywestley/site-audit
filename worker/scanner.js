@@ -594,8 +594,17 @@ class Scanner {
                 throw new Error(`HTTP ${status}`);
             }
 
-            await page.evaluate(axeSource);
+            // INJECT INTERACTION OBSERVER (For Passive Heuristics)
+            const observerScript = fs.readFileSync(path.join(__dirname, 'client-side/interaction-observer.js'), 'utf8');
+            try {
+                await page.evaluateOnNewDocument(observerScript);
+                await page.evaluate(observerScript);
+            } catch (e) { }
 
+            // Allow observations to accumulate (CLS, Motion)
+            await new Promise(r => setTimeout(r, 1500));
+
+            const pageSource = await page.content();
             const results = await page.evaluate(async (config) => {
                 if (typeof axe === 'undefined') throw new Error('Axe not loaded');
                 return await axe.run(document, config);
@@ -653,7 +662,56 @@ class Scanner {
                 }
             }
 
-            return this.mapAxeResults(results, null, '', 'static'); // No raw html needed for Puppeteer mapping yet
+            const mappedAxe = this.mapAxeResults(results, null, '', 'static');
+            const allIssues = [...mappedAxe];
+
+            // PASSIVE HEURISTICS
+            try {
+                // Focus State
+                const activeState = await page.evaluate(() => {
+                    const el = document.activeElement;
+                    if (!el || el === document.body) return { tagName: 'body', selector: 'body', rect: null, tabindex: null, isOccluded: false };
+                    const r = el.getBoundingClientRect();
+                    const cx = r.left + r.width / 2;
+                    const cy = r.top + r.height / 2;
+                    const topEl = document.elementFromPoint(cx, cy);
+                    let isOccluded = false;
+                    let occludingSelector = '';
+                    let parent = topEl;
+                    while (parent && parent !== document.body) {
+                        const style = window.getComputedStyle(parent);
+                        if (style.position === 'fixed' || style.position === 'sticky') {
+                            isOccluded = true;
+                            occludingSelector = parent.id ? '#' + parent.id : parent.tagName;
+                            break;
+                        }
+                        parent = parent.parentElement;
+                    }
+                    return {
+                        tagName: el.tagName.toLowerCase(),
+                        selector: el.id ? '#' + el.id : (el.classList.length > 0 ? '.' + el.classList[0] : el.tagName.toLowerCase()),
+                        rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+                        tabindex: el.getAttribute('tabindex'),
+                        isOccluded: isOccluded,
+                        occludingSelector: occludingSelector,
+                        outerHTML: el.outerHTML
+                    };
+                });
+
+                // Interaction Logs
+                const interactionLogs = await page.evaluate(() => window.__interactionLogs || []);
+
+                allIssues.push(...await this.checkVisualHeuristics(page, 0, pageSource));
+                allIssues.push(...this.checkFocusOcclusion(activeState, 0, pageSource));
+                allIssues.push(...this.checkLayoutShift(interactionLogs, 0, pageSource));
+
+                const motionIssues = await this.checkUnstoppableMotion(page, interactionLogs, 0);
+                allIssues.push(...motionIssues);
+            } catch (hError) {
+                logger.warn(`Passive heuristics failed: ${hError.message}`);
+            }
+
+            return allIssues;
 
         } finally {
             if (browser) await browser.close();
@@ -838,7 +896,8 @@ class Scanner {
                 context: `[Step ${stepNum}: Integrity] ${fail.details?.trigger || 'Trigger'} state mismatch |||` + JSON.stringify(fail.details),
                 selector: fail.target.selector,
                 wcag: 'wcag412,wcag21a',
-                lineNumber: ln
+                lineNumber: ln,
+                source_type: 'heuristic'
             });
         });
         return issues;
@@ -1370,7 +1429,8 @@ class Scanner {
                     context: `[Step ${stepNum}: Focus Order] Tabindex changed from ${prevIdx} to 0.`,
                     selector: current.selector,
                     wcag: 'wcag243,wcag2a',
-                    lineNumber: currentLineNumber
+                    lineNumber: currentLineNumber,
+                    source_type: 'heuristic'
                 });
             }
             // If we moved backwards in tabindex?
@@ -1382,7 +1442,8 @@ class Scanner {
                     context: `[Step ${stepNum}: Focus Order] Tabindex decreased from ${prevIdx} to ${curIdx}.`,
                     selector: current.selector,
                     wcag: 'wcag243,wcag2a',
-                    lineNumber: currentLineNumber
+                    lineNumber: currentLineNumber,
+                    source_type: 'heuristic'
                 });
             }
         }
