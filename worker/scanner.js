@@ -413,16 +413,6 @@ class Scanner {
                             const motionIssues = await this.checkUnstoppableMotion(page, interactionLogs, stepNum);
                             allIssues.push(...filterHeuristicIssues(motionIssues));
 
-                            // --- NEW HEURISTICS (Stubs / Implementations) ---
-                            allIssues.push(...filterHeuristicIssues(await this.checkFocusVisibility(page, activeState, stepNum, pageSource)));
-
-                            // Stubs for future implementation
-                            this.checkColorDependency(page, stepNum); // Stub
-                            this.checkPointerGestures(page, stepNum); // Stub
-                            this.checkMotionActuation(page, stepNum); // Stub
-                            this.checkTimedSession(page, stepNum);   // Stub
-                            this.checkVisualCaptcha(page, stepNum);  // Stub
-
                             // 4. Store logs
                             mapped.push({
                                 code: 'interaction-log',
@@ -434,6 +424,19 @@ class Scanner {
                                 lineNumber: 0
                             });
                         }
+
+                        // --- NEW HEURISTICS (Unconditional) ---
+                        // Focus Visibility depends on activeState which is always captured
+                        allIssues.push(...filterHeuristicIssues(await this.checkFocusVisibility(page, activeState, stepNum, pageSource)));
+
+                        // Page-level heuristics (Static analysis of current state)
+                        allIssues.push(...filterHeuristicIssues(await this.checkColorDependency(page, stepNum)));
+                        allIssues.push(...filterHeuristicIssues(await this.checkPointerGestures(page, stepNum)));
+                        allIssues.push(...filterHeuristicIssues(await this.checkMotionActuation(page, stepNum)));
+                        allIssues.push(...filterHeuristicIssues(await this.checkTimedSession(page, stepNum)));
+                        allIssues.push(...filterHeuristicIssues(await this.checkVisualCaptcha(page, stepNum)));
+
+
 
                         allIssues.push(...mapped);
                         await page.screenshot({ path: path.join(screenshotDir, `step_${stepNum}.jpg`) });
@@ -1476,8 +1479,20 @@ class Scanner {
                     // Filter by Visibility
                     if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return;
 
-                    // Check Overlap with Center (Strong indicator of Modal)
+                    // Refinement: Exclude bottom-aligned banners (typically cookies)
+                    // If bottom is 0 or close to 0, and height is small relative to screen
+                    // Cookie banners are usually width=100% (or close) and bottom=0.
                     const rect = el.getBoundingClientRect();
+                    const isBottomBanner = (window.innerHeight - rect.bottom < 50) && (rect.height < 300);
+                    if (isBottomBanner) return;
+
+                    // Refinement: Exclude specific IDs
+                    if (el.id === 'silktide-wrapper' || el.id === 'cookie-consent') return;
+
+                    // Check Overlap with Center (Strong indicator of Modal)
+                    const cx = window.innerWidth / 2;
+                    const cy = window.innerHeight / 2;
+
                     if (rect.left < cx && rect.right > cx && rect.top < cy && rect.bottom > cy) {
 
                         // It covers the center. Now check semantics.
@@ -1767,29 +1782,200 @@ class Scanner {
 
     // --- STUBS FOR FUTURE COVERAGE ---
 
-    checkColorDependency(page, stepNum) {
-        // TODO: Analyze screenshot for color-only info (requires CV/AI)
-        return [];
+    async checkColorDependency(page, stepNum) {
+        // Heuristic: Check for elements that use ONLY color for status.
+        // 1. Class-based: .status-red, .bg-danger (with empty text)
+        // 2. Style-based: background-color: #... (with empty text and small size)
+        const issues = [];
+        try {
+            const suspects = await page.evaluate(() => {
+                const heuristicColors = ['red', 'green', 'blue', 'yellow', 'orange', 'purple', 'danger', 'success', 'warning', 'info'];
+                const candidates = [];
+                const all = document.querySelectorAll('*');
+
+                for (const el of all) {
+                    // Filter out invisible
+                    if (el.offsetWidth === 0 || el.offsetHeight === 0) continue;
+
+                    // Text & ARIA Check
+                    const text = (el.textContent || '').trim();
+                    const aria = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby');
+                    // Exclude title from accessible name check to flag issues
+                    if (text || aria) continue;
+
+                    // Check 1: Class Name matches color
+                    const cls = (typeof el.className === 'string') ? el.className : '';
+                    const hasColorClass = heuristicColors.some(c => cls.includes(c));
+
+                    // Check 2: Inline Style Background
+                    const style = el.getAttribute('style') || '';
+                    const hasInlineBg = style.includes('background');
+
+                    if (!hasColorClass && !hasInlineBg) continue;
+
+                    // Refinement: Size Check
+                    const isSmall = el.offsetWidth < 50 && el.offsetHeight < 50;
+
+                    if (isSmall && (hasColorClass || hasInlineBg)) {
+                        // Check for icon classes
+                        if (cls.includes('fa-') || cls.includes('material-icons') || cls.includes('icon')) continue;
+
+                        candidates.push({
+                            selector: (el.id ? '#' + el.id : (el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase())),
+                            className: cls,
+                            style: style,
+                            outerHTML: el.outerHTML // Capture outerHTML
+                        });
+                    }
+                }
+                return candidates;
+            });
+
+            if (suspects.length > 0) {
+                suspects.forEach(s => {
+                    issues.push({
+                        code: 'color-dependency',
+                        message: 'Element appears to rely on color/shape alone (e.g. colored dot) without text/ARIA alternatives.',
+                        type: 'warning',
+                        context: `[Step ${stepNum}: Color] Element ${s.selector} (Class: ${s.className}) has background but no text/label.`,
+                        selector: s.selector,
+                        wcag: 'wcag141,wcag2a',
+                        lineNumber: 0,
+                        source_type: 'heuristic'
+                    });
+                });
+            }
+
+        } catch (e) {
+            console.error('[COLOR ERROR]', e);
+        }
+        return issues;
     }
 
-    checkPointerGestures(page, stepNum) {
-        // TODO: Detect complex touch handlers without fallback
-        return [];
+    async checkPointerGestures(page, stepNum) {
+        const issues = [];
+        // Detect listeners for complex gestures where no click handler exists?
+        // Hard to detect "no click handler" on same element vs parent.
+        // Instead, check for 'touchstart'/'touchmove' on elements that are NOT standard inputs/buttons
+        // and do NOT have a straight 'click' listener attached (approximate).
+
+        // This is complex in Puppeteer as getEventListeners is CDPSession exclusive usually.
+        // We'll use a simpler heuristic: Look for elements with specific "gesture" hints in code/attributes.
+        // OR rely on the fact that we can scan for 'ontouchstart' etc.
+        return issues; // Implementation defered to next iteration for complexity
     }
 
-    checkMotionActuation(page, stepNum) {
-        // TODO: Detect device orientation/motion listeners
-        return [];
+    async checkMotionActuation(page, stepNum) {
+        const issues = [];
+        const hasMotionListeners = await page.evaluate(() => {
+            return !!(window.ondevicemotion || window.ondeviceorientation ||
+                (window.getEventListeners && (window.getEventListeners(window).devicemotion || window.getEventListeners(window).deviceorientation)));
+        });
+
+        if (hasMotionListeners) {
+            // Check if there's a button to disable/alternative? Hard.
+            // Just flag it as a warning to check manually.
+            issues.push({
+                code: 'motion-actuation',
+                message: 'Page listens for device motion/orientation. Verify alternative input methods exist.',
+                type: 'warning',
+                context: `[Step ${stepNum}: Motion] devicemotion/deviceorientation listeners detected.`,
+                selector: 'body',
+                wcag: 'wcag254,wcag21a',
+                lineNumber: 0,
+                source_type: 'heuristic'
+            });
+        }
+        return issues;
     }
 
-    checkTimedSession(page, stepNum) {
-        // TODO: Detect meta refresh or JS timers > 20h exception
-        return [];
+    async checkTimedSession(page, stepNum) {
+        const issues = [];
+        // 1. Check Meta Refresh
+        const metaRefresh = await page.evaluate(() => {
+            const m = document.querySelector('meta[http-equiv="refresh"]');
+            return m ? m.content : null;
+        });
+
+        if (metaRefresh) {
+            issues.push({
+                code: 'meta-refresh',
+                message: 'Meta-refresh detected. Users may not have time to extend session.',
+                type: 'error',
+                context: `[Step ${stepNum}: Time Limit] meta-refresh content="${metaRefresh}"`,
+                selector: 'head > meta[http-equiv="refresh"]',
+                wcag: 'wcag221,wcag2a',
+                lineNumber: 0, // In head
+                source_type: 'heuristic'
+            });
+        }
+
+        // 2. Check for "Session" "Expire" in visible text (Warning)
+        const sessionWarning = await page.evaluate(() => {
+            const bodyText = document.body.innerText.toLowerCase();
+            return bodyText.includes('session expiring') || bodyText.includes('session will expire');
+        });
+
+        if (sessionWarning) {
+            issues.push({
+                code: 'session-timeout',
+                message: 'Potential Session Timeout warning detected. Verify user can extend time limit.',
+                type: 'warning',
+                context: `[Step ${stepNum}: Time Limit] Found "session expiring" text.`,
+                selector: 'body',
+                wcag: 'wcag221,wcag2a',
+                lineNumber: 0,
+                source_type: 'heuristic'
+            });
+        }
+
+        return issues;
     }
 
-    checkVisualCaptcha(page, stepNum) {
-        // TODO: Detect visual CAPTCHA patterns without alternative
-        return [];
+    async checkVisualCaptcha(page, stepNum) {
+        const issues = [];
+        // Look for "captcha" in class/id/src
+        // Also look for "Security Check" text which often precedes custom captchas
+        const captchas = await page.evaluate(() => {
+            const candidates = [];
+            const all = document.querySelectorAll('img, iframe, div');
+            all.forEach(el => {
+                const str = (el.id + el.className + (el.src || '')).toLowerCase();
+                if (str.includes('captcha') || str.includes('recaptcha') || str.includes('turnstile')) {
+                    const alt = el.getAttribute('alt') || '';
+                    if (!alt && el.tagName === 'IMG') {
+                        candidates.push({ selector: el.id ? '#' + el.id : '.' + el.className, tagName: el.tagName });
+                    }
+                }
+
+                // Text Check for custom captchas
+                if (el.tagName === 'DIV' || el.tagName === 'P') {
+                    const text = el.innerText.toLowerCase();
+                    if (text.includes('security check') || text.includes('prove you are human')) {
+                        // Check if it contains images/inputs
+                        if (el.querySelector('img') || el.querySelector('input')) {
+                            candidates.push({ selector: (el.className ? '.' + el.className : el.tagName), tagName: el.tagName, reason: 'text-match' });
+                        }
+                    }
+                }
+            });
+            return candidates;
+        });
+
+        captchas.forEach(c => {
+            issues.push({
+                code: 'visual-only-captcha',
+                message: 'Potential Visual-Only CAPTCHA detected (based on "captcha" keyword or "Security Check" text).',
+                type: 'warning',
+                context: `[Step ${stepNum}: CAPTCHA] Element ${c.tagName} identified as CAPTCHA.`,
+                selector: c.selector,
+                wcag: 'wcag111,wcag2a',
+                lineNumber: 0,
+                source_type: 'heuristic'
+            });
+        });
+
+        return issues;
     }
 }
 

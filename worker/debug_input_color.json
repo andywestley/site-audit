@@ -1,0 +1,15 @@
+{
+    "id": 1000,
+    "title": "Debug Color Dependency",
+    "start_url": "https://inaccessible.andrewwestley.co.uk/heuristics/color_only.php",
+    "steps": [
+        {
+            "type": "navigate",
+            "url": "https://inaccessible.andrewwestley.co.uk/heuristics/color_only.php"
+        },
+        {
+            "type": "wait",
+            "duration": 2000
+        }
+    ]
+}

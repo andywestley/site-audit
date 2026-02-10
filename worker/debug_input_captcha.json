@@ -1,0 +1,15 @@
+{
+    "id": 1001,
+    "title": "Debug Captcha",
+    "start_url": "https://inaccessible.andrewwestley.co.uk/heuristics/captcha_visual.php",
+    "steps": [
+        {
+            "type": "navigate",
+            "url": "https://inaccessible.andrewwestley.co.uk/heuristics/captcha_visual.php"
+        },
+        {
+            "type": "wait",
+            "duration": 2000
+        }
+    ]
+}
