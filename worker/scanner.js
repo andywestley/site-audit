@@ -413,6 +413,16 @@ class Scanner {
                             const motionIssues = await this.checkUnstoppableMotion(page, interactionLogs, stepNum);
                             allIssues.push(...filterHeuristicIssues(motionIssues));
 
+                            // --- NEW HEURISTICS (Stubs / Implementations) ---
+                            allIssues.push(...filterHeuristicIssues(await this.checkFocusVisibility(page, activeState, stepNum, pageSource)));
+
+                            // Stubs for future implementation
+                            this.checkColorDependency(page, stepNum); // Stub
+                            this.checkPointerGestures(page, stepNum); // Stub
+                            this.checkMotionActuation(page, stepNum); // Stub
+                            this.checkTimedSession(page, stepNum);   // Stub
+                            this.checkVisualCaptcha(page, stepNum);  // Stub
+
                             // 4. Store logs
                             mapped.push({
                                 code: 'interaction-log',
@@ -859,6 +869,204 @@ class Scanner {
 
         logger.info(`Scan complete. Found ${mappedIssues.length} issues.`);
         return mappedIssues;
+    }
+
+    async scanHeuristic(url, options = {}) {
+        logger.info(`Starting Heuristic Monkey Test: ${url}`);
+        const screenshotDir = path.join(__dirname, '../public/data/screenshots/heuristic');
+        fs.mkdirSync(screenshotDir, { recursive: true });
+
+        // Launch own browser if not provided
+        let browser = options.browser || null;
+        let ownBrowser = false;
+
+        if (!browser) {
+            browser = await puppeteer.launch({
+                headless: true,
+                args: ['--no-sandbox', '--disable-setuid-sandbox']
+            });
+            ownBrowser = true;
+        }
+
+        const allIssues = [];
+
+        try {
+            const page = await browser.newPage();
+            await page.setViewport({ width: 1280, height: 800 });
+
+            // 1. Load Page with Monitoring
+            const interactionLogs = [];
+            // Expose a function to log interactions from the browser context
+            await page.exposeFunction('logInteraction', (data) => {
+                interactionLogs.push(data);
+            });
+
+            // Inject MutationObserver & Event Listeners
+            await page.evaluateOnNewDocument(() => {
+                window.interactionLogs = [];
+                const log = (type, details = {}, target = null) => {
+                    const entry = {
+                        timestamp: Date.now(),
+                        type,
+                        details,
+                        target: target ? {
+                            tagName: target.tagName,
+                            id: target.id,
+                            className: target.className,
+                            selector: target.tagName + (target.id ? '#' + target.id : '') + (target.className ? '.' + target.className.split(' ').join('.') : ''),
+                            outerHTML: target.outerHTML, // For line number ID
+                            visible: target.offsetParent !== null
+                        } : null
+                    };
+                    window.logInteraction(entry); // Send to Node
+                };
+
+                // Track Visual Mutations
+                const observer = new MutationObserver(mutations => {
+                    mutations.forEach(m => {
+                        if (m.type === 'childList') {
+                            m.addedNodes.forEach(n => {
+                                if (n.nodeType === 1) log('mutation-visual', { action: 'added' }, n);
+                            });
+                            m.removedNodes.forEach(n => {
+                                if (n.nodeType === 1) log('mutation-removal', { action: 'removed' }, n);
+                            });
+                        } else if (m.type === 'attributes') {
+                            if (m.attributeName === 'class' || m.attributeName === 'style' || m.attributeName === 'hidden') {
+                                log('mutation-visual', { action: 'style-change' }, m.target);
+                            } else if (m.attributeName.startsWith('aria-')) {
+                                log('mutation-state', { attr: m.attributeName }, m.target);
+                            }
+                        }
+                    });
+                });
+                observer.observe(document, { subprocess: true, childList: true, attributes: true, subtree: true });
+
+                // Track Layout Shifts
+                const ro = new PerformanceObserver((list) => {
+                    for (const entry of list.getEntries()) {
+                        if (!entry.hadRecentInput) {
+                            log('layout-shift', { score: entry.value, hadRecentInput: entry.hadRecentInput });
+                        }
+                    }
+                });
+                ro.observe({ type: 'layout-shift', buffered: true });
+            });
+
+            await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
+            await this.setupPage(page, options);
+
+            let pageSource = await page.content();
+            const history = [];
+
+            // 2. Monkey Testing Loop (20 steps)
+            const MAX_STEPS = 20;
+            logger.info("Monkey Manager: Finding interactive elements...");
+
+            // Initial visual heuristics (Ghost Modals, etc)
+            allIssues.push(...await this.checkVisualHeuristics(page, 0, pageSource));
+
+            for (let i = 1; i <= MAX_STEPS; i++) {
+                // Find candidates
+                const handles = await page.$$('button, a, input[type="submit"], input[type="button"], [role="button"]');
+
+                if (handles.length === 0) {
+                    logger.info("Monkey Manager: No interactive elements found. Stopping.");
+                    break;
+                }
+
+                // Pick Random
+                const choiceIdx = Math.floor(Math.random() * handles.length);
+                const targetHandle = handles[choiceIdx];
+
+                // Get selector for logging
+                const selector = await page.evaluate(el => el.tagName + (el.id ? '#' + el.id : ''), targetHandle);
+                logger.info(`[Monkey Step ${i}] Clicking ${selector}`);
+
+                // Focus & Click
+                let activeState = null;
+                try {
+                    await targetHandle.focus();
+
+                    // Capture Active State after Focus (used for Focus Visibility check)
+                    activeState = await page.evaluate(() => {
+                        const el = document.activeElement;
+                        const r = el.getBoundingClientRect();
+                        // Check occlusion
+                        let isOccluded = false;
+                        let occludingSelector = '';
+                        let occludingRect = null;
+                        const center = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+                        const topEl = document.elementFromPoint(center.x, center.y);
+                        if (topEl && !el.contains(topEl) && !topEl.contains(el)) {
+                            isOccluded = true;
+                            occludingSelector = topEl.tagName + (topEl.className ? '.' + topEl.className : '');
+                            occludingRect = topEl.getBoundingClientRect();
+                        }
+
+                        return {
+                            tagName: el.tagName.toLowerCase(),
+                            selector: el.id ? '#' + el.id : (el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase()),
+                            outerHTML: el.outerHTML,
+                            rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+                            tabindex: el.getAttribute('tabindex'),
+                            isOccluded: isOccluded,
+                            occludingSelector: occludingSelector,
+                            occludingRect: occludingRect
+                        };
+                    });
+
+                    // Action
+                    await targetHandle.click();
+
+                    // Wait for any effects
+                    await new Promise(r => setTimeout(r, 1000));
+
+                    // Refresh source for line numbers if changed
+                    pageSource = await page.content();
+
+                } catch (e) {
+                    logger.warn(`Monkey Click Failed: ${e.message}`);
+                    continue;
+                }
+
+                // Run Heuristics for this step using the captured data
+                if (activeState) {
+                    history.push(activeState);
+
+                    allIssues.push(...this.checkFocusManagement({ type: 'click', selector: selector }, interactionLogs, activeState, i, pageSource));
+                    allIssues.push(...this.checkFocusOcclusion(activeState, i, pageSource));
+                    allIssues.push(...await this.checkFocusVisibility(page, activeState, i, pageSource));
+                }
+
+                // General page checks
+                allIssues.push(...await this.checkVisualHeuristics(page, i, pageSource)); // Modals
+                allIssues.push(...this.checkLayoutShift(interactionLogs, i, pageSource));
+                allIssues.push(...this.checkVanishingContent(interactionLogs, history, i, pageSource));
+                allIssues.push(...await this.checkUnstoppableMotion(page, interactionLogs, i));
+
+                // Stubs
+                allIssues.push(...this.checkColorDependency(page, i));
+                allIssues.push(...this.checkMotionActuation(page, i));
+                allIssues.push(...this.checkTimedSession(page, i));
+                allIssues.push(...this.checkVisualCaptcha(page, i));
+
+                // Clear logs for next step
+                interactionLogs.length = 0;
+            }
+
+            // Final Checks (Traps)
+            allIssues.push(...this.checkKeyboardTrap(history, 'FINAL', pageSource));
+
+            logger.info(`Monkey Test Complete. Found ${allIssues.length} heuristic issues.`);
+            return allIssues;
+
+        } catch (e) {
+            logger.error(`Monkey Test Failed: ${e.message}`);
+            return [];
+        } finally {
+            if (ownBrowser && browser) await browser.close();
+        }
     }
 
 
@@ -1511,6 +1719,79 @@ class Scanner {
         }
         return issues;
     }
+
+
+    async checkFocusVisibility(page, activeState, stepNum, pageSource = '') {
+        const issues = [];
+        if (!activeState || activeState.tagName === 'body' || !activeState.selector) return issues;
+
+        try {
+            // Check computed styles for zero focus ring
+            const styles = await page.evaluate((sel) => {
+                const el = document.querySelector(sel);
+                if (!el) return null;
+                const s = window.getComputedStyle(el);
+                return {
+                    outlineStyle: s.outlineStyle,
+                    outlineWidth: s.outlineWidth,
+                    boxShadow: s.boxShadow
+                };
+            }, activeState.selector);
+
+            if (styles) {
+                // Heuristic: If outline is none/0 and no box-shadow, likely invisible unless custom border used (rare for focus only)
+                const noOutline = styles.outlineStyle === 'none' || styles.outlineWidth === '0px';
+                const noShadow = styles.boxShadow === 'none';
+
+                if (noOutline && noShadow) {
+                    let ln = 0;
+                    if (activeState.outerHTML && pageSource) ln = this.identifyLineNumber(pageSource, activeState.outerHTML);
+
+                    issues.push({
+                        code: 'focus-invisible',
+                        message: 'Active element has no visible focus indicator (outline: none && box-shadow: none).',
+                        type: 'error',
+                        context: `[Step ${stepNum}: Focus Visibility] Element ${activeState.selector} removed default focus ring without replacement.`,
+                        selector: activeState.selector,
+                        wcag: 'wcag247,wcag2aa',
+                        lineNumber: ln,
+                        source_type: 'heuristic'
+                    });
+                }
+            }
+        } catch (e) {
+            // Element might have moved
+        }
+        return issues;
+    }
+
+    // --- STUBS FOR FUTURE COVERAGE ---
+
+    checkColorDependency(page, stepNum) {
+        // TODO: Analyze screenshot for color-only info (requires CV/AI)
+        return [];
+    }
+
+    checkPointerGestures(page, stepNum) {
+        // TODO: Detect complex touch handlers without fallback
+        return [];
+    }
+
+    checkMotionActuation(page, stepNum) {
+        // TODO: Detect device orientation/motion listeners
+        return [];
+    }
+
+    checkTimedSession(page, stepNum) {
+        // TODO: Detect meta refresh or JS timers > 20h exception
+        return [];
+    }
+
+    checkVisualCaptcha(page, stepNum) {
+        // TODO: Detect visual CAPTCHA patterns without alternative
+        return [];
+    }
 }
+
 
 module.exports = new Scanner();
