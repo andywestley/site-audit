@@ -73,8 +73,8 @@ class ReportRepository {
         return $this->violationRepo->getAllIssuesIterator($siteId);
     }
 
-    public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null): array {
-        return $this->pageRepo->getSitePages($siteId, $filter, $limit, $offset);
+    public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null, string $sort = 'url', string $dir = 'ASC'): array {
+        return $this->pageRepo->getSitePages($siteId, $filter, $limit, $offset, $sort, $dir);
     }
 
     public function getPage(int $pageId): ?array {

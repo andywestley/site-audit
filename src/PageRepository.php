@@ -16,7 +16,7 @@ class PageRepository {
         $this->scoringService = new ScoringService();
     }
 
-    public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null): array {
+    public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null, string $sort = 'url', string $dir = 'ASC'): array {
         // Use subqueries to strict ensure 1 row per page (prevents join duplication)
         $sql = "SELECT p.*, 
                 (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id) as issue_count,
@@ -32,7 +32,12 @@ class PageRepository {
         
         $sql .= " AND p.url NOT LIKE 'JOURNEY:%' ";
         
-        $sql .= " ORDER BY p.url ASC ";
+        // Validate sort and dir
+        $allowedSort = ['url', 'issue_count', 'last_scan_duration', 'last_checked'];
+        if (!in_array($sort, $allowedSort)) $sort = 'url';
+        $dir = strtoupper($dir) === 'DESC' ? 'DESC' : 'ASC';
+
+        $sql .= " ORDER BY $sort $dir ";
 
         if ($limit !== null) {
             $sql .= " LIMIT " . (int)$limit;

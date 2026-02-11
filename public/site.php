@@ -126,9 +126,11 @@ elseif ($view === 'pages') {
     $filter = $_GET['filter'] ?? 'scannable'; 
     $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 25;
     $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+    $sort = $_GET['sort'] ?? 'url';
+    $dir = $_GET['dir'] ?? 'ASC';
     $offset = ($page - 1) * $limit;
 
-    $pages = $repo->getSitePages($site_id, $filter, $limit, $offset);
+    $pages = $repo->getSitePages($site_id, $filter, $limit, $offset, $sort, $dir);
     $totalFilteredPages = $repo->getSitePageCount($site_id, $filter);
     $totalPagesCount = ceil($totalFilteredPages / $limit);
 

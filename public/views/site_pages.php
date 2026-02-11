@@ -2,6 +2,23 @@
 $currentFilter = $_GET['filter'] ?? 'scannable';
 $activeClass = $currentFilter === 'scannable' ? 'active' : '';
 $discClass = $currentFilter === 'discovered' ? 'active' : '';
+
+$limit = $limit ?? 25;
+$page = $page ?? 1;
+$sort = $sort ?? 'url';
+$dir = $dir ?? 'ASC';
+
+function getSortUrl($site_id, $filter, $limit, $page, $targetSort, $currentSort, $currentDir) {
+    $newDir = ($targetSort === $currentSort && strtoupper($currentDir) === 'ASC') ? 'DESC' : 'ASC';
+    return "site.php?id=$site_id&view=pages&filter=$filter&limit=$limit&page=1&sort=$targetSort&dir=$newDir";
+}
+
+function getSortIcon($targetSort, $currentSort, $currentDir) {
+    if ($targetSort !== $currentSort) return '<i class="bi bi-arrow-down-up text-muted opacity-50 ms-1"></i>';
+    return strtoupper($currentDir) === 'ASC' 
+        ? '<i class="bi bi-arrow-up text-primary ms-1"></i>' 
+        : '<i class="bi bi-arrow-down text-primary ms-1"></i>';
+}
 ?>
 
 <div class="card-header">
@@ -44,7 +61,7 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
                 
                 <div class="d-flex align-items-center gap-2">
                     <span class="small text-muted text-nowrap">Rows:</span>
-                    <select class="form-select form-select-sm" style="width: auto;" onchange="location.href='site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=' + this.value">
+                    <select class="form-select form-select-sm" style="width: auto;" onchange="location.href='site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&limit=' + this.value">
                         <?php foreach ([10, 25, 50, 100, 250] as $l): ?>
                             <option value="<?= $l ?>" <?= $limit == $l ? 'selected' : '' ?>><?= $l ?></option>
                         <?php endforeach; ?>
@@ -56,12 +73,12 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
             <nav aria-label="Page navigation">
                 <ul class="pagination pagination-sm mb-0">
                     <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
-                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=1" aria-label="First">
+                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=1" aria-label="First">
                             <span aria-hidden="true">&laquo;&laquo;</span>
                         </a>
                     </li>
                     <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
-                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $page - 1 ?>" aria-label="Previous">
+                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=<?= $page - 1 ?>" aria-label="Previous">
                             <span aria-hidden="true">&laquo;</span>
                         </a>
                     </li>
@@ -72,17 +89,17 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
                     for ($i = $startPage; $i <= $endPage; $i++): 
                     ?>
                         <li class="page-item <?= $i == $page ? 'active' : '' ?>">
-                            <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $i ?>"><?= $i ?></a>
+                            <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=<?= $i ?>"><?= $i ?></a>
                         </li>
                     <?php endfor; ?>
 
                     <li class="page-item <?= $page >= $totalPagesCount ? 'disabled' : '' ?>">
-                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $page + 1 ?>" aria-label="Next">
+                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=<?= $page + 1 ?>" aria-label="Next">
                             <span aria-hidden="true">&raquo;</span>
                         </a>
                     </li>
                     <li class="page-item <?= $page >= $totalPagesCount ? 'disabled' : '' ?>">
-                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $totalPagesCount ?>" aria-label="Last">
+                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=<?= $totalPagesCount ?>" aria-label="Last">
                             <span aria-hidden="true">&raquo;&raquo;</span>
                         </a>
                     </li>
@@ -96,14 +113,30 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
                 <thead class="table-light">
                     <tr>
                         <?php if ($currentFilter === 'discovered'): ?>
-                            <th width="40"></th>
+                            <th width="40" data-no-sort="true"></th>
                         <?php endif; ?>
-                        <th data-type="text">URL</th>
-                        <th data-type="numeric">Issues</th>
+                        <th data-no-sort="true">
+                            <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $page, 'url', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                                URL <?= getSortIcon('url', $sort, $dir) ?>
+                            </a>
+                        </th>
+                        <th data-no-sort="true">
+                            <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $page, 'issue_count', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                                Issues <?= getSortIcon('issue_count', $sort, $dir) ?>
+                            </a>
+                        </th>
                         <th data-type="text">Issue categories</th>
-                        <th data-type="numeric">Time</th>
-                        <th data-type="text">Last Checked</th>
-                        <th class="text-end">Actions</th>
+                        <th data-no-sort="true">
+                            <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $page, 'last_scan_duration', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                                Time <?= getSortIcon('last_scan_duration', $sort, $dir) ?>
+                            </a>
+                        </th>
+                        <th data-no-sort="true">
+                            <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $page, 'last_checked', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                                Last Checked <?= getSortIcon('last_checked', $sort, $dir) ?>
+                            </a>
+                        </th>
+                        <th class="text-end" data-no-sort="true">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -194,7 +227,7 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
                         <?php endforeach; ?>
                     <?php else: ?>
                         <tr>
-                            <td colspan="6" class="text-center py-4 text-muted">
+                            <td colspan="<?= $currentFilter === 'discovered' ? 7 : 6 ?>" class="text-center py-4 text-muted">
                                 <?php if ($currentFilter === 'discovered'): ?>
                                     No discovered pages waiting for approval.
                                 <?php else: ?>
@@ -213,12 +246,12 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
         <nav aria-label="Page navigation bottom">
             <ul class="pagination pagination-sm mb-0">
                 <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
-                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=1" aria-label="First">
+                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=1" aria-label="First">
                         <span aria-hidden="true">&laquo;&laquo;</span>
                     </a>
                 </li>
                 <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
-                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $page - 1 ?>" aria-label="Previous">
+                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=<?= $page - 1 ?>" aria-label="Previous">
                         <span aria-hidden="true">&laquo;</span>
                     </a>
                 </li>
@@ -229,17 +262,17 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
                 for ($i = $startPage; $i <= $endPage; $i++): 
                 ?>
                     <li class="page-item <?= $i == $page ? 'active' : '' ?>">
-                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $i ?>"><?= $i ?></a>
+                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=<?= $i ?>"><?= $i ?></a>
                     </li>
                 <?php endfor; ?>
 
                 <li class="page-item <?= $page >= $totalPagesCount ? 'disabled' : '' ?>">
-                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $page + 1 ?>" aria-label="Next">
+                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=<?= $page + 1 ?>" aria-label="Next">
                         <span aria-hidden="true">&raquo;</span>
                     </a>
                 </li>
                 <li class="page-item <?= $page >= $totalPagesCount ? 'disabled' : '' ?>">
-                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $totalPagesCount ?>" aria-label="Last">
+                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=<?= $totalPagesCount ?>" aria-label="Last">
                         <span aria-hidden="true">&raquo;&raquo;</span>
                     </a>
                 </li>

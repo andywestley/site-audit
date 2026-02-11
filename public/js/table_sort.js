@@ -11,6 +11,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const headers = table.querySelectorAll('thead th');
 
         headers.forEach((header, index) => {
+            if (header.dataset.noSort === 'true') return;
+
             // Determine type
             let type = 'text';
             const textContent = header.textContent.trim().toLowerCase();
@@ -32,7 +34,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
             header.addEventListener('click', () => {
                 const tbody = table.querySelector('tbody');
-                const rows = Array.from(tbody.querySelectorAll('tr'));
+                const rows = Array.from(tbody.querySelectorAll('tr')).filter(row => {
+                    // Skip rows that don't have enough cells (e.g. "No data" rows with colspan)
+                    return row.cells.length === headers.length;
+                });
+
+                if (rows.length === 0) return;
 
                 // Determine Sort Direction
                 let dir = 'asc';
@@ -50,7 +57,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 // Reset other headers
                 headers.forEach(h => {
                     h.removeAttribute('aria-sort');
-                    // distinct style reset if needed
                 });
 
                 // Set current header state
@@ -60,6 +66,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 rows.sort((a, b) => {
                     const aCell = a.children[index];
                     const bCell = b.children[index];
+
+                    if (!aCell || !bCell) return 0;
 
                     let aVal = aCell.textContent.trim();
                     let bVal = bCell.textContent.trim();
