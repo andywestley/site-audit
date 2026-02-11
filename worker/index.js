@@ -28,12 +28,12 @@ async function run() {
         const nowSec = Math.floor(Date.now() / 1000);
         const diff = nowSec - lastRun;
 
-        // 5 minute lock (300 seconds)
-        if (diff < 300) {
-            logger.info(`Worker Locked: Last run was ${diff}s ago (Limit: 300s). Aborting to prevent overlap.`);
+        // 1-minute lock (60 seconds) - Check if another worker is ACTIVE
+        if (diff < 60) {
+            logger.info(`Worker Active: Another process updated heartbeat ${diff}s ago. Aborting to prevent overlap.`);
             process.exit(0);
         } else {
-            logger.info(`Worker Lock Check Passed: Last run was ${diff}s ago.`);
+            logger.info(`Worker Lock Check Passed: No active process found (Last heartbeat was ${diff}s ago).`);
         }
     } catch (e) {
         logger.warn(`Worker Lock Check Failed (Proceeding cautiously): ${e.message}`);
@@ -182,8 +182,9 @@ async function processNextJob() {
         }
 
     } catch (err) {
-        logger.error("Fatal Job Error", { error: err.message });
-        return false;
+        logger.error("Fatal Job Error (Continuing loop)", { error: err.message });
+        // Don't kill the whole loop for a transient DB/Job error
+        return true;
     }
 }
 

@@ -114,6 +114,9 @@ class Scanner {
                     // Throttling
                     if (throttle > 0) await new Promise(r => setTimeout(r, throttle));
 
+                    // Keep worker lock alive
+                    if (options.heartbeatCallback) await options.heartbeatCallback();
+
                     // Use networkidle2 (less strict than 0) for SPAs with background chatter to ensure hydration
                     const response = await page.goto(url, { waitUntil: 'networkidle2', timeout: 60000 });
 

@@ -82,7 +82,8 @@ class Scheduler {
 
                     const discoveredUrls = await scanner.crawl(site.base_url, {
                         maxPages: maxPages,
-                        throttle: throttle
+                        throttle: throttle,
+                        heartbeatCallback: () => db.updateHeartbeat()
                     });
 
                     if (discoveredUrls.length > 0) {
