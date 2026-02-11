@@ -135,8 +135,11 @@ async function processNextJob() {
             const duration = Date.now() - startTime;
             await db.updatePageStatus(page.id, 'scanned', duration);
 
-            logger.info(`Job [${page.id}] Completed in ${duration}ms. Found ${issues.length} issues.`);
-            await db.logHistory(page.id, 200, true, 'Scan successful', duration, issues.length, 0);
+            const errorCount = issues.filter(i => i.type === 'error').length;
+            const warningCount = issues.filter(i => i.type === 'warning').length;
+
+            logger.info(`Job [${page.id}] Completed in ${duration}ms. Found ${issues.length} issues (${errorCount} errors, ${warningCount} warnings).`);
+            await db.logHistory(page.id, 200, true, 'Scan successful', duration, errorCount, warningCount);
 
             const pending = await db.getPendingPageCount(page.site_id);
             if (pending === 0) {

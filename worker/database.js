@@ -137,7 +137,7 @@ class Database {
         return new Promise((resolve, reject) => {
             const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
             const sql = `INSERT INTO scan_history (page_id, status_code, success, message, duration_ms, error_count, warning_count, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`;
-            this.db.run(sql, [pageId, statusCode, success ? 1 : 0, message, duration, errorCount, warning_count, NOW], (err) => {
+            this.db.run(sql, [pageId, statusCode, success ? 1 : 0, message, duration, errorCount, warningCount, NOW], (err) => {
 
                 if (err) {
                     logger.error("History Log Error: " + err.message);
