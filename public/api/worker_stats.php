@@ -29,8 +29,8 @@ $queuedList = $pdo->query("
     SELECT p.id, p.url, s.name as site_name 
     FROM pages p 
     JOIN sites s ON p.site_id = s.id 
-    WHERE p.status = 'queued' 
-    ORDER BY p.id ASC 
+    WHERE p.status IN ('queued', 'new')
+    ORDER BY p.last_checked ASC, p.id ASC 
     LIMIT 50
 ")->fetchAll(PDO::FETCH_ASSOC);
 

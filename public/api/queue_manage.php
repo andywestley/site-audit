@@ -33,7 +33,7 @@ if ($action === 'remove') {
     $placeholders = implode(',', array_fill(0, count($ids), '?'));
     
     // We only update if status is 'queued' to avoid messing up running jobs
-    $sql = "UPDATE pages SET status = 'excluded' WHERE id IN ($placeholders) AND status = 'queued'";
+    $sql = "UPDATE pages SET status = 'excluded' WHERE id IN ($placeholders) AND status IN ('queued', 'new')";
     $stmt = $pdo->prepare($sql);
     try {
         $stmt->execute($ids);
