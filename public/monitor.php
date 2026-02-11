@@ -84,17 +84,27 @@ require_once __DIR__ . '/includes/header.php'; ?>
     <div class="row">
         <div class="col-12">
             <div class="card mb-4">
-                <div class="card-header">Queued Jobs (Next 50)</div>
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Queued Jobs (Next 50)</span>
+                    <div id="bulkActions" class="d-none">
+                        <select id="bulkActionSelect" class="form-select form-select-sm d-inline-block w-auto me-2">
+                            <option value="">Bulk Actions...</option>
+                            <option value="remove">Remove from Queue</option>
+                        </select>
+                        <button class="btn btn-primary btn-sm" onclick="executeBulkAction()">Apply</button>
+                    </div>
+                </div>
                 <div class="card-body">
                         <table class="table table-sm table-striped">
                         <thead>
                             <tr>
+                                <th style="width: 40px;"><input type="checkbox" id="selectAllQueue" onclick="toggleSelectAll()"></th>
                                 <th>Site</th>
                                 <th>Job Target</th>
                             </tr>
                         </thead>
                         <tbody id="queuedJobsTable">
-                            <tr><td colspan="2" class="text-center">Loading...</td></tr>
+                            <tr><td colspan="3" class="text-center">Loading...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -126,7 +136,75 @@ require_once __DIR__ . '/includes/header.php'; ?>
     </div>
 
     <script>
+        let isSelectionActive = false;
+        let selectedIds = new Set();
+
+        function toggleSelectAll() {
+            const master = document.getElementById('selectAllQueue');
+            const checkboxes = document.querySelectorAll('.queue-item-check');
+            
+            isSelectionActive = master.checked;
+            
+            checkboxes.forEach(cb => {
+                cb.checked = master.checked;
+                if (master.checked) selectedIds.add(cb.value);
+                else selectedIds.delete(cb.value);
+            });
+            
+            updateBulkUI();
+        }
+
+        function toggleItem(id) {
+            const cb = document.querySelector(`.queue-item-check[value="${id}"]`);
+            if (cb.checked) selectedIds.add(id);
+            else selectedIds.delete(id);
+            
+            isSelectionActive = selectedIds.size > 0;
+            updateBulkUI();
+        }
+
+        function updateBulkUI() {
+            const bulkDiv = document.getElementById('bulkActions');
+            if (selectedIds.size > 0) {
+                bulkDiv.classList.remove('d-none');
+            } else {
+                bulkDiv.classList.add('d-none');
+            }
+        }
+
+        function executeBulkAction() {
+            const action = document.getElementById('bulkActionSelect').value;
+            if (!action) return;
+            
+            if (!confirm(`Are you sure you want to ${action} ${selectedIds.size} items?`)) return;
+
+            fetch('api/queue_manage.php', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    action: action,
+                    ids: Array.from(selectedIds)
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    selectedIds.clear();
+                    isSelectionActive = false;
+                    updateBulkUI();
+                    document.getElementById('selectAllQueue').checked = false;
+                    updateStats(); // Force refresh
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(err => alert('Failed: ' + err));
+        }
+
         function updateStats() {
+            // Pause updates if user is selecting items to prevent UI jumping
+            if (isSelectionActive) return;
+
             fetch('api/worker_stats.php')
                 .then(response => response.json())
                 .then(data => {
@@ -161,10 +239,11 @@ require_once __DIR__ . '/includes/header.php'; ?>
                     // Queued Pages List
                     const queuedTableBody = document.getElementById('queuedJobsTable');
                     if (data.queued_list.length === 0) {
-                            queuedTableBody.innerHTML = '<tr><td colspan="2" class="text-center">Queue empty.</td></tr>';
+                            queuedTableBody.innerHTML = '<tr><td colspan="3" class="text-center">Queue empty.</td></tr>';
                     } else {
                         queuedTableBody.innerHTML = data.queued_list.map(job => `
                             <tr>
+                                <td><input type="checkbox" class="queue-item-check" value="${job.id}" onclick="toggleItem('${job.id}')"></td>
                                 <td><small>${job.site_name}</small></td>
                                 <td><a href="${job.url}" target="_blank" title="${job.url}">${job.url}</a></td>
                             </tr>
