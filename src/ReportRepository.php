@@ -207,5 +207,8 @@ class ReportRepository {
     public function getAveragePageScanDuration(int $pageId): float {
         return $this->statsRepo->getAveragePageScanDuration($pageId);
     }
-}
 
+    public function getSiteScanDurationHistory(int $siteId, string $mode = 'pages', int $limit = 30): array {
+        return $this->statsRepo->getSiteScanDurationHistory($siteId, $mode, $limit);
+    }
+}

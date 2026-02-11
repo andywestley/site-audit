@@ -136,7 +136,16 @@ else {
     $allStats = $repo->getSiteViolations($site_id, null);
 }
 
+// Fetch Site-Wide Scan Duration History
+$siteScanHistory = [];
+if ($view === 'pages') {
+    $siteScanHistory = $repo->getSiteScanDurationHistory((int)$site_id, 'pages');
+} elseif ($view === 'journeys') {
+    $siteScanHistory = $repo->getSiteScanDurationHistory((int)$site_id, 'journeys');
+}
+
 // Global Site Metrics for Scope Calculation
+
 $totalPages = $repo->getSitePageCount($site_id);
 
 

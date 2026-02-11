@@ -1,5 +1,41 @@
-<div class="card-body"> <!-- Journey Table Update Verification 1.1 -->
+<div class="card-body">
+    <?php if (!empty($siteScanHistory)): ?>
+    <div class="p-3 mb-4 rounded border bg-light">
+        <h6 class="text-muted text-uppercase small mb-3">Site-wide Average Journey Scan Duration (Last 30 Days)</h6>
+        <div style="height: 150px;">
+            <canvas id="siteJourneyDurationChart"></canvas>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+    new Chart(document.getElementById('siteJourneyDurationChart'), {
+        type: 'line',
+        data: {
+            labels: <?= json_encode(array_column($siteScanHistory, 'scan_date')) ?>,
+            datasets: [{
+                label: 'Avg Duration (ms)',
+                data: <?= json_encode(array_column($siteScanHistory, 'avg_duration')) ?>,
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                tension: 0.3,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, title: { display: true, text: 'ms' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+    </script>
+    <?php endif; ?>
+
     <div class="d-flex justify-content-between align-items-center mb-3">
+
         <p class="text-muted mb-0">Interactive flows allow you to script and test complex interactions (e.g. login, checkout).</p>
         <div class="d-flex gap-2">
             <a href="edit_journey.php?site_id=<?= $site_id ?>" class="btn btn-outline-primary btn-sm">+ New Journey</a>

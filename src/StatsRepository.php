@@ -268,5 +268,21 @@ class StatsRepository {
         $stmt->execute([$pageId]);
         return (float)$stmt->fetchColumn();
     }
+    public function getSiteScanDurationHistory(int $siteId, string $mode = 'pages', int $limit = 30): array {
+        $urlFilter = ($mode === 'journeys') ? "p.url LIKE 'JOURNEY:%'" : "p.url NOT LIKE 'JOURNEY:%'";
+        
+        $stmt = $this->pdo->prepare("
+            SELECT AVG(duration_ms) as avg_duration, date(created_at) as scan_date
+            FROM scan_history h
+            JOIN pages p ON h.page_id = p.id
+            WHERE p.site_id = ? AND h.duration_ms IS NOT NULL AND $urlFilter
+            GROUP BY date(created_at)
+            ORDER BY scan_date DESC
+            LIMIT ?
+        ");
+        $stmt->execute([$siteId, $limit]);
+        return array_reverse($stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
 }
+
 
