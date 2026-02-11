@@ -40,7 +40,21 @@ class SitemapParser {
             throw new Exception("Could not fetch sitemap from URL: " . $url);
         }
 
-        $xml = new SimpleXMLElement($content);
+        // Suppress XML errors
+        libxml_use_internal_errors(true);
+
+        try {
+            // Basic check for XML content
+            $trimmed = ltrim($content);
+            if (!str_starts_with($trimmed, '<?xml') && !str_starts_with($trimmed, '<urlset') && !str_starts_with($trimmed, '<sitemapindex')) {
+                return [];
+            }
+
+            $xml = new SimpleXMLElement($content);
+        } catch (\Exception $e) {
+            libxml_clear_errors();
+            return [];
+        }
         $urls = [];
 
         // Check for standard sitemap

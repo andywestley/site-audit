@@ -21,26 +21,19 @@ if (!$site) {
     die("Site not found");
 }
 
-// Parse Sitemap
-$parser = new SitemapParser($db);
-try {
-    $urls = $parser->parse($site['base_url']); // Assuming base_url is the sitemap URL
-    
-    // Insert Pages
-    $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
-    foreach ($urls as $url) {
-        $status = $parser->isExcluded($url) ? 'excluded' : 'new';
-        // If it exists, we don't update status to excluded automatically unless we want to "clean" old ones?
-        // INSERT OR IGNORE means existing ones keep their status.
-        // User might want to re-classify existing ones? 
-        // For now, let's stick to simple insert.
-        $stmt->execute([$site_id, $url, $status]);
+// Parse Sitemap (only if sitemap mode)
+if (($site['discovery_mode'] ?? 'sitemap') === 'sitemap') {
+    $parser = new SitemapParser($db);
+    try {
+        $urls = $parser->parse($site['base_url']); // Assuming base_url is the sitemap URL
+        
+        // Insert Pages
+        $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
+        foreach ($urls as $url) {
+            $status = $parser->isExcluded($url) ? 'excluded' : 'new';
+            $stmt->execute([$site_id, $url, $status]);
+        }
+    } catch (Exception $e) {
+        die("Error parsing sitemap: " . $e->getMessage());
     }
-
-    // Redirect to site report
-    header("Location: site.php?id=" . $site_id);
-    exit;
-
-} catch (Exception $e) {
-    die("Error parsing sitemap: " . $e->getMessage());
 }

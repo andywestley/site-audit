@@ -75,16 +75,18 @@ try {
         $message = "Journey queued for re-scan.";
     } else {
         // Full Site Scan
-        // 2a. IMPORT NEW PAGES
-        $parser = new \App\SitemapParser($db);
-        try {
-            $urls = $parser->parse($site['base_url']);
-            $insertStmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
-            foreach ($urls as $url) {
-                $status = $parser->isExcluded($url) ? 'excluded' : 'new';
-                $insertStmt->execute([$site_id, $url, $status]);
-            }
-        } catch (Exception $e) {}
+        // 2a. IMPORT NEW PAGES (only if sitemap mode)
+        if (($site['discovery_mode'] ?? 'sitemap') === 'sitemap') {
+            $parser = new \App\SitemapParser($db);
+            try {
+                $urls = $parser->parse($site['base_url']);
+                $insertStmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
+                foreach ($urls as $url) {
+                    $status = $parser->isExcluded($url) ? 'excluded' : 'new';
+                    $insertStmt->execute([$site_id, $url, $status]);
+                }
+            } catch (Exception $e) {}
+        }
 
         // 2b. QUEUE ALL
         $stmt = $pdo->prepare("UPDATE pages SET status = 'queued' WHERE site_id = ?");
