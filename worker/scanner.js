@@ -832,9 +832,17 @@ class Scanner {
             // Cleanup globals to prevent memory leaks in worker
             delete global.window;
             delete global.document;
-            // etc...
+            delete global.Node;
+            delete global.Element;
+            delete global.NodeList;
+            delete global.getComputedStyle;
 
-            return this.mapAxeResults(results, html, '', 'static');
+            const mapped = this.mapAxeResults(results, html, '', 'static');
+
+            // CRITICAL: Close window to free memory
+            window.close();
+
+            return mapped;
 
         } catch (error) {
             if (error.custom) throw error;

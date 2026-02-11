@@ -264,7 +264,7 @@ class StatsRepository {
     }
 
     public function getAveragePageScanDuration(int $pageId): float {
-        $stmt = $this->pdo->prepare("SELECT AVG(duration_ms) FROM scan_history WHERE page_id = ? AND duration_ms IS NOT NULL");
+        $stmt = $this->pdo->prepare("SELECT AVG(duration_ms) FROM scan_history WHERE page_id = ? AND duration_ms IS NOT NULL AND success = 1");
         $stmt->execute([$pageId]);
         return (float)$stmt->fetchColumn();
     }
@@ -272,10 +272,11 @@ class StatsRepository {
         $urlFilter = ($mode === 'journeys') ? "p.url LIKE 'JOURNEY:%'" : "p.url NOT LIKE 'JOURNEY:%'";
         
         $stmt = $this->pdo->prepare("
-            SELECT AVG(duration_ms) as avg_duration, date(created_at) as scan_date
+            SELECT AVG(CAST(duration_ms AS FLOAT)) as avg_duration, date(created_at) as scan_date
+
             FROM scan_history h
             JOIN pages p ON h.page_id = p.id
-            WHERE p.site_id = ? AND h.duration_ms IS NOT NULL AND $urlFilter
+            WHERE p.site_id = ? AND h.duration_ms IS NOT NULL AND h.success = 1 AND $urlFilter
             GROUP BY date(created_at)
             ORDER BY scan_date DESC
             LIMIT ?

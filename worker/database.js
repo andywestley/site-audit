@@ -46,7 +46,7 @@ class Database {
                 FROM pages p
                 JOIN sites s ON p.site_id = s.id
                 WHERE p.status IN ('new', 'queued') 
-                ORDER BY p.last_checked ASC 
+                ORDER BY p.last_checked ASC, p.id ASC
                 LIMIT 1
             `;
             this.db.get(sql, [], (err, row) => {
@@ -91,7 +91,7 @@ class Database {
             let sql = `UPDATE pages SET status = ? WHERE id = ?`;
             let params = [status, id];
 
-            if (status === 'scanned') {
+            if (status === 'scanned' || status === 'error' || status === 'excluded' || status === 'unscannable') {
                 if (duration !== null) {
                     sql = `UPDATE pages SET status = ?, last_checked = ?, last_scan_duration = ? WHERE id = ?`;
                     params = [status, NOW, duration, id];
@@ -99,6 +99,9 @@ class Database {
                     sql = `UPDATE pages SET status = ?, last_checked = ? WHERE id = ?`;
                     params = [status, NOW, id];
                 }
+            } else if (status === 'processing') {
+                sql = `UPDATE pages SET status = ?, last_checked = ? WHERE id = ?`;
+                params = [status, NOW, id];
             }
 
             this.db.run(sql, params, function (err) {
@@ -134,7 +137,8 @@ class Database {
         return new Promise((resolve, reject) => {
             const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
             const sql = `INSERT INTO scan_history (page_id, status_code, success, message, duration_ms, error_count, warning_count, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`;
-            this.db.run(sql, [pageId, statusCode, success ? 1 : 0, message, duration, errorCount, warningCount, NOW], (err) => {
+            this.db.run(sql, [pageId, statusCode, success ? 1 : 0, message, duration, errorCount, warning_count, NOW], (err) => {
+
                 if (err) {
                     logger.error("History Log Error: " + err.message);
                     reject(err);
@@ -155,6 +159,21 @@ class Database {
                     return reject(err);
                 }
                 resolve(rows);
+            });
+        });
+    }
+
+    resetStuckJobs() {
+        return new Promise((resolve, reject) => {
+            // Only reset if it's been in 'processing' for more than 30 minutes
+            const sql = `UPDATE pages SET status = 'queued' WHERE status = 'processing' AND last_checked < datetime('now', '-30 minutes')`;
+            this.db.run(sql, [], (err) => {
+                if (err) {
+                    logger.error("Reset Stuck Jobs Error:", { error: err.message });
+                    reject(err);
+                } else {
+                    resolve();
+                }
             });
         });
     }
@@ -399,24 +418,15 @@ class Database {
     }
 
     updateHeartbeat() {
-        const NOW = Math.floor(Date.now() / 1000);
-        this.db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_last_run', ?)", [NOW], (err) => {
-            if (err) logger.error("Heartbeat Error:", { error: err.message });
-        });
-    }
-
-    resetStuckJobs() {
         return new Promise((resolve) => {
-            // Reset any 'processing' jobs back to 'queued' so they can be retried.
-            this.db.run("UPDATE pages SET status = 'queued' WHERE status = 'processing'", [], (err) => {
-                if (err) logger.error("Reset Stuck Jobs Error:" + err.message);
-                else {
-                    // logger.info("Reset stuck jobs"); 
-                }
+            const NOW = Math.floor(Date.now() / 1000);
+            this.db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_last_run', ?)", [NOW], (err) => {
+                if (err) logger.error("Heartbeat Error:", { error: err.message });
                 resolve();
             });
         });
     }
+
     async updateSitePages(siteId, urls, maxPages) {
         return new Promise(async (resolve, reject) => {
             try {

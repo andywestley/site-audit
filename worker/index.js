@@ -68,31 +68,28 @@ async function run() {
     await scheduler.check();
 
     // 5. Job Loop
-    processNextJob();
+    while (jobsProcessed < workerLimit) {
+        const hasMore = await processNextJob();
+        if (!hasMore) {
+            logger.debug("No more jobs to process. Exiting loop.");
+            break;
+        }
+    }
+
+    if (sharedBrowser) {
+        logger.info("Closing Shared Browser Instance (Worker Finished)...");
+        await sharedBrowser.close();
+    }
+    logger.info(`Worker finished. Processed ${jobsProcessed} jobs.`);
+    process.exit(0);
 }
 
 async function processNextJob() {
-    // Check Limit
-    if (jobsProcessed >= workerLimit) {
-        logger.info(`Worker Limit Reached (${jobsProcessed}/${workerLimit}). Exiting.`);
-        if (sharedBrowser) {
-            logger.info("Closing Shared Browser Instance...");
-            await sharedBrowser.close();
-        }
-        process.exit(0);
-    }
-
     try {
         const page = await db.getQueuedJob();
 
         if (!page) {
-            logger.debug("No queued jobs found.");
-            if (sharedBrowser) {
-                logger.info("Closing Shared Browser Instance (Idle)...");
-                await sharedBrowser.close();
-            }
-            // We exit here. Cron will restart us next minute.
-            return;
+            return false;
         }
 
         logger.info(`Processing Job [${jobsProcessed + 1}/${workerLimit}]: [${page.id}] ${page.url}`);
@@ -100,7 +97,7 @@ async function processNextJob() {
 
         await db.updatePageStatus(page.id, 'processing');
         // Update Heartbeat (I am alive)
-        db.updateHeartbeat();
+        await db.updateHeartbeat();
 
         try {
             let issues = [];
@@ -113,10 +110,8 @@ async function processNextJob() {
                     throw new Error(`Journey definition not found for ID ${journeyId}`);
                 }
 
-                // Pass journey ID to scanner for screenshot path
                 journey.id = journeyId;
 
-                // Extract options
                 const scanOptions = {
                     cookieSelector: journey.cookie_selector,
                     extraCss: journey.extra_css,
@@ -128,7 +123,7 @@ async function processNextJob() {
 
             } else {
                 const scanOptions = {
-                    pageId: page.id, // Pass ID for screenshot storage
+                    pageId: page.id,
                     cookieSelector: page.cookie_selector,
                     extraCss: page.extra_css,
                     browser: sharedBrowser
@@ -144,61 +139,51 @@ async function processNextJob() {
             await db.logHistory(page.id, 200, true, 'Scan successful', duration, issues.length, 0);
 
             const pending = await db.getPendingPageCount(page.site_id);
-            logger.debug(`[DEBUG] Site [${page.site_id}] Pending Pages: ${pending}`);
-
             if (pending === 0) {
                 logger.info(`Site [${page.site_id}] Scan Complete. Capturing Snapshot...`);
                 try {
                     await db.captureSnapshot(page.site_id);
-                    logger.info(`[DEBUG] Snapshot captured successfully for Site ${page.site_id}`);
                 } catch (snapErr) {
-                    logger.error(`[DEBUG] Snapshot failed for Site ${page.site_id}: ${snapErr.message}`);
+                    logger.error(`Snapshot failed for Site ${page.site_id}: ${snapErr.message}`);
                 }
             }
 
             jobsProcessed++;
-            // Update Heartbeat (Job done)
-            db.updateHeartbeat();
-
-            // Recursive call for next job
-            processNextJob();
+            await db.updateHeartbeat();
+            return true;
 
         } catch (error) {
-            const duration = Date.now() - (typeof startTime !== 'undefined' ? startTime : Date.now()); // Fallback if error before start
+            const duration = Date.now() - (typeof startTime !== 'undefined' ? startTime : Date.now());
 
-            // Handle Custom Statuses (Excluded, Unscannable)
             if (error.custom && error.status) {
                 logger.info(`Job [${page.id}] Marked as ${error.status} (${error.code || error.reason || ''})`);
                 await db.updatePageStatus(page.id, error.status);
                 await db.logHistory(page.id, error.code || 0, false, `${error.status}: ${error.reason || ''}`, duration, 0, 0);
             } else {
-                // Generic Failure
                 logger.error(`Job [${page.id}] Failed: ${error.message}`);
                 await db.updatePageStatus(page.id, 'error');
                 await db.logHistory(page.id, 0, false, `Error: ${error.message}`, duration, 0, 0);
             }
 
-            // Check completion even on error
             try {
                 const pending = await db.getPendingPageCount(page.site_id);
                 if (pending === 0) {
                     logger.info(`Site [${page.site_id}] Scan Complete (with errors). Capturing Snapshot...`);
                     await db.captureSnapshot(page.site_id);
                 }
-            } catch (e) { logger.error("Failed to check pending status: " + e.message); }
+            } catch (e) { }
 
             jobsProcessed++;
-            db.updateHeartbeat();
-
-            processNextJob();
+            await db.updateHeartbeat();
+            return true;
         }
 
     } catch (err) {
-        logger.error("Fatal Worker Error", { error: err.message });
-        if (sharedBrowser) await sharedBrowser.close();
-        process.exit(1);
+        logger.error("Fatal Job Error", { error: err.message });
+        return false;
     }
 }
+
 
 // Start
 run();
