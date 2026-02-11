@@ -157,7 +157,7 @@ $breadcrumbs = [
                     <thead class="table-light">
                         <tr>
                             <th data-type="text">Issue</th>
-                            <th data-type="text">Tags</th>
+                            <th data-type="text">Issue category</th>
                             <th class="text-center" data-type="numeric">Count</th>
                         </tr>
                     </thead>
@@ -191,23 +191,31 @@ $breadcrumbs = [
                             </td>
                             <td>
                                 <?php if (!empty($displayTags)): ?>
-                                    <?php foreach ($displayTags as $t): ?>
-                                        <?php
-                                            // Badge Logic
-                                            $label = $t;
-                                            $badgeClass = 'bg-secondary';
-                                            if (str_contains($t, 'wcag')) {
-                                                $ver = str_contains($t, '21') ? '2.1' : (str_contains($t, '22') ? '2.2' : '2.0');
-                                                if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
-                                                elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
-                                                elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
-                                            } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
-                                            elseif ($t === 'section508') { $label = 'Section 508'; }
-                                            elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
-                                            elseif (str_starts_with($t, 'cat.')) continue;
-                                        ?>
-                                        <span class="badge <?= $badgeClass ?> me-1"><?= htmlspecialchars($label) ?></span>
-                                    <?php endforeach; ?>
+                                    <?php 
+                                    $displayBadges = [];
+                                    foreach ($displayTags as $t): 
+                                        $label = $t;
+                                        $badgeClass = 'bg-secondary';
+                                        if (str_contains($t, 'wcag')) {
+                                            if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
+                                            elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
+                                            elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
+                                            else continue;
+                                        } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
+                                        elseif ($t === 'section508') { $label = 'Section 508'; }
+                                        elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
+                                        elseif (str_starts_with($t, 'cat.')) continue;
+                                        
+                                        $displayBadges[$label] = $badgeClass;
+                                    endforeach; 
+
+                                    $desiredOrder = ["Level A", "Level AA", "Level AAA", "Best Practice", "Section 508", "Needs Review"];
+                                    foreach ($desiredOrder as $lbl) {
+                                        if (isset($displayBadges[$lbl])) {
+                                            echo "<span class=\"badge {$displayBadges[$lbl]} me-1\">" . htmlspecialchars($lbl) . "</span>";
+                                        }
+                                    }
+                                    ?>
                                 <?php else: ?>
                                     <span class="text-muted">-</span>
                                 <?php endif; ?>

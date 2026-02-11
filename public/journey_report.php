@@ -268,8 +268,7 @@ include 'includes/header.php';
                                 <tr>
                                     <th class="ps-4">Step</th>
                                     <th>Action</th>
-                                    <th>Issues</th>
-                                    <th>Status</th>
+                                    <th>Issue categories</th>
                                     <th class="text-end pe-4">Actions</th>
                                 </tr>
                             </thead>
@@ -299,21 +298,29 @@ include 'includes/header.php';
                                         <?php if (empty($localIssues)): ?>
                                             <span class="text-success small"><i class="bi bi-check-circle-fill"></i> No Issues</span>
                                         <?php else: ?>
-                                            <div class="d-flex gap-2">
-                                                <?php if($errCount): ?>
-                                                    <span class="badge bg-danger"><?= $errCount ?> Errors</span>
-                                                <?php endif; ?>
-                                                <?php if($warnCount): ?>
-                                                    <span class="badge bg-warning text-dark"><?= $warnCount ?> Warnings</span>
-                                                <?php endif; ?>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                <?php 
+                                                $stepCats = ['A'=>0, 'AA'=>0, 'AAA'=>0, 'BP'=>0, '508'=>0, 'Review'=>0];
+                                                foreach($localIssues as $li) {
+                                                    $tags = explode(',', $li['wcag_criteria'] ?? '');
+                                                    foreach($tags as $t) {
+                                                        $t = trim($t);
+                                                        if (preg_match('/wcag2\d?a$/', $t)) $stepCats['A']++;
+                                                        elseif (preg_match('/wcag2\d?aa$/', $t)) $stepCats['AA']++;
+                                                        elseif (preg_match('/wcag2\d?aaa$/', $t)) $stepCats['AAA']++;
+                                                        elseif ($t === 'best-practice') $stepCats['BP']++;
+                                                        elseif (str_starts_with($t, 'section508')) $stepCats['508']++;
+                                                        elseif ($t === 'review-item') $stepCats['Review']++;
+                                                    }
+                                                }
+                                                ?>
+                                                <?php if($stepCats['A'] > 0): ?><span class="badge bg-danger">Level A</span><?php endif; ?>
+                                                <?php if($stepCats['AA'] > 0): ?><span class="badge bg-warning text-dark">Level AA</span><?php endif; ?>
+                                                <?php if($stepCats['AAA'] > 0): ?><span class="badge bg-primary">Level AAA</span><?php endif; ?>
+                                                <?php if($stepCats['BP'] > 0): ?><span class="badge bg-success">Best Practice</span><?php endif; ?>
+                                                <?php if($stepCats['508'] > 0): ?><span class="badge bg-secondary">Section 508</span><?php endif; ?>
+                                                <?php if($stepCats['Review'] > 0): ?><span class="badge bg-warning text-dark border border-dark">Needs Review</span><?php endif; ?>
                                             </div>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td>
-                                        <?php if (empty($localIssues)): ?>
-                                            <span class="badge bg-success-subtle text-success border border-success px-3">Pass</span>
-                                        <?php else: ?>
-                                            <span class="badge bg-danger-subtle text-danger border border-danger px-3">Fail</span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-end pe-4">

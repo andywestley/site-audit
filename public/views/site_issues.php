@@ -61,7 +61,7 @@
         <thead class="table-light">
             <tr>
                 <th data-type="text">Issue Description <span class="badge bg-secondary rounded-pill ms-1"><?= $uniqueIssuesCount ?></span></th>
-                <th data-type="text">Issue breakdown</th>
+                <th data-type="text">Issue categories</th>
                 <th data-type="text">Scope</th>
                 <th class="text-center" data-type="numeric">Pages Affected</th>
                 <th class="text-center" data-type="numeric">Total Instances <span class="badge bg-secondary rounded-pill ms-1"><?= $totalInstancesCount ?></span></th>
@@ -102,51 +102,30 @@
                         <?php 
                         // 2. Render simplified badges
                         if (!empty($displayTags)) {
+                            $displayBadges = [];
                             foreach($displayTags as $t) {
                                 $label = $t;
                                 $badgeClass = 'bg-secondary';
                                 
                                 // Map to readable labels and colors
                                 if (str_contains($t, 'wcag')) {
-                                    // 1. Identify Version for Label
-                                    $ver = '2.0';
-                                    if (str_contains($t, '21')) $ver = '2.1';
-                                    if (str_contains($t, '22')) $ver = '2.2';
-                                    
-                                    // 2. Identify Level
-                                    // Check AAA first (longest match)
-                                    if (str_ends_with($t, 'aaa')) {
-                                        $label = "WCAG $ver AAA";
-                                        $badgeClass = 'bg-primary';
-                                    } elseif (str_ends_with($t, 'aa')) {
-                                        $label = "WCAG $ver AA";
-                                        $badgeClass = 'bg-warning text-dark';
-                                    } elseif (str_ends_with($t, 'a')) { 
-                                        // This handles wcag2a, wcag21a, wcag22a correctly now
-                                        $label = "WCAG $ver A";
-                                        $badgeClass = 'bg-danger';
-                                    } else {
-                                        // Skip specific SC tags that somehow got here (though filtered above)
-                                        continue; 
-                                    }
-                                    
-                                    $levelName = substr($label, strrpos($label, ' ')+1); // Expects "A", "AA", "AAA"
-                                    $label = "Level $levelName"; // "Level A"
+                                    if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
+                                    elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
+                                    elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
+                                    else continue;
+                                } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
+                                elseif ($t === 'section508') { $label = 'Section 508'; }
+                                elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
+                                elseif (str_starts_with($t, 'cat.')) continue;
 
-                                } elseif ($t === 'best-practice') {
-                                    $label = 'Best Practice';
-                                    $badgeClass = 'bg-success';
-                                } elseif ($t === 'section508') {
-                                    $label = 'Section 508';
-                                    $badgeClass = 'bg-secondary';
-                                } elseif ($t === 'review-item') {
-                                    $label = 'Needs Review';
-                                    $badgeClass = 'bg-warning text-dark border border-dark';
-                                } elseif (str_starts_with($t, 'cat.')) {
-                                    continue;
+                                $displayBadges[$label] = $badgeClass;
+                            }
+
+                            $desiredOrder = ["Level A", "Level AA", "Level AAA", "Best Practice", "Section 508", "Needs Review"];
+                            foreach ($desiredOrder as $lbl) {
+                                if (isset($displayBadges[$lbl])) {
+                                    echo "<span class=\"badge {$displayBadges[$lbl]} me-1\">" . htmlspecialchars($lbl) . "</span>";
                                 }
-
-                                echo "<span class=\"badge $badgeClass me-1\">" . htmlspecialchars($label) . "</span>";
                             }
                         } else {
                             echo '<span class="text-muted">-</span>';

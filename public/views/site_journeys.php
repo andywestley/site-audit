@@ -54,7 +54,7 @@
                             <th data-type="text">Journey Name</th>
                             <th data-type="numeric" class="text-center">Steps</th>
                             <th data-type="numeric" class="text-center">Score</th>
-                            <th data-type="text">Issue Breakdown</th>
+                            <th data-type="text">Issue categories</th>
                             <th data-type="numeric">Time</th>
                             <th data-type="numeric">Last Checked</th>
                             <th class="text-end">Actions</th>

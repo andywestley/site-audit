@@ -73,21 +73,35 @@ class ViolationRepository {
             if (isset($defMap[$t])) {
                 $label = $defMap[$t];
             } elseif (str_contains($t, 'wcag')) {
-                 $ver = '2.2';
-                 if (str_contains($t, '20')) $ver = '2.0';
-                 if (str_contains($t, '21')) $ver = '2.1';
-                 
-                 if (str_ends_with($t, 'aaa')) $label = "WCAG $ver AAA";
-                 elseif (str_ends_with($t, 'aa')) $label = "WCAG $ver AA";
-                 elseif (str_ends_with($t, 'a')) $label = "WCAG $ver A";
-                 else continue;
-            } else {
+                if (str_ends_with($t, 'aaa')) $label = "Level AAA";
+                elseif (str_ends_with($t, 'aa')) $label = "Level AA";
+                elseif (str_ends_with($t, 'a')) $label = "Level A";
+                else continue;
+            } elseif ($t === 'best-practice') { $label = 'Best Practice'; }
+            elseif ($t === 'section508') { $label = 'Section 508'; }
+            elseif ($t === 'review-item') { $label = 'Needs Review'; }
+            else {
                 continue; 
             }
             $formatted[] = ['value' => $t, 'label' => $label];
         }
         
-        usort($formatted, fn($a, $b) => strcmp($a['label'], $b['label']));
+        // Weighted Sort for consistent ordering
+        $orderWeight = [
+            "Level A" => 1,
+            "Level AA" => 2,
+            "Level AAA" => 3,
+            "Best Practice" => 4,
+            "Section 508" => 5,
+            "Needs Review" => 6
+        ];
+        
+        usort($formatted, function($a, $b) use ($orderWeight) {
+            $wa = $orderWeight[$a['label']] ?? 99;
+            $wb = $orderWeight[$b['label']] ?? 99;
+            if ($wa !== $wb) return $wa - $wb;
+            return strcmp($a['label'], $b['label']);
+        });
         return $formatted;
     }
 

@@ -261,19 +261,19 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                                 <!-- Row 2: Secondary -->
                                                 <div class="col-4">
                                                     <div class="p-2 bg-light rounded border text-center h-100">
-                                                        <div class="small fw-bold text-secondary mb-1">Section 508</div>
+                                                        <div class="small fw-bold text-success mb-1">Best Practice</div>
                                                         <div class="d-flex justify-content-center gap-3 small">
-                                                            <div><span class="fw-bold"><?= $cats['508']['u'] ?></span> <span class="text-muted" style="font-size:0.75em">UNIQ</span></div>
-                                                            <div class="border-start ps-3"><span class="fw-bold"><?= $cats['508']['i'] ?></span> <span class="text-muted" style="font-size:0.75em">INST</span></div>
+                                                            <div><span class="fw-bold"><?= $cats['BP']['u'] ?></span> <span class="text-muted" style="font-size:0.75em">UNIQ</span></div>
+                                                            <div class="border-start ps-3"><span class="fw-bold"><?= $cats['BP']['i'] ?></span> <span class="text-muted" style="font-size:0.75em">INST</span></div>
                                                         </div>
                                                     </div>
                                                 </div>
                                                 <div class="col-4">
                                                     <div class="p-2 bg-light rounded border text-center h-100">
-                                                        <div class="small fw-bold text-success mb-1">Best Practice</div>
+                                                        <div class="small fw-bold text-secondary mb-1">Section 508</div>
                                                         <div class="d-flex justify-content-center gap-3 small">
-                                                            <div><span class="fw-bold"><?= $cats['BP']['u'] ?></span> <span class="text-muted" style="font-size:0.75em">UNIQ</span></div>
-                                                            <div class="border-start ps-3"><span class="fw-bold"><?= $cats['BP']['i'] ?></span> <span class="text-muted" style="font-size:0.75em">INST</span></div>
+                                                            <div><span class="fw-bold"><?= $cats['508']['u'] ?></span> <span class="text-muted" style="font-size:0.75em">UNIQ</span></div>
+                                                            <div class="border-start ps-3"><span class="fw-bold"><?= $cats['508']['i'] ?></span> <span class="text-muted" style="font-size:0.75em">INST</span></div>
                                                         </div>
                                                     </div>
                                                 </div>

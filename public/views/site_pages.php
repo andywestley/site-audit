@@ -48,7 +48,7 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
                         <?php endif; ?>
                         <th data-type="text">URL</th>
                         <th data-type="numeric">Issues</th>
-                        <th data-type="text">Issue breakdown</th>
+                        <th data-type="text">Issue categories</th>
                         <th data-type="numeric">Time</th>
                         <th data-type="text">Last Checked</th>
                         <th class="text-end">Actions</th>
@@ -79,7 +79,6 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
                             </td>
                             <td>
                                 <?php 
-                                // ... (Process aggregated tags logic remains same)
                                 if (!empty($page['all_tags'])) {
                                     $rawTags = explode(',', $page['all_tags']);
                                     $uniqueTags = array_unique(array_map('trim', $rawTags));
@@ -93,28 +92,32 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
                                         
                                         // Map to readable labels
                                         if (str_contains($t, 'wcag')) {
-                                            $ver = str_contains($t, '21') ? '2.1' : (str_contains($t, '22') ? '2.2' : '2.0');
                                             if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
                                             elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
                                             elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
-                                            else continue; // Skip SC numbers if they leak in
+                                            else continue;
                                         } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
                                         elseif ($t === 'section508') { $label = 'Section 508'; }
                                         elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
                                         elseif (str_starts_with($t, 'cat.')) continue;
                                         
-                                        $displayBadges[$label] = $badgeClass; // Key by label to dedupe
+                                        $displayBadges[$label] = $badgeClass;
                                     }
 
-                                    if (!empty($displayBadges)) {
-                                        foreach ($displayBadges as $lbl => $cls) {
-                                            echo "<span class=\"badge $cls me-1\">" . htmlspecialchars($lbl) . "</span>";
+                                    $desiredOrder = ["Level A", "Level AA", "Level AAA", "Best Practice", "Section 508", "Needs Review"];
+                                    $found = false;
+                                    foreach ($desiredOrder as $lbl) {
+                                        if (isset($displayBadges[$lbl])) {
+                                            echo "<span class=\"badge {$displayBadges[$lbl]} me-1\">" . htmlspecialchars($lbl) . "</span>";
+                                            $found = true;
                                         }
-                                    } else {
-                                         echo '<span class="text-muted">-</span>';
+                                    }
+                                    
+                                    if (!$found) {
+                                         echo '<span class="text-muted small">-</span>';
                                     }
                                 } else {
-                                    echo '<span class="text-muted">-</span>';
+                                    echo '<span class="text-muted small">-</span>';
                                 }
                                 ?>
                             </td>
