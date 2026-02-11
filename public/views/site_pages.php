@@ -281,42 +281,6 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
     </div>
     <?php endif; ?>
 
-    <?php if (!empty($siteScanHistory)): ?>
-    <div class="card border shadow-sm mt-4">
-        <div class="card-body">
-            <h6 class="text-muted text-uppercase small mb-3">Site-wide Average Scan Duration (Last 30 Days)</h6>
-            <div style="height: 150px;">
-                <canvas id="siteDurationChart"></canvas>
-            </div>
-        </div>
-    </div>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-    new Chart(document.getElementById('siteDurationChart'), {
-        type: 'line',
-        data: {
-            labels: <?= json_encode(array_column($siteScanHistory, 'scan_date')) ?>,
-            datasets: [{
-                label: 'Avg Duration (s)',
-                data: <?= json_encode(array_map(fn($v) => round($v / 1000, 2), array_column($siteScanHistory, 'avg_duration'))) ?>,
-                borderColor: '#198754',
-                backgroundColor: 'rgba(25, 135, 84, 0.1)',
-                tension: 0.3,
-                fill: true
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-                y: { beginAtZero: true, title: { display: true, text: 'seconds' } },
-                x: { grid: { display: false } }
-            }
-        }
-    });
-    </script>
-    <?php endif; ?>
 
 </div>
 
