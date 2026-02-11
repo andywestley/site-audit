@@ -140,6 +140,9 @@ elseif ($view === 'journeys') {
     $journeys = $journeyRepo->getAllForSite($site_id);
     // $allStats NOT needed for Journey Dashboard, handled differently
 }
+elseif ($view === 'heuristics') {
+    $siteIssues = $repo->getHeuristicViolations($site_id, $wcagFilter);
+}
 else {
     // Overview or other views
     $allStats = $repo->getSiteViolations($site_id, null);
@@ -160,7 +163,7 @@ $totalPages = $repo->getSitePageCount($site_id);
 
 // --- 3. PREPARE DASHBOARD DATA ---
 // Decide which Context to show
-$isJourneyView = ($view === 'journeys');
+$isInteractiveView = ($view === 'journeys' || $view === 'heuristics');
 $chartLabels = [];
 $historyData = [];
 $cardsData = []; // The breakdown cards
@@ -168,27 +171,41 @@ $cardsData = []; // The breakdown cards
 $targetV = $site['target_version'] ?? '2.2';
 $targetL = $site['target_level'] ?? 'AA';
 
-if ($isJourneyView) {
-    // -- INTERACTIVE DASHBOARD --
-    $currentStats = $journeyStats;
-    $score = $journeyStats['score'];
-    $scoreLabel = "Interactive Journey Analysis";
-    $scoreTooltip = "journeyScoreModal";
+if ($isInteractiveView) {
+    // -- INTERACTIVE/HEURISTIC DASHBOARD --
+    if ($view === 'heuristics') {
+        $currentStats = $heuristicStats;
+        $score = $heuristicStats['score'];
+        $scoreLabel = "Interactive Heuristic Analysis";
+        $scoreTooltip = "heuristicScoreModal";
+        $snapshot = $heuristicSnapshot;
+    } else {
+        $currentStats = $journeyStats;
+        $score = $journeyStats['score'];
+        $scoreLabel = "Interactive Journey Analysis";
+        $scoreTooltip = "journeyScoreModal";
+        $snapshot = $journeySnapshot;
+    }
 
     // Unique Issues (Sum from Snapshot Breakdown)
-    $ubd = json_decode($journeySnapshot['unique_breakdown'] ?? '{}', true);
+    $ubd = json_decode($snapshot['unique_breakdown'] ?? '{}', true);
     $dashUnique = array_sum($ubd);
     
-    $dashInstances = $journeySnapshot['total_issues'];
+    $dashInstances = $snapshot['total_issues'];
 
-    $countValue = $journeySnapshot['total_pages']; // Actually Count of Journeys
-    $countLabel = "Journeys";
+    if ($view === 'heuristics') {
+        $countValue = $snapshot['total_pages'];
+        $countLabel = "Total Pages";
+        $historyData = $repo->getSiteHistory($site_id); // Use site history for heuristics
+    } else {
+        $countValue = $snapshot['total_pages']; // Total Journeys
+        $countLabel = "Journeys";
+        $historyData = $repo->getJourneyHistory($site_id);
+    }
     
-    $historyData = $repo->getJourneyHistory($site_id);
-    
-    // BREAKDOWN CARDS (Interactive/Journey)
-    $c = $journeyStats['counts']; 
-    $uc = $journeyStats['unique_counts'];
+    // BREAKDOWN CARDS (Interactive/Journey/Heuristic)
+    $c = $currentStats['counts']; 
+    $uc = $currentStats['unique_counts'];
 
     $cardsData = [
         [
@@ -345,7 +362,7 @@ foreach ($historyData as $h) {
 // --- 5. RENDER VIEW ---
 require_once __DIR__ . '/includes/header.php';
 
-$chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
+$chartPageLabel = ($view === 'journeys') ? 'Total Journeys' : 'Total Pages';
 ?>
 
 <!-- HEADER COMPONENT -->
@@ -369,8 +386,8 @@ $chartPageLabel = $isJourneyView ? 'Total Journeys' : 'Total Pages';
     elseif ($view === 'pages') {
         require __DIR__ . '/views/site_pages.php';
     }
-    elseif ($view === 'journeys') {
-        require __DIR__ . '/views/site_journeys.php';
+    elseif ($view === 'heuristics') {
+        require __DIR__ . '/views/site_heuristics.php';
     }
     ?>
 </div>
@@ -395,8 +412,8 @@ document.addEventListener('DOMContentLoaded', function() {
             datasets: [{
                 label: 'Avg Duration (s)',
                 data: <?= json_encode(array_map(fn($v) => round($v / 1000, 2), array_column($siteScanHistory, 'avg_duration'))) ?>,
-                borderColor: '<?= $view === 'journeys' ? '#0d6efd' : '#198754' ?>',
-                backgroundColor: '<?= $view === 'journeys' ? 'rgba(13, 110, 253, 0.1)' : 'rgba(25, 135, 84, 0.1)' ?>',
+                borderColor: '<?= ($view === 'journeys' || $view === 'heuristics') ? '#0d6efd' : '#198754' ?>',
+                backgroundColor: '<?= ($view === 'journeys' || $view === 'heuristics') ? 'rgba(13, 110, 253, 0.1)' : 'rgba(25, 135, 84, 0.1)' ?>',
                 tension: 0.3,
                 fill: true
             }]

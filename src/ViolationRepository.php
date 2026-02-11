@@ -113,6 +113,45 @@ class ViolationRepository {
         return $this->getViolations($siteId, $wcagFilter, true);
     }
 
+    public function getHeuristicViolations(int $siteId, $wcagFilter = null): array {
+        $sql = "
+            SELECT i.code, i.message, i.wcag_criteria, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ? AND i.source_type = 'heuristic' AND i.status IN ('active', 'needs_review')
+        ";
+        
+        $params = [$siteId];
+
+        if ($wcagFilter) {
+            if (is_string($wcagFilter)) $wcagFilter = explode(',', $wcagFilter);
+            if (is_array($wcagFilter) && !empty($wcagFilter)) {
+                $clauses = [];
+                foreach ($wcagFilter as $tag) {
+                    $tag = trim($tag);
+                    if ($tag) {
+                        $clauses[] = "i.wcag_criteria LIKE ?";
+                        $params[] = "%$tag%";
+                    }
+                }
+                if (!empty($clauses)) {
+                    $sql .= " AND (" . implode(' OR ', $clauses) . ") ";
+                }
+            }
+        }
+
+        $sql .= " GROUP BY i.code, i.message ORDER BY total_count DESC ";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($rows as &$row) {
+             $row['message'] = $this->enrichMessage($row['message'], $row['wcag_criteria'] ?? '', $row['code'] ?? '');
+        }
+        return $rows;
+    }
+
     private function getViolations(int $siteId, $wcagFilter, bool $isJourney): array {
         $op = $isJourney ? "LIKE" : "NOT LIKE";
         $sql = "

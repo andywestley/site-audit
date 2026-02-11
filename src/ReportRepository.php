@@ -43,6 +43,10 @@ class ReportRepository {
     public function getJourneyViolations(int $siteId, $wcagFilter = null): array {
         return $this->violationRepo->getJourneyViolations($siteId, $wcagFilter);
     }
+
+    public function getHeuristicViolations(int $siteId, $wcagFilter = null): array {
+        return $this->violationRepo->getHeuristicViolations($siteId, $wcagFilter);
+    }
     
     public function getIssuesWithLocations(int $siteId): array {
         return $this->violationRepo->getIssuesWithLocations($siteId);

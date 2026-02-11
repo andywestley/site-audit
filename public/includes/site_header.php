@@ -59,4 +59,7 @@
     <li class="nav-item">
         <a class="nav-link <?= $view === 'journeys' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=journeys"><i class="bi bi-diagram-3 me-2"></i>Interactive Journeys</a>
     </li>
+    <li class="nav-item">
+        <a class="nav-link <?= $view === 'heuristics' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=heuristics">Interactive Heuristics</a>
+    </li>
 </ul>
