@@ -1,42 +1,6 @@
 <?php if ($view === 'issues' || $view === 'pages' || $view === 'journeys'): ?>
     <div class="row g-3 mb-4">
-        <!-- TRINITY SCORE ROW -->
-        <?php 
-            // Prepare segments for the Trinity view
-            $segments = [
-                ['val' => $unifiedScore['static_score'], 'label' => 'Static', 'id' => 'staticScoreModal'],
-                ['val' => $unifiedScore['heuristic_score'], 'label' => 'Heuristic', 'id' => 'heuristicScoreModal'],
-                ['val' => $unifiedScore['journey_score'], 'label' => 'Journey', 'id' => 'journeyScoreModal']
-            ];
-        ?>
-        <?php foreach ($segments as $seg): ?>
-            <div class="col-md-4">
-                <div class="card h-100 shadow-sm border-0">
-                    <div class="card-body text-center d-flex flex-column justify-content-center">
-                        <h6 class="card-title text-muted text-uppercase small"><?= $seg['label'] ?> Analysis
-                            <i class="bi bi-info-circle ms-1" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#<?= $seg['id'] ?>"></i>
-                        </h6>
-                        <?php if ($seg['val'] !== null): ?>
-                            <?php 
-                                $val = $seg['val'];
-                                $textClass = $val >= 80 ? 'text-success' : ($val >= 50 ? 'text-warning' : 'text-danger'); 
-                                $badgeClass = $val >= 80 ? 'bg-success' : ($val >= 50 ? 'bg-warning' : 'bg-danger'); 
-                            ?>
-                            <div class="display-4 fw-bold my-1 <?= $textClass ?>"><?= $val ?></div>
-                            <div>
-                                <span class="badge <?= $badgeClass ?>"><?= $val >= 90 ? 'Excellent' : ($val >= 80 ? 'Good' : ($val >= 50 ? 'Needs Work' : 'Critical')) ?></span>
-                            </div>
-                        <?php else: ?>
-                            <div class="display-4 fw-bold my-2 text-secondary opacity-50">--</div>
-                            <span class="badge bg-light text-muted">Untested</span>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </div>
-        <?php endforeach; ?>
-    </div>
-
-    <div class="row g-3 mb-4">
+        
         <!-- 2. UNIQUE ISSUES -->
         <div class="col-md-6">
             <div class="card h-100 shadow-sm border-0 border-start border-4 border-warning">

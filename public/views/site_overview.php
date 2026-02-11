@@ -3,85 +3,42 @@
 </div>
 <div class="card-body p-4">
     <div class="row g-4 mb-5">
-        <!-- Static Health -->
-        <div class="col-md-4">
-            <div class="card h-100 border shadow-sm">
-                <div class="card-body text-center">
-                    <div class="mb-2 text-muted small text-uppercase fw-bold">
-                        Static Page Compliance
-                        <i class="bi bi-info-circle ms-1" data-bs-toggle="tooltip" title="Baseline WCAG success rate across all crawled pages. Measures presence of errors like missing alt text, labels, and color contrast."></i>
-                    </div>
-                    <?php 
-                        $sVal = $unifiedScore['static_score'];
-                        $sClass = $sVal >= 80 ? 'bg-success' : ($sVal >= 50 ? 'bg-warning text-dark' : 'bg-danger');
-                    ?>
-                    <div class="display-4 fw-bold mb-3"><?= $sVal ?></div>
-                    <div class="badge <?= $sClass ?> p-2 px-3 rounded-pill mb-3">
-                        <?= $sVal >= 90 ? 'Excellent' : ($sVal >= 80 ? 'Good' : ($sVal >= 50 ? 'Needs Work' : 'Critical')) ?>
-                    </div>
-                    <p class="small text-muted mb-4">Baseline WCAG coverage across crawled pages.</p>
-                    <a href="site.php?id=<?= $site_id ?>&view=issues" class="btn btn-sm btn-outline-primary">View Issues</a>
-                </div>
-            </div>
-        </div>
-
-        <!-- Heuristic Health -->
-        <div class="col-md-4">
-            <div class="card h-100 border shadow-sm">
-                <div class="card-body text-center">
-                    <div class="mb-2 text-muted small text-uppercase fw-bold">
-                        Interaction heuristics
-                        <i class="bi bi-info-circle ms-1" data-bs-toggle="tooltip" title="Heuristic analysis of interactive elements. Detects UX/AX issues like Ghost Modals, Focus Occlusion, and Layout Instability."></i>
-                    </div>
-                    <?php 
-                        $hVal = $unifiedScore['heuristic_score'];
-                        if ($hVal !== null):
-                            $hClass = $hVal >= 80 ? 'bg-success' : ($hVal >= 50 ? 'bg-warning text-dark' : 'bg-danger');
-                    ?>
-                        <div class="display-4 fw-bold mb-3"><?= $hVal ?></div>
-                        <div class="badge <?= $hClass ?> p-2 px-3 rounded-pill mb-3">
-                            <?= $hVal >= 90 ? 'Perfect' : ($hVal >= 80 ? 'Stable' : ($hVal >= 50 ? 'Unstable' : 'Broken')) ?>
+        <?php 
+            // Prepare segments for the Trinity view
+            $segments = [
+                ['val' => $unifiedScore['static_score'], 'label' => 'Static', 'id' => 'staticScoreModal', 'desc' => 'Baseline WCAG success rate across all crawled pages. Measures presence of errors like missing alt text, labels, and color contrast.'],
+                ['val' => $unifiedScore['heuristic_score'], 'label' => 'Heuristic', 'id' => 'heuristicScoreModal', 'desc' => 'Heuristic analysis of interactive elements. Detects UX/AX issues like Ghost Modals, Focus Occlusion, and Layout Instability.'],
+                ['val' => $unifiedScore['journey_score'], 'label' => 'Journey', 'id' => 'journeyScoreModal', 'desc' => 'Success rate of critical manual/automated flows. Ensures key tasks like \'Checkouts\' or \'Logins\' are fully accessible.']
+            ];
+        ?>
+        <?php foreach ($segments as $seg): ?>
+            <div class="col-md-4">
+                <div class="card h-100 border shadow-sm">
+                    <div class="card-body text-center d-flex flex-column justify-content-center">
+                        <div class="mb-2 text-muted small text-uppercase fw-bold">
+                            <?= $seg['label'] ?> ANALYSIS
+                            <i class="bi bi-info-circle ms-1" style="cursor: pointer;" data-bs-toggle="tooltip" title="<?= $seg['desc'] ?>"></i>
                         </div>
-                        <p class="small text-muted mb-4">Automated pattern health and interactive safety.</p>
-                        <span class="text-success small"><i class="bi bi-check-circle-fill me-1"></i> Monitored</span>
-                    <?php else: ?>
-                        <div class="display-4 fw-bold mb-3 text-secondary opacity-25">--</div>
-                        <div class="badge bg-light text-muted p-2 px-3 rounded-pill mb-3">Not Scanned</div>
-                        <p class="small text-muted mb-4">No heuristic data available for this site yet.</p>
-                        <button class="btn btn-sm btn-outline-secondary disabled">Learn More</button>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-
-        <!-- Journey Health -->
-        <div class="col-md-4">
-            <div class="card h-100 border shadow-sm">
-                <div class="card-body text-center">
-                    <div class="mb-2 text-muted small text-uppercase fw-bold">
-                        User journey analysis
-                        <i class="bi bi-info-circle ms-1" data-bs-toggle="tooltip" title="Success rate of critical manual/automated flows. Ensures key tasks like 'Checkouts' or 'Logins' are fully accessible."></i>
+                        <?php if ($seg['val'] !== null): ?>
+                            <?php 
+                                $val = $seg['val'];
+                                $textClass = $val >= 80 ? 'text-success' : ($val >= 50 ? 'text-warning' : 'text-danger'); 
+                                $badgeClass = $val >= 80 ? 'bg-success' : ($val >= 50 ? 'bg-warning' : 'bg-danger'); 
+                            ?>
+                            <div class="display-3 fw-bold my-1 <?= $textClass ?>"><?= $val ?></div>
+                            <div>
+                                <span class="badge <?= $badgeClass ?> p-2 px-3 rounded-pill"><?= $val >= 90 ? 'Excellent' : ($val >= 80 ? 'Good' : ($val >= 50 ? 'Needs Work' : 'Critical')) ?></span>
+                            </div>
+                        <?php else: ?>
+                            <div class="display-3 fw-bold my-2 text-secondary opacity-25">--</div>
+                            <div>
+                                <span class="badge bg-light text-muted p-2 px-3 rounded-pill">Not Scanned</span>
+                            </div>
+                        <?php endif; ?>
                     </div>
-                    <?php 
-                        $jVal = $unifiedScore['journey_score'];
-                        if ($jVal !== null):
-                            $jClass = $jVal >= 80 ? 'bg-success' : ($jVal >= 50 ? 'bg-warning text-dark' : 'bg-danger');
-                    ?>
-                        <div class="display-4 fw-bold mb-3"><?= $jVal ?></div>
-                        <div class="badge <?= $jClass ?> p-2 px-3 rounded-pill mb-3">
-                            <?= $jVal >= 90 ? 'Robust' : ($jVal >= 80 ? 'Safe' : ($jVal >= 50 ? 'Risky' : 'Blocked')) ?>
-                        </div>
-                        <p class="small text-muted mb-4">Status of pre-defined critical user journeys.</p>
-                        <a href="site.php?id=<?= $site_id ?>&view=journeys" class="btn btn-sm btn-outline-primary">View Journeys</a>
-                    <?php else: ?>
-                        <div class="display-4 fw-bold mb-3 text-secondary opacity-25">--</div>
-                        <div class="badge bg-light text-muted p-2 px-3 rounded-pill mb-3">Untested</div>
-                        <p class="small text-muted mb-4">Define journeys to test critical paths like Checkout.</p>
-                        <a href="journeys.php?site_id=<?= $site_id ?>" class="btn btn-sm btn-outline-primary">Set Up Journeys</a>
-                    <?php endif; ?>
                 </div>
             </div>
-        </div>
+        <?php endforeach; ?>
     </div>
 
     <!-- History Chart (Re-using the logic from site.php) -->
