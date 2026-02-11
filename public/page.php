@@ -242,8 +242,8 @@ $breadcrumbs = [
         </div>
     </div>
 
-    <div class="row g-3 mt-4 mb-5">
-        <div class="col-md-3">
+    <div class="row g-3 mt-4">
+        <div class="col-md-6">
             <div class="card h-100 shadow-sm border-0">
                 <div class="card-body text-center d-flex flex-column justify-content-center">
                     <h6 class="card-title text-muted text-uppercase small">Last Scan Duration</h6>
@@ -253,7 +253,7 @@ $breadcrumbs = [
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-6">
             <div class="card h-100 shadow-sm border-0">
                 <div class="card-body text-center d-flex flex-column justify-content-center">
                     <h6 class="card-title text-muted text-uppercase small">Average Scan Duration</h6>
@@ -263,17 +263,17 @@ $breadcrumbs = [
                 </div>
             </div>
         </div>
-        <div class="col-md-6">
-            <div class="card h-100 shadow-sm border-0">
-                <div class="card-body">
-                    <h6 class="card-title text-muted text-uppercase small mb-3">Scan Duration Timeline</h6>
-                    <div style="height: 120px;">
-                        <canvas id="durationChart"></canvas>
-                    </div>
-                </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mt-4 mb-5">
+        <div class="card-body">
+            <h6 class="card-title text-muted text-uppercase small mb-3">Scan Duration Timeline (Seconds)</h6>
+            <div style="height: 150px;">
+                <canvas id="durationChart"></canvas>
             </div>
         </div>
     </div>
+
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
@@ -283,8 +283,9 @@ $breadcrumbs = [
         data: {
             labels: <?= json_encode(array_map(fn($h) => date('M j, H:i', strtotime($h['created_at'])), $scanHistory)) ?>,
             datasets: [{
-                label: 'Duration (ms)',
-                data: <?= json_encode(array_column($scanHistory, 'duration_ms')) ?>,
+                label: 'Duration (s)',
+                data: <?= json_encode(array_map(fn($v) => round($v / 1000, 2), array_column($scanHistory, 'duration_ms'))) ?>,
+
                 borderColor: '#0d6efd',
                 backgroundColor: 'rgba(13, 110, 253, 0.1)',
                 tension: 0.3,
@@ -297,7 +298,8 @@ $breadcrumbs = [
             maintainAspectRatio: false,
             plugins: { legend: { display: false } },
             scales: {
-                y: { beginAtZero: true, title: { display: true, text: 'ms' } },
+                y: { beginAtZero: true, title: { display: true, text: 'seconds' } },
+
                 x: { display: false }
             }
         }

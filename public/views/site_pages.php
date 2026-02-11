@@ -21,42 +21,8 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
 </div>
 
 <div class="card-body p-0">
-    <?php if (!empty($siteScanHistory)): ?>
-    <div class="p-3 border-bottom bg-light">
-        <h6 class="text-muted text-uppercase small mb-3">Site-wide Average Scan Duration (Last 30 Days)</h6>
-        <div style="height: 150px;">
-            <canvas id="siteDurationChart"></canvas>
-        </div>
-    </div>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-    new Chart(document.getElementById('siteDurationChart'), {
-        type: 'line',
-        data: {
-            labels: <?= json_encode(array_column($siteScanHistory, 'scan_date')) ?>,
-            datasets: [{
-                label: 'Avg Duration (ms)',
-                data: <?= json_encode(array_column($siteScanHistory, 'avg_duration')) ?>,
-                borderColor: '#198754',
-                backgroundColor: 'rgba(25, 135, 84, 0.1)',
-                tension: 0.3,
-                fill: true
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-                y: { beginAtZero: true, title: { display: true, text: 'ms' } },
-                x: { grid: { display: false } }
-            }
-        }
-    });
-    </script>
-    <?php endif; ?>
-
     <form method="post" action="site.php?id=<?= $site_id ?>" id="pageForm">
+
 
         
         <?php if ($currentFilter === 'discovered' && count($pages) > 0): ?>
@@ -191,7 +157,46 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
             </table>
         </div>
     </form>
+
+    <?php if (!empty($siteScanHistory)): ?>
+    <div class="card border shadow-sm mt-4">
+        <div class="card-body">
+            <h6 class="text-muted text-uppercase small mb-3">Site-wide Average Scan Duration (Last 30 Days)</h6>
+            <div style="height: 150px;">
+                <canvas id="siteDurationChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+    new Chart(document.getElementById('siteDurationChart'), {
+        type: 'line',
+        data: {
+            labels: <?= json_encode(array_column($siteScanHistory, 'scan_date')) ?>,
+            datasets: [{
+                label: 'Avg Duration (s)',
+                data: <?= json_encode(array_map(fn($v) => round($v / 1000, 2), array_column($siteScanHistory, 'avg_duration'))) ?>,
+                borderColor: '#198754',
+                backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                tension: 0.3,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, title: { display: true, text: 'seconds' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+    </script>
+    <?php endif; ?>
+
 </div>
+
 
 <script>
 document.getElementById('selectAll')?.addEventListener('change', function() {
