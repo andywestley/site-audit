@@ -220,15 +220,6 @@ class Scanner {
             return filtered;
         };
 
-        const filterHeuristicIssues = (issues) => {
-            return issues.filter(issue => {
-                // Key: Code + Selector + Message (Ignoring Step context for dedup)
-                const key = `HEURISTIC::${issue.code}::${issue.selector}::${issue.message.split(' (')[0]}`;
-                if (seenIssues.has(key)) return false;
-                seenIssues.add(key);
-                return true;
-            });
-        };
 
         const updateSignatureAndReset = async (p) => {
             const currentSig = await getPageSignature(p);
@@ -400,34 +391,34 @@ class Scanner {
 
                         // Run Visual Heuristics (Ghost Modal Check)
                         const visualIssues = await PageHeuristics.checkVisualHeuristics(page, stepNum, pageSource);
-                        allIssues.push(...filterHeuristicIssues(visualIssues));
+                        allIssues.push(...this._filterHeuristicIssues(visualIssues));
 
                         // Run Occlusion Check
-                        allIssues.push(...filterHeuristicIssues(PageHeuristics.checkFocusOcclusion(activeState, stepNum, pageSource)));
+                        allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkFocusOcclusion(page, activeState, stepNum, pageSource)));
 
                         // TRACK FOCUS HISTORY FOR TRAPS
                         if (step.type === 'keyDown' && step.key && step.key.toLowerCase() === 'tab') {
                             logger.info(`[Focus Track] Tab pressed at Step ${stepNum}. Active: ${activeState.selector}`);
                             tabFocusHistory.push(activeState);
                             // Run Focus Order Check immediately
-                            allIssues.push(...filterHeuristicIssues(PageHeuristics.checkFocusOrder(tabFocusHistory, stepNum, pageSource)));
+                            allIssues.push(...this._filterHeuristicIssues(PageHeuristics.checkFocusOrder(tabFocusHistory, stepNum, pageSource)));
                         }
 
                         // Run Modular Interactivity Checks
                         if (interactionLogs && interactionLogs.length > 0) {
                             try {
-                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkIntegrityFailures(interactionLogs, stepNum, pageSource)));
-                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkFocusManagement(step, interactionLogs, activeState, stepNum, pageSource)));
-                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkFormValidation(interactionLogs, stepNum, pageSource)));
-                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkSilentUpdates(step, interactionLogs, stepNum, pageSource)));
-                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkStateIntegrity(step, interactionLogs, stepNum, pageSource)));
-                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkKeyboardTrap(tabFocusHistory, stepNum, pageSource, logger)));
-                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkLayoutShift(interactionLogs, stepNum, pageSource)));
-                                allIssues.push(...filterHeuristicIssues(InteractionHeuristics.checkVanishingContent(interactionLogs, visualMutationHistory, stepNum, pageSource)));
+                                allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkIntegrityFailures(interactionLogs, stepNum, pageSource)));
+                                allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkFocusManagement(step, interactionLogs, activeState, stepNum, pageSource)));
+                                allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkFormValidation(interactionLogs, stepNum, pageSource)));
+                                allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkSilentUpdates(step, interactionLogs, stepNum, pageSource)));
+                                allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkStateIntegrity(step, interactionLogs, stepNum, pageSource)));
+                                allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkKeyboardTrap(tabFocusHistory, stepNum, pageSource, logger)));
+                                allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkLayoutShift(interactionLogs, stepNum, pageSource)));
+                                allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkVanishingContent(interactionLogs, visualMutationHistory, stepNum, pageSource)));
 
                                 // Check Unstoppable Motion
                                 const motionIssues = await InteractionHeuristics.checkUnstoppableMotion(page, interactionLogs, stepNum, logger);
-                                allIssues.push(...filterHeuristicIssues(motionIssues));
+                                allIssues.push(...this._filterHeuristicIssues(motionIssues));
                             } catch (hError) {
                                 logger.error(`[Heuristic Error Step ${stepNum}] ${hError.message}`, hError);
                             }
@@ -446,14 +437,14 @@ class Scanner {
 
                         // --- NEW HEURISTICS (Unconditional) ---
                         // Focus Visibility depends on activeState which is always captured
-                        allIssues.push(...filterHeuristicIssues(await PageHeuristics.checkFocusVisibility(page, activeState, stepNum, pageSource)));
+                        allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkFocusVisibility(page, activeState, stepNum, pageSource)));
 
                         // Page-level heuristics (Static analysis of current state)
-                        allIssues.push(...filterHeuristicIssues(await PageHeuristics.checkColorDependency(page, stepNum)));
-                        allIssues.push(...filterHeuristicIssues(await PageHeuristics.checkPointerGestures(page, stepNum)));
-                        allIssues.push(...filterHeuristicIssues(await PageHeuristics.checkMotionActuation(page, stepNum)));
-                        allIssues.push(...filterHeuristicIssues(await PageHeuristics.checkTimedSession(page, stepNum)));
-                        allIssues.push(...filterHeuristicIssues(await PageHeuristics.checkVisualCaptcha(page, stepNum)));
+                        allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkColorDependency(page, stepNum)));
+                        allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkPointerGestures(page, stepNum)));
+                        allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkMotionActuation(page, stepNum)));
+                        allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkTimedSession(page, stepNum)));
+                        allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkVisualCaptcha(page, stepNum)));
 
 
 
@@ -621,6 +612,7 @@ class Scanner {
     async scanWithPuppeteer(url, options = {}) {
         let browser = options.browser || null;
         let ownBrowser = false;
+        const seenIssues = new Set();
 
         try {
             if (!browser) {
@@ -740,48 +732,33 @@ class Scanner {
             const mappedAxe = this.mapAxeResults(results, null, '', 'static');
             const allIssues = [...mappedAxe];
 
-            // PASSIVE HEURISTICS
+            // PASSIVE HEURISTICS (Pillar 1: Breadth)
             try {
-                // Focus State
-                const activeState = await page.evaluate(() => {
-                    const el = document.activeElement;
-                    if (!el || el === document.body) return { tagName: 'body', selector: 'body', rect: null, tabindex: null, isOccluded: false };
-                    const r = el.getBoundingClientRect();
-                    const cx = r.left + r.width / 2;
-                    const cy = r.top + r.height / 2;
-                    const topEl = document.elementFromPoint(cx, cy);
-                    let isOccluded = false;
-                    let occludingSelector = '';
-                    let parent = topEl;
-                    while (parent && parent !== document.body) {
-                        const style = window.getComputedStyle(parent);
-                        if (style.position === 'fixed' || style.position === 'sticky') {
-                            isOccluded = true;
-                            occludingSelector = parent.id ? '#' + parent.id : parent.tagName;
-                            break;
-                        }
-                        parent = parent.parentElement;
-                    }
-                    return {
-                        tagName: el.tagName.toLowerCase(),
-                        selector: el.id ? '#' + el.id : (el.classList.length > 0 ? '.' + el.classList[0] : el.tagName.toLowerCase()),
-                        rect: { x: r.x, y: r.y, width: r.width, height: r.height },
-                        tabindex: el.getAttribute('tabindex'),
-                        isOccluded: isOccluded,
-                        occludingSelector: occludingSelector,
-                        outerHTML: el.outerHTML
-                    };
-                });
+                // Determine stepNum for static scan (0)
+                const sNum = 0;
 
-                // Interaction Logs
+                // 1. Visual Heuristics (Ghost Modals)
+                allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkVisualHeuristics(page, sNum, pageSource)));
+
+                // 2. Focus Occlusion (Truly Passive - Scans DOM)
+                allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkFocusOcclusion(page, null, sNum, pageSource)));
+
+                // 3. Focus Visibility (Truly Passive - Scans DOM)
+                allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkFocusVisibility(page, null, sNum, pageSource)));
+
+                // 4. Content & Interaction Stubs (Now Truly Passive)
+                allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkColorDependency(page, sNum)));
+                allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkMotionActuation(page, sNum)));
+                allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkTimedSession(page, sNum)));
+                allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkVisualCaptcha(page, sNum)));
+
+                // 5. Interaction-derived Passive (Layout Shift, Motion)
                 const interactionLogs = await page.evaluate(() => window.__interactionLogs || []);
+                allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkLayoutShift(interactionLogs, sNum, pageSource)));
 
-                allIssues.push(...await PageHeuristics.checkVisualHeuristics(page, 0, pageSource));
-                allIssues.push(...PageHeuristics.checkFocusOcclusion(activeState, 0, pageSource));
-                allIssues.push(...InteractionHeuristics.checkLayoutShift(interactionLogs, 0, pageSource));
+                const motionIssues = await InteractionHeuristics.checkUnstoppableMotion(page, interactionLogs, sNum, logger);
+                allIssues.push(...this._filterHeuristicIssues(motionIssues));
 
-                const motionIssues = await InteractionHeuristics.checkUnstoppableMotion(page, interactionLogs, 0, logger);
-                allIssues.push(...motionIssues);
             } catch (hError) {
                 logger.warn(`Passive heuristics failed: ${hError.message}`);
             }
@@ -1080,7 +1057,7 @@ class Scanner {
                     history.push({ target: activeState, timestamp: Date.now() });
 
                     allIssues.push(...InteractionHeuristics.checkFocusManagement({ type: 'click', selector: selector }, interactionLogs, activeState, i, pageSource));
-                    allIssues.push(...PageHeuristics.checkFocusOcclusion(activeState, i, pageSource));
+                    allIssues.push(...await PageHeuristics.checkFocusOcclusion(page, activeState, i, pageSource));
                     allIssues.push(...await PageHeuristics.checkFocusVisibility(page, activeState, i, pageSource));
                 }
 
@@ -1159,6 +1136,17 @@ class Scanner {
     }
 
     // --- Shared Helper Methods ---
+
+    _filterHeuristicIssues(issues, seenSet) {
+        if (!seenSet) return issues;
+        return issues.filter(issue => {
+            // Key: Code + Selector + Message (Ignoring Step context for dedup)
+            const key = `HEURISTIC::${issue.code}::${issue.selector}::${issue.message.split(' (')[0]}`;
+            if (seenSet.has(key)) return false;
+            seenSet.add(key);
+            return true;
+        });
+    }
 
 
 }

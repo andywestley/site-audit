@@ -76,22 +76,76 @@ class PageHeuristics {
         return issues;
     }
 
-    static checkFocusOcclusion(activeState, stepNum, pageSource = '') {
+    static async checkFocusOcclusion(page, activeState = null, stepNum = 0, pageSource = '') {
         const issues = [];
-        if (activeState.isOccluded) {
+        const isPassive = !activeState;
+
+        const results = await page.evaluate((targetSelector) => {
+            const getOcclusion = (el) => {
+                if (!el || el.offsetParent === null) return null;
+                const r = el.getBoundingClientRect();
+                const center = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+                const topEl = document.elementFromPoint(center.x, center.y);
+
+                if (topEl && !el.contains(topEl) && !topEl.contains(el)) {
+                    let parent = topEl;
+                    while (parent && parent !== document.body) {
+                        const style = window.getComputedStyle(parent);
+                        if (style.position === 'fixed' || style.position === 'sticky') {
+                            const or = parent.getBoundingClientRect();
+                            return {
+                                occludingSelector: (parent.id ? '#' + parent.id : (parent.className ? '.' + parent.className.split(' ')[0] : parent.tagName)),
+                                occludingRect: { x: or.x, y: or.y, width: or.width, height: or.height },
+                                activeRect: { x: r.x, y: r.y, width: r.width, height: r.height }
+                            };
+                        }
+                        parent = parent.parentElement;
+                    }
+                }
+                return null;
+            };
+
+            const candidates = [];
+            if (targetSelector) {
+                const el = document.querySelector(targetSelector);
+                if (el) {
+                    const occ = getOcclusion(el);
+                    if (occ) candidates.push({
+                        selector: targetSelector,
+                        outerHTML: el.outerHTML,
+                        ...occ
+                    });
+                }
+            } else {
+                // PASSIVE SCAN: Check all buttons, links, inputs
+                const interactive = document.querySelectorAll('button, a[href], input, select, textarea, [role="button"]');
+                interactive.forEach(el => {
+                    const occ = getOcclusion(el);
+                    if (occ) {
+                        candidates.push({
+                            selector: (el.id ? '#' + el.id : (el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase())),
+                            outerHTML: el.outerHTML,
+                            ...occ
+                        });
+                    }
+                });
+            }
+            return candidates;
+        }, activeState ? activeState.selector : null);
+
+        for (const res of results) {
             let lineNumber = 0;
-            // Use outerHTML from activeState (captured in scanJourney)
-            if (activeState.outerHTML && pageSource) {
-                lineNumber = HeuristicUtils.identifyLineNumber(pageSource, activeState.outerHTML);
+            if (res.outerHTML && pageSource) {
+                lineNumber = HeuristicUtils.identifyLineNumber(pageSource, res.outerHTML);
             }
 
             issues.push({
                 code: 'focus-occlusion',
-                message: 'Focus is obscured by a sticky/fixed element (User cannot see what they are typing/clicking).',
+                message: 'Focus/Interactive element is obscured by a sticky/fixed element.',
                 type: 'error',
-                context: `[Step ${stepNum}: Focus Visibility] Active element ${activeState.selector} is covered by ${activeState.occludingSelector || 'an overlay'}.|||${JSON.stringify({ activeRect: activeState.rect, occludingRect: activeState.occludingRect })}`,
-                selector: activeState.selector,
-                wcag: 'wcag2411,wcag2aa', // Focus Not Obscured (Minimum)
+                context: `[Step ${stepNum}: Focus Visibility] Element ${res.selector} is covered by ${res.occludingSelector || 'an overlay'}.|||${JSON.stringify({ activeRect: res.activeRect, occludingRect: res.occludingRect })}`,
+                selector: res.selector,
+                wcag: 'wcag2411,wcag2aa',
                 lineNumber: lineNumber,
                 source_type: 'heuristic'
             });
@@ -100,46 +154,74 @@ class PageHeuristics {
     }
 
 
-    static async checkFocusVisibility(page, activeState, stepNum, pageSource = '') {
+    static async checkFocusVisibility(page, activeState = null, stepNum = 0, pageSource = '') {
         const issues = [];
-        if (!activeState || activeState.tagName === 'body' || !activeState.selector) return issues;
 
         try {
-            // Check computed styles for zero focus ring
-            const styles = await page.evaluate((sel) => {
-                const el = document.querySelector(sel);
-                if (!el) return null;
-                const s = window.getComputedStyle(el);
-                return {
-                    outlineStyle: s.outlineStyle,
-                    outlineWidth: s.outlineWidth,
-                    boxShadow: s.boxShadow
+            const results = await page.evaluate((targetSelector) => {
+                const checkVisibility = (el) => {
+                    if (!el || el.offsetParent === null) return null;
+                    const s = window.getComputedStyle(el);
+                    // Check for outline: none AND no box-shadow
+                    const noOutline = s.outlineStyle === 'none' || s.outlineWidth === '0px';
+                    const noShadow = s.boxShadow === 'none';
+
+                    // Note: We are checking the BASE style. 
+                    // To be really thorough we'd need to trigger :focus but that causes layout shifts/side effects.
+                    // However, accessibility-conscious devs often put focus styles in a :focus block.
+                    // Heuristic: If they have explicitly set outline:none on the element itself, it's a huge red flag.
+                    if (noOutline && noShadow) {
+                        return {
+                            outlineStyle: s.outlineStyle,
+                            outlineWidth: s.outlineWidth,
+                            boxShadow: s.boxShadow
+                        };
+                    }
+                    return null;
                 };
-            }, activeState.selector);
 
-            if (styles) {
-                // Heuristic: If outline is none/0 and no box-shadow, likely invisible unless custom border used (rare for focus only)
-                const noOutline = styles.outlineStyle === 'none' || styles.outlineWidth === '0px';
-                const noShadow = styles.boxShadow === 'none';
-
-                if (noOutline && noShadow) {
-                    let ln = 0;
-                    if (activeState.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, activeState.outerHTML);
-
-                    issues.push({
-                        code: 'focus-invisible',
-                        message: 'Active element has no visible focus indicator (outline: none && box-shadow: none).',
-                        type: 'error',
-                        context: `[Step ${stepNum}: Focus Visibility] Element ${activeState.selector} removed default focus ring without replacement.`,
-                        selector: activeState.selector,
-                        wcag: 'wcag247,wcag2aa',
-                        lineNumber: ln,
-                        source_type: 'heuristic'
+                const candidates = [];
+                if (targetSelector) {
+                    const el = document.querySelector(targetSelector);
+                    const res = checkVisibility(el);
+                    if (res) candidates.push({
+                        selector: targetSelector,
+                        outerHTML: el.outerHTML,
+                        ...res
+                    });
+                } else {
+                    const interactive = document.querySelectorAll('button, a[href], input, select, textarea, [role="button"]');
+                    interactive.forEach(el => {
+                        const res = checkVisibility(el);
+                        if (res) {
+                            candidates.push({
+                                selector: (el.id ? '#' + el.id : (el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase())),
+                                outerHTML: el.outerHTML,
+                                ...res
+                            });
+                        }
                     });
                 }
+                return candidates;
+            }, activeState ? activeState.selector : null);
+
+            for (const res of results) {
+                let ln = 0;
+                if (res.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, res.outerHTML);
+
+                issues.push({
+                    code: 'focus-invisible',
+                    message: 'Interactive element has no visible focus indicator (outline: none && box-shadow: none).',
+                    type: 'error',
+                    context: `[Step ${stepNum}: Focus Visibility] Element ${res.selector} appears to have removed focus rings (Computed: outline=${res.outlineStyle} ${res.outlineWidth}, shadow=${res.boxShadow}).`,
+                    selector: res.selector,
+                    wcag: 'wcag247,wcag2aa',
+                    lineNumber: ln,
+                    source_type: 'heuristic'
+                });
             }
         } catch (e) {
-            // Element might have moved
+            console.error('[FOCUS VIS ERROR]', e);
         }
         return issues;
     }
@@ -180,11 +262,13 @@ class PageHeuristics {
                     // Refinement: Exclude specific IDs
                     if (el.id === 'silktide-wrapper' || el.id === 'cookie-consent') return;
 
-                    // Check Overlap with Center (Strong indicator of Modal)
-                    const cx = window.innerWidth / 2;
-                    const cy = window.innerHeight / 2;
+                    // Check for general "Modal-like" positioning
+                    // Horizontal: Must be roughly centered OR full width
+                    const isHorizontallyCentered = (rect.left < (window.innerWidth * 0.45) && rect.right > (window.innerWidth * 0.55)) || (rect.width > window.innerWidth * 0.9);
+                    // Vertical: Must overlap some part of the central third of the screen
+                    const isVerticallyProminent = (rect.top < (window.innerHeight * 0.6) && rect.bottom > (window.innerHeight * 0.4));
 
-                    if (rect.left < cx && rect.right > cx && rect.top < cy && rect.bottom > cy) {
+                    if (isHorizontallyCentered && isVerticallyProminent) {
 
                         // It covers the center. Now check semantics.
                         const role = el.getAttribute('role');
