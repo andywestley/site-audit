@@ -136,6 +136,49 @@ $logFile = __DIR__ . '/../../logs/discovery_crawler.log';
 // removed log tail to reduce payload size
 $lastActive = file_exists($logFile) ? filemtime($logFile) : 0;
 
+// 6. System Stats
+$systemStats = [
+    'memory' => 'N/A',
+    'load' => 'N/A',
+    'node_procs' => 0,
+    'chrome_procs' => 0,
+    'os' => PHP_OS
+];
+
+if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
+    // Linux/Unix Stats
+    
+    // Load
+    $load = sys_getloadavg();
+    if ($load) {
+        $systemStats['load'] = implode(', ', array_map(fn($n) => round($n, 2), $load));
+    }
+
+    // Memory (from free -m)
+    $free = shell_exec('free -m');
+    if ($free) {
+        $lines = explode("\n", trim($free));
+        if (isset($lines[1])) {
+            $parts = preg_split('/\s+/', $lines[1]);
+            // parts: [Mem:, total, used, free, shared, buff/cache, available]
+            if (isset($parts[1]) && isset($parts[2])) {
+                $total = round($parts[1] / 1024, 1);
+                $used = round($parts[2] / 1024, 1);
+                $systemStats['memory'] = "{$used}GB / {$total}GB";
+            }
+        }
+    }
+
+    // Processes
+    $systemStats['node_procs'] = (int)shell_exec('pgrep -c node') ?: 0;
+    $systemStats['chrome_procs'] = (int)shell_exec('pgrep -c chrome') ?: 0;
+} else {
+    // Windows Fallbacks (mostly for dev)
+    $systemStats['memory'] = round(memory_get_usage(true) / 1024 / 1024, 1) . "MB (PHP)";
+    $systemStats['node_procs'] = (int)shell_exec('tasklist /FI "IMAGENAME eq node.exe" /NH | find /c /v ""') ?: 0;
+    $systemStats['chrome_procs'] = (int)shell_exec('tasklist /FI "IMAGENAME eq chrome.exe" /NH | find /c /v ""') ?: 0;
+}
+
 echo json_encode([
     'queued' => $queued,
     'processing_count' => $processing,
@@ -147,5 +190,6 @@ echo json_encode([
         'running' => $crawlerRunning,
         'last_active' => $lastActive,
         'log_file_exists' => file_exists($logFile)
-    ]
+    ],
+    'system_stats' => $systemStats
 ]);

@@ -78,6 +78,40 @@ require_once __DIR__ . '/includes/header.php'; ?>
             </div>
         </div>
     </div>
+    
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-light">
+                <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                    <strong>System Resources</strong>
+                    <div>
+                        <button class="btn btn-outline-danger btn-sm me-2" onclick="pruneChrome()" id="pruneBtn">Prune Chrome</button>
+                        <span class="badge bg-secondary" id="sysOs"><?php echo PHP_OS; ?></span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="row g-0 text-center">
+                        <div class="col-md-3 border-end py-3">
+                            <div class="text-muted small mb-1">Load Average</div>
+                            <h4 class="mb-0" id="sysLoad">-</h4>
+                        </div>
+                        <div class="col-md-3 border-end py-3">
+                            <div class="text-muted small mb-1">System Memory</div>
+                            <h4 class="mb-0" id="sysMem">-</h4>
+                        </div>
+                        <div class="col-md-3 border-end py-3">
+                            <div class="text-muted small mb-1">Node Processes</div>
+                            <h4 class="mb-0" id="sysNode">0</h4>
+                        </div>
+                        <div class="col-md-3 py-3" id="chromeProcCard">
+                            <div class="text-muted small mb-1">Chrome Instances</div>
+                            <h4 class="mb-0" id="sysChrome">0</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
 
 
@@ -199,6 +233,30 @@ require_once __DIR__ . '/includes/header.php'; ?>
                 }
             })
             .catch(err => alert('Failed: ' + err));
+        }
+
+        function pruneChrome() {
+            if (!confirm("This will kill ALL Chrome/Chromium processes on the server. If a scan is currently running, it will fail. Proceed?")) return;
+            
+            const btn = document.getElementById('pruneBtn');
+            btn.disabled = true;
+            btn.innerText = 'Pruning...';
+
+            fetch('api/system_cleanup.php', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Cleanup complete: ' + data.message);
+                        updateStats(); // Refresh
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(err => alert('Failed: ' + err))
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.innerText = 'Prune Chrome';
+                });
         }
 
         function formatStatusTime(timestamp) {
@@ -327,6 +385,28 @@ require_once __DIR__ . '/includes/header.php'; ?>
                         // Last Activity
                         cLastEl.innerText = 'Last activity: ' + formatStatusTime(lastActive);
                     } 
+
+                    // --- SYSTEM STATS ---
+                    if (data.system_stats) {
+                        const stats = data.system_stats;
+                        document.getElementById('sysLoad').innerText = stats.load || 'N/A';
+                        document.getElementById('sysMem').innerText = stats.memory || 'N/A';
+                        document.getElementById('sysNode').innerText = stats.node_procs;
+                        document.getElementById('sysChrome').innerText = stats.chrome_procs;
+                        
+                        // Show warning colors if procs too high
+                        const chromeCard = document.getElementById('chromeProcCard');
+                        if (stats.chrome_procs > 20) {
+                            chromeCard.classList.remove('bg-info', 'bg-secondary');
+                            chromeCard.classList.add('bg-danger');
+                        } else if (stats.chrome_procs > 5) {
+                            chromeCard.classList.remove('bg-secondary', 'bg-danger');
+                            chromeCard.classList.add('bg-info');
+                        } else {
+                            chromeCard.classList.remove('bg-info', 'bg-danger');
+                            chromeCard.classList.add('bg-secondary');
+                        }
+                    }
                 })
                 .catch(err => {
                     if (window.Logger) window.Logger.error('Failed to poll status', {error: err.toString()});
