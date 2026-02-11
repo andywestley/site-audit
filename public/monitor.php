@@ -201,6 +201,20 @@ require_once __DIR__ . '/includes/header.php'; ?>
             .catch(err => alert('Failed: ' + err));
         }
 
+        function formatStatusTime(timestamp) {
+            if (!timestamp || timestamp == 0) return 'Never';
+            const now = Math.floor(Date.now() / 1000);
+            const diff = now - timestamp;
+            if (diff < 0) return 'Just now'; // Clock skew
+            if (diff < 60) return diff + 's ago';
+            if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+            if (diff < 172800) return Math.floor(diff / 3600) + 'h ago'; // Up to 48h
+            
+            const date = new Date(timestamp * 1000);
+            return date.toLocaleDateString([], {month: 'short', day: 'numeric'}) + ' ' + 
+                   date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }
+
         function updateStats() {
             // Pause updates if user is selecting items to prevent UI jumping
             if (isSelectionActive) return;
@@ -225,12 +239,12 @@ require_once __DIR__ . '/includes/header.php'; ?>
                         statusEl.innerText = 'Online';
                         statusEl.parentElement.parentElement.classList.remove('bg-secondary', 'bg-danger', 'bg-info');
                         statusEl.parentElement.parentElement.classList.add('bg-success');
-                        lastRunEl.innerText = 'Last seen: ' + diff + 's ago';
+                        lastRunEl.innerText = 'Last seen: ' + formatStatusTime(lastRun);
                     } else {
                         statusEl.innerText = 'Offline';
                         statusEl.parentElement.parentElement.classList.remove('bg-secondary', 'bg-success', 'bg-info');
                         statusEl.parentElement.parentElement.classList.add('bg-danger');
-                        lastRunEl.innerText = 'Last seen: ' + diff + 's ago';
+                        lastRunEl.innerText = 'Last seen: ' + formatStatusTime(lastRun);
                     }
 
                     // Queue Count
@@ -296,8 +310,11 @@ require_once __DIR__ . '/includes/header.php'; ?>
                         const cStatusEl = document.getElementById('crawlerStatusBadge');
                         const cLastEl = document.getElementById('crawlerLastActive');
                         
-                        // Status Badge
-                        if (data.crawler_status.running) {
+                        const lastActive = data.crawler_status.last_active ? parseInt(data.crawler_status.last_active) : 0;
+                        const isRecentlyActive = (now - lastActive) < 300; // 5 mins
+
+                        // Status Badge - only show Running if recently active log or process found
+                        if (data.crawler_status.running && isRecentlyActive) {
                             cStatusEl.innerText = 'Running';
                             cCardEl.classList.remove('bg-secondary');
                             cCardEl.classList.add('bg-success');
@@ -308,13 +325,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                         }
 
                         // Last Activity
-                        const lastActive = data.crawler_status.last_active ? parseInt(data.crawler_status.last_active) : 0;
-                        if (lastActive > 0) {
-                            const diff = now - lastActive;
-                            cLastEl.innerText = 'Last activity: ' + diff + 's ago';
-                        } else {
-                             cLastEl.innerText = 'Last activity: Never';
-                        }
+                        cLastEl.innerText = 'Last activity: ' + formatStatusTime(lastActive);
                     } 
                 })
                 .catch(err => {
