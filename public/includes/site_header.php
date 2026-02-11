@@ -43,47 +43,7 @@
     </div>
 </div>
 
-<!-- SITE OVERVIEW HEADER (Shared) -->
-<div class="row g-3 mb-4">
-    <!-- Combined Score -->
-    <div class="col-md-4">
-        <div class="card h-100 shadow-sm border-0 bg-light">
-            <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h6 class="card-title text-muted text-uppercase small">Site Composite Score
-                    <i class="bi bi-info-circle ms-1" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#compositeScoreModal"></i>
-                </h6>
-                <?php 
-                    $uScore = $unifiedScore['score'];
-                    $uClass = ($uScore !== null) ? ($uScore >= 80 ? 'text-success' : ($uScore >= 50 ? 'text-warning' : 'text-danger')) : 'text-secondary';
-                ?>
-                <div class="display-3 fw-bold my-1 <?= $uClass ?>"><?= $uScore ?? '--' ?></div>
-                <div><span class="badge bg-secondary"><?= $unifiedScore['label'] ?></span></div>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Total Pages -->
-    <div class="col-md-4">
-        <div class="card h-100 shadow-sm border-0">
-             <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h6 class="card-title text-muted text-uppercase small">Total Pages</h6>
-                <div class="display-4 fw-bold text-dark my-2"><?= $totalPages ?></div>
-                <small class="text-muted">Crawled depth</small>
-             </div>
-        </div>
-    </div>
 
-    <!-- Total Journeys -->
-    <div class="col-md-4">
-        <div class="card h-100 shadow-sm border-0">
-             <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h6 class="card-title text-muted text-uppercase small">Total Journeys</h6>
-                <div class="display-4 fw-bold text-dark my-2"><?= $journeySnapshot['total_pages'] ?? 0 ?></div>
-                <small class="text-muted">Interactive flows</small>
-             </div>
-        </div>
-    </div>
-</div>
 
 <!-- Navigation -->
 <ul class="nav nav-pills mb-4">
