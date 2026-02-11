@@ -49,10 +49,17 @@ if ($pageRow) {
     $stmtIssues = $pdo->prepare("SELECT * FROM issues WHERE page_id = ? ORDER BY id ASC");
     $stmtIssues->execute([$pageRow['id']]);
     $issues = $stmtIssues->fetchAll(PDO::FETCH_ASSOC);
+
+    // Fetch Scan History and Average
+    $scanHistory = $reportRepo->getPageScanHistory($pageRow['id']);
+    $avgDuration = $reportRepo->getAveragePageScanDuration($pageRow['id']);
 } else {
     // Journey never scanned
     $issues = [];
+    $scanHistory = [];
+    $avgDuration = 0;
 }
+
 
 // --- Calculate Statistics for Dashboard ---
 $tagCounts = [];
@@ -489,47 +496,106 @@ include 'includes/header.php';
         </div>
     </div>
 
-</div>
+    <div class="row g-3 mt-4 mb-5">
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Last Scan Duration</h6>
+                    <div class="display-6 fw-bold text-dark my-1">
+                        <?= !empty($pageRow['last_scan_duration']) ? number_format($pageRow['last_scan_duration'] / 1000, 2) . 's' : '-' ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Average Scan Duration</h6>
+                    <div class="display-6 fw-bold text-dark my-1">
+                        <?= $avgDuration > 0 ? number_format($avgDuration / 1000, 2) . 's' : '-' ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body">
+                    <h6 class="card-title text-muted text-uppercase small mb-3">Scan Duration Timeline</h6>
+                    <div style="height: 120px;">
+                        <canvas id="durationChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-<!-- Replay Modal -->
-
-
-<script>
-document.querySelectorAll('.btn-scan-journey').forEach(btn => {
-    btn.addEventListener('click', function() {
-        if (!confirm('Queue this journey for immediate scanning?')) return;
-        
-        const id = this.getAttribute('data-id');
-        const origText = this.innerHTML;
-        this.disabled = true;
-        this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Scanning...';
-
-        fetch('api/queue_scan.php', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ journey_id: id })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                alert('Journey queued successfully! Results will update in a few moments.');
-                location.reload();
-            } else {
-                alert('Error: ' + (data.error || 'Unknown error'));
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+    const ctx = document.getElementById('durationChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: <?= json_encode(array_map(fn($h) => date('M j, H:i', strtotime($h['created_at'])), $scanHistory)) ?>,
+            datasets: [{
+                label: 'Duration (ms)',
+                data: <?= json_encode(array_column($scanHistory, 'duration_ms')) ?>,
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                tension: 0.3,
+                fill: true,
+                pointRadius: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, title: { display: true, text: 'ms' } },
+                x: { display: false }
             }
-            this.disabled = false;
-            this.innerHTML = origText;
-        })
-        .catch(err => {
-            console.error(err);
-            alert('Request failed. See logs for details.');
-            this.disabled = false;
-            this.innerHTML = origText;
+        }
+    });
+    </script>
+
+    <script>
+    document.querySelectorAll('.btn-scan-journey').forEach(btn => {
+        btn.addEventListener('click', function() {
+            if (!confirm('Queue this journey for immediate scanning?')) return;
+            
+            const id = this.getAttribute('data-id');
+            const origText = this.innerHTML;
+            this.disabled = true;
+            this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Scanning...';
+
+            fetch('api/queue_scan.php', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ journey_id: id })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Journey queued successfully! Results will update in a few moments.');
+                    location.reload();
+                } else {
+                    alert('Error: ' + (data.error || 'Unknown error'));
+                }
+                this.disabled = false;
+                this.innerHTML = origText;
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Request failed. See logs for details.');
+                this.disabled = false;
+                this.innerHTML = origText;
+            });
         });
     });
-});
-</script>
+    </script>
 
-
+</div>
 
 <?php include 'includes/footer.php'; ?>
+
+

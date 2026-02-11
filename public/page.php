@@ -23,12 +23,17 @@ $groupedIssues = $repo->getPageIssuesSummary($page_id, $wcagFilter);
 // Probably best to show tags relevant to the site or just unique tags on this page. 
 // Let's reuse getUniqueWcagTags from site, which is technically broader but fine.)
 $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
+// Fetch Scan History and Average
+$scanHistory = $repo->getPageScanHistory($page_id);
+$avgDuration = $repo->getAveragePageScanDuration($page_id);
+
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $page['site_name'], 'url' => "site.php?id=" . $page['site_id']],
     ['label' => 'Page Report']
 ];
 ?>
+
 <?php require_once __DIR__ . '/includes/header.php'; ?>
 
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -237,5 +242,68 @@ $breadcrumbs = [
         </div>
     </div>
 
+    <div class="row g-3 mt-4 mb-5">
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Last Scan Duration</h6>
+                    <div class="display-6 fw-bold text-dark my-1">
+                        <?= !empty($page['last_scan_duration']) ? number_format($page['last_scan_duration'] / 1000, 2) . 's' : '-' ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Average Scan Duration</h6>
+                    <div class="display-6 fw-bold text-dark my-1">
+                        <?= $avgDuration > 0 ? number_format($avgDuration / 1000, 2) . 's' : '-' ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body">
+                    <h6 class="card-title text-muted text-uppercase small mb-3">Scan Duration Timeline</h6>
+                    <div style="height: 120px;">
+                        <canvas id="durationChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+    const ctx = document.getElementById('durationChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: <?= json_encode(array_map(fn($h) => date('M j, H:i', strtotime($h['created_at'])), $scanHistory)) ?>,
+            datasets: [{
+                label: 'Duration (ms)',
+                data: <?= json_encode(array_column($scanHistory, 'duration_ms')) ?>,
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                tension: 0.3,
+                fill: true,
+                pointRadius: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                y: { beginAtZero: true, title: { display: true, text: 'ms' } },
+                x: { display: false }
+            }
+        }
+    });
+    </script>
+
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
+
 

@@ -200,4 +200,12 @@ class ReportRepository {
     public function getSitePageCount(int $siteId): int {
         return $this->pageRepo->getSitePageCount($siteId);
     }
+    public function getPageScanHistory(int $pageId, int $limit = 30): array {
+        return $this->statsRepo->getPageScanHistory($pageId, $limit);
+    }
+
+    public function getAveragePageScanDuration(int $pageId): float {
+        return $this->statsRepo->getAveragePageScanDuration($pageId);
+    }
 }
+

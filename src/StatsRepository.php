@@ -251,4 +251,22 @@ class StatsRepository {
         ]);
     }
 
+    public function getPageScanHistory(int $pageId, int $limit = 30): array {
+        $stmt = $this->pdo->prepare("
+            SELECT duration_ms, created_at 
+            FROM scan_history 
+            WHERE page_id = ? AND duration_ms IS NOT NULL 
+            ORDER BY created_at DESC 
+            LIMIT ?
+        ");
+        $stmt->execute([$pageId, $limit]);
+        return array_reverse($stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    public function getAveragePageScanDuration(int $pageId): float {
+        $stmt = $this->pdo->prepare("SELECT AVG(duration_ms) FROM scan_history WHERE page_id = ? AND duration_ms IS NOT NULL");
+        $stmt->execute([$pageId]);
+        return (float)$stmt->fetchColumn();
+    }
 }
+
