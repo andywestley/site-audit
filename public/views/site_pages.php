@@ -12,8 +12,8 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
         <li class="nav-item">
             <a class="nav-link <?= $discClass ?>" href="site.php?id=<?= $site_id ?>&view=pages&filter=discovered">
                 Discovered
-                <?php if ($currentFilter === 'discovered' && count($pages) > 0): ?>
-                    <span class="badge bg-secondary ms-1"><?= count($pages) ?></span>
+                <?php if ($currentFilter === 'discovered' && $totalFilteredPages > 0): ?>
+                    <span class="badge bg-secondary ms-1"><?= $totalFilteredPages ?></span>
                 <?php endif; ?>
             </a>
         </li>
@@ -25,21 +25,71 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
 
 
         
-        <?php if ($currentFilter === 'discovered' && count($pages) > 0): ?>
-        <div class="p-2 bg-light border-bottom d-flex align-items-center gap-2">
-            <div class="form-check ms-2">
-                <input class="form-check-input" type="checkbox" id="selectAll">
-                <label class="form-check-label" for="selectAll">Select All</label>
+        <div class="p-2 bg-light border-bottom d-flex align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <?php if ($currentFilter === 'discovered' && count($pages) > 0): ?>
+                    <div class="form-check ms-2">
+                        <input class="form-check-input" type="checkbox" id="selectAll">
+                        <label class="form-check-label" for="selectAll">Select All</label>
+                    </div>
+                    <div class="vr mx-2"></div>
+                    <button type="submit" name="action" value="approve_pages" class="btn btn-sm btn-success">
+                        <i class="bi bi-check-lg"></i> Approve Selected
+                    </button>
+                    <button type="submit" name="action" value="delete_pages" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete selected pages?');">
+                        <i class="bi bi-trash"></i> Delete Selected
+                    </button>
+                    <div class="vr mx-2"></div>
+                <?php endif; ?>
+                
+                <div class="d-flex align-items-center gap-2">
+                    <span class="small text-muted text-nowrap">Rows:</span>
+                    <select class="form-select form-select-sm" style="width: auto;" onchange="location.href='site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=' + this.value">
+                        <?php foreach ([10, 25, 50, 100, 250] as $l): ?>
+                            <option value="<?= $l ?>" <?= $limit == $l ? 'selected' : '' ?>><?= $l ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
             </div>
-            <div class="vr mx-2"></div>
-            <button type="submit" name="action" value="approve_pages" class="btn btn-sm btn-success">
-                <i class="bi bi-check-lg"></i> Approve Selected
-            </button>
-            <button type="submit" name="action" value="delete_pages" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete selected pages?');">
-                <i class="bi bi-trash"></i> Delete Selected
-            </button>
+
+            <?php if ($totalPagesCount > 1): ?>
+            <nav aria-label="Page navigation">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
+                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=1" aria-label="First">
+                            <span aria-hidden="true">&laquo;&laquo;</span>
+                        </a>
+                    </li>
+                    <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
+                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $page - 1 ?>" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                    
+                    <?php 
+                    $startPage = max(1, $page - 2);
+                    $endPage = min($totalPagesCount, $page + 2);
+                    for ($i = $startPage; $i <= $endPage; $i++): 
+                    ?>
+                        <li class="page-item <?= $i == $page ? 'active' : '' ?>">
+                            <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $i ?>"><?= $i ?></a>
+                        </li>
+                    <?php endfor; ?>
+
+                    <li class="page-item <?= $page >= $totalPagesCount ? 'disabled' : '' ?>">
+                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $page + 1 ?>" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                    <li class="page-item <?= $page >= $totalPagesCount ? 'disabled' : '' ?>">
+                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $totalPagesCount ?>" aria-label="Last">
+                            <span aria-hidden="true">&raquo;&raquo;</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <?php endif; ?>
         </div>
-        <?php endif; ?>
 
         <div class="table-responsive">
             <table class="table table-hover mb-0">
@@ -157,6 +207,46 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
             </table>
         </div>
     </form>
+    
+    <?php if ($totalPagesCount > 1): ?>
+    <div class="p-3 border-top d-flex justify-content-end">
+        <nav aria-label="Page navigation bottom">
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
+                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=1" aria-label="First">
+                        <span aria-hidden="true">&laquo;&laquo;</span>
+                    </a>
+                </li>
+                <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
+                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $page - 1 ?>" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                
+                <?php 
+                $startPage = max(1, $page - 2);
+                $endPage = min($totalPagesCount, $page + 2);
+                for ($i = $startPage; $i <= $endPage; $i++): 
+                ?>
+                    <li class="page-item <?= $i == $page ? 'active' : '' ?>">
+                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $i ?>"><?= $i ?></a>
+                    </li>
+                <?php endfor; ?>
+
+                <li class="page-item <?= $page >= $totalPagesCount ? 'disabled' : '' ?>">
+                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $page + 1 ?>" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+                <li class="page-item <?= $page >= $totalPagesCount ? 'disabled' : '' ?>">
+                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&page=<?= $totalPagesCount ?>" aria-label="Last">
+                        <span aria-hidden="true">&raquo;&raquo;</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+    <?php endif; ?>
 
     <?php if (!empty($siteScanHistory)): ?>
     <div class="card border shadow-sm mt-4">

@@ -16,7 +16,7 @@ class PageRepository {
         $this->scoringService = new ScoringService();
     }
 
-    public function getSitePages(int $siteId, string $filter = 'scannable'): array {
+    public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null): array {
         // Use subqueries to strict ensure 1 row per page (prevents join duplication)
         $sql = "SELECT p.*, 
                 (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id) as issue_count,
@@ -31,6 +31,15 @@ class PageRepository {
         }
         
         $sql .= " AND p.url NOT LIKE 'JOURNEY:%' ";
+        
+        $sql .= " ORDER BY p.url ASC ";
+
+        if ($limit !== null) {
+            $sql .= " LIMIT " . (int)$limit;
+            if ($offset !== null) {
+                $sql .= " OFFSET " . (int)$offset;
+            }
+        }
         
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([$siteId]);
@@ -109,8 +118,16 @@ class PageRepository {
         $stmtUpd->execute([$jUrl, $siteId]);
     }
 
-    public function getSitePageCount(int $siteId): int {
-        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND url NOT LIKE 'JOURNEY:%'");
+    public function getSitePageCount(int $siteId, string $filter = 'all'): int {
+        $sql = "SELECT COUNT(*) FROM pages WHERE site_id = ? AND url NOT LIKE 'JOURNEY:%'";
+        
+        if ($filter === 'scannable') {
+            $sql .= " AND status != 'excluded' AND status != 'error' AND status != 'unscannable' AND status != 'discovered'";
+        } elseif ($filter === 'discovered') {
+            $sql .= " AND status = 'discovered'";
+        }
+
+        $stmt = $this->pdo->prepare($sql);
         $stmt->execute([$siteId]);
         return (int)$stmt->fetchColumn();
     }

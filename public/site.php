@@ -124,7 +124,14 @@ if ($view === 'issues') {
 }
 elseif ($view === 'pages') {
     $filter = $_GET['filter'] ?? 'scannable'; 
-    $pages = $repo->getSitePages($site_id, $filter);
+    $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 25;
+    $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+    $offset = ($page - 1) * $limit;
+
+    $pages = $repo->getSitePages($site_id, $filter, $limit, $offset);
+    $totalFilteredPages = $repo->getSitePageCount($site_id, $filter);
+    $totalPagesCount = ceil($totalFilteredPages / $limit);
+
     $allStats = $repo->getSiteViolations($site_id, null); // Needed for Dash
 }
 elseif ($view === 'journeys') {
