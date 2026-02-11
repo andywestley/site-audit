@@ -1,4 +1,4 @@
-<div class="card-body">
+<div class="card-body"> <!-- Journey Table Update Verification 1.1 -->
     <div class="d-flex justify-content-between align-items-center mb-3">
         <p class="text-muted mb-0">Interactive flows allow you to script and test complex interactions (e.g. login, checkout).</p>
         <div class="d-flex gap-2">
@@ -123,12 +123,12 @@
                                         <?php if(($c['BP']??0) > 0): ?><span class="badge bg-success me-1">Best Practice</span><?php endif; ?>
                                         <?php if(($c['508']??0) > 0): ?><span class="badge bg-secondary me-1">Section 508</span><?php endif; ?>
                                         <?php if(($c['Review']??0) > 0): ?><span class="badge bg-warning text-dark border border-dark me-1">Needs Review</span><?php endif; ?>
-                                        <?php if(array_sum($c) === 0): ?><span class="badge bg-success me-1"><i class="bi bi-check-circle me-1"></i>Pass</span><?php endif; ?>
+                                        <?php if(array_sum($c) === 0): ?><span class="text-muted small">-</span><?php endif; ?>
                                     </div>
                                 <?php elseif($isQueued): ?>
                                     <small class="text-muted fst-italic">Scanning...</small>
                                 <?php else: ?>
-                                    <span class="text-muted">-</span>
+                                    <span class="text-muted small">-</span>
                                 <?php endif; ?>
                             </td>
                             <td data-sort="<?= $runStats['last_scan_duration'] ?? 0 ?>">
