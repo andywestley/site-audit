@@ -87,11 +87,62 @@
     </div>
 
     <!-- History Chart (Re-using the logic from site.php) -->
-    <div class="card bg-light border-0">
-        <div class="card-body">
-            <h6 class="fw-bold mb-3">Compliance History</h6>
-            <div style="height: 300px;">
-                <canvas id="complianceChart"></canvas>
+    <div class="row g-4">
+        <div class="col-md-8">
+            <div class="card bg-light border-0 h-100">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-3">Compliance History</h6>
+                    <div style="height: 300px;">
+                        <canvas id="complianceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border shadow-sm h-100">
+                <div class="card-header bg-white border-bottom-0 pt-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-info-circle-fill text-primary me-2"></i>Scoring Algorithm</h6>
+                </div>
+                <div class="card-body small">
+                    <div class="mb-3 p-2 bg-light rounded border">
+                        <strong class="text-uppercase text-muted" style="font-size: 0.75rem;">The 80/20 Rule</strong>
+                        <p class="mb-0 mt-1">Penalty is weighted towards **Variety** over **Density**:</p>
+                        <ul class="ps-3 mt-1 mb-0">
+                            <li><strong>80% Weight</strong>: Number of unique WCAG types failed.</li>
+                            <li><strong>20% Weight</strong>: Total instances of those failures.</li>
+                        </ul>
+                    </div>
+                    
+                    <strong class="text-uppercase text-muted" style="font-size: 0.75rem;">Analysis Hierarchy</strong>
+                    <div class="mt-2">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Static Compliance</span>
+                            <span class="fw-bold">60%</span>
+                        </div>
+                        <div class="progress mb-2" style="height: 6px;">
+                            <div class="progress-bar bg-success" style="width: 60%"></div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Interaction Heuristics</span>
+                            <span class="fw-bold">20%</span>
+                        </div>
+                        <div class="progress mb-2" style="height: 6px;">
+                            <div class="progress-bar bg-warning" style="width: 20%"></div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Journey Reliability</span>
+                            <span class="fw-bold">20%</span>
+                        </div>
+                        <div class="progress mb-3" style="height: 6px;">
+                            <div class="progress-bar bg-primary" style="width: 20%"></div>
+                        </div>
+                    </div>
+                    <p class="text-muted mb-0" style="font-size: 0.85rem;">
+                        <em>Excellence bonus points are awarded for WCAG AAA compliance and adherence to accessibility best practices.</em>
+                    </p>
+                </div>
             </div>
         </div>
     </div>

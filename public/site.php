@@ -532,8 +532,25 @@ document.addEventListener('DOMContentLoaded', function() {
              <p class="mb-0 text-muted">Measures target compliance (<strong>WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?></strong>) across <strong><?= number_format($staticStats['total_pages']) ?></strong> pages.</p>
          </div>
 
+         <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="card bg-light border-0 text-center p-3">
+                    <div class="text-uppercase text-muted small fw-bold">The 80/20 Rule</div>
+                    <div class="h5 mb-0">Weighted Variety</div>
+                    <small class="text-muted mt-1">Unique violation types contribute **80%** to the penalty, while frequency contributes only **20%**.</small>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card bg-light border-0 text-center p-3">
+                    <div class="text-uppercase text-muted small fw-bold">Weighted Impact</div>
+                    <div class="h5 mb-0">Severity Multipliers</div>
+                    <small class="text-muted mt-1">Level **A** (3x), Level **AA** (2x), Level **AAA** (1x), Best Practice (0.5x).</small>
+                </div>
+            </div>
+         </div>
+
          <div class="table-responsive">
-             <table class="table table-bordered">
+             <table class="table table-bordered align-middle">
                  <thead class="bg-light">
                      <tr>
                          <th>Component</th>
@@ -548,7 +565,7 @@ document.addEventListener('DOMContentLoaded', function() {
                          <td class="text-center">60%</td>
                          <td class="text-center fw-bold text-primary"><?= $staticStats['breakdown']['compliance'] ?></td>
                          <td>
-                             <small>Calculated using <strong>Smart Density</strong>: Unique Violation Types count for <strong>80%</strong> of the penalty, while Total Instances count for <strong>20%</strong>. This rewards fixing template-level issues.</small>
+                             <small>Calculated using <strong>Smart Density</strong>. This rewards fixing template-level issues that affect many pages.</small>
                          </td>
                      </tr>
                      <tr>
@@ -556,7 +573,7 @@ document.addEventListener('DOMContentLoaded', function() {
                          <td class="text-center">20%</td>
                          <td class="text-center fw-bold text-primary"><?= $staticStats['breakdown']['breadth'] ?></td>
                          <td>
-                             <small>Penalizes the percentage of total WCAG Success Criteria failed. Failing 20 different criteria is worse than failing 1 criterion 20 times.</small>
+                             <small>Penalizes the variety of WCAG criteria failed. Failing 10 different criteria is more severe than failing 1 criterion 10 times.</small>
                          </td>
                      </tr>
                      <tr>
@@ -597,8 +614,25 @@ document.addEventListener('DOMContentLoaded', function() {
              </div>
          </div>
 
+         <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="card bg-light border-0 text-center p-3">
+                    <div class="text-uppercase text-muted small fw-bold">Pillar Definition</div>
+                    <div class="h5 mb-0">Interaction Depth</div>
+                    <small class="text-muted mt-1">Measures the health of custom widgets, state changes, and functional reliability.</small>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card border-warning text-center p-3">
+                    <div class="text-uppercase text-muted small fw-bold">Discovery Engine</div>
+                    <div class="h5 mb-0">Autonomous Monkey</div>
+                    <small class="text-muted mt-1">Uses exploratory interactions to discover latent issues without recorded journeys.</small>
+                </div>
+            </div>
+         </div>
+
          <div class="table-responsive">
-             <table class="table table-bordered">
+             <table class="table table-bordered align-middle">
                  <thead class="bg-light">
                      <tr>
                          <th>Component</th>
@@ -613,23 +647,23 @@ document.addEventListener('DOMContentLoaded', function() {
                          <td class="text-center">60%</td>
                          <td class="text-center fw-bold text-primary"><?= $journeyStats['breakdown']['compliance'] ?></td>
                          <td>
-                             <small>Penalizes functional blockers like <strong>Keyboard Traps</strong>, <strong>Focus Loss</strong>, and <strong>Silent Updates</strong>.</small>
+                             <small>Penalizes functional blockers like <strong>Keyboard Traps</strong>, <strong>Focus Loss</strong>, and <strong>Silent Updates</strong> discovered during exploration.</small>
                          </td>
                      </tr>
                      <tr>
-                         <td><strong>2. Flow Health</strong></td>
+                         <td><strong>2. Journey Health</strong></td>
                          <td class="text-center">20%</td>
                          <td class="text-center fw-bold text-primary"><?= $journeyStats['breakdown']['breadth'] ?></td>
                          <td>
-                             <small>Percentage of steps completed without "Critical" AA failures.</small>
+                             <small>Success rate of critical manual flows (if any) or autonomous exploratory paths.</small>
                          </td>
                      </tr>
                      <tr>
-                         <td><strong>3. Advanced Heuristics</strong></td>
+                         <td><strong>3. Pattern Analysis</strong></td>
                          <td class="text-center">20%</td>
                          <td class="text-center fw-bold text-primary"><?= $journeyStats['breakdown']['excellence'] ?></td>
                          <td>
-                             <small>Excellence score for passing advanced checks like Focus Occlusion and Layout Shifts (CLS).</small>
+                             <small>Excellence score for passing advanced heuristics like Focus Occlusion and Layout Stability (CLS).</small>
                          </td>
                      </tr>
                  </tbody>

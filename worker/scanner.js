@@ -763,6 +763,63 @@ class Scanner {
                 logger.warn(`Passive heuristics failed: ${hError.message}`);
             }
 
+            // AUTONOMOUS MONKEY EXPLORER (Pillar 2: Discovery)
+            try {
+                if (options.monkey !== false) {
+                    logger.debug("Starting Autonomous Monkey Explorer...");
+                    const MAX_MONKEY_STEPS = 10;
+                    const initialUrl = page.url();
+
+                    for (let m = 1; m <= MAX_MONKEY_STEPS; m++) {
+                        // 1. Identify Candidates (Prefer in-page interactions)
+                        const candidates = await page.$$('button, a[href^="#"], [role="button"], summary, [aria-expanded], [onclick]');
+                        if (candidates.length === 0) break;
+
+                        const choice = candidates[Math.floor(Math.random() * candidates.length)];
+
+                        // 2. Interact
+                        try {
+                            if (Math.random() > 0.5) {
+                                await choice.click();
+                            } else {
+                                await choice.focus();
+                                await page.keyboard.press('Enter');
+                            }
+                        } catch (e) { continue; }
+
+                        await new Promise(r => setTimeout(r, 300));
+
+                        // 3. Navigation Check (Stop if left page)
+                        if (page.url() !== initialUrl) break;
+
+                        // 4. Analyze New State
+                        const subStepSource = await page.content();
+                        const activeState = await page.evaluate(() => {
+                            const el = document.activeElement;
+                            if (!el || el === document.body) return null;
+                            const r = el.getBoundingClientRect();
+                            return {
+                                tagName: el.tagName.toLowerCase(),
+                                selector: (el.id ? '#' + el.id : (el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase())),
+                                outerHTML: el.outerHTML,
+                                rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+                                visible: (r.width > 0 && r.height > 0)
+                            };
+                        });
+
+                        // Run Active Heuristics on this specific state
+                        allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkVisualHeuristics(page, m, subStepSource)));
+
+                        if (activeState) {
+                            allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkFocusVisibility(page, activeState, m, subStepSource)));
+                            allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkFocusOcclusion(page, activeState, m, subStepSource)));
+                        }
+                    }
+                }
+            } catch (monkeyError) {
+                logger.warn(`Monkey Explorer encountered an error: ${monkeyError.message}`);
+            }
+
             return allIssues;
 
         } finally {

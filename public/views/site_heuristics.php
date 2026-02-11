@@ -46,7 +46,9 @@ foreach ($siteIssues as $issue) {
 <div class="card-header bg-light d-flex justify-content-between align-items-center">
     <div>
         <h6 class="mb-0 fw-bold">Observable Heuristics</h6>
-        <small class="text-muted">A comprehensive list of interaction checks performed by the system.</small>
+        <p class="text-muted small mb-0">
+            Measures interaction stability. Issues are discovered via <strong>Autonomous Discovery</strong> (exploratory monkey-testing) and <strong>Passive DOM Analysis</strong>.
+        </p>
     </div>
     <div class="text-end">
         <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> PASS</span>
