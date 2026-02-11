@@ -37,7 +37,8 @@ class Scanner {
 
     async scan(url, options = {}) {
         try {
-            logger.info(`Starting scan (Puppeteer) for: ${url}`);
+            const browserMode = options.browser ? 'Shared Browser' : 'Dedicated Browser';
+            logger.info(`Starting scan for: ${url} [Mode: ${browserMode}]`);
             return await this.scanWithPuppeteer(url, options);
         } catch (error) {
             // 1. Pass through custom errors immediately (e.g. 404, Blocked, Binary)
@@ -615,12 +616,20 @@ class Scanner {
 
 
     async scanWithPuppeteer(url, options = {}) {
-        let browser = null;
+        let browser = options.browser || null;
+        let ownBrowser = false;
+
         try {
-            browser = await puppeteer.launch({
-                headless: true,
-                args: ['--no-sandbox', '--disable-setuid-sandbox']
-            });
+            if (!browser) {
+                logger.info("Launching dedicated browser instance...");
+                browser = await puppeteer.launch({
+                    headless: true,
+                    args: ['--no-sandbox', '--disable-setuid-sandbox']
+                });
+                ownBrowser = true;
+            } else {
+                logger.debug("Reusing shared browser instance.");
+            }
 
             const page = await browser.newPage();
             await page.setViewport({ width: 1280, height: 1024 });
@@ -777,7 +786,15 @@ class Scanner {
             return allIssues;
 
         } finally {
-            if (browser) await browser.close();
+            // If we borrowed a browser (shared), we MUST close the page we opened to avoid leaks.
+            // If we own the browser, closing the browser handles it.
+            if (!ownBrowser && typeof page !== 'undefined') {
+                try {
+                    if (!page.isClosed()) await page.close();
+                } catch (e) { }
+            }
+
+            if (browser && ownBrowser) await browser.close();
         }
     }
 

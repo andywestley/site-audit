@@ -85,15 +85,20 @@ class Database {
         });
     }
 
-    updatePageStatus(id, status) {
+    updatePageStatus(id, status, duration = null) {
         return new Promise((resolve, reject) => {
             const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
             let sql = `UPDATE pages SET status = ? WHERE id = ?`;
             let params = [status, id];
 
             if (status === 'scanned') {
-                sql = `UPDATE pages SET status = ?, last_checked = ? WHERE id = ?`;
-                params = [status, NOW, id];
+                if (duration !== null) {
+                    sql = `UPDATE pages SET status = ?, last_checked = ?, last_scan_duration = ? WHERE id = ?`;
+                    params = [status, NOW, duration, id];
+                } else {
+                    sql = `UPDATE pages SET status = ?, last_checked = ? WHERE id = ?`;
+                    params = [status, NOW, id];
+                }
             }
 
             this.db.run(sql, params, function (err) {

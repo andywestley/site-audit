@@ -9,8 +9,11 @@ const Logger = require('../Logger');
 console.log("DEBUG: Loaded Logger");
 const logger = new Logger();
 
+const puppeteer = require('puppeteer');
+
 let jobsProcessed = 0;
 let workerLimit = 10; // Default
+let sharedBrowser = null;
 
 async function run() {
     console.log("DEBUG: Entering run()");
@@ -18,6 +21,23 @@ async function run() {
 
     // 1. Connect DB
     await db.connect();
+
+    // 1b. Check Locking (Single Instance)
+    try {
+        const lastRun = await db.getSetting('worker_last_run', 0);
+        const nowSec = Math.floor(Date.now() / 1000);
+        const diff = nowSec - lastRun;
+
+        // 5 minute lock (300 seconds)
+        if (diff < 300) {
+            logger.info(`Worker Locked: Last run was ${diff}s ago (Limit: 300s). Aborting to prevent overlap.`);
+            process.exit(0);
+        } else {
+            logger.info(`Worker Lock Check Passed: Last run was ${diff}s ago.`);
+        }
+    } catch (e) {
+        logger.warn(`Worker Lock Check Failed (Proceeding cautiously): ${e.message}`);
+    }
 
     // 2. Heartbeat (Startup)
     db.updateHeartbeat();
@@ -33,6 +53,17 @@ async function run() {
 
     logger.info(`Worker Config: Limit=${workerLimit}, MaxLogSize=${logSizeMB}MB`);
 
+    // 3.5 Launch Shared Browser
+    try {
+        logger.info("Launching Shared Browser Instance...");
+        sharedBrowser = await puppeteer.launch({
+            headless: true,
+            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+        });
+    } catch (bErr) {
+        logger.error(`Failed to launch shared browser: ${bErr.message}. Worker will fall back to per-job launch (Not Recommended).`);
+    }
+
     // 4. Scheduler
     await scheduler.check();
 
@@ -44,6 +75,10 @@ async function processNextJob() {
     // Check Limit
     if (jobsProcessed >= workerLimit) {
         logger.info(`Worker Limit Reached (${jobsProcessed}/${workerLimit}). Exiting.`);
+        if (sharedBrowser) {
+            logger.info("Closing Shared Browser Instance...");
+            await sharedBrowser.close();
+        }
         process.exit(0);
     }
 
@@ -52,6 +87,10 @@ async function processNextJob() {
 
         if (!page) {
             logger.debug("No queued jobs found.");
+            if (sharedBrowser) {
+                logger.info("Closing Shared Browser Instance (Idle)...");
+                await sharedBrowser.close();
+            }
             // We exit here. Cron will restart us next minute.
             return;
         }
@@ -81,7 +120,8 @@ async function processNextJob() {
                 const scanOptions = {
                     cookieSelector: journey.cookie_selector,
                     extraCss: journey.extra_css,
-                    cookieStrategy: journey.cookie_strategy
+                    cookieStrategy: journey.cookie_strategy,
+                    browser: sharedBrowser
                 };
 
                 issues = await scanner.scanJourney(journey, scanOptions);
@@ -90,15 +130,16 @@ async function processNextJob() {
                 const scanOptions = {
                     pageId: page.id, // Pass ID for screenshot storage
                     cookieSelector: page.cookie_selector,
-                    extraCss: page.extra_css
+                    extraCss: page.extra_css,
+                    browser: sharedBrowser
                 };
                 issues = await scanner.scan(page.url, scanOptions);
             }
 
             await db.saveIssues(page.id, issues);
-            await db.updatePageStatus(page.id, 'scanned');
-
             const duration = Date.now() - startTime;
+            await db.updatePageStatus(page.id, 'scanned', duration);
+
             logger.info(`Job [${page.id}] Completed in ${duration}ms. Found ${issues.length} issues.`);
             await db.logHistory(page.id, 200, true, 'Scan successful', duration, issues.length, 0);
 
@@ -154,6 +195,7 @@ async function processNextJob() {
 
     } catch (err) {
         logger.error("Fatal Worker Error", { error: err.message });
+        if (sharedBrowser) await sharedBrowser.close();
         process.exit(1);
     }
 }

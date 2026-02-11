@@ -9,6 +9,8 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
 *   **Hybrid Weighted Scoring**: Uses a sophisticated algorithm combining Compliance (60%), Best Practices (20%), and Excellence (20%). Critical errors (WCAG A/AA) carry heavy weight using logarithmic decay, ensuring a fair score that highlights serious issues without being skewed by minor suggestions.
 *   **Self-Healing Worker**: 
     *   **Auto-Reset**: Automatically clears "zombie" jobs if the worker crashes.
+    *   **Resource Locking**: Prevents multiple worker instances from running simultaneously (anti-pileup).
+    *   **Efficient Scanning**: Reuses a single browser instance for batch processing, significantly reducing memory and CPU load.
     *   **Auto-Import**: Automatically discovers new pages from sitemaps before every scan.
     *   **Anti-Hang**: Includes timeouts to prevent complex pages from stalling the queue.
 *   **Hybrid Architecture**: Node.js worker handles browsing/scanning; PHP handles reporting and UI.
@@ -42,10 +44,10 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
 
 ### Real-Time Monitoring
 *   **Live Status Dashboard**: (`/monitor.php`) A dedicated view for ops/admins to watch the system in real-time.
-    *   **Worker State**: See if the background worker is IDLE, PROCESSING, or OFFLINE.
-    *   **Live Logs**: Stream the last 20 lines of the application and worker logs directly in the browser.
-    *   **Queue Health**: Visual indicators for pending jobs and average scan times.
-    *   **Crawler Control**: Manually trigger the discovery crawler and watch its progress via the output stream.
+*   **Worker State**: See if the background worker is IDLE, PROCESSING, or OFFLINE.
+*   **Live Logs**: Stream the last 20 lines of the application and worker logs directly in the browser.
+*   **Queue Health**: Visual indicators for pending jobs and average scan times.
+*   **Crawler Control**: Manually trigger the discovery crawler and watch its progress via the output stream.
 
 ### Discovery Crawler
 For sites without a standardized `sitemap.xml`, the system includes a **Discovery Crawler** that autonomously builds the page list.
@@ -251,7 +253,7 @@ The Node.js worker runs in the background to process scans.
 
 ## Background Scheduling (Cron)
 
-Set up a **Cron Job** (Linux) or **Scheduled Task** (Plesk) to run the worker **every minute**. The worker manages its own frequency logic, so running it often ensures fast response times.
+Set up a **Cron Job** (Linux) or **Scheduled Task** (Plesk) to run the worker **every 10 minutes** to prevent overlap. The worker handles batch processing efficiently.
 
 **Command:**
 ```bash
@@ -260,7 +262,7 @@ Set up a **Cron Job** (Linux) or **Scheduled Task** (Plesk) to run the worker **
 
 *Example (Plesk):*
 *   **Command**: `/opt/plesk/node/24/bin/node /var/www/vhosts/example.com/httpdocs/worker/index.js`
-*   **Schedule**: `* * * * *`
+*   **Schedule**: `*/10 * * * *`
 
 ## Troubleshooting
 

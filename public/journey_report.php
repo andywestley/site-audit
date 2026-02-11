@@ -143,7 +143,14 @@ include 'includes/header.php';
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h1 class="mb-0"><?= htmlspecialchars($journey['name']) ?></h1>
-            <p class="text-muted">Last Scanned: <?= $lastScan ?></p>
+            <p class="text-muted">
+                Last Scanned: <?= $lastScan ?>
+                <?php if (!empty($pageRow['last_scan_duration'])): ?>
+                    <span class="ms-2 badge bg-light text-dark border">
+                        <i class="bi bi-stopwatch-fill text-muted"></i> <?= number_format($pageRow['last_scan_duration'] / 1000, 2) ?>s
+                    </span>
+                <?php endif; ?>
+            </p>
         </div>
         <div>
             <a href="journeys.php?site_id=<?= $site_id ?>" class="btn btn-secondary">Back</a>

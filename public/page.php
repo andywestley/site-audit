@@ -39,6 +39,11 @@ $breadcrumbs = [
                 <span class="badge bg-<?= $page['status'] === 'scanned' ? 'success' : ($page['status'] === 'error' ? 'danger' : 'secondary') ?>">
                     <?= $page['status'] ?>
                 </span>
+                <?php if (!empty($page['last_scan_duration'])): ?>
+                    <span class="text-muted ms-2 small" title="Processing Time">
+                        <i class="bi bi-stopwatch"></i> <?= number_format($page['last_scan_duration'] / 1000, 2) ?>s
+                    </span>
+                <?php endif; ?>
             </p>
         </div>
         <div class="d-flex gap-2">
