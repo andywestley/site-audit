@@ -151,9 +151,14 @@
                             <!-- 5. Actions & Meta -->
                             <div class="col-auto border-start text-end" style="width: 180px;">
                                 <div class="d-flex align-items-center justify-content-end gap-2">
-                                    <div class="text-end me-0 d-none d-md-block">
+                                    <div class="text-end me-0 d-none d-md-block" style="min-width: 100px;">
                                         <small class="d-block text-muted" style="font-size: 0.7rem;">Last Scanned</small>
                                         <small class="fw-bold text-dark" style="font-size: 0.8rem;"><?= $isQueued ? 'Queued' : $lastScanned ?></small>
+                                        <?php if (!$isQueued && !empty($runStats['last_scan_duration'])): ?>
+                                            <small class="d-block text-muted small" style="font-size: 0.65rem;">
+                                                <i class="bi bi-stopwatch"></i> <?= number_format($runStats['last_scan_duration'] / 1000, 2) ?>s
+                                            </small>
+                                        <?php endif; ?>
                                     </div>
                                     
                                     <div class="dropdown">

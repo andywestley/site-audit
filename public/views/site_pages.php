@@ -49,6 +49,7 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
                         <th data-type="text">URL</th>
                         <th data-type="numeric">Issues</th>
                         <th data-type="text">Issue breakdown</th>
+                        <th data-type="numeric">Time</th>
                         <th data-type="text">Last Checked</th>
                         <th class="text-end">Actions</th>
                     </tr>
@@ -116,6 +117,15 @@ $discClass = $currentFilter === 'discovered' ? 'active' : '';
                                     echo '<span class="text-muted">-</span>';
                                 }
                                 ?>
+                            </td>
+                            <td data-sort="<?= $page['last_scan_duration'] ?? 0 ?>">
+                                <?php if (!empty($page['last_scan_duration'])): ?>
+                                    <span class="text-muted" title="<?= $page['last_scan_duration'] ?>ms">
+                                        <i class="bi bi-stopwatch me-1"></i><?= number_format($page['last_scan_duration'] / 1000, 2) ?>s
+                                    </span>
+                                <?php else: ?>
+                                    <span class="text-muted small">-</span>
+                                <?php endif; ?>
                             </td>
                             <td><?= $page['last_checked'] ? htmlspecialchars($page['last_checked']) : '<span class="text-muted">Never</span>' ?></td>
                             <td class="text-end">

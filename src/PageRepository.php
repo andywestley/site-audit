@@ -47,7 +47,7 @@ class PageRepository {
     public function getJourneyRunStats(int $siteId, int $journeyId): ?array {
         $url = "JOURNEY:" . $journeyId;
         
-        $stmtPage = $this->pdo->prepare("SELECT id, last_checked, status FROM pages WHERE url = ? AND site_id = ?");
+        $stmtPage = $this->pdo->prepare("SELECT id, last_checked, last_scan_duration, status FROM pages WHERE url = ? AND site_id = ?");
         $stmtPage->execute([$url, $siteId]);
         $pageRow = $stmtPage->fetch(PDO::FETCH_ASSOC);
 
@@ -58,6 +58,7 @@ class PageRepository {
             'id' => $pageRow['id'],
             'status' => $pageRow['status'],
             'last_checked' => $pageRow['last_checked'],
+            'last_scan_duration' => $pageRow['last_scan_duration'],
             'score' => 0,
             'counts' => []
         ];
