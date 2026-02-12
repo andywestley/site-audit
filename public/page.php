@@ -152,6 +152,60 @@ $breadcrumbs = [
         </div>
     </div>
 
+    <!-- INTERACTIVITY CARD -->
+    <?php if (isset($page['interactivity_score']) && $page['interactivity_score'] !== null): ?>
+    <?php 
+        $iScore = $page['interactivity_score'];
+        $iDetails = json_decode($page['interactivity_details'] ?? '{}', true);
+        $iClass = $iScore > 50 ? 'text-success' : ($iScore > 20 ? 'text-warning' : 'text-secondary');
+        $proBarClass = $iScore > 50 ? 'bg-success' : ($iScore > 20 ? 'bg-warning' : 'bg-secondary');
+    ?>
+    <div class="card mb-4 border-0 shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+             <h5 class="mb-0"><i class="bi bi-diagram-3 me-2 text-primary"></i>Interactivity Analysis</h5>
+             <span class="badge bg-light text-dark border">Score: <?= $iScore ?></span>
+        </div>
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-3 text-center border-end">
+                    <div class="display-4 fw-bold <?= $iClass ?>"><?= $iScore ?></div>
+                    <div class="text-muted small text-uppercase">Interaction Score</div>
+                </div>
+                <div class="col-md-9 ps-md-4">
+                    <div class="progress mb-3" style="height: 10px;">
+                        <div class="progress-bar <?= $proBarClass ?>" role="progressbar" style="width: <?= min($iScore, 100) ?>%"></div>
+                    </div>
+                    
+                    <div class="row g-2">
+                        <?php if ($iDetails): ?>
+                            <?php foreach ($iDetails as $key => $val): ?>
+                                <div class="col-6 col-sm-4 col-md-3">
+                                    <div class="p-2 bg-light rounded text-center border">
+                                        <div class="h5 mb-0"><?= $val ?></div>
+                                        <div class="small text-muted text-uppercase" style="font-size: 0.7rem;"><?= ucfirst($key) ?></div>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <div class="col-12 text-muted">No details available.</div>
+                        <?php endif; ?>
+                    </div>
+                    
+                    <?php if ($iScore > 5): ?>
+                        <div class="mt-3 small text-muted">
+                            <i class="bi bi-info-circle me-1"></i> A high score indicates a dynamic page eligible for <strong>Monkey Testing</strong>.
+                        </div>
+                    <?php else: ?>
+                        <div class="mt-3 small text-muted">
+                            <i class="bi bi-exclamation-circle me-1"></i> Low score indicates a static page. Monkey testing may be skipped.
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white">
             <h5 class="mb-0">Issues by Rule</h5>

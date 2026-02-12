@@ -33,7 +33,7 @@ class PageRepository {
         $sql .= " AND p.url NOT LIKE 'JOURNEY:%' ";
         
         // Validate sort and dir
-        $allowedSort = ['url', 'issue_count', 'last_scan_duration', 'last_checked'];
+        $allowedSort = ['url', 'issue_count', 'last_scan_duration', 'last_checked', 'interactivity_score'];
         if (!in_array($sort, $allowedSort)) $sort = 'url';
         $dir = strtoupper($dir) === 'DESC' ? 'DESC' : 'ASC';
 

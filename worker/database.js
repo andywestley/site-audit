@@ -114,6 +114,24 @@ class Database {
         });
     }
 
+    updateInteractivity(id, score, details) {
+        return new Promise((resolve, reject) => {
+            const sql = `UPDATE pages SET interactivity_score = ?, interactivity_details = ? WHERE id = ?`;
+            const detailsJson = typeof details === 'object' ? JSON.stringify(details) : details;
+
+            this.db.run(sql, [score, detailsJson, id], (err) => {
+                if (err) {
+                    logger.error(`Failed to update interactivity for page ${id}: ${err.message}`);
+                    // Don't reject, just log error locally so we don't fail the job
+                    resolve();
+                } else {
+                    resolve();
+                }
+            });
+        });
+    }
+
+
     saveIssues(pageId, issues) {
         return new Promise((resolve, reject) => {
             this.db.serialize(() => {

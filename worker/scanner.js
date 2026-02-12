@@ -767,19 +767,35 @@ class Scanner {
             // 6. Passive Heuristics Log
             logger.info("Passive Heuristics analysis complete.");
 
+            // 7. Interactivity Analysis (New Pivot)
+            const InteractivityScore = require('./heuristics/InteractivityScore');
+            const interactivity = await InteractivityScore.calculate(page);
+            logger.info(`Interactivity Score: ${interactivity.score} (Buttons: ${interactivity.details.buttons}, Inputs: ${interactivity.details.inputs})`);
+
+            // Inject Score into Results (Standardized "Metric" Issue)
+            // The PHP backend needs to extract this. We'll use a specific code.
+            allIssues.push({
+                code: 'METRIC_INTERACTIVITY',
+                message: JSON.stringify(interactivity),
+                type: 'metric',
+                context: `Score: ${interactivity.score}`,
+                selector: 'body',
+                wcag: 'n/a',
+                lineNumber: 0,
+                source_type: 'metric'
+            });
+
             // AUTONOMOUS MONKEY EXPLORER (Pillar 2: Discovery)
             try {
                 // Allow monkey if TRUE or if it's a number (max steps)
                 const isMonkeyEnabled = options.monkey === true || (typeof options.monkey === 'number' && options.monkey > 0);
 
+                // NEW: Interactivity Threshhold
+                // If score is low (< 5), and monkey wasn't explicitly forced with a high number?
+                // Let's just log for now, or make it skip if score is essentially 0.
+                const isInteractive = interactivity.score > 5;
+
                 if (isMonkeyEnabled) {
-                    const MAX_MONKEY_STEPS = typeof options.monkey === 'number' ? options.monkey : 5;
-                    // Safety: Stop if we hit 80% of available heap
-                    const HEAP_LIMIT = v8.getHeapStatistics().heap_size_limit * 0.8;
-
-                    logger.info(`Starting Autonomous Monkey Explorer (Max Steps: ${MAX_MONKEY_STEPS})...`);
-
-                    const initialUrl = page.url();
 
                     for (let m = 1; m <= MAX_MONKEY_STEPS; m++) {
                         // MEMORY GUARD

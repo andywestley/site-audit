@@ -77,9 +77,7 @@ class Scanner {
             $errorCount = count($allErrors);
             $warningCount = count($allWarnings);
 
-            // Update page status
-            $stmt = $this->db->getPdo()->prepare("UPDATE pages SET status = 'scanned', last_checked = DATETIME('now') WHERE id = ?");
-            $stmt->execute([$pageId]);
+// Placeholder - Aborting to search
 
             $success = true;
             $message = 'Scan successful';

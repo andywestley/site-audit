@@ -131,6 +131,23 @@ async function processNextJob() {
                 issues = await scanner.scan(page.url, scanOptions);
             }
 
+            // Extract Interactivity Metric
+            const interactivityIssueIndex = issues.findIndex(i => i.code === 'METRIC_INTERACTIVITY');
+            if (interactivityIssueIndex !== -1) {
+                const metric = issues[interactivityIssueIndex];
+                try {
+                    const data = JSON.parse(metric.message);
+                    if (data && typeof data.score === 'number') {
+                        await db.updateInteractivity(page.id, data.score, data.details);
+                        logger.info(`Job [${page.id}] Interactivity Score Saved: ${data.score}`);
+                    }
+                } catch (e) {
+                    logger.warn(`Failed to parse Interactivity Metric: ${e.message}`);
+                }
+                // Remove from standard issues list
+                issues.splice(interactivityIssueIndex, 1);
+            }
+
             await db.saveIssues(page.id, issues);
             const duration = Date.now() - startTime;
             await db.updatePageStatus(page.id, 'scanned', duration);

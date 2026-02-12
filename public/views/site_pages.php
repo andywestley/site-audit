@@ -126,6 +126,11 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                             </a>
                         </th>
                         <th data-type="text">Issue categories</th>
+                        <th data-sortable="true">
+                            <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $currentPage, 'interactivity_score', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                                Interactivity <?= getSortIcon('interactivity_score', $sort, $dir) ?>
+                            </a>
+                        </th>
                         <th data-no-sort="true">
                             <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $currentPage, 'last_scan_duration', $sort, $dir) ?>" class="text-decoration-none text-dark">
                                 Time <?= getSortIcon('last_scan_duration', $sort, $dir) ?>
@@ -204,6 +209,30 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                                 } else {
                                     echo '<span class="text-muted small">-</span>';
                                 }
+                                ?>
+                            </td>
+                            <td>
+                                <?php 
+                                    $iScore = $p['interactivity_score'] ?? null;
+                                    if ($iScore !== null) {
+                                        $badgeClass = 'bg-secondary';
+                                        if ($iScore > 50) $badgeClass = 'bg-success';
+                                        elseif ($iScore > 20) $badgeClass = 'bg-warning text-dark';
+                                        
+                                        $details = json_decode($p['interactivity_details'] ?? '{}', true);
+                                        $title = "Score: $iScore";
+                                        if ($details) {
+                                            $parts = [];
+                                            if (!empty($details['buttons'])) $parts[] = $details['buttons'] . " Buttons";
+                                            if (!empty($details['inputs'])) $parts[] = $details['inputs'] . " Inputs";
+                                            if (!empty($details['links'])) $parts[] = $details['links'] . " Links";
+                                            $title = implode(', ', $parts);
+                                        }
+                                        
+                                        echo "<span class='badge $badgeClass' title='" . htmlspecialchars($title) . "'>$iScore</span>";
+                                    } else {
+                                        echo '<span class="text-muted small">-</span>';
+                                    }
                                 ?>
                             </td>
                             <td data-sort="<?= $p['last_scan_duration'] ?? 0 ?>">
