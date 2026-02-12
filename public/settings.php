@@ -484,17 +484,33 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             <?php
                                 // Get current process list for display
                                 $procList = "";
+                                $hasNodeProcesses = false;
+                                $sysMem = "";
+
                                 if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
-                                    $procList .= shell_exec('tasklist /FI "IMAGENAME eq node.exe"');
+                                    $nodeOut = shell_exec('tasklist /FI "IMAGENAME eq node.exe"');
+                                    $procList .= $nodeOut;
+                                    $hasNodeProcesses = (strpos($nodeOut, 'No tasks are running') === false);
+                                    
                                     $procList .= "\n" . shell_exec('tasklist /FI "IMAGENAME eq chrome.exe" /NH | find /c /v ""') . " Chrome processes active";
                                 } else {
-                                    $procList .= "Node Processes:\n" . shell_exec('pgrep -a node');
+                                    $nodeOut = shell_exec('pgrep -a node');
+                                    if (trim($nodeOut)) {
+                                        $procList .= "Node Processes:\n" . $nodeOut;
+                                        $hasNodeProcesses = true;
+                                    } else {
+                                        $procList .= "Node Processes: None (Clean)\n";
+                                    }
+                                    
                                     $procList .= "\nChrome Process Count: " . shell_exec('pgrep -c chrome');
+                                    
+                                    // Add System Memory for context
+                                    $sysMem = "\n\nSystem Memory:\n" . shell_exec('free -h');
                                 }
                             ?>
                             
                             <div class="alert alert-light border font-monospace" style="max-height: 200px; overflow: auto; white-space: pre-wrap; font-size: 0.8em;">
-<?= htmlspecialchars($procList ?: "No relevant processes found.") ?>
+<?= htmlspecialchars($procList . $sysMem) ?>
                             </div>
 
                             <?php if ($killOutput): ?>
@@ -506,7 +522,12 @@ require_once __DIR__ . '/includes/header.php'; ?>
 
                             <form method="post" onsubmit="return confirm('WARNING: This will stops ALL Node.js processes, including the active worker. The system should restart the worker automatically, but any current jobs will be interrupted. Continue?');">
                                 <input type="hidden" name="action" value="kill_node">
-                                <button type="submit" class="btn btn-danger"><i class="bi bi-power me-2"></i> Kill All Node Processes (Emergency Stop)</button>
+                                <button type="submit" class="btn btn-danger" <?= $hasNodeProcesses ? '' : 'disabled' ?>>
+                                    <i class="bi bi-power me-2"></i> Kill All Node Processes (Emergency Stop)
+                                </button>
+                                <?php if (!$hasNodeProcesses): ?>
+                                    <div class="text-muted small mt-1"><i class="bi bi-check-circle"></i> No Node processes active. System is clean.</div>
+                                <?php endif; ?>
                             </form>
                         </div>
 
