@@ -139,6 +139,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $success = "Worker configuration test completed.";
 }
 
+// Handle Kill Node Processes
+$killOutput = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'kill_node') {
+    $output = [];
+    if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+        exec("taskkill /F /IM node.exe /T 2>&1", $output);
+    } else {
+        exec("pkill -f node 2>&1", $output);
+        exec("pkill -9 -f node 2>&1", $output); // Force if needed
+    }
+    $killOutput = implode("\n", $output) ?: "Command executed (no output).";
+    $success = "Sent kill signal to all Node processes.";
+}
+
 // Handle User Management
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $auth = new \App\Auth($db);
@@ -462,6 +476,38 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                     <button type="submit" class="btn btn-info"><i class="bi bi-bug me-2"></i> Test Worker Configuration</button>
                                 </form>
                             </div>
+                            
+                            <hr>
+                            <h5>Process Management</h5>
+                            <p class="text-muted small">Manage server processes. Use cautiously.</p>
+                            
+                            <?php
+                                // Get current process list for display
+                                $procList = "";
+                                if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+                                    $procList .= shell_exec('tasklist /FI "IMAGENAME eq node.exe"');
+                                    $procList .= "\n" . shell_exec('tasklist /FI "IMAGENAME eq chrome.exe" /NH | find /c /v ""') . " Chrome processes active";
+                                } else {
+                                    $procList .= "Node Processes:\n" . shell_exec('pgrep -a node');
+                                    $procList .= "\nChrome Process Count: " . shell_exec('pgrep -c chrome');
+                                }
+                            ?>
+                            
+                            <div class="alert alert-light border font-monospace" style="max-height: 200px; overflow: auto; white-space: pre-wrap; font-size: 0.8em;">
+<?= htmlspecialchars($procList ?: "No relevant processes found.") ?>
+                            </div>
+
+                            <?php if ($killOutput): ?>
+                                <div class="alert alert-warning font-monospace" style="white-space: pre-wrap; font-size: 0.8em;">
+<strong>Kill Output:</strong>
+<?= htmlspecialchars($killOutput) ?>
+                                </div>
+                            <?php endif; ?>
+
+                            <form method="post" onsubmit="return confirm('WARNING: This will stops ALL Node.js processes, including the active worker. The system should restart the worker automatically, but any current jobs will be interrupted. Continue?');">
+                                <input type="hidden" name="action" value="kill_node">
+                                <button type="submit" class="btn btn-danger"><i class="bi bi-power me-2"></i> Kill All Node Processes (Emergency Stop)</button>
+                            </form>
                         </div>
 
                         <!-- TAB 3: ACCESS CONTROL -->

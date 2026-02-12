@@ -11,9 +11,10 @@ const logger = new Logger();
 
 const puppeteer = require('puppeteer');
 
+const workerLimit = 10; // Default
 let jobsProcessed = 0;
-let workerLimit = 10; // Default
 let sharedBrowser = null;
+const MEMORY_LIMIT_MB = 800;
 
 async function run() {
     console.log("DEBUG: Entering run()");
@@ -69,6 +70,13 @@ async function run() {
 
     // 5. Job Loop
     while (jobsProcessed < workerLimit) {
+        // Active Memory Guard
+        const used = process.memoryUsage().rss / 1024 / 1024;
+        if (used > MEMORY_LIMIT_MB) {
+            logger.warn(`Worker Reached Memory Limit (${Math.round(used)}MB > ${MEMORY_LIMIT_MB}MB). Exiting gracefully to free resources.`);
+            break;
+        }
+
         const hasMore = await processNextJob();
         if (!hasMore) {
             logger.debug("No more jobs to process. Exiting loop.");
@@ -155,8 +163,11 @@ async function processNextJob() {
             const errorCount = issues.filter(i => i.type === 'error').length;
             const warningCount = issues.filter(i => i.type === 'warning').length;
 
-            logger.info(`Job [${page.id}] Completed in ${duration}ms. Found ${issues.length} issues (${errorCount} errors, ${warningCount} warnings).`);
-            await db.logHistory(page.id, 200, true, 'Scan successful', duration, errorCount, warningCount);
+            const memoryUsage = Math.round(process.memoryUsage().rss / 1024 / 1024);
+            const statusMsg = `Scan successful [Mem: ${memoryUsage}MB]`;
+
+            logger.info(`Job [${page.id}] Completed in ${duration}ms. Found ${issues.length} issues (${errorCount} errors, ${warningCount} warnings). Mem: ${memoryUsage}MB`);
+            await db.logHistory(page.id, 200, true, statusMsg, duration, errorCount, warningCount);
 
             const pending = await db.getPendingPageCount(page.site_id);
             if (pending === 0) {
@@ -178,11 +189,13 @@ async function processNextJob() {
             if (error.custom && error.status) {
                 logger.info(`Job [${page.id}] Marked as ${error.status} (${error.code || error.reason || ''})`);
                 await db.updatePageStatus(page.id, error.status);
-                await db.logHistory(page.id, error.code || 0, false, `${error.status}: ${error.reason || ''}`, duration, 0, 0);
+                const memoryUsage = Math.round(process.memoryUsage().rss / 1024 / 1024);
+                await db.logHistory(page.id, error.code || 0, false, `${error.status}: ${error.reason || ''} [Mem: ${memoryUsage}MB]`, duration, 0, 0);
             } else {
                 logger.error(`Job [${page.id}] Failed: ${error.message}`);
                 await db.updatePageStatus(page.id, 'error');
-                await db.logHistory(page.id, 0, false, `Error: ${error.message}`, duration, 0, 0);
+                const memoryUsage = Math.round(process.memoryUsage().rss / 1024 / 1024);
+                await db.logHistory(page.id, 0, false, `Error: ${error.message} [Mem: ${memoryUsage}MB]`, duration, 0, 0);
             }
 
             try {

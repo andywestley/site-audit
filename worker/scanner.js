@@ -473,6 +473,7 @@ class Scanner {
             logger.error(`Journey Scan Critical Error: ${error.message}`);
             throw error;
         } finally {
+            if (page && !page.isClosed()) await page.close();
             if (browser && ownBrowser) await browser.close();
         }
     }
@@ -1193,6 +1194,7 @@ class Scanner {
             logger.error(`Passive Test Failed: ${e.message}`, e);
             return [];
         } finally {
+            if (page && !page.isClosed()) await page.close();
             if (ownBrowser && browser) await browser.close();
         }
     }
