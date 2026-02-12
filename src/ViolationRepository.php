@@ -113,7 +113,7 @@ class ViolationRepository {
         return $this->getViolations($siteId, $wcagFilter, true);
     }
 
-    public function getAllViolations(int $siteId, $wcagFilter = null): array {
+    public function getAllViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
         // Union of all three types
         $params = [$siteId, $siteId, $siteId];
         $filterClause = "";
@@ -136,6 +136,11 @@ class ViolationRepository {
                 }
             }
         }
+
+        // Whitelist validation for sorting
+        $allowedSorts = ['code', 'message', 'total_count', 'page_count', 'source_type'];
+        if (!in_array($sort, $allowedSorts)) $sort = 'total_count';
+        $dir = strtoupper($dir) === 'ASC' ? 'ASC' : 'DESC';
         
         $sql = "
             SELECT code, message, wcag_criteria, source_type, COUNT(*) as total_count, COUNT(DISTINCT page_id) as page_count 
@@ -164,7 +169,7 @@ class ViolationRepository {
             ) as combined
             WHERE 1=1 $filterClause
             GROUP BY code, message, source_type
-            ORDER BY total_count DESC
+            ORDER BY $sort $dir
         ";
 
         $stmt = $this->pdo->prepare($sql);

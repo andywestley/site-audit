@@ -40,8 +40,8 @@ class ReportRepository {
         return $this->violationRepo->getSiteViolations($siteId, $wcagFilter);
     }
 
-    public function getAllViolations(int $siteId, $wcagFilter = null): array {
-        return $this->violationRepo->getAllViolations($siteId, $wcagFilter);
+    public function getAllViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->violationRepo->getAllViolations($siteId, $wcagFilter, $sort, $dir);
     }
 
     public function getJourneyViolations(int $siteId, $wcagFilter = null): array {

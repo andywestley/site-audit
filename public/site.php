@@ -118,7 +118,9 @@ $journeys = [];
 $allStats = []; // For Static Dashboard Calculation
 
 if ($view === 'issues') {
-    $siteIssues = $repo->getSiteViolations($site_id, $wcagFilter);
+    $sort = $_GET['sort'] ?? 'total_count';
+    $dir = $_GET['dir'] ?? 'DESC';
+    $siteIssues = $repo->getAllViolations($site_id, $wcagFilter, $sort, $dir);
     // Unfiltered for Dashboard
     $allStats = $repo->getSiteViolations($site_id, null);
 }

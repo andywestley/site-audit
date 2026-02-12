@@ -1,3 +1,24 @@
+<?php
+$sort = $_GET['sort'] ?? 'total_count';
+$dir = $_GET['dir'] ?? 'DESC';
+
+function getSortUrl($site_id, $view, $wcagFilter, $targetSort, $currentSort, $currentDir) {
+    $newDir = ($targetSort === $currentSort && strtoupper($currentDir) === 'ASC') ? 'DESC' : 'ASC';
+    $url = "site.php?id=$site_id&view=$view&sort=$targetSort&dir=$newDir";
+    foreach ($wcagFilter as $f) {
+        $url .= "&wcag_filter[]=" . urlencode($f);
+    }
+    return $url;
+}
+
+function getSortIcon($targetSort, $currentSort, $currentDir) {
+    if ($targetSort !== $currentSort) return '<i class="bi bi-arrow-down-up text-muted opacity-50 ms-1"></i>';
+    return strtoupper($currentDir) === 'ASC' 
+        ? '<i class="bi bi-arrow-up text-primary ms-1"></i>' 
+        : '<i class="bi bi-arrow-down text-primary ms-1"></i>';
+}
+?>
+
 <!-- FILTER BAR -->
 <div class="card-header bg-light">
     <form method="get" class="row g-2 align-items-center">
@@ -60,11 +81,29 @@
     <table class="table table-hover mb-0">
         <thead class="table-light">
             <tr>
-                <th style="width: 40%">Issue Description <span class="badge bg-secondary rounded-pill ms-1"><?= $uniqueIssuesCount ?></span></th>
+                <th style="width: 40%">
+                    <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'message', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                        Issue Description <?= getSortIcon('message', $sort, $dir) ?>
+                    </a>
+                    <span class="badge bg-secondary rounded-pill ms-1"><?= $uniqueIssuesCount ?></span>
+                </th>
                 <th style="width: 15%">Category</th>
-                <th style="width: 10%">Source</th>
-                <th class="text-center" style="width: 15%">Impact / Pages</th>
-                <th class="text-center" style="width: 10%">Instances <span class="badge bg-secondary rounded-pill ms-1"><?= $totalInstancesCount ?></span></th>
+                <th style="width: 10%">
+                    <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'source_type', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                        Source <?= getSortIcon('source_type', $sort, $dir) ?>
+                    </a>
+                </th>
+                <th class="text-center" style="width: 15%">
+                    <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'page_count', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                        Impact / Pages <?= getSortIcon('page_count', $sort, $dir) ?>
+                    </a>
+                </th>
+                <th class="text-center" style="width: 10%">
+                    <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'total_count', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                        Instances <?= getSortIcon('total_count', $sort, $dir) ?>
+                    </a>
+                    <span class="badge bg-secondary rounded-pill ms-1"><?= $totalInstancesCount ?></span>
+                </th>
                 <th style="width: 10%"></th>
             </tr>
         </thead>
@@ -82,21 +121,41 @@
                     </td>
                     <td>
                         <?php
-                        $tags = explode(',', $issue['wcag_criteria']);
-                        foreach ($tags as $t) {
-                            $t = trim($t);
-                            if (!$t || preg_match('/^wcag\d{3}$/', $t)) continue;
+                        $rawTags = explode(',', $issue['wcag_criteria']);
+                        $uniqueTags = array_unique(array_map('trim', $rawTags));
+                        $displayBadges = [];
+
+                        foreach ($uniqueTags as $t) {
+                            if (empty($t)) continue;
                             
-                            $cls = 'bg-secondary';
+                            $label = $t;
+                            $badgeClass = 'bg-secondary';
+                            
+                            // Map to readable labels
                             if (str_contains($t, 'wcag')) {
-                                if (str_ends_with($t, 'aaa')) $cls = 'bg-primary';
-                                elseif (str_ends_with($t, 'aa')) $cls = 'bg-warning text-dark';
-                                elseif (str_ends_with($t, 'a')) $cls = 'bg-danger';
-                            }
-                            if ($t === 'best-practice') $cls = 'bg-success';
-                            if ($t === 'review-item') $cls = 'bg-warning text-dark border border-dark';
+                                if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
+                                elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
+                                elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
+                                else continue;
+                            } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
+                            elseif ($t === 'section508') { $label = 'Section 508'; }
+                            elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
+                            elseif (str_starts_with($t, 'cat.')) continue;
                             
-                            echo "<span class='badge $cls me-1'>" . htmlspecialchars($t) . "</span>";
+                            $displayBadges[$label] = $badgeClass;
+                        }
+
+                        $desiredOrder = ["Level A", "Level AA", "Level AAA", "Best Practice", "Section 508", "Needs Review"];
+                        $found = false;
+                        foreach ($desiredOrder as $lbl) {
+                            if (isset($displayBadges[$lbl])) {
+                                echo "<span class=\"badge {$displayBadges[$lbl]} me-1\">" . htmlspecialchars($lbl) . "</span>";
+                                $found = true;
+                            }
+                        }
+                        
+                        if (!$found) {
+                             echo '<span class="text-muted small">-</span>';
                         }
                         ?>
                     </td>
