@@ -761,6 +761,9 @@ class Scanner {
                 const motionIssues = await InteractionHeuristics.checkUnstoppableMotion(page, interactionLogs, sNum, logger);
                 allIssues.push(...this._filterHeuristicIssues(motionIssues));
 
+                // 6. Vanishing Content (Now possible in static scan due to wait + observer update)
+                allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkVanishingContent(interactionLogs, interactionLogs, sNum, pageSource)));
+
             } catch (hError) {
                 logger.warn(`Passive heuristics failed: ${hError.message}`);
             }

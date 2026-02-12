@@ -133,7 +133,9 @@
         const uniqueTargets = new Set();
         significantMutations.forEach(t => {
             // Note: removed nodes are logged immediately above, so this loop is for added/changed nodes.
-            if (t && isVisible(t)) {
+            // We removed the isVisible(t) check because we NEED to log elements that ARE becoming hidden 
+            // to detect "Vanishing Content" (e.g. toasts, auto-hiding banners).
+            if (t) {
                 if (!uniqueTargets.has(t)) {
                     uniqueTargets.add(t);
                     // Use the specific type assigned above
