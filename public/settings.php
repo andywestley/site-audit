@@ -505,7 +505,30 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                     $procList .= "\nChrome Process Count: " . shell_exec('pgrep -c chrome');
                                     
                                     // Add System Memory for context
-                                    $sysMem = "\n\nSystem Memory:\n" . shell_exec('free -h');
+                                    $freeOut = shell_exec('free -m');
+                                    $sysMem = "\n\nSystem Memory (MB):\n" . $freeOut;
+                                    
+                                    // Parse free -m output for cleaner display
+                                    if (preg_match('/Mem:\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)/', $freeOut, $matches)) {
+                                        $total = $matches[1];
+                                        $used = $matches[2]; // Active App Memory
+                                        $free = $matches[3];
+                                        $shared = $matches[4];
+                                        $buffCache = $matches[5]; // File Cache (Healthy)
+                                        $available = $matches[6]; // Real Available Memory
+                                        
+                                        $sysMem .= "\n--- Memory Breakdown ---\n";
+                                        $sysMem .= "Total RAM: {$total} MB\n";
+                                        $sysMem .= "Active Apps (Used): {$used} MB (This is your real load)\n";
+                                        $sysMem .= "Disk Cache (Buff/Cache): {$buffCache} MB (This is healthy/reclaimable)\n";
+                                        $sysMem .= "Available for New Apps: {$available} MB\n";
+                                        
+                                        if ($used > ($total * 0.85)) {
+                                            $sysMem .= "\n[WARNING] Active Application Memory is high (>85%). Check top consumers below.";
+                                        } else {
+                                            $sysMem .= "\n[OK] Active Application Memory is within normal limits.";
+                                        }
+                                    }
                                     
                                     // Add Top Memory Consumers
                                     $sysMem .= "\n\nTop 10 Memory Consumers:\n" . shell_exec('ps -eo pid,ppid,cmd,%mem,%cpu --sort=-%mem | head -n 11');
