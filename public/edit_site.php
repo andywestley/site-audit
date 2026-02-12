@@ -13,11 +13,7 @@ try {
     debugLog("DB connected.");
 
     $id = $_GET['id'] ?? null;
-    if (!$id) {
-        debugLog("No ID provided, redirecting.");
-        header('Location: index.php');
-        exit;
-    }
+    $isNew = !$id;
 
 // Handle POST actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -145,14 +141,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Fetch Site
-$stmt = $pdo->prepare("SELECT * FROM sites WHERE id = ?");
-$stmt->execute([$id]);
-$site = $stmt->fetch(PDO::FETCH_ASSOC);
+// Fetch Site or Default
+if ($id) {
+    $stmt = $pdo->prepare("SELECT * FROM sites WHERE id = ?");
+    $stmt->execute([$id]);
+    $site = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$site) {
         debugLog("Site not found in DB.");
         die("Site not found");
     }
+} else {
+    // Default for New Site
+    $site = [
+        'name' => '',
+        'base_url' => '',
+        'enabled' => 1,
+        'frequency' => 'hourly',
+        'scan_time' => '00:00',
+        'scan_day' => 1,
+        'discovery_mode' => 'sitemap',
+        'max_pages' => 100,
+        'crawl_throttle' => 2000,
+        'run_crawl_on_import' => 1, 
+        'target_version' => '2.2',
+        'target_level' => 'AA',
+        'org_name' => '',
+        'statement_contact_email' => '',
+        'statement_contact_phone' => '',
+        'statement_response_days' => '',
+        'statement_feedback_contact' => '',
+        'statement_fix_date' => '',
+        'cookie_selector' => '',
+        'extra_css' => '',
+    ];
+}
 
 } catch (Throwable $e) {
     debugLog("FATAL ERROR: " . $e->getMessage());
