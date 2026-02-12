@@ -115,17 +115,24 @@ require_once __DIR__ . '/includes/header.php'; ?>
 
 
 
-    <div class="row">
-        <div class="col-12">
             <div class="card mb-4">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <span>Queued Jobs (Next 50)</span>
-                    <div id="bulkActions" class="d-none">
-                        <select id="bulkActionSelect" class="form-select form-select-sm d-inline-block w-auto me-2">
-                            <option value="">Bulk Actions...</option>
-                            <option value="remove">Remove from Queue</option>
-                        </select>
-                        <button class="btn btn-primary btn-sm" onclick="executeBulkAction()">Apply</button>
+                    <div>
+                        <span>Worker Queue</span>
+                        <span class="badge bg-light text-dark border ms-2" id="queuePageIndicator">Page 1</span>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <div id="bulkActions" class="d-none me-3">
+                            <select id="bulkActionSelect" class="form-select form-select-sm d-inline-block w-auto me-2">
+                                <option value="">Bulk Actions...</option>
+                                <option value="remove">Remove from Queue</option>
+                            </select>
+                            <button class="btn btn-primary btn-sm" onclick="executeBulkAction()">Apply</button>
+                        </div>
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-secondary" id="btnPrevQueue" onclick="changeQueuePage(-1)" disabled>&laquo; Prev</button>
+                            <button class="btn btn-outline-secondary" id="btnNextQueue" onclick="changeQueuePage(1)" disabled>Next &raquo;</button>
+                        </div>
                     </div>
                 </div>
                 <div class="card-body">
@@ -172,6 +179,13 @@ require_once __DIR__ . '/includes/header.php'; ?>
     <script>
         let isSelectionActive = false;
         let selectedIds = new Set();
+        let currentQueuePage = 1;
+
+        function changeQueuePage(delta) {
+            currentQueuePage += delta;
+            if (currentQueuePage < 1) currentQueuePage = 1;
+            updateStats();
+        }
 
         function toggleSelectAll() {
             const master = document.getElementById('selectAllQueue');
@@ -277,7 +291,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
             // Pause updates if user is selecting items to prevent UI jumping
             if (isSelectionActive) return;
 
-            fetch('api/worker_stats.php')
+            fetch(`api/worker_stats.php?q_page=${currentQueuePage}`)
                 .then(response => response.json())
                 .then(data => {
                     // Worker Status
@@ -308,9 +322,20 @@ require_once __DIR__ . '/includes/header.php'; ?>
                     // Queue Count
                     document.getElementById('queueCount').innerText = data.queued;
 
+                    // Pagination Logic
+                    if (data.queued_pagination) {
+                        const pg = data.queued_pagination;
+                        const totalP = Math.ceil(pg.total_queued / pg.limit) || 1;
+                        document.getElementById('queuePageIndicator').innerText = `Page ${pg.current_page} of ${totalP}`;
+
+                        document.getElementById('btnPrevQueue').disabled = (pg.current_page <= 1);
+                        // If we are on the last page or beyond (e.g. items deleted), disable next
+                        document.getElementById('btnNextQueue').disabled = (pg.current_page >= totalP);
+                    }
+
                     // Queued Pages List
                     const queuedTableBody = document.getElementById('queuedJobsTable');
-                    if (data.queued_list.length === 0) {
+                    if (!data.queued_list || data.queued_list.length === 0) {
                             queuedTableBody.innerHTML = '<tr><td colspan="3" class="text-center">Queue empty.</td></tr>';
                     } else {
                         queuedTableBody.innerHTML = data.queued_list.map(job => `

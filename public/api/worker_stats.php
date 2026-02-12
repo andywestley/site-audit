@@ -25,14 +25,22 @@ $stmt = $pdo->query("SELECT value FROM settings WHERE key = 'worker_last_run'");
 $lastRun = $stmt->fetchColumn();
 
 // 2.6 Queued List
-$queuedList = $pdo->query("
+$qPage = isset($_GET['q_page']) ? (int)$_GET['q_page'] : 1;
+$qLimit = isset($_GET['q_limit']) ? (int)$_GET['q_limit'] : 50;
+$qOffset = ($qPage - 1) * $qLimit;
+
+$queuedList = $pdo->prepare("
     SELECT p.id, p.url, s.name as site_name 
     FROM pages p 
     JOIN sites s ON p.site_id = s.id 
     WHERE p.status IN ('queued', 'new')
     ORDER BY p.last_checked ASC, p.id ASC 
-    LIMIT 50
-")->fetchAll(PDO::FETCH_ASSOC);
+    LIMIT :limit OFFSET :offset
+");
+$queuedList->bindValue(':limit', $qLimit, PDO::PARAM_INT);
+$queuedList->bindValue(':offset', $qOffset, PDO::PARAM_INT);
+$queuedList->execute();
+$queuedList = $queuedList->fetchAll(PDO::FETCH_ASSOC);
 
 
 
@@ -186,6 +194,11 @@ echo json_encode([
     'recent_jobs' => $recentJobs,
     'worker_last_run' => $lastRun,
     'queued_list' => $queuedList,
+    'queued_pagination' => [
+        'current_page' => $qPage,
+        'limit' => $qLimit,
+        'total_queued' => $queued + ($stats['new'] ?? 0) // Queued + New are both in the list
+    ],
     'crawler_status' => [
         'running' => $crawlerRunning,
         'last_active' => $lastActive,
