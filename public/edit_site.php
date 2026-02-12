@@ -28,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $enabled = isset($_POST['enabled']) ? 1 : 0;
         $frequency = $_POST['frequency'] ?? 'hourly';
         $scan_time = $_POST['scan_time'] ?? '00:00';
+        $scan_day = (int)($_POST['scan_day'] ?? 1); // 1 = Monday
         
         $discovery_mode = $_POST['discovery_mode'] ?? 'sitemap';
         $max_pages = (int)($_POST['max_pages'] ?? 100);
@@ -49,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $target_level = $_POST['target_level'] ?? 'AA';
         
         $sql = "UPDATE sites SET 
-                name = ?, enabled = ?, frequency = ?, scan_time = ?,
+                name = ?, enabled = ?, frequency = ?, scan_time = ?, scan_day = ?,
                 org_name = ?, statement_contact_email = ?, statement_contact_phone = ?,
                 statement_response_days = ?, statement_feedback_contact = ?, statement_fix_date = ?,
                 cookie_selector = ?, extra_css = ?,
@@ -59,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
         $stmt = $pdo->prepare($sql);
         $stmt->execute([
-            $name, $enabled, $frequency, $scan_time,
+            $name, $enabled, $frequency, $scan_time, $scan_day,
             $org_name, $statement_contact_email, $statement_contact_phone,
             $statement_response_days, $statement_feedback_contact, $statement_fix_date,
             $cookie_selector, $extra_css,
@@ -225,19 +226,128 @@ require_once __DIR__ . '/includes/header.php';
                                     
                                     <div class="col-12"><hr class="my-2"></div>
                                     
-                                    <div class="col-md-6">
+                                    <div class="col-md-4">
                                         <label class="form-label">Scan Frequency</label>
-                                        <select name="frequency" class="form-select">
+                                        <select name="frequency" id="freqSelect" class="form-select">
                                             <option value="hourly" <?= ($site['frequency'] ?? '') === 'hourly' ? 'selected' : '' ?>>Hourly</option>
                                             <option value="daily" <?= ($site['frequency'] ?? '') === 'daily' ? 'selected' : '' ?>>Nightly (Daily)</option>
                                             <option value="weekly" <?= ($site['frequency'] ?? '') === 'weekly' ? 'selected' : '' ?>>Weekly</option>
                                             <option value="cron" <?= ($site['frequency'] ?? '') === 'cron' ? 'selected' : '' ?>>Continuous (Every CRON)</option>
                                         </select>
                                     </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label">Preferred Scan Time (Nightly/Weekly)</label>
+                                    <div class="col-md-4" id="daySelectGroup" style="display:none;">
+                                        <label class="form-label">Day of Week</label>
+                                        <select name="scan_day" class="form-select">
+                                            <option value="1" <?= ($site['scan_day'] ?? 1) == 1 ? 'selected' : '' ?>>Monday</option>
+                                            <option value="2" <?= ($site['scan_day'] ?? 1) == 2 ? 'selected' : '' ?>>Tuesday</option>
+                                            <option value="3" <?= ($site['scan_day'] ?? 1) == 3 ? 'selected' : '' ?>>Wednesday</option>
+                                            <option value="4" <?= ($site['scan_day'] ?? 1) == 4 ? 'selected' : '' ?>>Thursday</option>
+                                            <option value="5" <?= ($site['scan_day'] ?? 1) == 5 ? 'selected' : '' ?>>Friday</option>
+                                            <option value="6" <?= ($site['scan_day'] ?? 1) == 6 ? 'selected' : '' ?>>Saturday</option>
+                                            <option value="0" <?= ($site['scan_day'] ?? 1) == 0 ? 'selected' : '' ?>>Sunday</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4" id="timeSelectGroup">
+                                        <label class="form-label">Preferred Scan Time</label>
                                         <input type="time" name="scan_time" class="form-control" value="<?= htmlspecialchars($site['scan_time'] ?? '00:00') ?>">
                                     </div>
+
+                                    <div class="col-12 mt-3" id="scheduleVisualizer" style="display:none;">
+                                        <label class="form-label small fw-bold text-muted">Weekly Schedule Heatmap</label>
+                                        <div class="border rounded p-2 bg-white">
+                                            <div id="scheduleGrid" class="d-flex justify-content-between text-center small">
+                                                <!-- Grid Generated by JS -->
+                                                <div class="text-muted p-3">Loading schedule...</div>
+                                            </div>
+                                            <div class="mt-2 text-end">
+                                                <small class="text-muted fst-italic" id="scheduleMeta">Select a day/time to see conflicts.</small>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <script>
+                                        const freqSelect = document.getElementById('freqSelect');
+                                        const dayGroup = document.getElementById('daySelectGroup');
+                                        const timeGroup = document.getElementById('timeSelectGroup');
+                                        const visualizer = document.getElementById('scheduleVisualizer');
+                                        const grid = document.getElementById('scheduleGrid');
+                                        
+                                        function updateFreqUI() {
+                                            const val = freqSelect.value;
+                                            if (val === 'weekly') {
+                                                dayGroup.style.display = 'block';
+                                                timeGroup.style.display = 'block';
+                                                visualizer.style.display = 'block';
+                                                loadSchedules();
+                                            } else if (val === 'daily') {
+                                                dayGroup.style.display = 'none';
+                                                timeGroup.style.display = 'block';
+                                                visualizer.style.display = 'none';
+                                            } else {
+                                                dayGroup.style.display = 'none';
+                                                timeGroup.style.display = 'none';
+                                                visualizer.style.display = 'none';
+                                            }
+                                        }
+
+                                        freqSelect.addEventListener('change', updateFreqUI);
+                                        // Init
+                                        // Wait for DOM to be fully ready if needed, but script is at end of body usually. 
+                                        // Since we are inside the tab content, safe to run immediately or soon.
+                                        setTimeout(updateFreqUI, 100);
+
+                                        function loadSchedules() {
+                                            fetch('api/schedules.php')
+                                                .then(r => r.json())
+                                                .then(data => {
+                                                    if(data.success) renderGrid(data.schedules);
+                                                });
+                                        }
+
+                                        function renderGrid(schedules) {
+                                            const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                                            // 0-6
+                                            
+                                            let html = '';
+                                            
+                                            // Create 7 columns
+                                            days.forEach((d, idx) => {
+                                                // Find jobs on this day
+                                                const jobs = schedules.filter(s => s.day == idx && s.frequency === 'weekly');
+                                                const jobCount = jobs.length;
+                                                
+                                                // Opacity based on count
+                                                let bgClass = 'bg-light';
+                                                let borderClass = 'border-light';
+                                                if (jobCount > 0) {
+                                                    bgClass = jobCount > 2 ? 'bg-danger text-white' : 'bg-success-subtle text-dark';
+                                                    if (jobCount > 5) bgClass = 'bg-dark text-white';
+                                                }
+
+                                                // Current Selection Highlight
+                                                const selectedDay = document.querySelector('select[name="scan_day"]').value;
+                                                const isSelected = (idx == selectedDay);
+                                                if (isSelected) borderClass = 'border-primary border-3';
+
+                                                html += `
+                                                    <div class="flex-fill p-2 m-1 rounded border ${bgClass} ${borderClass}" style="min-width: 50px;">
+                                                        <div class="fw-bold">${d}</div>
+                                                        <div class="small">${jobCount} active</div>
+                                                    </div>
+                                                `;
+                                            });
+                                            
+                                            grid.innerHTML = html;
+                                            
+                                            // Update meta text
+                                            const total = schedules.length;
+                                            document.getElementById('scheduleMeta').innerText = `${total} active schedules found across system.`;
+                                        }
+                                        
+                                        // Re-render on day change to move highlight
+                                        const daySelect = document.querySelector('select[name="scan_day"]');
+                                        if(daySelect) daySelect.addEventListener('change', () => loadSchedules());
+                                    </script>
 
                                     <div class="col-12"><hr class="my-2"></div>
 

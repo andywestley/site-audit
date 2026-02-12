@@ -34,7 +34,7 @@ class Scheduler {
         const targetTimeToday = new Date(now);
         targetTimeToday.setHours(targetH, targetM, 0, 0);
 
-        logger.debug(`Site [${site.name}]: Freq=${freq}, LastScan=${site.last_scan_date || 'Never'}, Target=${targetTimeToday.toLocaleTimeString()}`);
+        logger.debug(`Site [${site.name}]: Freq=${freq}, Day=${site.scan_day || 1}, LastScan=${site.last_scan_date || 'Never'}, Target=${targetTimeToday.toLocaleTimeString()}`);
 
         if (freq === 'cron') {
             // Continuous: Check pending jobs
@@ -58,11 +58,23 @@ class Scheduler {
             }
 
         } else if (freq === 'weekly') {
-            if ((nowMs - lastScanMs) > 7 * 24 * 3600 * 1000) {
-                let effectiveTarget = new Date(targetTimeToday);
+            const scanDay = (site.scan_day !== undefined && site.scan_day !== null) ? parseInt(site.scan_day) : 1;
+            const currentDay = now.getDay(); // 0-6
+
+            // Logic: Is it the right day? Is it past the time? Has it been > 6 days?
+            if (currentDay === scanDay) {
+                let effectiveTarget = new Date(targetTimeToday); // Time on *this* day
                 if (now >= effectiveTarget) {
-                    shouldScan = true;
+                    // Check if we already ran this week (e.g. last scan was < 6 days ago)
+                    // 6 days = 518400000 ms
+                    if ((nowMs - lastScanMs) > 518400000) {
+                        shouldScan = true;
+                    }
                 }
+            } else {
+                // Optimization: If we strictly enforce day, we do nothing. 
+                // If we wanted catch-up for missed days, we'd need complex logic here.
+                // For "Impact Management", strict day is better to avoid thundering herds.
             }
         }
 
