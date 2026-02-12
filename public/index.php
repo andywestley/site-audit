@@ -19,79 +19,7 @@ $breadcrumbs = [
     ['label' => 'Home']
 ];
 
-// Handle Site Addition
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add_site') {
-    $name = $_POST['name'];
-    $url = $_POST['url'];
-    $frequency = $_POST['frequency'] ?? 'hourly';
-    $scan_time = $_POST['scan_time'] ?? '00:00';
-
-    if ($name && $url) {
-        if (!class_exists('\App\SitemapParser')) die("Error: SitemapParser class not found. Run 'composer dump-autoload'.");
-
-        try {
-
-            // Auto-detect mode
-            $isSitemap = str_ends_with(strtolower($url), '.xml');
-            $discovery_mode = $isSitemap ? 'sitemap' : 'crawl';
-            
-            // Flags
-            $run_crawl_on_import = isset($_POST['run_crawl_on_import']) ? 1 : 0;
-            $initial_scan = isset($_POST['initial_scan']) ? 1 : 0;
-            
-            $target_version = $_POST['target_version'] ?? '2.2';
-            $target_level = $_POST['target_level'] ?? 'AA';
-
-            // Insert Site
-            $stmt = $pdo->prepare("INSERT INTO sites (name, base_url, frequency, scan_time, last_scan_date, enabled, discovery_mode, run_crawl_on_import, target_version, target_level) VALUES (?, ?, ?, ?, NULL, 1, ?, ?, ?, ?)");
-            $stmt->execute([$name, $url, $frequency, $scan_time, $discovery_mode, $run_crawl_on_import, $target_version, $target_level]);
-            $site_id = $pdo->lastInsertId();
-            
-            // Import Pages (Only if Sitemap)
-            if ($isSitemap) {
-                // Sitemap logic remains same for synchronous first load to show pages immediately
-                $parser = new \App\SitemapParser($db);
-                try {
-                    $urls = $parser->parse($url);
-                    $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
-                    foreach ($urls as $pageUrl) {
-                        $status = $parser->isExcluded($pageUrl) ? 'excluded' : 'new';
-                        $stmt->execute([$site_id, $pageUrl, $status]);
-                    }
-                } catch (Exception $e) {
-                    error_log("Sitemap parse error: " . $e->getMessage());
-                }
-            } 
-            
-            // Initial Scan Trigger
-            if ($initial_scan) {
-                // Trigger CLI Import in Background
-                $script = __DIR__ . '/cli_import.php';
-                $logFile = __DIR__ . '/../logs/cli_debug.txt';
-                
-                // Determine PHP Path (Copy-Pasta from edit_site.php basically)
-                $phpBin = 'php'; 
-                if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
-                    $detected = @exec("which php");
-                    if ($detected) $phpBin = $detected;
-                }
-                
-                $cmd = "\"$phpBin\" \"$script\" $site_id";
-                
-                if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
-                    pclose(popen("start /B $cmd", "r")); 
-                } else {
-                    exec("$cmd >> \"$logFile\" 2>&1 &");
-                }
-            }
-
-            header("Location: /"); // Restart to show
-            exit;
-        } catch (\Throwable $e) {
-            die("Error adding site: " . htmlspecialchars($e->getMessage()));
-        }
-    }
-}
+// Handle Site Addition Logic Removed - Moved to edit_site.php
 
 // Fetch Sites
 try {
@@ -109,7 +37,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
             <div class="card mb-4">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Monitored Sites</h5>
-                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addSiteModal">Add New Site</button>
+                    <a href="edit_site.php" class="btn btn-primary btn-sm">Add New Site</a>
                 </div>
                 <div class="card-body">
                     <?php if (count($sites) > 0): ?>
@@ -330,81 +258,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
         </div>
     </div>
 
-    <!-- Add Site Modal -->
-    <div class="modal fade" id="addSiteModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <form method="post">
-                    <input type="hidden" name="action" value="add_site">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Add New Site</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label">Site Name</label>
-                            <input type="text" name="name" class="form-control" required>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Site URL or Sitemap XML</label>
-                            <input type="url" name="url" class="form-control" placeholder="https://example.com/ or https://example.com/sitemap.xml" required>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Scan Frequency</label>
-                            <select name="frequency" class="form-select">
-                                <option value="hourly">Hourly</option>
-                                <option value="daily">Nightly (Daily)</option>
-                                <option value="weekly">Weekly</option>
-                                <option value="cron">Continuous (Every CRON)</option>
-                            </select>
-                            <div class="form-text">Pages will be queued automatically based on this schedule.</div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label">Preferred Scan Time (for Nightly/Weekly)</label>
-                            <input type="time" name="scan_time" class="form-control" value="00:00">
-                        </div>
+    <!-- Add Site Modal Removed -->
 
-                        <div class="mb-3 p-3 bg-light rounded border border-warning-subtle">
-                            <h6 class="small fw-bold text-muted mb-2 text-uppercase"><i class="bi bi-bullseye me-2"></i>Audit Mandate & Compliance Target</h6>
-                            <p class="small text-muted mb-3">Define your target mandate. Failing grades within this target will penalize your <strong>primary score</strong>. Issues outside this target are tracked as recommendations.</p>
-                            
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label small fw-bold">Target WCAG Version</label>
-                                    <select name="target_version" class="form-select form-select-sm">
-                                        <option value="2.2" selected>WCAG 2.2 (Current Standard)</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label small fw-bold">Compliance Level</label>
-                                    <select name="target_level" class="form-select form-select-sm">
-                                        <option value="A">Level A (Minimum)</option>
-                                        <option value="AA" selected>Level AA (Standard)</option>
-                                        <option value="AAA">Level AAA (Optimal)</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="mb-3 p-3 bg-light rounded border">
-                            <h6 class="small fw-bold text-muted mb-2">Discovery Options</h6>
-                            <div class="form-check form-switch mb-2">
-                                <input class="form-check-input" type="checkbox" name="run_crawl_on_import" id="add_run_crawl_on_import">
-                                <label class="form-check-label small" for="add_run_crawl_on_import">Auto-Run Discovery on Import (before every scan)</label>
-                            </div>
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" name="initial_scan" id="add_initial_scan" checked>
-                                <label class="form-check-label small" for="add_initial_scan">Run Initial Scan/Crawl Immediately</label>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                        <button type="submit" class="btn btn-primary">Add Site & Import Pages</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

@@ -163,9 +163,13 @@ $site = $stmt->fetch(PDO::FETCH_ASSOC);
 }
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => $site['name'], 'url' => "site.php?id=$id"],
-    ['label' => 'Settings']
 ];
+if ($id) {
+    $breadcrumbs[] = ['label' => $site['name'], 'url' => "site.php?id=$id"];
+    $breadcrumbs[] = ['label' => 'Settings'];
+} else {
+    $breadcrumbs[] = ['label' => 'Add New Site'];
+}
 
 require_once __DIR__ . '/includes/header.php';
 ?>
@@ -186,9 +190,11 @@ require_once __DIR__ . '/includes/header.php';
                         <li class="nav-item">
                             <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#statement" type="button">Statement</button>
                         </li>
+                        <?php if ($id): ?>
                         <li class="nav-item ms-auto">
                             <button class="nav-link text-danger fw-bold" data-bs-toggle="tab" data-bs-target="#danger" type="button">Danger Zone</button>
                         </li>
+                        <?php endif; ?>
                     </ul>
                 </div>
                 
@@ -200,12 +206,12 @@ require_once __DIR__ . '/includes/header.php';
                         </div>
                     <?php endif; ?>
 
-                    <form method="post" action="edit_site.php?id=<?= $id ?>" id="siteForm">
+                    <form method="post" action="edit_site.php<?= $id ? '?id=' . $id : '' ?>" id="siteForm">
                         <div class="tab-content">
                             
                             <!-- TAB: GENERAL -->
                             <div class="tab-pane fade show active" id="general">
-                                <h5 class="mb-3 text-secondary">General Settings</h5>
+                                <h5 class="mb-3 text-secondary"><?= $id ? 'Edit Site Settings' : 'Add New Site' ?></h5>
                                 <div class="row g-3">
                                     <div class="col-md-8">
                                         <label for="name" class="form-label">Site Name</label>
@@ -220,8 +226,12 @@ require_once __DIR__ . '/includes/header.php';
                                     </div>
                                     <div class="col-12">
                                         <label for="base_url" class="form-label">Base URL / Sitemap</label>
-                                        <input type="text" class="form-control bg-light" id="base_url" value="<?= htmlspecialchars($site['base_url']) ?>" readonly>
-                                        <div class="form-text">To change the URL, verify a new site and delete this one.</div>
+                                        <input type="text" class="form-control <?= $id ? 'bg-light' : '' ?>" id="base_url" name="base_url" value="<?= htmlspecialchars($site['base_url']) ?>" <?= $id ? 'readonly' : '' ?> placeholder="https://example.com/sitemap.xml">
+                                        <?php if ($id): ?>
+                                            <div class="form-text">To change the URL, verify a new site and delete this one.</div>
+                                        <?php else: ?>
+                                            <div class="form-text">Enter the homepage URL or full sitemap XML URL.</div>
+                                        <?php endif; ?>
                                     </div>
                                     
                                     <div class="col-12"><hr class="my-2"></div>
@@ -501,6 +511,7 @@ require_once __DIR__ . '/includes/header.php';
                             </div>
 
                             <!-- TAB: DANGER ZONE -->
+                            <?php if ($id): ?>
                             <div class="tab-pane fade" id="danger">
                                 <h5 class="mb-3 text-danger">Actions & Danger Zone</h5>
                                 
@@ -524,12 +535,19 @@ require_once __DIR__ . '/includes/header.php';
                                     </div>
                                 </div>
                             </div>
+                            <?php endif; ?>
 
                         </div>
                         
-                        <div class="border-top mt-4 pt-3 text-end">
-                            <a href="index.php" class="btn btn-light me-2">Cancel</a>
-                            <button type="submit" name="action" value="update" class="btn btn-success px-4">Save Changes</button>
+                        <div class="border-top mt-4 pt-3 d-flex justify-content-end align-items-center gap-2">
+                             <?php if (!$id): ?>
+                                <div class="form-check form-switch me-3">
+                                    <input class="form-check-input" type="checkbox" name="initial_scan" id="initial_scan" value="1" checked>
+                                    <label class="form-check-label" for="initial_scan">Run Initial Scan Successfully</label>
+                                </div>
+                             <?php endif; ?>
+                            <a href="index.php" class="btn btn-light">Cancel</a>
+                            <button type="submit" name="action" value="<?= $id ? 'update' : 'create' ?>" class="btn btn-success px-4"><?= $id ? 'Save Changes' : 'Create Site' ?></button>
                         </div>
                     </form>
                 </div>
@@ -538,6 +556,7 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <!-- Delete Modal -->
+    <?php if ($id): ?>
     <div class="modal fade" id="deleteModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
@@ -559,5 +578,6 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
