@@ -356,6 +356,28 @@ require_once __DIR__ . '/includes/header.php';
                                         freqSelect.addEventListener('change', updateFreqUI);
                                         setTimeout(updateFreqUI, 100);
 
+                                        // Click Handler for Grid Cells
+                                        function selectSlot(day, hour) {
+                                            const daySelect = document.querySelector('select[name="scan_day"]');
+                                            const timeInput = document.querySelector('input[name="scan_time"]');
+                                            
+                                            if (daySelect) {
+                                                daySelect.value = day;
+                                                daySelect.dispatchEvent(new Event('change'));
+                                            }
+                                            
+                                            if (timeInput) {
+                                                timeInput.value = `${hour.toString().padStart(2, '0')}:00`;
+                                                timeInput.dispatchEvent(new Event('change'));
+                                            }
+                                            
+                                            // Ensure Frequency is Weekly if they click a specific day slot so it makes sense?
+                                            // The user might be in Daily mode. Clicking a slot in Daily mode implies...
+                                            // If they click, they probably expect that specific day/time.
+                                            // But if they are in Daily mode, the Day doesn't matter (hidden).
+                                            // Let's just update the values. If they switch to Weekly later, the Day is set.
+                                        }
+
                                         function loadSchedules() {
                                             fetch('api/schedules.php')
                                                 .then(r => r.json())
@@ -379,19 +401,10 @@ require_once __DIR__ . '/includes/header.php';
 
                                                 for (let d = 0; d < 7; d++) {
                                                     // Filter jobs for this specific Day + Hour
-                                                    // Note: 'time' is "HH:MM". We just check start hour.
-                                                    
                                                     const jobs = schedules.filter(s => {
                                                         const sHour = parseInt(s.time.split(':')[0]);
-                                                        
-                                                        if (s.frequency === 'daily') {
-                                                            // Daily runs on this hour every day
-                                                            return sHour === h;
-                                                        }
-                                                        if (s.frequency === 'weekly') {
-                                                            // Weekly runs on specific day and hour
-                                                            return s.day === d && sHour === h;
-                                                        }
+                                                        if (s.frequency === 'daily') return sHour === h;
+                                                        if (s.frequency === 'weekly') return s.day === d && sHour === h;
                                                         return false;
                                                     });
 
@@ -407,8 +420,6 @@ require_once __DIR__ . '/includes/header.php';
                                                     const selHour = selTime ? parseInt(selTime.split(':')[0]) : 0;
                                                     
                                                     let borderClass = 'border-light';
-                                                    // If User picked Weekly: Highlight specific (Day, Hour)
-                                                    // If User picked Daily: Highlight (All Days, Hour)
                                                     const isWeekly = freqSelect.value === 'weekly';
                                                     const isDaily = freqSelect.value === 'daily';
 
@@ -425,8 +436,9 @@ require_once __DIR__ . '/includes/header.php';
 
                                                     html += `
                                                         <div class="rounded border ${bgClass} ${borderClass} text-center" 
-                                                             style="height: 20px; cursor: default;" 
+                                                             style="height: 20px; cursor: pointer;" 
                                                              title="${title}"
+                                                             onclick="selectSlot(${d}, ${h})"
                                                              data-bs-toggle="tooltip">
                                                              ${count > 0 ? count : ''}
                                                         </div>
@@ -442,7 +454,7 @@ require_once __DIR__ . '/includes/header.php';
 
                                             // Meta
                                             const total = schedules.length;
-                                            document.getElementById('scheduleMeta').innerText = `${total} schedules found. Hover cells for details.`;
+                                            document.getElementById('scheduleMeta').innerText = `${total} schedules found. Click a cell to set time.`;
                                         }
                                         
                                         // Re-render listeners
