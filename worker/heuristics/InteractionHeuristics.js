@@ -335,9 +335,9 @@ class InteractionHeuristics {
 
                 issues.push({
                     code: 'layout-shift',
-                    message: `Unexpected Layout Shift detected (CLS: ${score.toFixed(3)})`,
+                    message: 'Unexpected Layout Shift detected',
                     type: score > 0.1 ? 'error' : 'warning',
-                    context: `[Step ${stepNum}: Layout Shift] ${contextStr || 'Content'} shifted unexpectedly.`,
+                    context: `[Step ${stepNum}: Layout Shift] ${contextStr || 'Content'} shifted unexpectedly (CLS: ${score.toFixed(3)}).`,
                     selector: shift.target && shift.target.selector ? shift.target.selector : 'body',
                     wcag: 'visual-stability',
                     lineNumber: ln,
