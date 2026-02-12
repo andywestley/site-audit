@@ -8,11 +8,12 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
 *   **Powered by Puppeteer**: Uses **Headless Chrome** and `axe-core` to scan pages exactly as users see them, including full support for JavaScript-rendered content (SPA/React/Vue).
 *   **Hybrid Weighted Scoring**: Uses a sophisticated algorithm combining Compliance (60%), Best Practices (20%), and Excellence (20%). Critical errors (WCAG A/AA) carry heavy weight using logarithmic decay, ensuring a fair score that highlights serious issues without being skewed by minor suggestions.
 *   **Self-Healing Worker**: 
-    *   **Auto-Reset**: Automatically clears "zombie" jobs if the worker crashes.
-    *   **Resource Locking**: Prevents multiple worker instances from running simultaneously (anti-pileup).
-    *   **Efficient Scanning**: Reuses a single browser instance for batch processing, significantly reducing memory and CPU load.
+    *   **Heartbeat Locking**: Uses a real-time heartbeat mechanism to prevent multiple worker instances from running simultaneously (anti-pileup).
+    *   **Auto-Reset**: Automatically clears "zombie" jobs if the worker crashes or hangs.
+    *   **Memory Guard**: Automatically terminates and restarts if memory usage exceeds **800MB**, preventing server-side leaks.
+    *   **Shared Browser instance**: Reuses a single browser instance for batch processing, significantly reducing memory and CPU overhead compared to per-page launches.
     *   **Auto-Import**: Automatically discovers new pages from sitemaps before every scan.
-    *   **Anti-Hang**: Includes timeouts to prevent complex pages from stalling the queue.
+*   **Anti-Hang**: Includes robust timeouts and navigation safeguards to prevent complex pages from stalling the queue.
 *   **Hybrid Architecture**: Node.js worker handles browsing/scanning; PHP handles reporting and UI.
 
 ### Dashboard & Reporting (PHP)
@@ -44,10 +45,12 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
 
 ### Real-Time Monitoring
 *   **Live Status Dashboard**: (`/monitor.php`) A dedicated view for ops/admins to watch the system in real-time.
-*   **Worker State**: See if the background worker is IDLE, PROCESSING, or OFFLINE.
+*   **System Resource Tracking**: Watch **Load Average**, **System Memory**, and total **Node/Chrome processes** directly from the dashboard.
+*   **Worker State**: See if the background worker is IDLE, PROCESSING, or OFFLINE with heartbeat detection.
 *   **Live Logs**: Stream the last 20 lines of the application and worker logs directly in the browser.
 *   **Queue Health**: Visual indicators for pending jobs and average scan times.
 *   **Crawler Control**: Manually trigger the discovery crawler and watch its progress via the output stream.
+*   **Emergency Pruning**: One-click tool to kill orphaned Chrome processes and free system resources.
 
 ### Discovery Crawler
 For sites without a standardized `sitemap.xml`, the system includes a **Discovery Crawler** that autonomously builds the page list.
@@ -66,7 +69,7 @@ For sites without a standardized `sitemap.xml`, the system includes a **Discover
 ### Target Compliance & Audit Mandates
 The system is designed to audit against specific legal mandates while simultaneously tracking overall accessibility "Excellence".
 
-*   **WCAG 2.2 Baseline**: The application is standardized to **WCAG 2.2** as the minimum required version. Options for legacy 2.0 and 2.1 has been deprecated to ensure all audits meet modern standards.
+*   **WCAG 2.2 Baseline**: The application is standardized to **WCAG 2.2** as the minimum required version. Legacy 2.0 and 2.1 options remain compatible but 2.2 is the recommended audit baseline.
 *   **Custom Compliance Levels**: Sites can be configured to target **Level A**, **Level AA** (Standard), or **Level AAA** (Optimal).
 *   **Intelligent Penalty Filtering**: The core **Compliance Score** only reflects failures within the chosen mandate. For example, if a site targets AA, AAA failures are tracked for "Excellence" but do not lower the primary compliance grade.
 *   **Dynamic Visual Highlighting**: The dashboard automatically dims ("lowlights") issues that fall outside the current audit scope, allowing teams to focus on their primary legal requirements first.
@@ -86,6 +89,17 @@ Maintains clean, actionable reports by allowing practitioners to flag issues tha
     *   **Audit Trail**: A dedicated "Remediated & Ignored" log allows compliance officers to review and revoke decisions.
 *   **Status Types**: Supports `False Positive`, `Won't Fix`, `Misidentified`, `Needs Review`, and `Third-Party Issue`.
 
+### Advanced Scanning Logic
+
+#### Interactive Interactivity Metrics
+The tool now calculates an **Interactivity Score** based on the density of buttons, inputs, and complex widgets found on a page. This metric helps prioritize pages that require deeper manual or journey-based testing.
+
+#### Smart Issue Deduplication
+To prevent "alert fatigue" during user journeys, the scanner employs sophisticated deduplication:
+*   **Contextual Fingerprinting**: Issues are hashed by rule, selector, and DOM context.
+*   **Signature Awareness**: If a user action (like a click) doesn't change the page structure (e.g., a tab switch), repeating issues are automatically suppressed.
+*   **Global vs Page Scope**: Systemic issues (like header errors) are identified and can be addressed site-wide.
+
 ### The "Trinity" Analysis Model
 
 The tool employs a three-pillared approach ("The Trinity") to ensure comprehensive coverage, combining static code analysis with dynamic behavioral testing and exploratory discovery.
@@ -103,14 +117,14 @@ The tool employs a three-pillared approach ("The Trinity") to ensure comprehensi
 *   **Goal**: Verify that key tasks can be completed by assistive technology users.
 
 #### 3. Heuristic Discovery (Exploratory)
-*   **Method**: "Monkey Testing" - Autonomous random exploration of page interactions.
-*   **Technique**: The scanner clicks random interactive elements (buttons, tabs, inputs) to trigger dynamic states that static analysis misses and linear journeys might overlook.
-*   **Coverage**: Unpredictable edge cases and complex UI widgets.
+*   **Method**: **Passive Heuristics & Explorer** - Systematic and automated exploration of page interactions.
+*   **Technique**: The scanner identifies interactive elements (buttons, tabs, inputs) and triggers dynamic states to find issues that static analysis misses and linear journeys might overlook. 
+*   **Passive Coverage**: Automatically checks for visual and focus defects (e.g., focus occlusion) during every static scan.
 *   **Goal**: Find "unknown unknowns" like focus traps in non-critical widgets or logic errors in complex applications.
 
 ### Scoring Algorithm (The "Composite Score")
 
-The final score is a weighted average of these three pillars (configurable), prioritizing the **Static Score (60%)** as the baseline, with **Journey (20%)** and **Heuristic (20%)** scores rewarding functional robustness.
+The final score is a weighted average of these three pillars (configurable), prioritizing the **Static Score (60%)** as the baseline, with **Journey (20%)** and **Exploratory (20%)** scores rewarding functional robustness and interactivity.
 
 #### 1. Component Scoring (Smart Density)
 Both Static and Interactive analyses produce a score (0-100) based on three factors:
@@ -163,15 +177,15 @@ The scanner's journey and monkey testing logic uses a modular "Plugin" system to
     *   **Logic**: Monitors content that appears and disappears within < 3 seconds.
     *   **Detection**: Flags toasts or messages that vanish too quickly for reading.
 
-#### In Development (Stubbed):
+10. **Focus Occlusion (WCAG 2.4.11)**
+    *   **Logic**: Checks if the focused element is physically obscured by sticky headers, footers, or cookie banners.
+    *   **Detection**: Flags controls that are hidden behind other elements when focused.
 
-The following checks are architected and stubbed in the codebase for future implementation:
-
-10. **Color Dependency (WCAG 1.4.1)**: Analysis of screenshots to detect color-coded information.
-11. **Pointer Gestures (WCAG 2.5.1)**: Detection of complex touch handlers (drag/pinch) without click alternatives.
-12. **Motion Actuation (WCAG 2.5.4)**: Detection of device motion listeners (shake/tilt).
-13. **Timed Session Expiry (WCAG 2.2.1)**: Monitoring for meta-refresh or JS timers without extension options.
-14. **Visual-Only CAPTCHA (WCAG 1.1.1)**: Identification of image-based CAPTCHAs lacking audio/text alternatives.
+11. **Color Dependency (WCAG 1.4.1)**: Analysis of DOM and styles to detect potential color-coded information.
+12. **Pointer Gestures (WCAG 2.5.1)**: Detection of complex touch handlers (drag/pinch) without click alternatives.
+13. **Motion Actuation (WCAG 2.5.4)**: Detection of device motion listeners (shake/tilt).
+14. **Timed Session Expiry (WCAG 2.2.1)**: Monitoring for meta-refresh or JS timers without extension options.
+15. **Visual-Only CAPTCHA (WCAG 1.1.1)**: Identification of image-based CAPTCHAs lacking audio/text alternatives.
 
 ### Modular PHP Architecture
 
@@ -212,6 +226,9 @@ This separation ensures that business logic (Scoring), data access (Repositories
         *   **Leave Visible**: Does nothing (useful if you want to test the banner itself).
     *   **Log Management**:
         *   **Log Rotation**: Automatically rotates log files (to `.bak`) when they exceed a configurable size limit (Default: 5MB), ensuring server disk space is protected.
+    *   **System Resource Monitoring**: 
+        *   **Real-time Stats**: Watch CPU Load, Memory usage, and process counts from the Monitor dashboard.
+        *   **Chrome Pruning**: Manually kill orphaned browser instances if they accumulate during server crashes.
 
 ## AI-Assisted Development
 This project uses **[Antigravity](https://gemini.google.com/antigravity)** or other AI coding assistants. 
@@ -253,7 +270,13 @@ The Node.js worker runs in the background to process scans.
 
 ## Background Scheduling (Cron)
 
-Set up a **Cron Job** (Linux) or **Scheduled Task** (Plesk) to run the worker **every 10 minutes** to prevent overlap. The worker handles batch processing efficiently.
+Set up a **Cron Job** (Linux) or **Scheduled Task** (Plesk) to run the worker **every 10 minutes**. The worker handles batch processing efficiently and avoids overlapping runs.
+
+### Visual 24/7 Scheduler
+Each site can be configured with a specific scan frequency and preferred time.
+*   **Frequencies**: Support for `Hourly`, `Nightly (Daily)`, `Weekly`, and `Continuous (Every CRON)`.
+*   **Heatmap Visualization**: An interactive 24/7 grid helps admins identify scheduling conflicts and optimize resource usage across multiple sites.
+*   **Conflict Detection**: Real-time indicators show how many jobs are already scheduled in a specific slot.
 
 **Command:**
 ```bash
@@ -303,10 +326,6 @@ The project includes a standalone script to test and debug user journeys without
 ## Future Roadmap
 
 The following features are planned for future releases. Items are prioritized by technical feasibility and impact.
-
-### Phase 3: Advanced Heuristics (In Progress)
-1.  **Focus Occlusion (WCAG 2.4.11)**
-    *   **Goal**: Verify that the focused element is not physically obscured by sticky headers, footers, or cookie banners.
 
 ### Phase 4: Cognitive & Pattern Analysis
 1.  **User Hostile Patterns**:
