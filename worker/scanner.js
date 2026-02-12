@@ -736,6 +736,9 @@ class Scanner {
 
             // PASSIVE HEURISTICS (Pillar 1: Breadth)
             try {
+                // Wait for transitions/toasts to finish (WCAG 2.2.1/2.2.4)
+                await new Promise(r => setTimeout(r, 5000));
+
                 // Determine stepNum for static scan (0)
                 const sNum = 0;
 
@@ -803,6 +806,7 @@ class Scanner {
 
                     const MAX_PASSIVE_STEPS = (typeof options.passive === 'number') ? options.passive : 20;
 
+                    const visualMutationHistory = [];
                     for (let m = 1; m <= MAX_PASSIVE_STEPS; m++) {
                         // MEMORY GUARD
                         const heapUsed = v8.getHeapStatistics().used_heap_size;
@@ -845,6 +849,13 @@ class Scanner {
 
                         // 4. Analyze New State
                         const subStepSource = await page.content();
+                        const subStepLogs = await page.evaluate(() => {
+                            const logs = [...(window.__interactionLogs || [])];
+                            window.__interactionLogs = []; // Clear for next step
+                            return logs;
+                        });
+                        visualMutationHistory.push(...subStepLogs);
+
                         const activeState = await page.evaluate(() => {
                             const el = document.activeElement;
                             if (!el || el === document.body) return null;
@@ -857,6 +868,10 @@ class Scanner {
                                 visible: (r.width > 0 && r.height > 0)
                             };
                         });
+
+                        // Run Passive Heuristics on this step's transitions
+                        allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkVanishingContent(subStepLogs, visualMutationHistory, m, subStepSource)));
+                        allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkLayoutShift(subStepLogs, m, subStepSource)));
 
                         // Run Active Heuristics on this specific state
                         allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkVisualHeuristics(page, m, subStepSource)));
