@@ -59,6 +59,13 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     <div class="vr mx-2"></div>
                 <?php endif; ?>
                 
+                <div class="input-group input-group-sm" style="width: 250px;">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" id="pathFilter" class="form-control" placeholder="Filter by path...">
+                </div>
+
+                <div class="vr mx-2"></div>
+
                 <div class="d-flex align-items-center gap-2">
                     <span class="small text-muted text-nowrap">Rows:</span>
                     <select class="form-select form-select-sm" style="width: auto;" onchange="location.href='site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&limit=' + this.value">
@@ -345,6 +352,24 @@ document.querySelectorAll('.rescan-single-page').forEach(btn => {
             this.disabled = false;
             this.innerHTML = '<i class="bi bi-arrow-clockwise"></i>';
         });
+    });
+});
+
+// Path Filtering Logic
+document.getElementById('pathFilter')?.addEventListener('input', function() {
+    const filter = this.value.toLowerCase();
+    const rows = document.querySelectorAll('table tbody tr');
+    
+    rows.forEach(row => {
+        const urlCell = row.querySelector('td:nth-child(<?= $currentFilter === 'discovered' ? 2 : 1 ?>) a');
+        if (urlCell) {
+            const url = urlCell.textContent.toLowerCase();
+            if (url.includes(filter)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        }
     });
 });
 </script>
