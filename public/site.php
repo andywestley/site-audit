@@ -339,7 +339,7 @@ foreach ($historyData as $h) {
     $chartLabels[] = date('M d', strtotime($h['recorded_at']));
     $dataTotal[] = (int)$h['total_issues'];
     
-    if ($isJourneyView) {
+    if ($isJourneyView ?? false) {
         $dataPages[] = $h['total_journeys'] ?? 0;
         $dataSiteWide[] = 0;
     } else {

@@ -1,10 +1,11 @@
 <?php
-require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 
 header('Content-Type: application/json');
 
 try {
+    // Database class is autoloaded by init.php -> vendor/autoload.php
     $db = new Database(__DIR__ . '/../../db/database.sqlite');
     $pdo = $db->getPdo();
 
