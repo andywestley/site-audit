@@ -280,6 +280,20 @@ class Scanner {
             const filteredInitial = filterAxeResults(initialResults);
             allIssues.push(...this.mapAxeResults(filteredInitial, null, `Step 0: Load ${journey.start_url}`, 'static'));
 
+            // NEW: Interactivity Score for Journeys
+            const InteractivityScore = require('./heuristics/InteractivityScore');
+            const interactivity = await InteractivityScore.calculate(page);
+            allIssues.push({
+                code: 'METRIC_INTERACTIVITY',
+                message: JSON.stringify(interactivity),
+                type: 'metric',
+                context: `Score: ${interactivity.score}`,
+                selector: 'body',
+                wcag: 'n/a',
+                lineNumber: 0,
+                source_type: 'metric'
+            });
+
             // Capture Initial Screenshot
             await page.screenshot({ path: path.join(screenshotDir, 'step_0.jpg') });
 
@@ -794,15 +808,15 @@ class Scanner {
 
             // PASSIVE EXPLORER (Pillar 2: Discovery)
             try {
-                // Allow passive if TRUE or if it's a number (max steps)
-                const isPassiveEnabled = options.passive === true || (typeof options.passive === 'number' && options.passive > 0);
+                // Allow passive if not explicitly disabled, or if it's a number (max steps)
+                const isPassiveEnabled = options.passive !== false;
 
-                // NEW: Interactivity Threshhold
-                // If score is low (< 5), and passive wasn't explicitly forced with a high number?
-                // Let's just log for now, or make it skip if score is essentially 0.
-                const isInteractive = interactivity.score > 5;
+                // NEW: Interactivity Threshold
+                // Trigger if score >= 4 (to catch single-button apps) 
+                // OR if user explicitly requested a specific number of steps.
+                const isInteractive = interactivity.score >= 4 || typeof options.passive === 'number';
 
-                if (isPassiveEnabled) {
+                if (isPassiveEnabled && isInteractive) {
 
                     const MAX_PASSIVE_STEPS = (typeof options.passive === 'number') ? options.passive : 20;
 
@@ -816,7 +830,7 @@ class Scanner {
                         }
 
                         // 1. Identify Candidates (Prefer in-page interactions)
-                        const candidates = await page.$$('button, a[href^="#"], [role="button"], summary, [aria-expanded], [onclick]');
+                        const candidates = await page.$$('button:not([disabled]), a[href^="#"], [role="button"], summary, [aria-expanded], [onclick], .btn, .button, input[type="submit"], input[type="button"]');
 
                         // If no interactive elements, try inputs
                         if (candidates.length === 0) {
@@ -839,7 +853,7 @@ class Scanner {
                             }
                         } catch (e) { continue; }
 
-                        await new Promise(r => setTimeout(r, 500)); // Slightly longer pause for stability
+                        await new Promise(r => setTimeout(r, 1000)); // Longer pause for stability and to catch transitions
 
                         // 3. Navigation Check (Stop if left page)
                         if (page.url() !== initialUrl) {
@@ -941,6 +955,20 @@ class Scanner {
             delete global.getComputedStyle;
 
             const mapped = this.mapAxeResults(results, html, '', 'static');
+
+            // NEW: Interactivity Score for JSDOM
+            const InteractivityScore = require('./heuristics/InteractivityScore');
+            const interactivity = InteractivityScore.calculateFromDocument(window.document);
+            mapped.push({
+                code: 'METRIC_INTERACTIVITY',
+                message: JSON.stringify(interactivity),
+                type: 'metric',
+                context: `Score: ${interactivity.score}`,
+                selector: 'body',
+                wcag: 'n/a',
+                lineNumber: 0,
+                source_type: 'metric'
+            });
 
             // CRITICAL: Close window to free memory
             window.close();
