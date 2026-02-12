@@ -765,7 +765,7 @@ class Scanner {
 
             // AUTONOMOUS MONKEY EXPLORER (Pillar 2: Discovery)
             try {
-                if (options.monkey !== false) {
+                if (options.monkey === true) {
                     logger.debug("Starting Autonomous Monkey Explorer...");
                     const MAX_MONKEY_STEPS = 10;
                     const initialUrl = page.url();
