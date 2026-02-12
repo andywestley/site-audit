@@ -26,3 +26,11 @@ These rules are permanent. Always check this file before proposing any terminal 
 - **Password**: `pa55w0rd`
 - **Note**: Use the `Antigravity-Debug-Agent` User-Agent to bypass login when using debug APIs, or use these credentials for UI-based testing.
 - **MANUAL DEPLOYMENT REQUIRED**: Before testing any changes on the production server, the USER must manually deploy the updated code. Do not attempt to verify remote fixes until confirmed as deployed by the USER.
+
+### 5. Remote Execution Enforcement
+- **NO LOCAL OPS**: Do not attempt to run CLI commands (e.g., `php`, `npm`) on the user's local machine to affect the production server.
+- **DATABASE MIGRATION PROTOCOL**:
+    1.  Create a PHP script in `db/updates/` named `update_db_v{N}_{description}.php` (e.g., `update_db_v27_add_column.php`).
+    2.  The script should check if the change is needed (idempotent) and apply it using the global `$pdo` object (available in scope).
+    3.  Instruct the user to deploy the file.
+    4.  Instruct the user to run it via **Settings -> Maintenance -> Run Migrations**.
