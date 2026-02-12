@@ -8,6 +8,7 @@ const path = require('path');
 const Logger = require('../Logger');
 const logger = new Logger();
 const robotsParser = require('robots-parser');
+const v8 = require('v8');
 
 // Heuristic Modules
 const InteractionHeuristics = require('./heuristics/InteractionHeuristics');
@@ -763,23 +764,48 @@ class Scanner {
                 logger.warn(`Passive heuristics failed: ${hError.message}`);
             }
 
+            // 6. Passive Heuristics Log
+            logger.info("Passive Heuristics analysis complete.");
+
             // AUTONOMOUS MONKEY EXPLORER (Pillar 2: Discovery)
             try {
-                if (options.monkey === true) {
-                    logger.debug("Starting Autonomous Monkey Explorer...");
-                    const MAX_MONKEY_STEPS = 10;
+                // Allow monkey if TRUE or if it's a number (max steps)
+                const isMonkeyEnabled = options.monkey === true || (typeof options.monkey === 'number' && options.monkey > 0);
+
+                if (isMonkeyEnabled) {
+                    const MAX_MONKEY_STEPS = typeof options.monkey === 'number' ? options.monkey : 5;
+                    // Safety: Stop if we hit 80% of available heap
+                    const HEAP_LIMIT = v8.getHeapStatistics().heap_size_limit * 0.8;
+
+                    logger.info(`Starting Autonomous Monkey Explorer (Max Steps: ${MAX_MONKEY_STEPS})...`);
+
                     const initialUrl = page.url();
 
                     for (let m = 1; m <= MAX_MONKEY_STEPS; m++) {
+                        // MEMORY GUARD
+                        const heapUsed = v8.getHeapStatistics().used_heap_size;
+                        if (heapUsed > HEAP_LIMIT) {
+                            logger.warn(`[Monkey] Stopping early: Memory usage critical (${Math.round(heapUsed / 1024 / 1024)}MB)`);
+                            break;
+                        }
+
                         // 1. Identify Candidates (Prefer in-page interactions)
                         const candidates = await page.$$('button, a[href^="#"], [role="button"], summary, [aria-expanded], [onclick]');
+
+                        // If no interactive elements, try inputs
+                        if (candidates.length === 0) {
+                            const inputs = await page.$$('input:not([type="hidden"]), select, textarea');
+                            if (inputs.length > 0) candidates.push(...inputs);
+                        }
+
                         if (candidates.length === 0) break;
 
                         const choice = candidates[Math.floor(Math.random() * candidates.length)];
 
                         // 2. Interact
                         try {
-                            if (Math.random() > 0.5) {
+                            const tagName = await choice.evaluate(el => el.tagName.toLowerCase());
+                            if (Math.random() > 0.5 || tagName === 'a' || tagName === 'button') {
                                 await choice.click();
                             } else {
                                 await choice.focus();
@@ -787,10 +813,13 @@ class Scanner {
                             }
                         } catch (e) { continue; }
 
-                        await new Promise(r => setTimeout(r, 300));
+                        await new Promise(r => setTimeout(r, 500)); // Slightly longer pause for stability
 
                         // 3. Navigation Check (Stop if left page)
-                        if (page.url() !== initialUrl) break;
+                        if (page.url() !== initialUrl) {
+                            logger.info("[Monkey] Navigation detected. Stopping exploration.");
+                            break;
+                        }
 
                         // 4. Analyze New State
                         const subStepSource = await page.content();
