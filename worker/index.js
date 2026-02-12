@@ -11,7 +11,7 @@ const logger = new Logger();
 
 const puppeteer = require('puppeteer');
 
-const workerLimit = 10; // Default
+let workerLimit = 10; // Default
 let jobsProcessed = 0;
 let sharedBrowser = null;
 const MEMORY_LIMIT_MB = 800;
