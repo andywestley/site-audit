@@ -113,9 +113,73 @@ class ViolationRepository {
         return $this->getViolations($siteId, $wcagFilter, true);
     }
 
+    public function getAllViolations(int $siteId, $wcagFilter = null): array {
+        // Union of all three types
+        $params = [$siteId, $siteId, $siteId];
+        $filterClause = "";
+        
+        if ($wcagFilter) {
+            if (is_string($wcagFilter)) $wcagFilter = explode(',', $wcagFilter);
+            if (is_array($wcagFilter) && !empty($wcagFilter)) {
+                $clauses = [];
+                foreach ($wcagFilter as $tag) {
+                    $tag = trim($tag);
+                    if ($tag) {
+                        $clauses[] = "wcag_criteria LIKE ?";
+                        $params[] = "%$tag%"; 
+                        $params[] = "%$tag%";
+                        $params[] = "%$tag%";
+                    }
+                }
+                if (!empty($clauses)) {
+                    $filterClause = " AND (" . implode(' OR ', $clauses) . ") ";
+                }
+            }
+        }
+        
+        $sql = "
+            SELECT code, message, wcag_criteria, source_type, COUNT(*) as total_count, COUNT(DISTINCT page_id) as page_count 
+            FROM (
+                -- Static
+                SELECT i.code, i.message, i.wcag_criteria, 'static' as source_type, i.page_id
+                FROM issues i 
+                JOIN pages p ON i.page_id = p.id 
+                WHERE p.site_id = ? AND p.url NOT LIKE 'JOURNEY:%' AND i.source_type != 'heuristic' AND i.status IN ('active', 'needs_review')
+                
+                UNION ALL
+                
+                -- Heuristic (Passive)
+                SELECT i.code, i.message, i.wcag_criteria, 'heuristic' as source_type, i.page_id
+                FROM issues i 
+                JOIN pages p ON i.page_id = p.id 
+                WHERE p.site_id = ? AND i.source_type = 'heuristic' AND i.status IN ('active', 'needs_review')
+                
+                UNION ALL
+                
+                -- Journey
+                SELECT i.code, i.message, i.wcag_criteria, 'journey' as source_type, i.page_id
+                FROM issues i 
+                JOIN pages p ON i.page_id = p.id 
+                WHERE p.site_id = ? AND p.url LIKE 'JOURNEY:%' AND i.status IN ('active', 'needs_review')
+            ) as combined
+            WHERE 1=1 $filterClause
+            GROUP BY code, message, source_type
+            ORDER BY total_count DESC
+        ";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($rows as &$row) {
+             $row['message'] = $this->enrichMessage($row['message'], $row['wcag_criteria'] ?? '', $row['code'] ?? '');
+        }
+        return $rows;
+    }
+
     public function getHeuristicViolations(int $siteId, $wcagFilter = null): array {
         $sql = "
-            SELECT i.code, i.message, i.wcag_criteria, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
+            SELECT i.code, i.message, i.wcag_criteria, 'heuristic' as source_type, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
             WHERE p.site_id = ? AND i.source_type = 'heuristic' AND i.status IN ('active', 'needs_review')

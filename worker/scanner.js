@@ -785,23 +785,25 @@ class Scanner {
                 source_type: 'metric'
             });
 
-            // AUTONOMOUS MONKEY EXPLORER (Pillar 2: Discovery)
+            // PASSIVE EXPLORER (Pillar 2: Discovery)
             try {
-                // Allow monkey if TRUE or if it's a number (max steps)
-                const isMonkeyEnabled = options.monkey === true || (typeof options.monkey === 'number' && options.monkey > 0);
+                // Allow passive if TRUE or if it's a number (max steps)
+                const isPassiveEnabled = options.passive === true || (typeof options.passive === 'number' && options.passive > 0);
 
                 // NEW: Interactivity Threshhold
-                // If score is low (< 5), and monkey wasn't explicitly forced with a high number?
+                // If score is low (< 5), and passive wasn't explicitly forced with a high number?
                 // Let's just log for now, or make it skip if score is essentially 0.
                 const isInteractive = interactivity.score > 5;
 
-                if (isMonkeyEnabled) {
+                if (isPassiveEnabled) {
 
-                    for (let m = 1; m <= MAX_MONKEY_STEPS; m++) {
+                    const MAX_PASSIVE_STEPS = (typeof options.passive === 'number') ? options.passive : 20;
+
+                    for (let m = 1; m <= MAX_PASSIVE_STEPS; m++) {
                         // MEMORY GUARD
                         const heapUsed = v8.getHeapStatistics().used_heap_size;
                         if (heapUsed > HEAP_LIMIT) {
-                            logger.warn(`[Monkey] Stopping early: Memory usage critical (${Math.round(heapUsed / 1024 / 1024)}MB)`);
+                            logger.warn(`[Passive] Stopping early: Memory usage critical (${Math.round(heapUsed / 1024 / 1024)}MB)`);
                             break;
                         }
 
@@ -833,7 +835,7 @@ class Scanner {
 
                         // 3. Navigation Check (Stop if left page)
                         if (page.url() !== initialUrl) {
-                            logger.info("[Monkey] Navigation detected. Stopping exploration.");
+                            logger.info("[Passive] Navigation detected. Stopping exploration.");
                             break;
                         }
 
@@ -861,8 +863,8 @@ class Scanner {
                         }
                     }
                 }
-            } catch (monkeyError) {
-                logger.warn(`Monkey Explorer encountered an error: ${monkeyError.message}`);
+            } catch (passiveError) {
+                logger.warn(`Passive Explorer encountered an error: ${passiveError.message}`);
             }
 
             return allIssues;
@@ -994,7 +996,7 @@ class Scanner {
     }
 
     async scanHeuristic(url, options = {}) {
-        logger.info(`Starting Heuristic Monkey Test: ${url}`);
+        logger.info(`Starting Heuristic Passive Test: ${url}`);
         const screenshotDir = path.join(__dirname, '../public/data/screenshots/heuristic');
         fs.mkdirSync(screenshotDir, { recursive: true });
 
@@ -1081,9 +1083,9 @@ class Scanner {
             let pageSource = await page.content();
             const history = [];
 
-            // 2. Monkey Testing Loop (20 steps)
+            // 2. Passive Testing Loop (20 steps)
             const MAX_STEPS = 20;
-            logger.info("Monkey Manager: Finding interactive elements...");
+            logger.info("Passive Manager: Finding interactive elements...");
 
             // Initial visual heuristics (Ghost Modals, etc)
             allIssues.push(...await PageHeuristics.checkVisualHeuristics(page, 0, pageSource));
@@ -1093,7 +1095,7 @@ class Scanner {
                 const handles = await page.$$('button, a, input[type="submit"], input[type="button"], [role="button"]');
 
                 if (handles.length === 0) {
-                    logger.info("Monkey Manager: No interactive elements found. Stopping.");
+                    logger.info("Passive Manager: No interactive elements found. Stopping.");
                     break;
                 }
 
@@ -1103,7 +1105,7 @@ class Scanner {
 
                 // Get selector for logging
                 const selector = await page.evaluate(el => el.tagName + (el.id ? '#' + el.id : ''), targetHandle);
-                logger.info(`[Monkey Step ${i}] Clicking ${selector}`);
+                logger.info(`[Passive Step ${i}] Clicking ${selector}`);
 
                 // Focus & Click
                 let activeState = null;
@@ -1150,7 +1152,7 @@ class Scanner {
                     pageSource = await page.content();
 
                 } catch (e) {
-                    logger.warn(`Monkey Click Failed: ${e.message}`);
+                    logger.warn(`Passive Click Failed: ${e.message}`);
                     continue;
                 }
 
@@ -1183,12 +1185,12 @@ class Scanner {
             // Final Checks (Traps)
             allIssues.push(...InteractionHeuristics.checkKeyboardTrap(history, 'FINAL', pageSource, logger));
 
-            logger.info(`Monkey Test Complete. Found ${allIssues.length} heuristic issues.`);
+            logger.info(`Passive Test Complete. Found ${allIssues.length} heuristic issues.`);
             return allIssues;
 
         } catch (e) {
-            console.error('Monkey Test Failed Error:', e);
-            logger.error(`Monkey Test Failed: ${e.message}`, e);
+            console.error('Passive Test Failed Error:', e);
+            logger.error(`Passive Test Failed: ${e.message}`, e);
             return [];
         } finally {
             if (ownBrowser && browser) await browser.close();

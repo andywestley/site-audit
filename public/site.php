@@ -625,7 +625,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <div class="col-md-6">
                 <div class="card border-warning text-center p-3">
                     <div class="text-uppercase text-muted small fw-bold">Discovery Engine</div>
-                    <div class="h5 mb-0">Autonomous Monkey</div>
+                    <div class="h5 mb-0">Passive Explorer</div>
                     <small class="text-muted mt-1">Uses exploratory interactions to discover latent issues without recorded journeys.</small>
                 </div>
             </div>

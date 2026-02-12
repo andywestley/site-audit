@@ -51,15 +51,15 @@
         <a class="nav-link <?= $view === 'overview' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=overview">Overview</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=issues">Static Issues</a>
+        <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=issues">Issues</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link <?= $view === 'pages' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=pages">Static Pages</a>
+        <a class="nav-link <?= $view === 'pages' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=pages">Pages</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link <?= $view === 'journeys' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=journeys"><i class="bi bi-diagram-3 me-2"></i>Interactive Journeys</a>
+        <a class="nav-link <?= $view === 'journeys' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=journeys"><i class="bi bi-diagram-3 me-2"></i>Journeys</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link <?= $view === 'heuristics' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=heuristics">Interactive Heuristics</a>
+        <a class="nav-link <?= $view === 'heuristics' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=heuristics">Passive</a>
     </li>
 </ul>

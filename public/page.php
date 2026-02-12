@@ -193,11 +193,11 @@ $breadcrumbs = [
                     
                     <?php if ($iScore > 5): ?>
                         <div class="mt-3 small text-muted">
-                            <i class="bi bi-info-circle me-1"></i> A high score indicates a dynamic page eligible for <strong>Monkey Testing</strong>.
+                            <i class="bi bi-info-circle me-1"></i> A high score indicates a dynamic page eligible for <strong>Passive Testing</strong>.
                         </div>
                     <?php else: ?>
                         <div class="mt-3 small text-muted">
-                            <i class="bi bi-exclamation-circle me-1"></i> Low score indicates a static page. Monkey testing may be skipped.
+                            <i class="bi bi-exclamation-circle me-1"></i> Low score indicates a static page. Passive testing may be skipped.
                         </div>
                     <?php endif; ?>
                 </div>

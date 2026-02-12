@@ -47,7 +47,7 @@ foreach ($siteIssues as $issue) {
     <div>
         <h6 class="mb-0 fw-bold">Observable Heuristics</h6>
         <p class="text-muted small mb-0">
-            Measures interaction stability. Issues are discovered via <strong>Autonomous Discovery</strong> (exploratory monkey-testing) and <strong>Passive DOM Analysis</strong>.
+            Measures interaction stability. Issues are discovered via <strong>Autonomous Discovery</strong> (exploratory passive testing) and <strong>Passive DOM Analysis</strong>.
         </p>
     </div>
     <div class="text-end">

@@ -60,11 +60,12 @@
     <table class="table table-hover mb-0">
         <thead class="table-light">
             <tr>
-                <th data-type="text">Issue Description <span class="badge bg-secondary rounded-pill ms-1"><?= $uniqueIssuesCount ?></span></th>
-                <th data-type="text">Issue categories</th>
-                <th data-type="text">Scope</th>
-                <th class="text-center" data-type="numeric">Pages Affected</th>
-                <th class="text-center" data-type="numeric">Total Instances <span class="badge bg-secondary rounded-pill ms-1"><?= $totalInstancesCount ?></span></th>
+                <th style="width: 40%">Issue Description <span class="badge bg-secondary rounded-pill ms-1"><?= $uniqueIssuesCount ?></span></th>
+                <th style="width: 15%">Category</th>
+                <th style="width: 10%">Source</th>
+                <th class="text-center" style="width: 15%">Impact / Pages</th>
+                <th class="text-center" style="width: 10%">Instances <span class="badge bg-secondary rounded-pill ms-1"><?= $totalInstancesCount ?></span></th>
+                <th style="width: 10%"></th>
             </tr>
         </thead>
         <tbody>
@@ -72,99 +73,63 @@
                 <?php foreach ($siteIssues as $issue): ?>
                 <tr>
                     <td>
-                        <?php
-                        // 1. Pre-process tags 
-                        $tags = !empty($issue['wcag_criteria']) ? explode(',', $issue['wcag_criteria']) : [];
-                        
-                        // Use Repository for Consistent SC Numbering (e.g. 1.1.1)
-                        $scNumbers = $repo->mapIssueToCriteria($issue['wcag_criteria']);
-                        
-                        // Filter tags for badges (exclude the specific SC tags like wcag111)
-                        $displayTags = [];
-                        foreach ($tags as $t) {
-                            $t = trim($t);
-                            if (empty($t)) continue;
-                            // If it looks like a specific SC tag (wcag123), skip it for badge display
-                            if (preg_match('/^wcag\d{3}$/', $t)) continue;
-                            if (!in_array($t, $displayTags)) $displayTags[] = $t;
-                        }
-                        ?>
-                        
-                        <!-- Violation Title + SC -->
-                        <div class="fw-bold">
-                            <a href="site_issue.php?site_id=<?= $site_id ?>&code=<?= $issue['code'] ?>" class="text-decoration-none text-danger">
+                        <div class="fw-bold text-dark">
+                            <a href="site.php?id=<?= $site['id'] ?>&view=pages&filter_issue=<?= urlencode($issue['code']) ?>" class="text-decoration-none text-dark">
                                 <?= htmlspecialchars($issue['message']) ?>
                             </a>
                         </div>
-                        <small class="text-muted font-monospace"><?= htmlspecialchars($issue['code']) ?></small>
+                        <div class="small text-muted font-monospace"><?= htmlspecialchars($issue['code']) ?></div>
                     </td>
                     <td>
-                        <?php 
-                        // 2. Render simplified badges
-                        if (!empty($displayTags)) {
-                            $displayBadges = [];
-                            foreach($displayTags as $t) {
-                                $label = $t;
-                                $badgeClass = 'bg-secondary';
-                                
-                                // Map to readable labels and colors
-                                if (str_contains($t, 'wcag')) {
-                                    if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
-                                    elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
-                                    elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
-                                    else continue;
-                                } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
-                                elseif ($t === 'section508') { $label = 'Section 508'; }
-                                elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
-                                elseif (str_starts_with($t, 'cat.')) continue;
-
-                                $displayBadges[$label] = $badgeClass;
+                        <?php
+                        $tags = explode(',', $issue['wcag_criteria']);
+                        foreach ($tags as $t) {
+                            $t = trim($t);
+                            if (!$t || preg_match('/^wcag\d{3}$/', $t)) continue;
+                            
+                            $cls = 'bg-secondary';
+                            if (str_contains($t, 'wcag')) {
+                                if (str_ends_with($t, 'aaa')) $cls = 'bg-primary';
+                                elseif (str_ends_with($t, 'aa')) $cls = 'bg-warning text-dark';
+                                elseif (str_ends_with($t, 'a')) $cls = 'bg-danger';
                             }
-
-                            $desiredOrder = ["Level A", "Level AA", "Level AAA", "Best Practice", "Section 508", "Needs Review"];
-                            foreach ($desiredOrder as $lbl) {
-                                if (isset($displayBadges[$lbl])) {
-                                    echo "<span class=\"badge {$displayBadges[$lbl]} me-1\">" . htmlspecialchars($lbl) . "</span>";
-                                }
-                            }
-                        } else {
-                            echo '<span class="text-muted">-</span>';
+                            if ($t === 'best-practice') $cls = 'bg-success';
+                            if ($t === 'review-item') $cls = 'bg-warning text-dark border border-dark';
+                            
+                            echo "<span class='badge $cls me-1'>" . htmlspecialchars($t) . "</span>";
                         }
                         ?>
+                    </td>
+                    <td>
+                        <?php
+                        $src = $issue['source_type'] ?? 'static';
+                        $badgeCls = 'bg-secondary';
+                        $icon = 'bi-code-slash';
+                        
+                        if ($src === 'journey') { $badgeCls = 'bg-purple text-white'; $icon = 'bi-diagram-3'; }
+                        if ($src === 'heuristic') { $badgeCls = 'bg-info text-dark'; $icon = 'bi-eye'; }
+                        ?>
+                        <span class="badge <?= $badgeCls ?>">
+                            <i class="bi <?= $icon ?> me-1"></i> <?= ucfirst($src) ?>
+                        </span>
                     </td>
                     <td class="text-center">
-                        <?php 
-                        // Scope / Impact Calculation
-                        $impactScore = 0;
-                        $badge = '';
-                        // Use $totalPages defined in Controller
-                        if (isset($totalPages) && $totalPages > 0) {
-                            $impactScore = ($issue['page_count'] / $totalPages) * 100;
-                            
-                            // Use Thresholds defined in Controller
-                            $tmplThresh = $tmplThresh ?? 80;
-                            $contThresh = $contThresh ?? 10;
-                            
-                            if ($impactScore >= $tmplThresh) {
-                                $badge = '<span class="badge bg-purple text-white" style="background-color: #6f42c1;" title="Appears on >'.$tmplThresh.'% of pages">Template</span>';
-                            } elseif ($impactScore <= $contThresh) {
-                                $badge = '<span class="badge bg-info text-dark" title="Appears on <'.$contThresh.'% of pages">Content</span>';
-                            }
-                        }
-                        
-                        if ($badge) {
-                            echo $badge . '<br><small class="text-muted">' . round($impactScore, 0) . '% impact</small>'; 
-                        } else {
-                            echo '<span class="text-muted small">Common</span><br><small class="text-muted">' . round($impactScore, 0) . '% impact</small>';
-                        }
-                        ?>
+                        <div class="fs-5 fw-bold"><?= number_format($issue['page_count']) ?></div>
+                        <div class="small text-muted">avg</div>
                     </td>
-                    <td class="text-center"><?= $issue['page_count'] ?></td>
-                    <td class="text-center"><?= $issue['total_count'] ?></td>
+                    <td class="text-center">
+                        <div class="fs-5 fw-bold"><?= number_format($issue['total_count']) ?></div>
+                    </td>
+                    <td class="text-end">
+                        <a href="site.php?id=<?= $site['id'] ?>&view=pages&filter_issue=<?= urlencode($issue['code']) ?>" 
+                           class="btn btn-sm btn-outline-primary">
+                            Details
+                        </a>
+                    </td>
                 </tr>
                 <?php endforeach; ?>
             <?php else: ?>
-                <tr><td colspan="5" class="text-center py-5 text-success">No issues found! Great job.</td></tr>
+                <tr><td colspan="6" class="text-center py-5 text-success">No issues found! Great job.</td></tr>
             <?php endif; ?>
         </tbody>
     </table>
