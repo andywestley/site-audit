@@ -494,7 +494,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                     
                                     $procList .= "\n" . shell_exec('tasklist /FI "IMAGENAME eq chrome.exe" /NH | find /c /v ""') . " Chrome processes active";
                                 } else {
-                                    $nodeOut = shell_exec('pgrep -a node');
+                                    $nodeOut = shell_exec('pgrep -a node') ?? '';
                                     if (trim($nodeOut)) {
                                         $procList .= "Node Processes:\n" . $nodeOut;
                                         $hasNodeProcesses = true;
@@ -506,6 +506,9 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                     
                                     // Add System Memory for context
                                     $sysMem = "\n\nSystem Memory:\n" . shell_exec('free -h');
+                                    
+                                    // Add Top Memory Consumers
+                                    $sysMem .= "\n\nTop 10 Memory Consumers:\n" . shell_exec('ps -eo pid,ppid,cmd,%mem,%cpu --sort=-%mem | head -n 11');
                                 }
                             ?>
                             
