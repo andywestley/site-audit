@@ -646,6 +646,10 @@ class Scanner {
             await page.setViewport({ width: 1280, height: 1024 });
             await page.setUserAgent('AccessibilityAnalyser/3.0 (Puppeteer)');
 
+            const interactionLogs = [];
+            await this._injectPassiveObservers(page, interactionLogs);
+
+            const initialUrl = url;
             const response = await page.goto(url, { waitUntil: 'networkidle2', timeout: 60000 });
 
             // HANDLE COOKIE CONSENT / EXTRA CSS
@@ -679,16 +683,6 @@ class Scanner {
                 if (isUnscannable) throw { custom: true, status: 'unscannable', code: status };
                 throw new Error(`HTTP ${status}`);
             }
-
-            // INJECT INTERACTION OBSERVER (For Passive Heuristics)
-            const observerScript = fs.readFileSync(path.join(__dirname, 'client-side/interaction-observer.js'), 'utf8');
-            try {
-                await page.evaluateOnNewDocument(observerScript);
-                await page.evaluate(observerScript);
-            } catch (e) { }
-
-            // Allow observations to accumulate (CLS, Motion)
-            await new Promise(r => setTimeout(r, 1500));
 
             const pageSource = await page.content();
             const results = await this.runAxeSafe(page);
@@ -748,53 +742,19 @@ class Scanner {
             const mappedAxe = this.mapAxeResults(results, null, '', 'static');
             const allIssues = [...mappedAxe];
 
-            // PASSIVE HEURISTICS (Pillar 1: Breadth)
+            // PASSIVE EXPLORER (Breadth + Discovery)
             try {
-                // Wait for transitions/toasts to finish (WCAG 2.2.1/2.2.4)
-                await new Promise(r => setTimeout(r, 5000));
-
-                // Determine stepNum for static scan (0)
-                const sNum = 0;
-
-                // 1. Visual Heuristics (Ghost Modals)
-                allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkVisualHeuristics(page, sNum, pageSource)));
-
-                // 2. Focus Occlusion (Truly Passive - Scans DOM)
-                allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkFocusOcclusion(page, null, sNum, pageSource)));
-
-                // 3. Focus Visibility (Truly Passive - Scans DOM)
-                allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkFocusVisibility(page, null, sNum, pageSource)));
-
-                // 4. Content & Interaction Stubs (Now Truly Passive)
-                allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkColorDependency(page, sNum)));
-                allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkMotionActuation(page, sNum)));
-                allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkTimedSession(page, sNum)));
-                allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkVisualCaptcha(page, sNum)));
-
-                // 5. Interaction-derived Passive (Layout Shift, Motion)
-                const interactionLogs = await page.evaluate(() => window.__interactionLogs || []);
-                allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkLayoutShift(interactionLogs, sNum, pageSource)));
-
-                const motionIssues = await InteractionHeuristics.checkUnstoppableMotion(page, interactionLogs, sNum, logger);
-                allIssues.push(...this._filterHeuristicIssues(motionIssues));
-
-                // 6. Vanishing Content (Now possible in static scan due to wait + observer update)
-                allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkVanishingContent(interactionLogs, interactionLogs, sNum, pageSource)));
-
+                const passiveIssues = await this._runPassiveExplorer(page, options, interactionLogs, pageSource);
+                allIssues.push(...this._filterHeuristicIssues(passiveIssues));
             } catch (hError) {
-                logger.warn(`Passive heuristics failed: ${hError.message}`);
+                logger.warn(`Passive Manager failed: ${hError.message}`);
             }
 
-            // 6. Passive Heuristics Log
-            logger.info("Passive Heuristics analysis complete.");
-
-            // 7. Interactivity Analysis (New Pivot)
+            // Interactivity Analysis (Metric only)
             const InteractivityScore = require('./heuristics/InteractivityScore');
             const interactivity = await InteractivityScore.calculate(page);
-            logger.info(`Interactivity Score: ${interactivity.score} (Buttons: ${interactivity.details.buttons}, Inputs: ${interactivity.details.inputs})`);
+            logger.info(`Interactivity Score: ${interactivity.score}`);
 
-            // Inject Score into Results (Standardized "Metric" Issue)
-            // The PHP backend needs to extract this. We'll use a specific code.
             allIssues.push({
                 code: 'METRIC_INTERACTIVITY',
                 message: JSON.stringify(interactivity),
@@ -805,101 +765,6 @@ class Scanner {
                 lineNumber: 0,
                 source_type: 'metric'
             });
-
-            // PASSIVE EXPLORER (Pillar 2: Discovery)
-            try {
-                // Allow passive if not explicitly disabled, or if it's a number (max steps)
-                const isPassiveEnabled = options.passive !== false;
-
-                // NEW: Interactivity Threshold
-                // Trigger if score >= 4 (to catch single-button apps) 
-                // OR if user explicitly requested a specific number of steps.
-                // OR if forcePassive is explicitly true (Manual Override)
-                const isInteractive = interactivity.score >= 4 || typeof options.passive === 'number' || options.forcePassive === true;
-
-                if (isPassiveEnabled && isInteractive) {
-
-                    const MAX_PASSIVE_STEPS = (typeof options.passive === 'number') ? options.passive : 20;
-
-                    const visualMutationHistory = [];
-                    for (let m = 1; m <= MAX_PASSIVE_STEPS; m++) {
-                        // MEMORY GUARD
-                        const heapUsed = v8.getHeapStatistics().used_heap_size;
-                        if (heapUsed > HEAP_LIMIT) {
-                            logger.warn(`[Passive] Stopping early: Memory usage critical (${Math.round(heapUsed / 1024 / 1024)}MB)`);
-                            break;
-                        }
-
-                        // 1. Identify Candidates (Prefer in-page interactions)
-                        const candidates = await page.$$('button:not([disabled]), a[href^="#"], [role="button"], summary, [aria-expanded], [onclick], .btn, .button, input[type="submit"], input[type="button"]');
-
-                        // If no interactive elements, try inputs
-                        if (candidates.length === 0) {
-                            const inputs = await page.$$('input:not([type="hidden"]), select, textarea');
-                            if (inputs.length > 0) candidates.push(...inputs);
-                        }
-
-                        if (candidates.length === 0) break;
-
-                        const choice = candidates[Math.floor(Math.random() * candidates.length)];
-
-                        // 2. Interact
-                        try {
-                            const tagName = await choice.evaluate(el => el.tagName.toLowerCase());
-                            if (Math.random() > 0.5 || tagName === 'a' || tagName === 'button') {
-                                await choice.click();
-                            } else {
-                                await choice.focus();
-                                await page.keyboard.press('Enter');
-                            }
-                        } catch (e) { continue; }
-
-                        await new Promise(r => setTimeout(r, 1000)); // Longer pause for stability and to catch transitions
-
-                        // 3. Navigation Check (Stop if left page)
-                        if (page.url() !== initialUrl) {
-                            logger.info("[Passive] Navigation detected. Stopping exploration.");
-                            break;
-                        }
-
-                        // 4. Analyze New State
-                        const subStepSource = await page.content();
-                        const subStepLogs = await page.evaluate(() => {
-                            const logs = [...(window.__interactionLogs || [])];
-                            window.__interactionLogs = []; // Clear for next step
-                            return logs;
-                        });
-                        visualMutationHistory.push(...subStepLogs);
-
-                        const activeState = await page.evaluate(() => {
-                            const el = document.activeElement;
-                            if (!el || el === document.body) return null;
-                            const r = el.getBoundingClientRect();
-                            return {
-                                tagName: el.tagName.toLowerCase(),
-                                selector: (el.id ? '#' + el.id : (el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase())),
-                                outerHTML: el.outerHTML,
-                                rect: { x: r.x, y: r.y, width: r.width, height: r.height },
-                                visible: (r.width > 0 && r.height > 0)
-                            };
-                        });
-
-                        // Run Passive Heuristics on this step's transitions
-                        allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkVanishingContent(subStepLogs, visualMutationHistory, m, subStepSource)));
-                        allIssues.push(...this._filterHeuristicIssues(InteractionHeuristics.checkLayoutShift(subStepLogs, m, subStepSource)));
-
-                        // Run Active Heuristics on this specific state
-                        allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkVisualHeuristics(page, m, subStepSource)));
-
-                        if (activeState) {
-                            allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkFocusVisibility(page, activeState, m, subStepSource)));
-                            allIssues.push(...this._filterHeuristicIssues(await PageHeuristics.checkFocusOcclusion(page, activeState, m, subStepSource)));
-                        }
-                    }
-                }
-            } catch (passiveError) {
-                logger.warn(`Passive Explorer encountered an error: ${passiveError.message}`);
-            }
 
             return allIssues;
 
@@ -1045,10 +910,7 @@ class Scanner {
 
     async scanHeuristic(url, options = {}) {
         logger.info(`Starting Heuristic Passive Test: ${url}`);
-        const screenshotDir = path.join(__dirname, '../public/data/screenshots/heuristic');
-        fs.mkdirSync(screenshotDir, { recursive: true });
 
-        // Launch own browser if not provided
         let browser = options.browser || null;
         let ownBrowser = false;
 
@@ -1060,198 +922,25 @@ class Scanner {
             ownBrowser = true;
         }
 
-        const allIssues = [];
-
         try {
             const page = await browser.newPage();
             await page.setViewport({ width: 1280, height: 800 });
 
-            // 1. Load Page with Monitoring
             const interactionLogs = [];
-            // Expose a function to log interactions from the browser context
-            await page.exposeFunction('logInteraction', (data) => {
-                interactionLogs.push(data);
-            });
-
-            // Inject MutationObserver & Event Listeners
-            await page.evaluateOnNewDocument(() => {
-                window.interactionLogs = [];
-                const log = (type, details = {}, target = null) => {
-                    const entry = {
-                        timestamp: Date.now(),
-                        type,
-                        details,
-                        target: target ? {
-                            tagName: target.tagName,
-                            id: target.id,
-                            className: target.className,
-                            selector: target.tagName + (target.id ? '#' + target.id : '') + (target.className ? '.' + target.className.split(' ').join('.') : ''),
-                            outerHTML: target.outerHTML, // For line number ID
-                            visible: target.offsetParent !== null
-                        } : null
-                    };
-                    window.logInteraction(entry); // Send to Node
-                };
-
-                // Track Visual Mutations
-                const observer = new MutationObserver(mutations => {
-                    mutations.forEach(m => {
-                        if (m.type === 'childList') {
-                            m.addedNodes.forEach(n => {
-                                if (n.nodeType === 1) log('mutation-visual', { action: 'added' }, n);
-                            });
-                            m.removedNodes.forEach(n => {
-                                if (n.nodeType === 1) log('mutation-removal', { action: 'removed' }, n);
-                            });
-                        } else if (m.type === 'attributes') {
-                            if (m.attributeName === 'class' || m.attributeName === 'style' || m.attributeName === 'hidden') {
-                                log('mutation-visual', { action: 'style-change' }, m.target);
-                            } else if (m.attributeName.startsWith('aria-')) {
-                                log('mutation-state', { attr: m.attributeName }, m.target);
-                            }
-                        }
-                    });
-                });
-                observer.observe(document, { subprocess: true, childList: true, attributes: true, subtree: true });
-
-                // Track Layout Shifts
-                const ro = new PerformanceObserver((list) => {
-                    for (const entry of list.getEntries()) {
-                        if (!entry.hadRecentInput) {
-                            log('layout-shift', { score: entry.value, hadRecentInput: entry.hadRecentInput });
-                        }
-                    }
-                });
-                ro.observe({ type: 'layout-shift', buffered: true });
-            });
+            await this._injectPassiveObservers(page, interactionLogs);
 
             await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
             await this.setupPage(page, options);
 
-            let pageSource = await page.content();
-            const history = []; // Interaction history (focus/click)
-            const mutationHistory = []; // Cumulative mutation history
+            const pageSource = await page.content();
+            const issues = await this._runPassiveExplorer(page, options, interactionLogs, pageSource);
 
-            // 2. Passive Testing Loop (20 steps)
-            const MAX_STEPS = 20;
-            logger.info("Passive Manager: Finding interactive elements...");
-
-            // Initial visual heuristics (Ghost Modals, etc)
-            allIssues.push(...await PageHeuristics.checkVisualHeuristics(page, 0, pageSource));
-
-            for (let i = 1; i <= MAX_STEPS; i++) {
-                // Find candidates
-                const handles = await page.$$('button, a, input[type="submit"], input[type="button"], [role="button"]');
-
-                if (handles.length === 0) {
-                    logger.info("Passive Manager: No interactive elements found. Stopping.");
-                    break;
-                }
-
-                // Pick Random
-                const choiceIdx = Math.floor(Math.random() * handles.length);
-                const targetHandle = handles[choiceIdx];
-
-                // Get selector for logging
-                const selector = await page.evaluate(el => el.tagName + (el.id ? '#' + el.id : ''), targetHandle);
-                logger.info(`[Passive Step ${i}] Clicking ${selector}`);
-
-                // Focus & Click
-                let activeState = null;
-                try {
-                    await targetHandle.focus();
-
-                    // Capture Active State after Focus (used for Focus Visibility check)
-                    activeState = await page.evaluate(() => {
-                        const el = document.activeElement;
-                        const r = el.getBoundingClientRect();
-                        // Check occlusion
-                        let isOccluded = false;
-                        let occludingSelector = '';
-                        let occludingRect = null;
-                        const center = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-                        const topEl = document.elementFromPoint(center.x, center.y);
-                        if (topEl && !el.contains(topEl) && !topEl.contains(el)) {
-                            isOccluded = true;
-                            occludingSelector = topEl.tagName + (topEl.className ? '.' + topEl.className : '');
-                            occludingRect = topEl.getBoundingClientRect();
-                        }
-
-                        return {
-                            tagName: el.tagName.toLowerCase(),
-                            selector: el.id ? '#' + el.id : (el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase()),
-                            outerHTML: el.outerHTML,
-                            rect: { x: r.x, y: r.y, width: r.width, height: r.height },
-                            tabindex: el.getAttribute('tabindex'),
-                            isOccluded: isOccluded,
-                            occludingSelector: occludingSelector,
-                            occludingRect: occludingRect,
-                            text: (el.innerText || el.textContent || '').trim().substring(0, 50),
-                            visible: true
-                        };
-                    });
-
-                    // Action
-                    await targetHandle.click();
-
-                    // Wait for any effects
-                    await new Promise(r => setTimeout(r, 1000));
-
-                    // Refresh source for line numbers if changed
-                    pageSource = await page.content();
-
-                } catch (e) {
-                    logger.warn(`Passive Click Failed: ${e.message}`);
-                    continue;
-                }
-
-                // Run Heuristics for this step using the captured data
-                if (activeState) {
-                    history.push({ target: activeState, timestamp: Date.now() });
-
-                    allIssues.push(...InteractionHeuristics.checkFocusManagement({ type: 'click', selector: selector }, interactionLogs, activeState, i, pageSource));
-                    allIssues.push(...await PageHeuristics.checkFocusOcclusion(page, activeState, i, pageSource));
-                    allIssues.push(...await PageHeuristics.checkFocusVisibility(page, activeState, i, pageSource));
-                }
-
-                // General page checks
-                allIssues.push(...await PageHeuristics.checkVisualHeuristics(page, i, pageSource)); // Modals
-                allIssues.push(...InteractionHeuristics.checkLayoutShift(interactionLogs, i, pageSource));
-
-                // Vanishing Content Check (Uses cumulative mutation history)
-                const searchSpace = [...mutationHistory, ...interactionLogs];
-                const vanishingIssues = InteractionHeuristics.checkVanishingContent(interactionLogs, searchSpace, i, pageSource);
-                if (vanishingIssues.length > 0) {
-                    logger.info(`[Passive Step ${i}] DETECTED ${vanishingIssues.length} vanishing content issues!`);
-                    allIssues.push(...vanishingIssues);
-                }
-
-                allIssues.push(...await InteractionHeuristics.checkUnstoppableMotion(page, interactionLogs, i, logger));
-
-                // Stubs (Added await)
-                allIssues.push(...await PageHeuristics.checkColorDependency(page, i));
-                allIssues.push(...await PageHeuristics.checkMotionActuation(page, i));
-                allIssues.push(...await PageHeuristics.checkTimedSession(page, i));
-                allIssues.push(...await PageHeuristics.checkVisualCaptcha(page, i));
-
-
-                // Clear logs for next step after persisting to cumulative history
-                mutationHistory.push(...interactionLogs);
-                interactionLogs.length = 0;
-            }
-
-            // Final Checks (Traps)
-            allIssues.push(...InteractionHeuristics.checkKeyboardTrap(history, 'FINAL', pageSource, logger));
-
-            logger.info(`Passive Test Complete. Found ${allIssues.length} heuristic issues.`);
-            return allIssues;
+            return issues;
 
         } catch (e) {
-            console.error('Passive Test Failed Error:', e);
             logger.error(`Passive Test Failed: ${e.message}`, e);
             return [];
         } finally {
-            if (page && !page.isClosed()) await page.close();
             if (ownBrowser && browser) await browser.close();
         }
     }
@@ -1311,8 +1000,239 @@ class Scanner {
         });
     }
 
+    async _injectPassiveObservers(page, interactionLogs) {
+        try {
+            await page.exposeFunction('logInteraction', (data) => {
+                interactionLogs.push(data);
+            });
+        } catch (e) {
+            // Might already be exposed
+        }
 
+        await page.evaluateOnNewDocument(() => {
+            window.interactionLogs = [];
+            const log = (type, details = {}, target = null) => {
+                const entry = {
+                    timestamp: Date.now(),
+                    type,
+                    details,
+                    target: target ? {
+                        tagName: target.tagName,
+                        id: target.id,
+                        className: target.className,
+                        // Use a more stable selector by filtering out common transition classes
+                        selector: target.tagName + (target.id ? '#' + target.id : '') + (target.className ? '.' + target.className.split(' ').filter(c => !['fade', 'show', 'active', 'transitioning', 'in', 'out'].includes(c)).join('.') : ''),
+                        outerHTML: target.outerHTML.substring(0, 1000), // Limit size for performance
+                        text: (target.innerText || target.textContent || '').trim().substring(0, 100),
+                        visible: target.offsetParent !== null && window.getComputedStyle(target).opacity !== '0' && window.getComputedStyle(target).visibility !== 'hidden'
+                    } : null
+                };
+                window.logInteraction(entry); // Send to Node
+            };
+
+            // Track Visual Mutations
+            const observer = new MutationObserver(mutations => {
+                mutations.forEach(m => {
+                    if (m.type === 'childList') {
+                        m.addedNodes.forEach(n => {
+                            if (n.nodeType === 1) log('mutation-visual', { action: 'added' }, n);
+                        });
+                        m.removedNodes.forEach(n => {
+                            if (n.nodeType === 1) log('mutation-removal', { action: 'removed' }, n);
+                        });
+                    } else if (m.type === 'attributes') {
+                        if (m.attributeName === 'class' || m.attributeName === 'style' || m.attributeName === 'hidden') {
+                            log('mutation-visual', { action: 'style-change' }, m.target);
+                        } else if (m.attributeName.startsWith('aria-')) {
+                            log('mutation-state', { attr: m.attributeName }, m.target);
+                        }
+                    }
+                });
+            });
+            observer.observe(document, { attributes: true, childList: true, subtree: true });
+
+            // Track Layout Shifts
+            const ro = new PerformanceObserver((list) => {
+                for (const entry of list.getEntries()) {
+                    if (!entry.hadRecentInput) {
+                        log('layout-shift', { score: entry.value, hadRecentInput: entry.hadRecentInput });
+                    }
+                }
+            });
+            ro.observe({ type: 'layout-shift', buffered: true });
+        });
+    }
+
+    async _runPassiveExplorer(page, options, interactionLogs, initialPageSource) {
+        const allIssues = [];
+        const initialUrl = page.url();
+        const history = []; // Interaction history (focus/click)
+        const mutationHistory = []; // Cumulative mutation history
+        let pageSource = initialPageSource;
+
+        // 1. Truly Passive Heuristics (Breadth)
+        // These don't require interaction discovery loop
+        try {
+            logger.info("Passive Explorer: Running initial truly passive heuristics...");
+
+            // Wait for initial transitions/toasts (WCAG 2.2.1/2.2.4)
+            await new Promise(r => setTimeout(r, 5000));
+
+            const sNum = 0;
+            // Visual Heuristics (Ghost Modals)
+            allIssues.push(...await PageHeuristics.checkVisualHeuristics(page, sNum, pageSource));
+
+            // Passive Interaction checks (Layout Shift, Motion, Vanishing)
+            allIssues.push(...InteractionHeuristics.checkLayoutShift(interactionLogs, sNum, pageSource));
+
+            const motionIssues = await InteractionHeuristics.checkUnstoppableMotion(page, interactionLogs, sNum, logger);
+            allIssues.push(...motionIssues);
+
+            const vanishingIssues = InteractionHeuristics.checkVanishingContent(interactionLogs, interactionLogs, sNum, pageSource);
+            allIssues.push(...vanishingIssues);
+
+            // Stubs
+            allIssues.push(...await PageHeuristics.checkColorDependency(page, sNum));
+            allIssues.push(...await PageHeuristics.checkMotionActuation(page, sNum));
+            allIssues.push(...await PageHeuristics.checkTimedSession(page, sNum));
+            allIssues.push(...await PageHeuristics.checkVisualCaptcha(page, sNum));
+
+        } catch (e) {
+            logger.warn(`Truly Passive Heuristics failed: ${e.message}`);
+        }
+
+        // 2. Active Exploration Heuristics (Discovery)
+        try {
+            const MAX_STEPS = (typeof options.passive === 'number') ? options.passive : 20;
+            logger.info(`Passive Explorer: Starting active exploration (${MAX_STEPS} steps)...`);
+
+            for (let i = 1; i <= MAX_STEPS; i++) {
+                // MEMORY GUARD
+                const heapUsed = v8.getHeapStatistics().used_heap_size;
+                if (heapUsed > 1000 * 1024 * 1024) { // 1GB Limit
+                    logger.warn(`[Passive] Stopping early: Memory usage critical (${Math.round(heapUsed / 1024 / 1024)}MB)`);
+                    break;
+                }
+
+                // Identify Candidates (Buttons, Links, ARIA interactive, forms)
+                const candidates = await page.$$('button:not([disabled]), a[href^="#"], [role="button"], summary, [aria-expanded], [onclick], .btn, .button, input[type="submit"], input[type="button"]');
+
+                if (candidates.length === 0) {
+                    const inputs = await page.$$('input:not([type="hidden"]), select, textarea');
+                    if (inputs.length > 0) candidates.push(...inputs);
+                }
+
+                if (candidates.length === 0) {
+                    logger.info("Passive Explorer: No interactive elements found. Stopping Discovery.");
+                    break;
+                }
+
+                // Pick Random
+                const targetHandle = candidates[Math.floor(Math.random() * candidates.length)];
+
+                // Get selector for logging
+                const selector = await page.evaluate(el => el.tagName + (el.id ? '#' + el.id : ''), targetHandle);
+                logger.info(`[Passive Step ${i}] Interacting with ${selector}`);
+
+                // Focus & Action
+                let activeState = null;
+                try {
+                    await targetHandle.focus();
+
+                    // Capture Active State after Focus
+                    activeState = await page.evaluate(() => {
+                        const el = document.activeElement;
+                        if (!el || el === document.body) return null;
+                        const r = el.getBoundingClientRect();
+
+                        // Check occlusion
+                        let isOccluded = false;
+                        let occludingSelector = '';
+                        let occludingRect = null;
+                        const center = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+                        const topEl = document.elementFromPoint(center.x, center.y);
+                        if (topEl && !el.contains(topEl) && !topEl.contains(el)) {
+                            isOccluded = true;
+                            occludingSelector = topEl.tagName + (topEl.className ? '.' + topEl.className : '');
+                            occludingRect = topEl.getBoundingClientRect();
+                        }
+
+                        return {
+                            tagName: el.tagName.toLowerCase(),
+                            selector: el.id ? '#' + el.id : (el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase()),
+                            outerHTML: el.outerHTML,
+                            rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+                            tabindex: el.getAttribute('tabindex'),
+                            isOccluded: isOccluded,
+                            occludingSelector: occludingSelector,
+                            occludingRect: occludingRect,
+                            text: (el.innerText || el.textContent || '').trim().substring(0, 50),
+                            visible: true
+                        };
+                    });
+
+                    // Perform Action (Click or Keyboard Enter)
+                    const tagName = await targetHandle.evaluate(el => el.tagName.toLowerCase());
+                    if (Math.random() > 0.5 || tagName === 'a' || tagName === 'button') {
+                        await targetHandle.click();
+                    } else {
+                        await page.keyboard.press('Enter');
+                    }
+
+                    // Wait for any effects (Increased to 2s to catch slower toasts)
+                    await new Promise(r => setTimeout(r, 2000));
+
+                    // Refresh source for line numbers if changed
+                    pageSource = await page.content();
+
+                } catch (e) {
+                    logger.warn(`Passive Step ${i} Failed: ${e.message}`);
+                    continue;
+                }
+
+                // Navigation Check (Stop if left page)
+                if (page.url() !== initialUrl) {
+                    logger.info("[Passive Discovery] Navigation detected. Stopping exploration.");
+                    break;
+                }
+
+                // Analysis of New State
+                if (activeState) {
+                    history.push({ target: activeState, timestamp: Date.now() });
+
+                    allIssues.push(...InteractionHeuristics.checkFocusManagement({ type: 'interaction', selector: selector }, interactionLogs, activeState, i, pageSource));
+                    allIssues.push(...await PageHeuristics.checkFocusOcclusion(page, activeState, i, pageSource));
+                    allIssues.push(...await PageHeuristics.checkFocusVisibility(page, activeState, i, pageSource));
+                }
+
+                // General page checks on new state
+                allIssues.push(...await PageHeuristics.checkVisualHeuristics(page, i, pageSource));
+                allIssues.push(...InteractionHeuristics.checkLayoutShift(interactionLogs, i, pageSource));
+
+                // Vanishing Content Check (Uses cumulative mutation history)
+                const searchSpace = [...mutationHistory, ...interactionLogs];
+                const vIssues = InteractionHeuristics.checkVanishingContent(interactionLogs, searchSpace, i, pageSource);
+                if (vIssues.length > 0) {
+                    logger.info(`[Passive Step ${i}] DETECTED ${vIssues.length} vanishing content issues!`);
+                    allIssues.push(...vIssues);
+                }
+
+                allIssues.push(...await InteractionHeuristics.checkUnstoppableMotion(page, interactionLogs, i, logger));
+
+                // Clear current logs for next step after persisting to cumulative history
+                mutationHistory.push(...interactionLogs);
+                interactionLogs.length = 0;
+            }
+
+            // Final Checks (Traps)
+            allIssues.push(...InteractionHeuristics.checkKeyboardTrap(history, 'FINAL', pageSource, logger));
+
+        } catch (discoveryError) {
+            logger.warn(`Passive Explorer Discovery failed: ${discoveryError.message}`);
+        }
+
+        return allIssues;
+    }
 }
-
 
 module.exports = new Scanner();

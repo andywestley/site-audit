@@ -364,26 +364,26 @@ class InteractionHeuristics {
 
         // Efficiency: We iterate REMOVALS and look back at HISTORY
         removals.forEach(rem => {
+
             // Find matching appearance in history
             let candidateFound = false;
             const matchingApp = history.slice().reverse().find(app => {
-                // Must be BEFORE removal
                 if (app.timestamp >= rem.timestamp) return false;
+                if ((rem.timestamp - app.timestamp) > 8000) return false; // Max 8s window
 
-                // Max time check
-                if ((rem.timestamp - app.timestamp) > 5000) return false;
+                // Lenient visibility: If it was EVER logged as visible=true, or just logged as an appearance
+                // We check if it's the right element.
+                const selectorMatch = app.target && app.target.selector === rem.target.selector;
+                const idMatch = app.target && app.target.id && rem.target.id && app.target.id === rem.target.id;
 
-                // If app log happens to have visible=false, it's NOT an appearance.
-                if (!app.target || app.target.visible === false) return false;
-
-                // Robust Matching (Selector OR TagName+Text)
-                const selectorMatch = app.target.selector === rem.target.selector;
-                const textMatch = app.target.tagName === rem.target.tagName &&
+                const textMatch = app.target && rem.target &&
+                    app.target.tagName === rem.target.tagName &&
                     app.target.text && rem.target.text &&
-                    app.target.text === rem.target.text;
+                    (app.target.text.includes(rem.target.text) || rem.target.text.includes(app.target.text));
 
-                if (selectorMatch || textMatch) {
-                    candidateFound = true;
+                if (selectorMatch || idMatch || (textMatch && app.target.text.length > 5)) {
+                    // For vanishing content, the "appearance" must have been a visible one.
+                    // But maybe we caught a transition? We'll match if it was logged.
                     return true;
                 }
                 return false;
@@ -391,9 +391,10 @@ class InteractionHeuristics {
 
             if (matchingApp) {
                 // Check current step logs for recent interaction
+                // CRITICAL: We only count interactions that happened AFTER the content appeared.
                 const recentInteraction = logs.some(l =>
                     ['click', 'type', 'keyDown'].includes(l.type) &&
-                    l.timestamp > (matchingApp.timestamp - 500) && // Buffer
+                    l.timestamp > (matchingApp.timestamp + 100) && // Grace period after appearance
                     l.timestamp < rem.timestamp
                 );
 
@@ -403,9 +404,9 @@ class InteractionHeuristics {
 
                     issues.push({
                         code: 'vanishing-content',
-                        message: 'Content appeared and vanished automatically within 5 seconds (Time Limit) without recent interaction.',
+                        message: 'Content appeared and vanished automatically within 8 seconds (Time Limit) without recent interaction.',
                         type: 'error',
-                        context: `[Step ${stepNum}: Vanishing Content] Element ${matchingApp.target.tagName} ("${matchingApp.target.text}") vanished after ${(rem.timestamp - matchingApp.timestamp)}ms.`,
+                        context: `[Step ${stepNum}: Vanishing Content] Element ${matchingApp.target.tagName} ("${matchingApp.target.text.substring(0, 30)}...") vanished after ${(rem.timestamp - matchingApp.timestamp)}ms.`,
                         selector: matchingApp.target.selector,
                         wcag: 'wcag221,wcag224',
                         lineNumber: ln,
