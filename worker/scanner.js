@@ -1038,7 +1038,10 @@ class Scanner {
                         selector: target.tagName + (target.id ? '#' + target.id : '') + (target.className ? '.' + target.className.split(' ').filter(c => !['fade', 'show', 'active', 'transitioning', 'in', 'out'].includes(c)).join('.') : ''),
                         outerHTML: target.outerHTML.substring(0, 1000), // Limit size for performance
                         text: (target.innerText || target.textContent || '').trim().substring(0, 100),
-                        visible: target.offsetParent !== null && window.getComputedStyle(target).opacity !== '0' && window.getComputedStyle(target).visibility !== 'hidden'
+                        visible: (target.offsetWidth > 0 || target.offsetHeight > 0 || target.getClientRects().length > 0) &&
+                            window.getComputedStyle(target).display !== 'none' &&
+                            window.getComputedStyle(target).visibility !== 'hidden' &&
+                            window.getComputedStyle(target).opacity !== '0'
                     } : null
                 };
                 window.logInteraction(entry); // Send to Node
