@@ -746,10 +746,11 @@ class Scanner {
             const mappedAxe = this.mapAxeResults(results, null, '', 'static');
             const allIssues = [...mappedAxe];
 
+            const seenHeuristicIssues = new Set();
             // PASSIVE EXPLORER (Breadth + Discovery)
             try {
-                const passiveIssues = await this._runPassiveExplorer(page, options, interactionLogs, pageSource);
-                allIssues.push(...this._filterHeuristicIssues(passiveIssues));
+                const passiveIssues = await this._runPassiveExplorer(page, options, interactionLogs, pageSource, seenHeuristicIssues);
+                allIssues.push(...this._filterHeuristicIssues(passiveIssues, seenHeuristicIssues));
             } catch (hError) {
                 logger.warn(`Passive Manager failed: ${hError.message}`);
             }
@@ -1076,7 +1077,7 @@ class Scanner {
         });
     }
 
-    async _runPassiveExplorer(page, options, interactionLogs, initialPageSource) {
+    async _runPassiveExplorer(page, options, interactionLogs, initialPageSource, seenSet) {
         const allIssues = [];
         const initialUrl = page.url();
         const history = []; // Interaction history (focus/click)
@@ -1093,22 +1094,36 @@ class Scanner {
 
             const sNum = 0;
             // Visual Heuristics (Ghost Modals)
-            allIssues.push(...await PageHeuristics.checkVisualHeuristics(page, sNum, pageSource));
+            const vhIssues = await PageHeuristics.checkVisualHeuristics(page, sNum, pageSource);
+            allIssues.push(...this._filterHeuristicIssues(vhIssues, seenSet));
 
             // Passive Interaction checks (Layout Shift, Motion, Vanishing)
-            allIssues.push(...InteractionHeuristics.checkLayoutShift(interactionLogs, sNum, pageSource));
+            const lsIssues = InteractionHeuristics.checkLayoutShift(interactionLogs, sNum, pageSource);
+            allIssues.push(...this._filterHeuristicIssues(lsIssues, seenSet));
 
             const motionIssues = await InteractionHeuristics.checkUnstoppableMotion(page, interactionLogs, sNum, logger);
-            allIssues.push(...motionIssues);
+            allIssues.push(...this._filterHeuristicIssues(motionIssues, seenSet));
 
             const vanishingIssues = InteractionHeuristics.checkVanishingContent(interactionLogs, interactionLogs, sNum, pageSource);
-            allIssues.push(...vanishingIssues);
+            allIssues.push(...this._filterHeuristicIssues(vanishingIssues, seenSet));
+
+            // POST-STEP 0 FLUSH: Persist to history and clear current logs
+            // This prevents Step 0 events from being dual-processed in Step 1.
+            mutationHistory.push(...interactionLogs);
+            interactionLogs.length = 0;
 
             // Stubs
-            allIssues.push(...await PageHeuristics.checkColorDependency(page, sNum));
-            allIssues.push(...await PageHeuristics.checkMotionActuation(page, sNum));
-            allIssues.push(...await PageHeuristics.checkTimedSession(page, sNum));
-            allIssues.push(...await PageHeuristics.checkVisualCaptcha(page, sNum));
+            const cdIssues = await PageHeuristics.checkColorDependency(page, sNum);
+            allIssues.push(...this._filterHeuristicIssues(cdIssues, seenSet));
+
+            const maIssues = await PageHeuristics.checkMotionActuation(page, sNum);
+            allIssues.push(...this._filterHeuristicIssues(maIssues, seenSet));
+
+            const tsIssues = await PageHeuristics.checkTimedSession(page, sNum);
+            allIssues.push(...this._filterHeuristicIssues(tsIssues, seenSet));
+
+            const vcIssues = await PageHeuristics.checkVisualCaptcha(page, sNum);
+            allIssues.push(...this._filterHeuristicIssues(vcIssues, seenSet));
 
         } catch (e) {
             logger.warn(`Truly Passive Heuristics failed: ${e.message}`);
@@ -1213,24 +1228,36 @@ class Scanner {
                 if (activeState) {
                     history.push({ target: activeState, timestamp: Date.now() });
 
-                    allIssues.push(...InteractionHeuristics.checkFocusManagement({ type: 'interaction', selector: selector }, interactionLogs, activeState, i, pageSource));
-                    allIssues.push(...await PageHeuristics.checkFocusOcclusion(page, activeState, i, pageSource));
-                    allIssues.push(...await PageHeuristics.checkFocusVisibility(page, activeState, i, pageSource));
+                    const fmIssues = InteractionHeuristics.checkFocusManagement({ type: 'interaction', selector: selector }, interactionLogs, activeState, i, pageSource);
+                    allIssues.push(...this._filterHeuristicIssues(fmIssues, seenSet));
+
+                    const foIssues = await PageHeuristics.checkFocusOcclusion(page, activeState, i, pageSource);
+                    allIssues.push(...this._filterHeuristicIssues(foIssues, seenSet));
+
+                    const fvIssues = await PageHeuristics.checkFocusVisibility(page, activeState, i, pageSource);
+                    allIssues.push(...this._filterHeuristicIssues(fvIssues, seenSet));
                 }
 
                 // General page checks on new state
-                allIssues.push(...await PageHeuristics.checkVisualHeuristics(page, i, pageSource));
-                allIssues.push(...InteractionHeuristics.checkLayoutShift(interactionLogs, i, pageSource));
+                const pvhIssues = await PageHeuristics.checkVisualHeuristics(page, i, pageSource);
+                allIssues.push(...this._filterHeuristicIssues(pvhIssues, seenSet));
+
+                const plsIssues = InteractionHeuristics.checkLayoutShift(interactionLogs, i, pageSource);
+                allIssues.push(...this._filterHeuristicIssues(plsIssues, seenSet));
 
                 // Vanishing Content Check (Uses cumulative mutation history)
                 const searchSpace = [...mutationHistory, ...interactionLogs];
                 const vIssues = InteractionHeuristics.checkVanishingContent(interactionLogs, searchSpace, i, pageSource);
                 if (vIssues.length > 0) {
-                    logger.info(`[Passive Step ${i}] DETECTED ${vIssues.length} vanishing content issues!`);
-                    allIssues.push(...vIssues);
+                    const uniqueVIssues = this._filterHeuristicIssues(vIssues, seenSet);
+                    if (uniqueVIssues.length > 0) {
+                        logger.info(`[Passive Step ${i}] DETECTED ${uniqueVIssues.length} unique vanishing content issues!`);
+                        allIssues.push(...uniqueVIssues);
+                    }
                 }
 
-                allIssues.push(...await InteractionHeuristics.checkUnstoppableMotion(page, interactionLogs, i, logger));
+                const umIssues = await InteractionHeuristics.checkUnstoppableMotion(page, interactionLogs, i, logger);
+                allIssues.push(...this._filterHeuristicIssues(umIssues, seenSet));
 
                 // Clear current logs for next step after persisting to cumulative history
                 mutationHistory.push(...interactionLogs);
@@ -1238,7 +1265,8 @@ class Scanner {
             }
 
             // Final Checks (Traps)
-            allIssues.push(...InteractionHeuristics.checkKeyboardTrap(history, 'FINAL', pageSource, logger));
+            const ktIssues = InteractionHeuristics.checkKeyboardTrap(history, 'FINAL', pageSource, logger);
+            allIssues.push(...this._filterHeuristicIssues(ktIssues, seenSet));
 
         } catch (discoveryError) {
             logger.warn(`Passive Explorer Discovery failed: ${discoveryError.message}`);
