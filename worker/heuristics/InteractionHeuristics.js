@@ -351,12 +351,9 @@ class InteractionHeuristics {
 
     static checkVanishingContent(logs, history, stepNum, pageSource = '') {
         const issues = [];
-        // Time threshold: Content must disappear within 5s of appearing to be suspicious
+        const vanishingSelectors = new Set(); // To track elements we've already flagged to avoid children
 
         // 1. Find pairs of Visual Appearance (From History) -> Removal (From Current Logs)
-        // Removals can be:
-        // A) 'mutation-removal' event (DOM Node Removed)
-        // B) 'mutation-visual' event where visible=false (CSS Hidden)
         const removals = logs.filter(l =>
             l.type === 'mutation-removal' ||
             (l.type === 'mutation-visual' && l.target && l.target.visible === false)
@@ -364,26 +361,41 @@ class InteractionHeuristics {
 
         // Efficiency: We iterate REMOVALS and look back at HISTORY
         removals.forEach(rem => {
+            const tagName = rem.target.tagName;
+            const text = rem.target.text;
+            const id = rem.target.id;
+            const selector = rem.target.selector;
+
+            // NOISE FILTER 1: Non-visual elements
+            if (['SCRIPT', 'STYLE', 'META', 'LINK', 'HEAD', 'NOSCRIPT'].includes(tagName)) return;
+
+            // NOISE FILTER 2: Meaningless content (empty generic containers)
+            const isGeneric = ['DIV', 'SPAN', 'P', 'SECTION', 'ARTICLE', 'BODY', 'HTML'].includes(tagName);
+            if (isGeneric && !text && !id) return;
+            if (text.length < 2 && !id) return;
+
+            // PARENT-CHILD DEDUPLICATION
+            // If any already-flagged vanished element is a parent of this one, skip it.
+            // We can check if any string in vanishingSelectors is a prefix of our current selector.
+            const alreadyVanishedParent = Array.from(vanishingSelectors).some(parentSelector =>
+                selector !== parentSelector && selector.startsWith(parentSelector)
+            );
+            if (alreadyVanishedParent) return;
 
             // Find matching appearance in history
-            let candidateFound = false;
             const matchingApp = history.slice().reverse().find(app => {
                 if (app.timestamp >= rem.timestamp) return false;
                 if ((rem.timestamp - app.timestamp) > 8000) return false; // Max 8s window
 
-                // Lenient visibility: If it was EVER logged as visible=true, or just logged as an appearance
-                // We check if it's the right element.
-                const selectorMatch = app.target && app.target.selector === rem.target.selector;
-                const idMatch = app.target && app.target.id && rem.target.id && app.target.id === rem.target.id;
+                // Robust Matching (Selector OR TagName+Lenient Text)
+                const selectorMatch = app.target && app.target.selector === selector;
+                const idMatch = app.target && app.target.id && id && app.target.id === id;
 
-                const textMatch = app.target && rem.target &&
-                    app.target.tagName === rem.target.tagName &&
-                    app.target.text && rem.target.text &&
-                    (app.target.text.includes(rem.target.text) || rem.target.text.includes(app.target.text));
+                const textMatch = app.target && app.target.tagName === tagName &&
+                    app.target.text && text &&
+                    (app.target.text.includes(text) || text.includes(app.target.text));
 
                 if (selectorMatch || idMatch || (textMatch && app.target.text.length > 5)) {
-                    // For vanishing content, the "appearance" must have been a visible one.
-                    // But maybe we caught a transition? We'll match if it was logged.
                     return true;
                 }
                 return false;
@@ -391,10 +403,9 @@ class InteractionHeuristics {
 
             if (matchingApp) {
                 // Check current step logs for recent interaction
-                // CRITICAL: We only count interactions that happened AFTER the content appeared.
                 const recentInteraction = logs.some(l =>
                     ['click', 'type', 'keyDown'].includes(l.type) &&
-                    l.timestamp > (matchingApp.timestamp + 100) && // Grace period after appearance
+                    l.timestamp > (matchingApp.timestamp + 100) &&
                     l.timestamp < rem.timestamp
                 );
 
@@ -402,12 +413,14 @@ class InteractionHeuristics {
                     let ln = 0;
                     if (matchingApp.target.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, matchingApp.target.outerHTML);
 
+                    vanishingSelectors.add(selector);
+
                     issues.push({
                         code: 'vanishing-content',
                         message: 'Content appeared and vanished automatically within 8 seconds (Time Limit) without recent interaction.',
                         type: 'error',
-                        context: `[Step ${stepNum}: Vanishing Content] Element ${matchingApp.target.tagName} ("${matchingApp.target.text.substring(0, 30)}...") vanished after ${(rem.timestamp - matchingApp.timestamp)}ms.`,
-                        selector: matchingApp.target.selector,
+                        context: `[Step ${stepNum}: Vanishing Content] Element ${tagName} ("${text.substring(0, 30)}...") vanished after ${(rem.timestamp - matchingApp.timestamp)}ms.`,
+                        selector: selector,
                         wcag: 'wcag221,wcag224',
                         lineNumber: ln,
                         source_type: 'heuristic'
