@@ -15,6 +15,7 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
     *   **Auto-Import**: Automatically discovers new pages from sitemaps before every scan.
 *   **Anti-Hang**: Includes robust timeouts and navigation safeguards to prevent complex pages from stalling the queue.
 *   **Hybrid Architecture**: Node.js worker handles browsing/scanning; PHP handles reporting and UI.
+*   **[Technical Deep Dive: Scan Lifecycle](SCAN_PATH.md)**: A detailed walkthrough of how jobs are processed from queue to completion.
 
 ### Dashboard & Reporting (PHP)
 *   **Site-Wide Summary**: Prioritizes issues that affect multiple pages.

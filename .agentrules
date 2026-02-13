@@ -24,3 +24,4 @@ These rules are permanent. Always check this file before proposing any terminal 
 - **Password**: `pa55w0rd`
 - **Note**: Use the `Antigravity-Debug-Agent` User-Agent to bypass login when using debug APIs, or use these credentials for UI-based testing.
 - **MANUAL DEPLOYMENT REQUIRED**: Before testing any changes on the production server, the USER must manually deploy the updated code. Do not attempt to verify remote fixes until confirmed as deployed by the USER.
+- **DOCUMENTATION HYGIENE**: Anytime you modify the scanner processing logic (e.g. adding new heuristics, changing the audit flow), you MUST review and update [SCAN_PATH.md](file:///c:/Users/Andrew/Documents/github/accessibility-analyser/SCAN_PATH.md) to ensure it remains accurate for the user.
