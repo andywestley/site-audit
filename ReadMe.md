@@ -92,7 +92,13 @@ Maintains clean, actionable reports by allowing practitioners to flag issues tha
 ### Advanced Scanning Logic
 
 #### Interactive Interactivity Metrics
-The tool now calculates an **Interactivity Score** based on the density of buttons, inputs, and complex widgets found on a page. This metric helps prioritize pages that require deeper manual or journey-based testing.
+The tool calculates a comprehensive **Interactivity Score** to prioritize pages that require deeper testing.
+*   **Universal Support**: Metrics are collected across all scan types, including standard Puppeteer scans, **User Journeys**, and **JSDOM fallbacks**.
+*   **Advanced Detection**: Identifies interactive potential by analyzing buttons (including Bootstrap `.btn` classes), inputs, ARIA states, and complex event handlers (React, Vue, HTMX).
+*   **Discovery Gate**: The score acts as a threshold for the **Passive Explorer**, focusing autonomous discovery on highly interactive applications while remaining efficient on static content.
+*   **Manual Override**: 
+    *   **UI**: Enable the **"Always Force Passive Explorer"** toggle on any Page Report to ensure exploratory scanning runs during the next manual scan.
+    *   **Automation**: Set `options.forcePassive = true` in API calls to manually trigger the explorer via custom scripts.
 
 #### Smart Issue Deduplication
 To prevent "alert fatigue" during user journeys, the scanner employs sophisticated deduplication:
@@ -174,8 +180,8 @@ The scanner's journey and monkey testing logic uses a modular "Plugin" system to
     *   **Detection**: Flags auto-playing carousels or animations > 5 seconds.
 
 9.  **Vanishing Content (WCAG 2.2)**
-    *   **Logic**: Monitors content that appears and disappears within < 3 seconds.
-    *   **Detection**: Flags toasts or messages that vanish too quickly for reading.
+    *   **Logic**: Monitors content that appears and disappears automatically within a configurable window (standard: 5 seconds).
+    *   **Detection**: Uses a rolling history of visual mutations and interaction logs to identify auto-hiding toasts, alerts, or messages that vanish too quickly for users to read or interact with.
 
 10. **Focus Occlusion (WCAG 2.4.11)**
     *   **Logic**: Checks if the focused element is physically obscured by sticky headers, footers, or cookie banners.

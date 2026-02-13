@@ -51,11 +51,18 @@ $breadcrumbs = [
                 <?php endif; ?>
             </p>
         </div>
-        <div class="d-flex gap-2">
-            <button class="btn btn-warning" id="rescanPage">
-                <i class="bi bi-arrow-clockwise me-1"></i> Request manual scan
-            </button>
-            <a href="page_history.php?id=<?= $page['id'] ?>" class="btn btn-outline-secondary">View Scan History</a>
+        <div class="d-flex flex-column align-items-end gap-2">
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="forcePassive" <?= ($page['force_passive'] ?? 0) ? 'checked' : '' ?>>
+                <label class="form-check-label small fw-bold" for="forcePassive">Always Force Passive Explorer</label>
+                <i class="bi bi-info-circle ms-1 text-muted" title="Bypasses interactivity score threshold to ensure exploratory scan runs."></i>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-warning" id="rescanPage">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Request manual scan
+                </button>
+                <a href="page_history.php?id=<?= $page['id'] ?>" class="btn btn-outline-secondary">View Scan History</a>
+            </div>
         </div>
     </div>
 
@@ -65,10 +72,15 @@ $breadcrumbs = [
         this.disabled = true;
         this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Queuing...';
 
+        const forcePassive = document.getElementById('forcePassive')?.checked ? 1 : 0;
+
         fetch('api/queue_scan.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ page_id: <?= $page_id ?> })
+            body: JSON.stringify({ 
+                page_id: <?= $page_id ?>,
+                force_passive: forcePassive
+            })
         })
         .then(res => res.json())
         .then(data => {

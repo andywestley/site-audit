@@ -814,7 +814,8 @@ class Scanner {
                 // NEW: Interactivity Threshold
                 // Trigger if score >= 4 (to catch single-button apps) 
                 // OR if user explicitly requested a specific number of steps.
-                const isInteractive = interactivity.score >= 4 || typeof options.passive === 'number';
+                // OR if forcePassive is explicitly true (Manual Override)
+                const isInteractive = interactivity.score >= 4 || typeof options.passive === 'number' || options.forcePassive === true;
 
                 if (isPassiveEnabled && isInteractive) {
 

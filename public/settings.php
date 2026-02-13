@@ -199,6 +199,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         }
     }
 
+    if ($_POST['action'] === 'run_v29_migration') {
+        $migrationScript = __DIR__ . '/../db/updates/update_db_v29_interactivity_metrics.php';
+        if (file_exists($migrationScript)) {
+            ob_start();
+            include $migrationScript;
+            $migrationOutput = ob_get_clean();
+            $success = "Interactivity metrics migration complete. Check output below.";
+        } else {
+            $error = "Migration script not found.";
+        }
+    }
+
     if ($_POST['action'] === 'prune_orphans') {
         $orphans = $pdo->query("SELECT COUNT(*) FROM issues WHERE page_id NOT IN (SELECT id FROM pages)")->fetchColumn();
         if ($orphans > 0) {
@@ -436,6 +448,10 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 <form method="post" style="display:inline;">
                                     <input type="hidden" name="action" value="normalize_tags">
                                     <button type="submit" class="btn btn-outline-primary"><i class="bi bi-tag-fill me-2"></i> Normalize Score Tags</button>
+                                </form>
+                                <form method="post" style="display:inline;">
+                                    <input type="hidden" name="action" value="run_v29_migration">
+                                    <button type="submit" class="btn btn-outline-success"><i class="bi bi-diagram-3-fill me-2"></i> Migrate Interactivity Metrics</button>
                                 </form>
                                 <a href="migrate.php" class="btn btn-outline-warning"><i class="bi bi-database-fill-gear me-2"></i> Run Migrations</a>
                             </div>

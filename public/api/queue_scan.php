@@ -58,9 +58,10 @@ try {
     // 2. Granular Logic
     if ($page_id) {
         // Single Page Scan
-        $stmt = $pdo->prepare("UPDATE pages SET status = 'queued' WHERE id = ?");
-        $stmt->execute([$page_id]);
-        $message = "Page queued for re-scan.";
+        $forcePassive = isset($data['force_passive']) ? (int)$data['force_passive'] : 0;
+        $stmt = $pdo->prepare("UPDATE pages SET status = 'queued', force_passive = ? WHERE id = ?");
+        $stmt->execute([$forcePassive, $page_id]);
+        $message = "Page queued for re-scan" . ($forcePassive ? " (Passive Explorer Forced)" : "") . ".";
     } elseif ($journey_id) {
         // Single Journey Scan
         $pseudoUrl = "JOURNEY:" . $journey_id;

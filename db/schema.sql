@@ -26,6 +26,10 @@ CREATE TABLE IF NOT EXISTS pages (
     url TEXT NOT NULL,
     status TEXT DEFAULT 'queued', -- queued, scanned, error, processing, excluded, unscannable
     last_checked DATETIME,
+    last_scan_duration INTEGER,
+    interactivity_score INTEGER,
+    interactivity_details TEXT, -- JSON
+    force_passive INTEGER DEFAULT 0,
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE,
     UNIQUE(site_id, url)
 );

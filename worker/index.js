@@ -134,7 +134,8 @@ async function processNextJob() {
                     pageId: page.id,
                     cookieSelector: page.cookie_selector,
                     extraCss: page.extra_css,
-                    browser: sharedBrowser
+                    browser: sharedBrowser,
+                    forcePassive: !!page.force_passive
                 };
                 issues = await scanner.scan(page.url, scanOptions);
             }
@@ -143,17 +144,22 @@ async function processNextJob() {
             const interactivityIssueIndex = issues.findIndex(i => i.code === 'METRIC_INTERACTIVITY');
             if (interactivityIssueIndex !== -1) {
                 const metric = issues[interactivityIssueIndex];
+                logger.info(`Found Interactivity Metric for Job [${page.id}]. Parsing...`);
                 try {
                     const data = JSON.parse(metric.message);
                     if (data && typeof data.score === 'number') {
                         await db.updateInteractivity(page.id, data.score, data.details);
                         logger.info(`Job [${page.id}] Interactivity Score Saved: ${data.score}`);
+                    } else {
+                        logger.warn(`Job [${page.id}] Interactivity Metric had invalid score: ${JSON.stringify(data)}`);
                     }
                 } catch (e) {
-                    logger.warn(`Failed to parse Interactivity Metric: ${e.message}`);
+                    logger.warn(`Failed to parse Interactivity Metric for [${page.id}]: ${e.message}. Message was: ${metric.message}`);
                 }
                 // Remove from standard issues list
                 issues.splice(interactivityIssueIndex, 1);
+            } else {
+                logger.info(`No Interactivity Metric found for Job [${page.id}].`);
             }
 
             await db.saveIssues(page.id, issues);
