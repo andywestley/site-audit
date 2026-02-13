@@ -365,6 +365,7 @@ class InteractionHeuristics {
         // Efficiency: We iterate REMOVALS and look back at HISTORY
         removals.forEach(rem => {
             // Find matching appearance in history
+            let candidateFound = false;
             const matchingApp = history.slice().reverse().find(app => {
                 // Must be BEFORE removal
                 if (app.timestamp >= rem.timestamp) return false;
@@ -373,7 +374,6 @@ class InteractionHeuristics {
                 if ((rem.timestamp - app.timestamp) > 5000) return false;
 
                 // If app log happens to have visible=false, it's NOT an appearance.
-                // Ensure app.target exists before accessing .visible
                 if (!app.target || app.target.visible === false) return false;
 
                 // Robust Matching (Selector OR TagName+Text)
@@ -382,14 +382,18 @@ class InteractionHeuristics {
                     app.target.text && rem.target.text &&
                     app.target.text === rem.target.text;
 
-                return selectorMatch || textMatch;
+                if (selectorMatch || textMatch) {
+                    candidateFound = true;
+                    return true;
+                }
+                return false;
             });
 
             if (matchingApp) {
                 // Check current step logs for recent interaction
                 const recentInteraction = logs.some(l =>
                     ['click', 'type', 'keyDown'].includes(l.type) &&
-                    l.timestamp > matchingApp.timestamp &&
+                    l.timestamp > (matchingApp.timestamp - 500) && // Buffer
                     l.timestamp < rem.timestamp
                 );
 

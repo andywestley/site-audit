@@ -1129,7 +1129,8 @@ class Scanner {
             await this.setupPage(page, options);
 
             let pageSource = await page.content();
-            const history = [];
+            const history = []; // Interaction history (focus/click)
+            const mutationHistory = []; // Cumulative mutation history
 
             // 2. Passive Testing Loop (20 steps)
             const MAX_STEPS = 20;
@@ -1216,7 +1217,15 @@ class Scanner {
                 // General page checks
                 allIssues.push(...await PageHeuristics.checkVisualHeuristics(page, i, pageSource)); // Modals
                 allIssues.push(...InteractionHeuristics.checkLayoutShift(interactionLogs, i, pageSource));
-                allIssues.push(...InteractionHeuristics.checkVanishingContent(interactionLogs, history, i, pageSource));
+
+                // Vanishing Content Check (Uses cumulative mutation history)
+                const searchSpace = [...mutationHistory, ...interactionLogs];
+                const vanishingIssues = InteractionHeuristics.checkVanishingContent(interactionLogs, searchSpace, i, pageSource);
+                if (vanishingIssues.length > 0) {
+                    logger.info(`[Passive Step ${i}] DETECTED ${vanishingIssues.length} vanishing content issues!`);
+                    allIssues.push(...vanishingIssues);
+                }
+
                 allIssues.push(...await InteractionHeuristics.checkUnstoppableMotion(page, interactionLogs, i, logger));
 
                 // Stubs (Added await)
@@ -1226,7 +1235,8 @@ class Scanner {
                 allIssues.push(...await PageHeuristics.checkVisualCaptcha(page, i));
 
 
-                // Clear logs for next step
+                // Clear logs for next step after persisting to cumulative history
+                mutationHistory.push(...interactionLogs);
                 interactionLogs.length = 0;
             }
 
