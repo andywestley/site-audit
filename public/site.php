@@ -130,10 +130,11 @@ elseif ($view === 'pages') {
     $currentPage = isset($_GET['page']) ? (int)$_GET['page'] : 1;
     $sort = $_GET['sort'] ?? 'url';
     $dir = $_GET['dir'] ?? 'ASC';
+    $search = $_GET['search'] ?? null;
     $offset = ($currentPage - 1) * $limit;
 
-    $pages = $repo->getSitePages($site_id, $filter, $limit, $offset, $sort, $dir);
-    $totalFilteredPages = $repo->getSitePageCount($site_id, $filter);
+    $pages = $repo->getSitePages($site_id, $filter, $limit, $offset, $sort, $dir, $search);
+    $totalFilteredPages = $repo->getSitePageCount($site_id, $filter, $search);
     $totalPagesCount = ceil($totalFilteredPages / $limit);
 
     $allStats = $repo->getSiteViolations($site_id, null); // Needed for Dash

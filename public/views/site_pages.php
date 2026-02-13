@@ -8,9 +8,11 @@ $page = $currentPage ?? 1;
 $sort = $sort ?? 'url';
 $dir = $dir ?? 'ASC';
 
-function getSortUrl($site_id, $filter, $limit, $pageVal, $targetSort, $currentSort, $currentDir) {
+function getSortUrl($site_id, $filter, $limit, $pageVal, $targetSort, $currentSort, $currentDir, $search = '') {
     $newDir = ($targetSort === $currentSort && strtoupper($currentDir) === 'ASC') ? 'DESC' : 'ASC';
-    return "site.php?id=$site_id&view=pages&filter=$filter&limit=$limit&page=1&sort=$targetSort&dir=$newDir";
+    $url = "site.php?id=$site_id&view=pages&filter=$filter&limit=$limit&page=1&sort=$targetSort&dir=$newDir";
+    if ($search) $url .= "&search=" . urlencode($search);
+    return $url;
 }
 
 function getSortIcon($targetSort, $currentSort, $currentDir) {
@@ -24,10 +26,10 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
 <div class="card-header">
     <ul class="nav nav-tabs card-header-tabs">
         <li class="nav-item">
-            <a class="nav-link <?= $activeClass ?>" href="site.php?id=<?= $site_id ?>&view=pages&filter=scannable">Active Pages</a>
+            <a class="nav-link <?= $activeClass ?>" href="site.php?id=<?= $site_id ?>&view=pages&filter=scannable<?= $search ? '&search='.urlencode($search) : '' ?>">Active Pages</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link <?= $discClass ?>" href="site.php?id=<?= $site_id ?>&view=pages&filter=discovered">
+            <a class="nav-link <?= $discClass ?>" href="site.php?id=<?= $site_id ?>&view=pages&filter=discovered<?= $search ? '&search='.urlencode($search) : '' ?>">
                 Discovered
                 <?php if ($currentFilter === 'discovered' && $totalFilteredPages > 0): ?>
                     <span class="badge bg-secondary ms-1"><?= $totalFilteredPages ?></span>
@@ -61,14 +63,14 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                 
                 <div class="input-group input-group-sm" style="width: 250px;">
                     <span class="input-group-text"><i class="bi bi-search"></i></span>
-                    <input type="text" id="pathFilter" class="form-control" placeholder="Filter by path...">
+                    <input type="text" id="pathFilter" class="form-control" placeholder="Filter by path..." value="<?= htmlspecialchars($search ?? '') ?>" onkeyup="if(event.key === 'Enter') location.href='site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&search=' + encodeURIComponent(this.value)">
                 </div>
 
                 <div class="vr mx-2"></div>
 
                 <div class="d-flex align-items-center gap-2">
                     <span class="small text-muted text-nowrap">Rows:</span>
-                    <select class="form-select form-select-sm" style="width: auto;" onchange="location.href='site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&limit=' + this.value">
+                    <select class="form-select form-select-sm" style="width: auto;" onchange="location.href='site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&search=<?= urlencode($search ?? '') ?>&limit=' + this.value">
                         <?php foreach ([10, 25, 50, 100, 250] as $l): ?>
                             <option value="<?= $l ?>" <?= $limit == $l ? 'selected' : '' ?>><?= $l ?></option>
                         <?php endforeach; ?>
@@ -80,7 +82,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
             <nav aria-label="Page navigation">
                 <ul class="pagination pagination-sm mb-0">
                     <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=1" aria-label="First">
+                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&search=<?= urlencode($search ?? '') ?>&page=1" aria-label="First">
                             <span aria-hidden="true">&laquo;&laquo;</span>
                         </a>
                     </li>
@@ -123,28 +125,28 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                             <th width="40" data-no-sort="true"></th>
                         <?php endif; ?>
                         <th data-no-sort="true">
-                            <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $currentPage, 'url', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                            <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $currentPage, 'url', $sort, $dir, $search) ?>" class="text-decoration-none text-dark">
                                 URL <?= getSortIcon('url', $sort, $dir) ?>
                             </a>
                         </th>
                         <th data-no-sort="true">
-                            <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $currentPage, 'issue_count', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                            <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $currentPage, 'issue_count', $sort, $dir, $search) ?>" class="text-decoration-none text-dark">
                                 Issues <?= getSortIcon('issue_count', $sort, $dir) ?>
                             </a>
                         </th>
                         <th data-type="text">Issue categories</th>
                         <th data-sortable="true">
-                            <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $currentPage, 'interactivity_score', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                            <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $currentPage, 'interactivity_score', $sort, $dir, $search) ?>" class="text-decoration-none text-dark">
                                 Interactivity <?= getSortIcon('interactivity_score', $sort, $dir) ?>
                             </a>
                         </th>
                         <th data-no-sort="true">
-                            <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $currentPage, 'last_scan_duration', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                            <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $currentPage, 'last_scan_duration', $sort, $dir, $search) ?>" class="text-decoration-none text-dark">
                                 Time <?= getSortIcon('last_scan_duration', $sort, $dir) ?>
                             </a>
                         </th>
                         <th data-no-sort="true">
-                            <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $currentPage, 'last_checked', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                            <a href="<?= getSortUrl($site_id, $currentFilter, $limit, $currentPage, 'last_checked', $sort, $dir, $search) ?>" class="text-decoration-none text-dark">
                                 Last Checked <?= getSortIcon('last_checked', $sort, $dir) ?>
                             </a>
                         </th>
@@ -282,12 +284,12 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
         <nav aria-label="Page navigation bottom">
             <ul class="pagination pagination-sm mb-0">
                 <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=1" aria-label="First">
+                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&search=<?= urlencode($search ?? '') ?>&page=1" aria-label="First">
                         <span aria-hidden="true">&laquo;&laquo;</span>
                     </a>
                 </li>
                 <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=<?= $currentPage - 1 ?>" aria-label="Previous">
+                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&search=<?= urlencode($search ?? '') ?>&page=<?= $currentPage - 1 ?>" aria-label="Previous">
                         <span aria-hidden="true">&laquo;</span>
                     </a>
                 </li>
@@ -298,17 +300,17 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                 for ($i = $startPage; $i <= $endPage; $i++): 
                 ?>
                     <li class="page-item <?= $i == $currentPage ? 'active' : '' ?>">
-                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=<?= $i ?>"><?= $i ?></a>
+                        <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&search=<?= urlencode($search ?? '') ?>&page=<?= $i ?>"><?= $i ?></a>
                     </li>
                 <?php endfor; ?>
 
                 <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
-                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=<?= $currentPage + 1 ?>" aria-label="Next">
+                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&search=<?= urlencode($search ?? '') ?>&page=<?= $currentPage + 1 ?>" aria-label="Next">
                         <span aria-hidden="true">&raquo;</span>
                     </a>
                 </li>
                 <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
-                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&page=<?= $totalPagesCount ?>" aria-label="Last">
+                    <a class="page-link" href="site.php?id=<?= $site_id ?>&view=pages&filter=<?= $currentFilter ?>&limit=<?= $limit ?>&sort=<?= $sort ?>&dir=<?= $dir ?>&search=<?= urlencode($search ?? '') ?>&page=<?= $totalPagesCount ?>" aria-label="Last">
                         <span aria-hidden="true">&raquo;&raquo;</span>
                     </a>
                 </li>
@@ -356,20 +358,5 @@ document.querySelectorAll('.rescan-single-page').forEach(btn => {
 });
 
 // Path Filtering Logic
-document.getElementById('pathFilter')?.addEventListener('input', function() {
-    const filter = this.value.toLowerCase();
-    const rows = document.querySelectorAll('table tbody tr');
-    
-    rows.forEach(row => {
-        const urlCell = row.querySelector('td:nth-child(<?= $currentFilter === 'discovered' ? 2 : 1 ?>) a');
-        if (urlCell) {
-            const url = urlCell.textContent.toLowerCase();
-            if (url.includes(filter)) {
-                row.style.display = '';
-            } else {
-                row.style.display = 'none';
-            }
-        }
-    });
-});
+// (Removed: filtering is now handled server-side via the search query parameter)
 </script>

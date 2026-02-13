@@ -16,7 +16,7 @@ class PageRepository {
         $this->scoringService = new ScoringService();
     }
 
-    public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null, string $sort = 'url', string $dir = 'ASC'): array {
+    public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null, string $sort = 'url', string $dir = 'ASC', ?string $search = null): array {
         // Use subqueries to strict ensure 1 row per page (prevents join duplication)
         $sql = "SELECT p.*, 
                 (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id) as issue_count,
@@ -29,7 +29,13 @@ class PageRepository {
         } elseif ($filter === 'discovered') {
             $sql .= " AND p.status = 'discovered'";
         }
-        
+
+        $params = [$siteId];
+        if (!empty($search)) {
+            $sql .= " AND p.url LIKE ? ";
+            $params[] = "%$search%";
+        }
+
         $sql .= " AND p.url NOT LIKE 'JOURNEY:%' ";
         
         // Validate sort and dir
@@ -47,7 +53,7 @@ class PageRepository {
         }
         
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([$siteId]);
+        $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -123,7 +129,7 @@ class PageRepository {
         $stmtUpd->execute([$jUrl, $siteId]);
     }
 
-    public function getSitePageCount(int $siteId, string $filter = 'all'): int {
+    public function getSitePageCount(int $siteId, string $filter = 'all', ?string $search = null): int {
         $sql = "SELECT COUNT(*) FROM pages WHERE site_id = ? AND url NOT LIKE 'JOURNEY:%'";
         
         if ($filter === 'scannable') {
@@ -132,8 +138,14 @@ class PageRepository {
             $sql .= " AND status = 'discovered'";
         }
 
+        $params = [$siteId];
+        if (!empty($search)) {
+            $sql .= " AND url LIKE ? ";
+            $params[] = "%$search%";
+        }
+
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([$siteId]);
+        $stmt->execute($params);
         return (int)$stmt->fetchColumn();
     }
 }
