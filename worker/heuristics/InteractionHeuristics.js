@@ -366,8 +366,15 @@ class InteractionHeuristics {
             const id = rem.target.id;
             const selector = rem.target.selector;
 
-            // NOISE FILTER 1: Non-visual elements
+            // NOISE FILTER 1: Non-visual elements and Cookie Banners (System UI)
             if (['SCRIPT', 'STYLE', 'META', 'LINK', 'HEAD', 'NOSCRIPT'].includes(tagName)) return;
+
+            const isCookie =
+                selector.toLowerCase().includes('silktide') || selector.toLowerCase().includes('cookie') ||
+                id.toLowerCase().includes('silktide') || id.toLowerCase().includes('cookie') ||
+                text.toLowerCase().includes('cookie consent') || text.toLowerCase().includes('we use cookies');
+
+            if (isCookie) return;
 
             // NOISE FILTER 2: Meaningless content (empty generic containers)
             const isGeneric = ['DIV', 'SPAN', 'P', 'SECTION', 'ARTICLE', 'BODY', 'HTML'].includes(tagName);

@@ -655,6 +655,10 @@ class Scanner {
             // HANDLE COOKIE CONSENT / EXTRA CSS
             await this.setupPage(page, options);
 
+            // POST-SETUP FLUSH: Wiping logs of system actions (like cookie removal) 
+            // so they don't trigger "Vanishing Content" false positives.
+            interactionLogs.length = 0;
+
             // CAPTURE VISUALIZATIONS (Reflow 1.4.10)
             if (options.pageId) {
                 try {
@@ -1012,6 +1016,15 @@ class Scanner {
         await page.evaluateOnNewDocument(() => {
             window.interactionLogs = [];
             const log = (type, details = {}, target = null) => {
+                if (!target || target.nodeType !== 1) return;
+                const tag = target.tagName || '';
+
+                if (['SCRIPT', 'STYLE', 'META', 'LINK', 'HEAD', 'NOSCRIPT'].includes(tag)) return;
+
+                // Recursive Filter: Ignore mutations within known cookie banner subtrees
+                const isSystemUI = target.closest?.('#silktide-wrapper, .silktide-banner, .cookie-banner, [aria-label*="cookie"], #cookie-consent, [id*="silktide"], [class*="silktide"]');
+                if (isSystemUI) return;
+
                 const entry = {
                     timestamp: Date.now(),
                     type,

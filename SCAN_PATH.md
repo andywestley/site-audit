@@ -21,6 +21,7 @@ The core logic resides in `worker/scanner.js`. A standard scan follows these ste
 - **Passive Observers**: Before navigating, the scanner injects "Mutation Observers" into the page. These act like invisible spies, watching for any changes to the DOM (elements appearing/disappearing) or layout shifts.
 - **Navigation**: The browser navigates to the target URL and waits until the network is idle.
 - **Setup**: Cookie consent selectors are cleared (if configured) and custom CSS is injected.
+- **Post-Setup Flush**: The interaction logs are cleared immediately after setup. This ensures that the scanner's own actions (like hiding or clicking a cookie banner) aren't incorrectly flagged as "vanishing content" by the heuristics later on.
 
 ### B. Visual Capture
 - **Mobile Screenshot**: The viewport is narrowed to 320px to capture how the site looks on small screens.
