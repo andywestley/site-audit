@@ -381,13 +381,8 @@ class InteractionHeuristics {
             if (isGeneric && !text && !id) return;
             if (text.length < 2 && !id) return;
 
-            // PARENT-CHILD DEDUPLICATION
-            // If any already-flagged vanished element is a parent of this one, skip it.
-            // We can check if any string in vanishingSelectors is a prefix of our current selector.
-            const alreadyVanishedParent = Array.from(vanishingSelectors).some(parentSelector =>
-                selector !== parentSelector && selector.startsWith(parentSelector)
-            );
-            if (alreadyVanishedParent) return;
+            // PARENT-CHILD DEDUPLICATION (REMOVED: startsWith check is too broad for CSS selectors)
+            // Scanner-level seenSet handles absolute duplication.
 
             // Find matching appearance in history
             const matchingApp = history.slice().reverse().find(app => {
