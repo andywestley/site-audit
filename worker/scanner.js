@@ -750,7 +750,7 @@ class Scanner {
             // PASSIVE EXPLORER (Breadth + Discovery)
             try {
                 const passiveIssues = await this._runPassiveExplorer(page, options, interactionLogs, pageSource, seenHeuristicIssues);
-                allIssues.push(...this._filterHeuristicIssues(passiveIssues, seenHeuristicIssues));
+                allIssues.push(...passiveIssues);
             } catch (hError) {
                 logger.warn(`Passive Manager failed: ${hError.message}`);
             }
@@ -1020,7 +1020,7 @@ class Scanner {
                 if (!target || target.nodeType !== 1) return;
                 const tag = target.tagName || '';
 
-                if (['SCRIPT', 'STYLE', 'META', 'LINK', 'HEAD', 'NOSCRIPT'].includes(tag)) return;
+                if (['SCRIPT', 'STYLE', 'META', 'LINK', 'HEAD', 'NOSCRIPT', 'TITLE'].includes(tag)) return;
 
                 // Recursive Filter: Ignore mutations within known cookie banner subtrees
                 const isSystemUI = target.closest?.('#silktide-wrapper, .silktide-banner, .cookie-banner, [aria-label*="cookie"], #cookie-consent, [id*="silktide"], [class*="silktide"]');
@@ -1046,6 +1046,11 @@ class Scanner {
                 };
                 window.logInteraction(entry); // Send to Node
             };
+
+            // Track User Interactions (for recent-interaction suppression)
+            window.addEventListener('click', (e) => log('click', {}, e.target), true);
+            window.addEventListener('keydown', (e) => log('keydown', { key: e.key }, e.target), true);
+            window.addEventListener('keypress', (e) => log('keypress', { key: e.key }, e.target), true);
 
             // Track Visual Mutations
             const observer = new MutationObserver(mutations => {
@@ -1210,8 +1215,8 @@ class Scanner {
                         await page.keyboard.press('Enter');
                     }
 
-                    // Wait for any effects (Increased to 2s to catch slower toasts)
-                    await new Promise(r => setTimeout(r, 2000));
+                    // Wait for any effects (Increased to 3s to catch slower toasts/animations)
+                    await new Promise(r => setTimeout(r, 3000));
 
                     // Refresh source for line numbers if changed
                     pageSource = await page.content();

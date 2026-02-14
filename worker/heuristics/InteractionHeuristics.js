@@ -384,10 +384,11 @@ class InteractionHeuristics {
             // PARENT-CHILD DEDUPLICATION (REMOVED: startsWith check is too broad for CSS selectors)
             // Scanner-level seenSet handles absolute duplication.
 
-            // Find matching appearance in history
+            // Find matching appearance in history (MUST have been visible)
             const matchingApp = history.slice().reverse().find(app => {
                 if (app.timestamp >= rem.timestamp) return false;
                 if ((rem.timestamp - app.timestamp) > 8000) return false; // Max 8s window
+                if (!app.target || app.target.visible !== true) return false;
 
                 // Robust Matching (Selector OR TagName+Lenient Text)
                 const selectorMatch = app.target && app.target.selector === selector;
@@ -404,12 +405,22 @@ class InteractionHeuristics {
             });
 
             if (matchingApp) {
+
                 // Check current step logs for recent interaction
                 const recentInteraction = logs.some(l =>
                     ['click', 'type', 'keyDown'].includes(l.type) &&
                     l.timestamp > (matchingApp.timestamp + 100) &&
                     l.timestamp < rem.timestamp
                 );
+
+                if (recentInteraction) {
+                    const inter = logs.find(l =>
+                        ['click', 'type', 'keydown', 'keypress'].includes(l.type) &&
+                        l.timestamp > (matchingApp.timestamp + 100) &&
+                        l.timestamp < rem.timestamp
+                    );
+
+                }
 
                 if (!recentInteraction) {
                     let ln = 0;

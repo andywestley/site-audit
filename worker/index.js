@@ -158,8 +158,6 @@ async function processNextJob() {
                 }
                 // Remove from standard issues list
                 issues.splice(interactivityIssueIndex, 1);
-            } else {
-                logger.info(`No Interactivity Metric found for Job [${page.id}].`);
             }
 
             await db.saveIssues(page.id, issues);
