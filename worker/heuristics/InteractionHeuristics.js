@@ -1,4 +1,6 @@
 const HeuristicUtils = require('./HeuristicUtils');
+const Logger = require('../../Logger');
+const logger = new Logger();
 
 class InteractionHeuristics {
 
@@ -169,7 +171,7 @@ class InteractionHeuristics {
             const subsequentMutations = logs.filter(l =>
                 l.type === 'mutation-visual' &&
                 l.timestamp > action.timestamp &&
-                l.timestamp < (action.timestamp + 2000)
+                l.timestamp < (action.timestamp + 3000) // Increased window to 3000ms
             );
 
             if (subsequentMutations.length > 0) {
@@ -351,94 +353,83 @@ class InteractionHeuristics {
 
     static checkVanishingContent(logs, history, stepNum, pageSource = '') {
         const issues = [];
-        const vanishingSelectors = new Set(); // To track elements we've already flagged to avoid children
+        const seenAtStart = new Set(history.slice(0, 10).filter(h => h.target?.visible === true).map(h => h.target?.selector));
 
-        // 1. Find pairs of Visual Appearance (From History) -> Removal (From Current Logs)
+        // 1. Find all removals or visibility toggles to hidden
         const removals = logs.filter(l =>
             l.type === 'mutation-removal' ||
             (l.type === 'mutation-visual' && l.target && l.target.visible === false)
         );
 
-        // Efficiency: We iterate REMOVALS and look back at HISTORY
         removals.forEach(rem => {
             const tagName = rem.target.tagName;
             const text = rem.target.text;
             const id = rem.target.id;
             const selector = rem.target.selector;
 
-            // NOISE FILTER 1: Non-visual elements and Cookie Banners (System UI)
+            // NOISE FILTER: Non-visual elements and Cookie Banners
             if (['SCRIPT', 'STYLE', 'META', 'LINK', 'HEAD', 'NOSCRIPT'].includes(tagName)) return;
+            if (selector.toLowerCase().includes('cookie') || selector.toLowerCase().includes('silktide')) return;
 
-            const isCookie =
-                selector.toLowerCase().includes('silktide') || selector.toLowerCase().includes('cookie') ||
-                id.toLowerCase().includes('silktide') || id.toLowerCase().includes('cookie') ||
-                text.toLowerCase().includes('cookie consent') || text.toLowerCase().includes('we use cookies');
+            const isGeneric = ['DIV', 'SPAN', 'P', 'SECTION', 'ARTICLE'].includes(tagName);
+            const isAlert = selector.toLowerCase().includes('alert') || selector.toLowerCase().includes('toast') || rem.target.role === 'alert';
 
-            if (isCookie) return;
+            if (isGeneric && !text && !id && !isAlert) return;
 
-            // NOISE FILTER 2: Meaningless content (empty generic containers)
-            const isGeneric = ['DIV', 'SPAN', 'P', 'SECTION', 'ARTICLE', 'BODY', 'HTML'].includes(tagName);
-            if (isGeneric && !text && !id) return;
-            if (text.length < 2 && !id) return;
-
-            // PARENT-CHILD DEDUPLICATION (REMOVED: startsWith check is too broad for CSS selectors)
-            // Scanner-level seenSet handles absolute duplication.
-
-            // Find matching appearance in history (MUST have been visible)
+            // PRECISE MATCH: Search for a corresponding "Visible=True" event in history
             const matchingApp = history.slice().reverse().find(app => {
                 if (app.timestamp >= rem.timestamp) return false;
-                if ((rem.timestamp - app.timestamp) > 8000) return false; // Max 8s window
+                if ((rem.timestamp - app.timestamp) > 10000) return false;
                 if (!app.target || app.target.visible !== true) return false;
 
-                // Robust Matching (Selector OR TagName+Lenient Text)
-                const selectorMatch = app.target && app.target.selector === selector;
-                const idMatch = app.target && app.target.id && id && app.target.id === id;
+                const idMatch = id && app.target.id === id;
+                const selectorMatch = app.target.selector === selector;
+                const textMatch = app.target.text && text && (app.target.text.includes(text) || text.includes(app.target.text));
 
-                const textMatch = app.target && app.target.tagName === tagName &&
-                    app.target.text && text &&
-                    (app.target.text.includes(text) || text.includes(app.target.text));
-
-                if (selectorMatch || idMatch || (textMatch && app.target.text.length > 5)) {
-                    return true;
-                }
-                return false;
+                return idMatch || selectorMatch || (textMatch && text.length > 5);
             });
 
             if (matchingApp) {
-
-                // Check current step logs for recent interaction
-                const recentInteraction = logs.some(l =>
-                    ['click', 'type', 'keyDown'].includes(l.type) &&
-                    l.timestamp > (matchingApp.timestamp + 100) &&
+                // Check if user clicked something between appearance and disappearance
+                const hasCloseInteraction = logs.some(l =>
+                    ['click', 'type', 'keydown'].includes(l.type) &&
+                    l.timestamp > (matchingApp.timestamp + 200) &&
                     l.timestamp < rem.timestamp
                 );
 
-                if (recentInteraction) {
-                    const inter = logs.find(l =>
-                        ['click', 'type', 'keydown', 'keypress'].includes(l.type) &&
-                        l.timestamp > (matchingApp.timestamp + 100) &&
-                        l.timestamp < rem.timestamp
-                    );
-
-                }
-
-                if (!recentInteraction) {
+                if (!hasCloseInteraction) {
                     let ln = 0;
                     if (matchingApp.target.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, matchingApp.target.outerHTML);
 
-                    vanishingSelectors.add(selector);
-
                     issues.push({
                         code: 'vanishing-content',
-                        message: 'Content appeared and vanished automatically within 8 seconds (Time Limit) without recent interaction.',
+                        message: 'Content appeared and vanished automatically within seconds (Time Limit).',
                         type: 'error',
-                        context: `[Step ${stepNum}: Vanishing Content] Element ${tagName} ("${text.substring(0, 30)}...") vanished after ${(rem.timestamp - matchingApp.timestamp)}ms.`,
+                        context: `[Step ${stepNum}: Vanishing Content] ${tagName} ("${text.substring(0, 30)}...") disappeared automatically.`,
                         selector: selector,
-                        wcag: 'wcag221,wcag224',
+                        wcag: 'wcag221,wcag2a,wcag224,wcag2aaa',
                         lineNumber: ln,
                         source_type: 'heuristic'
                     });
+                    return;
                 }
+            }
+
+            // SAFETY NET: If it's a known alert/toast and it wasn't there at the start, flag it even without matchingApp
+            if (isAlert && text && text.length > 3 && !seenAtStart.has(selector)) {
+                let ln = 0;
+                if (rem.target.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, rem.target.outerHTML);
+
+                issues.push({
+                    code: 'vanishing-content',
+                    message: 'Status message (Alert/Toast) vanished automatically. Ensure users have enough time to read it.',
+                    type: 'error',
+                    context: `[Step ${stepNum}: Vanishing Content] ${tagName} alert vanished automatically.`,
+                    selector: selector,
+                    wcag: 'wcag221,wcag2a,wcag224,wcag2aaa',
+                    lineNumber: ln,
+                    source_type: 'heuristic'
+                });
             }
         });
 

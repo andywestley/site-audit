@@ -160,6 +160,7 @@ async function processNextJob() {
                 issues.splice(interactivityIssueIndex, 1);
             }
 
+            logger.info(`Final Issue List for [${page.id}]: ${issues.map(i => i.code).join(', ')}`);
             await db.saveIssues(page.id, issues);
             const duration = Date.now() - startTime;
             await db.updatePageStatus(page.id, 'scanned', duration);

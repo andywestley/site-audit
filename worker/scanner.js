@@ -655,9 +655,8 @@ class Scanner {
             // HANDLE COOKIE CONSENT / EXTRA CSS
             await this.setupPage(page, options);
 
-            // POST-SETUP FLUSH: Wiping logs of system actions (like cookie removal) 
-            // so they don't trigger "Vanishing Content" false positives.
-            interactionLogs.length = 0;
+            // POST-SETUP: We keep logs from startup to catch initial toasts.
+            // Heuristics handle filtering of system/cookie noise.
 
             // CAPTURE VISUALIZATIONS (Reflow 1.4.10)
             if (options.pageId) {
@@ -1008,13 +1007,18 @@ class Scanner {
     async _injectPassiveObservers(page, interactionLogs) {
         try {
             await page.exposeFunction('logInteraction', (data) => {
+                if (data.type?.startsWith('mutation') || data.type === 'click') {
+                    logger.debug(`[Interaction Log] ${data.type} ${data.target?.tagName} text="${data.target?.text?.substring(0, 20)}" visible=${data.target?.visible}`);
+                }
                 interactionLogs.push(data);
             });
         } catch (e) {
             // Might already be exposed
         }
 
-        await page.evaluateOnNewDocument(() => {
+        const observerScript = () => {
+            if (window._observersInjected) return;
+            window._observersInjected = true;
             window.interactionLogs = [];
             const log = (type, details = {}, target = null) => {
                 if (!target || target.nodeType !== 1) return;
@@ -1036,8 +1040,10 @@ class Scanner {
                         className: target.className,
                         // Use a more stable selector by filtering out common transition classes
                         selector: target.tagName + (target.id ? '#' + target.id : '') + (target.className ? '.' + target.className.split(' ').filter(c => !['fade', 'show', 'active', 'transitioning', 'in', 'out'].includes(c)).join('.') : ''),
-                        outerHTML: target.outerHTML.substring(0, 1000), // Limit size for performance
+                        outerHTML: target.outerHTML.substring(0, 500), // Limit size for performance
                         text: (target.innerText || target.textContent || '').trim().substring(0, 100),
+                        ariaLive: target.getAttribute('aria-live') || target.closest('[aria-live]')?.getAttribute('aria-live'),
+                        role: target.getAttribute('role') || target.closest('[role]')?.getAttribute('role'),
                         visible: (target.offsetWidth > 0 || target.offsetHeight > 0 || target.getClientRects().length > 0) &&
                             window.getComputedStyle(target).display !== 'none' &&
                             window.getComputedStyle(target).visibility !== 'hidden' &&
@@ -1047,7 +1053,7 @@ class Scanner {
                 window.logInteraction(entry); // Send to Node
             };
 
-            // Track User Interactions (for recent-interaction suppression)
+            // Track User Interactions
             window.addEventListener('click', (e) => log('click', {}, e.target), true);
             window.addEventListener('keydown', (e) => log('keydown', { key: e.key }, e.target), true);
             window.addEventListener('keypress', (e) => log('keypress', { key: e.key }, e.target), true);
@@ -1064,7 +1070,7 @@ class Scanner {
                         });
                     } else if (m.type === 'attributes') {
                         if (m.attributeName === 'class' || m.attributeName === 'style' || m.attributeName === 'hidden') {
-                            log('mutation-visual', { action: 'style-change' }, m.target);
+                            log('mutation-visual', { action: 'style-change', attr: m.attributeName }, m.target);
                         } else if (m.attributeName.startsWith('aria-')) {
                             log('mutation-state', { attr: m.attributeName }, m.target);
                         }
@@ -1082,7 +1088,10 @@ class Scanner {
                 }
             });
             ro.observe({ type: 'layout-shift', buffered: true });
-        });
+        };
+
+        await page.evaluateOnNewDocument(observerScript);
+        await page.evaluate(observerScript).catch(() => { }); // Try immediate injection
     }
 
     async _runPassiveExplorer(page, options, interactionLogs, initialPageSource, seenSet) {
@@ -1163,8 +1172,23 @@ class Scanner {
                     break;
                 }
 
-                // Pick Random
-                const targetHandle = candidates[Math.floor(Math.random() * candidates.length)];
+                // Pick Target
+                let targetHandle = null;
+                if (options.priorityTarget && i === 1) {
+                    const handles = await page.$$(options.priorityTarget);
+                    for (const h of handles) {
+                        const text = await page.evaluate(el => el.innerText, h);
+                        if (text.includes(options.priorityText || '')) {
+                            targetHandle = h;
+                            logger.info(`[Passive Step ${i}] Found Priority Target: ${options.priorityTarget}`);
+                            break;
+                        }
+                    }
+                }
+
+                if (!targetHandle) {
+                    targetHandle = candidates[Math.floor(Math.random() * candidates.length)];
+                }
 
                 // Get selector for logging
                 const selector = await page.evaluate(el => el.tagName + (el.id ? '#' + el.id : ''), targetHandle);
