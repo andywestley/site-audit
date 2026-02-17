@@ -388,7 +388,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                         return match ? `<span class="badge bg-secondary">${match[1]} MB</span>` : '<span class="text-muted">-</span>';
                                     })()}
                                 </td>
-                                <td><small class="text-muted">${job.duration_ms}ms</small></td>
+                                <td><small class="text-muted">${(job.duration_ms / 1000).toFixed(2)}s</small></td>
                                 <td><small>${job.created_at.split(' ')[1]}</small></td>
                             </tr>
                         `).join('');

@@ -83,7 +83,7 @@ require_once __DIR__ . '/includes/header.php';
                         </td>
                         <td><span class="badge bg-danger"><?= $log['error_count'] ?? 0 ?></span></td>
                         <td><span class="badge bg-warning text-dark"><?= $log['warning_count'] ?? 0 ?></span></td>
-                        <td><?= $log['duration_ms'] ?> ms</td>
+                        <td><?= number_format($log['duration_ms'] / 1000, 2) ?> s</td>
                         <td><?= htmlspecialchars($log['message']) ?></td>
                     </tr>
                     <?php endforeach; ?>
