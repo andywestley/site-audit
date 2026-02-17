@@ -383,7 +383,10 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             <tr>
                                 <td><input type="checkbox" class="queue-item-check" value="${job.id}" onclick="toggleItem('${job.id}')"></td>
                                 <td><small>${job.site_name}</small></td>
-                                <td><a href="${job.url}" target="_blank" title="${job.url}">${job.url}</a></td>
+                                <td>
+                                    ${job.priority > 0 ? '<span class="badge bg-warning text-dark me-1" title="Prioritized">Priority</span>' : ''}
+                                    <a href="${job.url}" target="_blank" title="${job.url}">${job.url}</a>
+                                </td>
                             </tr>
                         `).join('');
                     }

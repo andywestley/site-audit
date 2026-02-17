@@ -30,11 +30,11 @@ $qLimit = isset($_GET['q_limit']) ? (int)$_GET['q_limit'] : 50;
 $qOffset = ($qPage - 1) * $qLimit;
 
 $queuedList = $pdo->prepare("
-    SELECT p.id, p.url, s.name as site_name 
+    SELECT p.id, p.url, p.priority, s.name as site_name 
     FROM pages p 
     JOIN sites s ON p.site_id = s.id 
     WHERE p.status IN ('queued', 'new')
-    ORDER BY p.last_checked ASC, p.id ASC 
+    ORDER BY p.priority DESC, p.last_checked ASC, p.id ASC 
     LIMIT :limit OFFSET :offset
 ");
 $queuedList->bindValue(':limit', $qLimit, PDO::PARAM_INT);
