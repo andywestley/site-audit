@@ -276,7 +276,16 @@ $breadcrumbs = [
                 <div class="row align-items-center">
                     <div class="col-md-3 text-center border-end">
                         <div class="display-4 fw-bold <?= $iClass ?>"><?= $iScore ?></div>
-                        <div class="text-muted small text-uppercase">Interaction Score <i class="bi bi-info-circle ms-1 text-muted" title="Calculated based on element weights: Buttons/Inputs (2.0), ARIA states (3.0), Event Handlers (2.0), and Links (0.5). Capped at 100."></i></div>
+                        <div class="text-muted small text-uppercase">Interaction Score</div>
+                        <div class="mt-2">
+                             <?php if ($page['force_passive'] ?? 0): ?>
+                                 <span class="badge bg-info text-dark" title="Forced via page settings">Passive: Forced</span>
+                             <?php elseif ($iScore > 5): ?>
+                                 <span class="badge bg-success">Passive: Enabled</span>
+                             <?php else: ?>
+                                 <span class="badge bg-secondary">Passive: Skipped</span>
+                             <?php endif; ?>
+                        </div>
                     </div>
                     <div class="col-md-9 ps-md-4">
                         <div class="progress mb-3" style="height: 10px;">
