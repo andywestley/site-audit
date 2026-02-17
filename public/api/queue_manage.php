@@ -42,6 +42,18 @@ if ($action === 'remove') {
         http_response_code(500);
         echo json_encode(['error' => $e->getMessage()]);
     }
+} elseif ($action === 'move_to_front') {
+    // Set priority to 1 for selected jobs to move them to the front
+    $placeholders = implode(',', array_fill(0, count($ids), '?'));
+    $sql = "UPDATE pages SET priority = 1 WHERE id IN ($placeholders) AND status IN ('queued', 'new')";
+    $stmt = $pdo->prepare($sql);
+    try {
+        $stmt->execute($ids);
+        echo json_encode(['success' => true, 'updated' => $stmt->rowCount()]);
+    } catch (PDOException $e) {
+        http_response_code(500);
+        echo json_encode(['error' => $e->getMessage()]);
+    }
 } else {
     http_response_code(400);
     echo json_encode(['error' => 'Invalid action']);

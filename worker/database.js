@@ -46,7 +46,7 @@ class Database {
                 FROM pages p
                 JOIN sites s ON p.site_id = s.id
                 WHERE p.status IN ('new', 'queued') 
-                ORDER BY p.last_checked ASC, p.id ASC
+                ORDER BY p.priority DESC, p.last_checked ASC, p.id ASC
                 LIMIT 1
             `;
             this.db.get(sql, [], (err, row) => {

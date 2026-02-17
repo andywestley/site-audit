@@ -126,6 +126,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             <select id="bulkActionSelect" class="form-select form-select-sm d-inline-block w-auto me-2">
                                 <option value="">Bulk Actions...</option>
                                 <option value="remove">Remove from Queue</option>
+                                <option value="move_to_front">Move to front of queue</option>
                             </select>
                             <button class="btn btn-primary btn-sm" onclick="executeBulkAction()">Apply</button>
                         </div>
