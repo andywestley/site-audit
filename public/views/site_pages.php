@@ -60,7 +60,10 @@ if (!($isAjax ?? false)): ?>
                 <?php endif; ?>
                 
                 <div class="input-group input-group-sm" style="width: 250px;">
-                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <span class="input-group-text" id="searchIconContainer">
+                        <i class="bi bi-search" id="searchIcon"></i>
+                        <span class="spinner-border spinner-border-sm d-none" id="searchSpinner"></span>
+                    </span>
                     <input type="text" id="pathFilter" class="form-control" placeholder="Filter by path..." value="<?= htmlspecialchars($search ?? '') ?>" onkeyup="if(event.key === 'Enter') refreshPages({search: this.value, page: 1})">
                 </div>
 
@@ -341,8 +344,16 @@ if (!($isAjax ?? false)): ?>
         state = { ...state, ...newParams };
         
         const container = document.getElementById('pagesTableContainer');
+        const icon = document.getElementById('searchIcon');
+        const spinner = document.getElementById('searchSpinner');
+        
         container.style.opacity = '0.5';
         container.style.pointerEvents = 'none';
+        
+        if (icon && spinner) {
+            icon.classList.add('d-none');
+            spinner.classList.remove('d-none');
+        }
 
         const query = new URLSearchParams(state).toString();
         fetch('api/site_pages_render.php?' + query)
@@ -352,6 +363,9 @@ if (!($isAjax ?? false)): ?>
                 container.style.opacity = '1';
                 container.style.pointerEvents = 'auto';
                 
+                // No need to reset icons here because internalHTML replacement 
+                // will reset the container to the non-loading state from PHP
+                
                 // Update URL without reload to keep shareable links
                 const newUrl = window.location.pathname + '?id=' + state.id + '&view=pages&' + query;
                 window.history.replaceState(state, '', newUrl);
@@ -360,6 +374,10 @@ if (!($isAjax ?? false)): ?>
                 console.error('Failed to refresh pages:', err);
                 container.style.opacity = '1';
                 container.style.pointerEvents = 'auto';
+                if (icon && spinner) {
+                    icon.classList.remove('d-none');
+                    spinner.classList.add('d-none');
+                }
                 alert('Failed to update table.');
             });
     };
