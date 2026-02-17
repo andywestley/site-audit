@@ -364,6 +364,43 @@ $breadcrumbs = [
     </div>
     <?php endif; ?>
 
+    <!-- COMPLIANCE HISTORY -->
+    <?php
+    $pageHistory = array_filter($scanHistory, fn($h) => isset($h['success']) && $h['success'] == 1);
+    if (!empty($pageHistory)) {
+        $chartLabels = array_map(fn($h) => date('M j', strtotime($h['created_at'])), array_reverse($pageHistory));
+        $errData = array_reverse(array_map(fn($h) => (int)($h['error_count'] ?? 0), $pageHistory));
+        $warnData = array_reverse(array_map(fn($h) => (int)($h['warning_count'] ?? 0), $pageHistory));
+        
+        $chartDatasets = [
+            [
+                'label' => 'Errors',
+                'data' => $errData,
+                'borderColor' => '#dc3545',
+                'backgroundColor' => 'rgba(220, 53, 69, 0.1)',
+                'tension' => 0.4,
+                'fill' => true,
+                'yAxisID' => 'y'
+            ],
+            [
+                'label' => 'Warnings',
+                'data' => $warnData,
+                'borderColor' => '#ffc107',
+                'backgroundColor' => 'rgba(255, 193, 7, 0.1)',
+                'tension' => 0.4,
+                'fill' => true,
+                'yAxisID' => 'y'
+            ]
+        ];
+        
+        echo '<div class="mb-4">';
+        $chartId = 'pageComplianceChart';
+        $chartTitle = 'Compliance history';
+        require __DIR__ . '/includes/compliance_history_chart.php';
+        echo '</div>';
+    }
+    ?>
+
     <!-- SCAN METADATA -->
     <div class="mt-4 mb-5">
         <div class="d-flex justify-content-between align-items-center mb-3 p-2 bg-light rounded border" role="button" data-bs-toggle="collapse" data-bs-target="#metadataCollapse">

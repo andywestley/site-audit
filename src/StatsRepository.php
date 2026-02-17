@@ -253,7 +253,7 @@ class StatsRepository {
 
     public function getPageScanHistory(int $pageId, int $limit = 30): array {
         $stmt = $this->pdo->prepare("
-            SELECT duration_ms, created_at 
+            SELECT duration_ms, created_at, error_count, warning_count, success
             FROM scan_history 
             WHERE page_id = ? AND duration_ms IS NOT NULL 
             ORDER BY created_at DESC 

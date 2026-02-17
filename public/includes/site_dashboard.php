@@ -145,27 +145,13 @@
         <?php endforeach; ?>
     </div>
     
-    <!-- CHART SECTION -->
+    <!-- COMPLIANCE HISTORY CHART -->
     <div class="row mb-4">
         <div class="col-12">
-            <div class="card h-100 shadow-sm">
-                <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                    <span class="fw-bold text-muted">Performance Trend</span>
-                </div>
-                <div class="card-body">
-                    <?php if (!empty($historyData)): ?>
-                        <canvas id="complianceChart" style="width: 100%; height: 200px;"></canvas>
-                    <?php else: ?>
-                        <div class="d-flex align-items-center justify-content-center h-100 text-muted" style="min-height: 200px;">
-                            <div class="text-center">
-                                <i class="bi bi-bar-chart fs-1 opacity-25"></i>
-                                <p class="mb-0 mt-2">Not enough data for trend analysis.</p>
-                                <small>Waiting for background worker snapshots...</small>
-                            </div>
-                        </div>
-                    <?php endif; ?>
-                </div>
-            </div>
+            <?php 
+            $chartTitle = 'Compliance history';
+            require __DIR__ . '/compliance_history_chart.php'; 
+            ?>
         </div>
     </div>
 <?php endif; ?>

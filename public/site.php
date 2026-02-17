@@ -361,11 +361,71 @@ foreach ($historyData as $h) {
     $dataUnique[] = is_array($bd) ? count($bd) : 0;
 }
 
+$chartPageLabel = ($view === 'journeys') ? 'Total Journeys' : 'Total Pages';
+
+if (!empty($historyData)) {
+    $chartDatasets = [
+        [
+            'label' => 'Accessibility Score',
+            'data' => $dataScore,
+            'borderColor' => '#20c997',
+            'backgroundColor' => 'rgba(32, 201, 151, 0.1)',
+            'tension' => 0.4,
+            'yAxisID' => 'y1',
+            'borderWidth' => 3,
+            'pointRadius' => 0,
+            'pointHoverRadius' => 6
+        ],
+        [
+            'label' => $chartPageLabel,
+            'data' => $dataPages,
+            'borderColor' => '#212529',
+            'backgroundColor' => '#212529',
+            'borderWidth' => 2,
+            'tension' => 0.1,
+            'yAxisID' => 'y1', 
+            'pointStyle' => 'circle'
+        ],
+        [
+            'label' => 'Total Issues',
+            'data' => $dataTotal,
+            'borderColor' => '#dc3545',
+            'backgroundColor' => 'rgba(33, 37, 41, 0.05)',
+            'tension' => 0.4,
+            'yAxisID' => 'y',
+            'fill' => true
+        ],
+        [
+            'label' => 'Level A',
+            'data' => $dataA,
+            'borderColor' => '#dc3545',
+            'tension' => 0.4,
+            'hidden' => false,
+            'yAxisID' => 'y'
+        ],
+        [
+            'label' => 'Level AA',
+            'data' => $dataAA,
+            'borderColor' => '#ffc107',
+            'tension' => 0.4,
+            'hidden' => false,
+            'yAxisID' => 'y'
+        ],
+        [
+            'label' => 'Unique Issues',
+            'data' => $dataUnique,
+            'borderColor' => '#fd7e14', 
+            'borderDash' => [5, 5],
+            'tension' => 0.1,
+            'yAxisID' => 'y1', 
+            'pointStyle' => 'rectRot'
+        ]
+    ];
+}
+
 
 // --- 5. RENDER VIEW ---
 require_once __DIR__ . '/includes/header.php';
-
-$chartPageLabel = ($view === 'journeys') ? 'Total Journeys' : 'Total Pages';
 ?>
 
 <!-- HEADER COMPONENT -->
@@ -681,103 +741,6 @@ document.addEventListener('DOMContentLoaded', function() {
 <!-- Chart & Scripts (Keep in Controller or Helper?) -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script type="text/javascript">
-    <?php if (!empty($historyData)): ?>
-    const ctx = document.getElementById('complianceChart').getContext('2d');
-    const chart = new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: <?= json_encode($chartLabels) ?>,
-            datasets: [
-                {
-                    label: 'Accessibility Score',
-                    data: <?= json_encode($dataScore) ?>,
-                    borderColor: '#20c997',
-                    backgroundColor: 'rgba(32, 201, 151, 0.1)',
-                    tension: 0.4,
-                    yAxisID: 'y1',
-                    borderWidth: 3,
-                    pointRadius: 0,
-                    pointHoverRadius: 6
-                },
-                {
-                    label: '<?= $chartPageLabel ?>',
-                    data: <?= json_encode($dataPages) ?>,
-                    borderColor: '#212529',
-                    backgroundColor: '#212529',
-                    borderWidth: 2,
-                    tension: 0.1,
-                    yAxisID: 'y1', 
-                    pointStyle: 'circle'
-                },
-                {
-                    label: 'Total Issues',
-                    data: <?= json_encode($dataTotal) ?>,
-                    borderColor: '#dc3545',
-                    backgroundColor: 'rgba(33, 37, 41, 0.05)',
-                    tension: 0.4,
-                    yAxisID: 'y',
-                    fill: true
-                },
-                {
-                    // Level A
-                    label: 'Level A',
-                    data: <?= json_encode($dataA) ?>,
-                    borderColor: '#dc3545',
-                    tension: 0.4,
-                    hidden: false,
-                     yAxisID: 'y'
-                },
-                {
-                    // Level AA
-                    label: 'Level AA',
-                    data: <?= json_encode($dataAA) ?>,
-                    borderColor: '#ffc107',
-                    tension: 0.4,
-                    hidden: false,
-                     yAxisID: 'y'
-                },
-                {
-                    label: 'Unique Issues',
-                    data: <?= json_encode($dataUnique) ?>,
-                    borderColor: '#fd7e14', // Orange
-                    borderDash: [5, 5],
-                    tension: 0.1,
-                    yAxisID: 'y1', 
-                    pointStyle: 'rectRot'
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: true, position: 'bottom' },
-                tooltip: { mode: 'index', intersect: false }
-            },
-            scales: {
-                y: { 
-                    type: 'linear',
-                    display: true,
-                    position: 'left',
-                    beginAtZero: true, 
-                    grid: { borderDash: [2, 2] },
-                    title: { display: true, text: 'Issues' }
-                },
-                y1: {
-                    type: 'linear',
-                    display: true,
-                    position: 'right',
-                    min: 0,
-                    suggestedMax: 100, 
-                    grid: { display: false },
-                    title: { display: true, text: 'Score' }
-                },
-                x: { grid: { display: false } }
-            }
-        }
-    });
-    <?php endif; ?>
-
     // Re-scan Site (Queue Background Scan)
     const queueBtn = document.getElementById('queueScan');
     if(queueBtn) {
