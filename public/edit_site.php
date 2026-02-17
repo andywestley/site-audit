@@ -66,6 +66,86 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
         
         $message = "Site updated successfully.";
+    } elseif ($action === 'create') {
+        $name = $_POST['name'] ?? '';
+        $base_url = $_POST['base_url'] ?? '';
+        $enabled = isset($_POST['enabled']) ? 1 : 0;
+        $frequency = $_POST['frequency'] ?? 'hourly';
+        $scan_time = $_POST['scan_time'] ?? '00:00';
+        $scan_day = (int)($_POST['scan_day'] ?? 1);
+        
+        $discovery_mode = $_POST['discovery_mode'] ?? 'sitemap';
+        $max_pages = (int)($_POST['max_pages'] ?? 100);
+        $crawl_throttle = (int)($_POST['crawl_throttle'] ?? 2000);
+        $run_crawl_on_import = isset($_POST['run_crawl_on_import']) ? 1 : 0;
+        
+        $org_name = $_POST['org_name'] ?? '';
+        $statement_contact_email = $_POST['statement_contact_email'] ?? '';
+        $statement_contact_phone = $_POST['statement_contact_phone'] ?? '';
+        $statement_response_days = $_POST['statement_response_days'] ?? '';
+        $statement_feedback_contact = $_POST['statement_feedback_contact'] ?? '';
+        $statement_fix_date = $_POST['statement_fix_date'] ?? '';
+        
+        $cookie_selector = $_POST['cookie_selector'] ?? null;
+        $extra_css = $_POST['extra_css'] ?? null;
+        
+        $target_version = $_POST['target_version'] ?? '2.2';
+        $target_level = $_POST['target_level'] ?? 'AA';
+
+        $sql = "INSERT INTO sites (
+                    name, base_url, enabled, frequency, scan_time, scan_day,
+                    org_name, statement_contact_email, statement_contact_phone,
+                    statement_response_days, statement_feedback_contact, statement_fix_date,
+                    cookie_selector, extra_css,
+                    discovery_mode, max_pages, crawl_throttle, run_crawl_on_import,
+                    target_version, target_level
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([
+            $name, $base_url, $enabled, $frequency, $scan_time, $scan_day,
+            $org_name, $statement_contact_email, $statement_contact_phone,
+            $statement_response_days, $statement_feedback_contact, $statement_fix_date,
+            $cookie_selector, $extra_css,
+            $discovery_mode, $max_pages, $crawl_throttle, $run_crawl_on_import,
+            $target_version, $target_level
+        ]);
+        
+        $id = $pdo->lastInsertId();
+        
+        // Handle Initial Scan
+        if (isset($_POST['initial_scan']) && $_POST['initial_scan'] == '1') {
+            $script = __DIR__ . '/cli_import.php';
+            $logFile = __DIR__ . '/../logs/cli_debug.txt';
+            
+            // Re-use logic for finding PHP binary
+            $phpBin = 'php';
+            $pStmt = $pdo->query("SELECT value FROM settings WHERE key = 'php_binary_path'");
+            $configPhp = $pStmt->fetchColumn();
+            if ($configPhp && file_exists($configPhp) && is_executable($configPhp)) {
+                $phpBin = $configPhp;
+            } else if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
+                $possiblePaths = [PHP_BINARY, '/usr/bin/php', '/usr/local/bin/php', '/opt/plesk/php/8.3/bin/php', '/opt/plesk/php/8.2/bin/php'];
+                foreach ($possiblePaths as $path) {
+                    if ($path && file_exists($path) && is_executable($path)) {
+                        $phpBin = $path;
+                        break;
+                    }
+                }
+            }
+
+            $cmd = "\"$phpBin\" \"$script\" $id";
+            file_put_contents($logFile, "[" . date('Y-m-d H:i:s') . "] Starting Initial Scan: $cmd\n", FILE_APPEND);
+
+            if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+                pclose(popen("start /B $cmd", "r")); 
+            } else {
+                exec("$cmd >> \"$logFile\" 2>&1 &");
+            }
+        }
+
+        header("Location: site.php?id=$id&created=1");
+        exit;
     } elseif ($action === 'rescan_sitemap') {
         // Run the import CLI script (which now handles both Sitemap and Crawler modes)
         // Background it if possible, or run it and show output?
