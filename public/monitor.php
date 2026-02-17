@@ -121,18 +121,40 @@ require_once __DIR__ . '/includes/header.php'; ?>
                         <span>Worker Queue</span>
                         <span class="badge bg-light text-dark border ms-2" id="queuePageIndicator">Page 1</span>
                     </div>
-                    <div class="d-flex align-items-center">
-                        <div id="bulkActions" class="d-none me-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div id="bulkActions" class="d-none">
                             <select id="bulkActionSelect" class="form-select form-select-sm d-inline-block w-auto me-2">
                                 <option value="">Bulk Actions...</option>
                                 <option value="remove">Remove from Queue</option>
                             </select>
                             <button class="btn btn-primary btn-sm" onclick="executeBulkAction()">Apply</button>
                         </div>
-                        <div class="btn-group btn-group-sm">
-                            <button class="btn btn-outline-secondary" id="btnPrevQueue" onclick="changeQueuePage(-1)" disabled>&laquo; Prev</button>
-                            <button class="btn btn-outline-secondary" id="btnNextQueue" onclick="changeQueuePage(1)" disabled>Next &raquo;</button>
+                        
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="small text-muted text-nowrap">Rows:</span>
+                            <select class="form-select form-select-sm" style="width: auto;" id="queueLimitSelect" onchange="changeQueueLimit(this.value)">
+                                <?php foreach ([10, 25, 50, 100, 250] as $l): ?>
+                                    <option value="<?= $l ?>" <?= $l == 50 ? 'selected' : '' ?>><?= $l ?></option>
+                                <?php endforeach; ?>
+                            </select>
                         </div>
+
+                        <nav aria-label="Queue navigation">
+                            <ul class="pagination pagination-sm mb-0">
+                                <li class="page-item" id="liQueueFirst">
+                                    <button class="page-link" onclick="gotoQueuePage(1)">&laquo;&laquo;</button>
+                                </li>
+                                <li class="page-item" id="liQueuePrev">
+                                    <button class="page-link" onclick="changeQueuePage(-1)">&laquo;</button>
+                                </li>
+                                <li class="page-item" id="liQueueNext">
+                                    <button class="page-link" onclick="changeQueuePage(1)">&raquo;</button>
+                                </li>
+                                <li class="page-item" id="liQueueLast">
+                                    <button class="page-link" id="btnQueueLast" onclick="gotoQueuePage('last')">&raquo;&raquo;</button>
+                                </li>
+                            </ul>
+                        </nav>
                     </div>
                 </div>
                 <div class="card-body">
@@ -181,10 +203,25 @@ require_once __DIR__ . '/includes/header.php'; ?>
         let isSelectionActive = false;
         let selectedIds = new Set();
         let currentQueuePage = 1;
+        let currentQueueLimit = 50;
+        let totalQueuePages = 1;
 
         function changeQueuePage(delta) {
             currentQueuePage += delta;
             if (currentQueuePage < 1) currentQueuePage = 1;
+            if (currentQueuePage > totalQueuePages) currentQueuePage = totalQueuePages;
+            updateStats();
+        }
+
+        function gotoQueuePage(page) {
+            if (page === 'last') currentQueuePage = totalQueuePages;
+            else currentQueuePage = parseInt(page);
+            updateStats();
+        }
+
+        function changeQueueLimit(limit) {
+            currentQueueLimit = parseInt(limit);
+            currentQueuePage = 1;
             updateStats();
         }
 
@@ -292,7 +329,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
             // Pause updates if user is selecting items to prevent UI jumping
             if (isSelectionActive) return;
 
-            fetch(`api/worker_stats.php?q_page=${currentQueuePage}`)
+            fetch(`api/worker_stats.php?q_page=${currentQueuePage}&q_limit=${currentQueueLimit}`)
                 .then(response => response.json())
                 .then(data => {
                     // Worker Status
@@ -326,12 +363,14 @@ require_once __DIR__ . '/includes/header.php'; ?>
                     // Pagination Logic
                     if (data.queued_pagination) {
                         const pg = data.queued_pagination;
-                        const totalP = Math.ceil(pg.total_queued / pg.limit) || 1;
-                        document.getElementById('queuePageIndicator').innerText = `Page ${pg.current_page} of ${totalP}`;
+                        totalQueuePages = Math.ceil(pg.total_queued / pg.limit) || 1;
+                        document.getElementById('queuePageIndicator').innerText = `Page ${pg.current_page} of ${totalQueuePages}`;
 
-                        document.getElementById('btnPrevQueue').disabled = (pg.current_page <= 1);
-                        // If we are on the last page or beyond (e.g. items deleted), disable next
-                        document.getElementById('btnNextQueue').disabled = (pg.current_page >= totalP);
+                        // Update Pagination UI
+                        document.getElementById('liQueueFirst').classList.toggle('disabled', pg.current_page <= 1);
+                        document.getElementById('liQueuePrev').classList.toggle('disabled', pg.current_page <= 1);
+                        document.getElementById('liQueueNext').classList.toggle('disabled', pg.current_page >= totalQueuePages);
+                        document.getElementById('liQueueLast').classList.toggle('disabled', pg.current_page >= totalQueuePages);
                     }
 
                     // Queued Pages List
