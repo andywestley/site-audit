@@ -367,12 +367,27 @@ class InteractionHeuristics {
             const id = rem.target.id;
             const selector = rem.target.selector;
 
-            // NOISE FILTER: Non-visual elements and Cookie Banners
+            // NOISE FILTER: Non-visual elements, Cookie Banners, and Carousels/Slides
             if (['SCRIPT', 'STYLE', 'META', 'LINK', 'HEAD', 'NOSCRIPT'].includes(tagName)) return;
             if (selector.toLowerCase().includes('cookie') || selector.toLowerCase().includes('silktide')) return;
 
+            // Carousels frequently rotate content, leading to false "vanishing" triggers
+            const isCarousel = selector.toLowerCase().includes('carousel') ||
+                selector.toLowerCase().includes('slide') ||
+                selector.toLowerCase().includes('slick') ||
+                rem.target.role === 'presentation' ||
+                rem.target.role === 'none';
+            if (isCarousel) return;
+
             const isGeneric = ['DIV', 'SPAN', 'P', 'SECTION', 'ARTICLE'].includes(tagName);
-            const isAlert = selector.toLowerCase().includes('alert') || selector.toLowerCase().includes('toast') || rem.target.role === 'alert';
+
+            // Refine isAlert to be more specific (exact class match or role)
+            const classes = (rem.target.className || '').toLowerCase().split(/\s+/);
+            const isAlert = rem.target.role === 'alert' ||
+                rem.target.role === 'status' ||
+                classes.includes('alert') ||
+                classes.includes('toast') ||
+                (selector.toLowerCase().includes('toast') && !isCarousel);
 
             if (isGeneric && !text && !id && !isAlert) return;
 
@@ -416,20 +431,31 @@ class InteractionHeuristics {
             }
 
             // SAFETY NET: If it's a known alert/toast and it wasn't there at the start, flag it even without matchingApp
+            // BUT ensure there was no user interaction that caused it to vanish
             if (isAlert && text && text.length > 3 && !seenAtStart.has(selector)) {
-                let ln = 0;
-                if (rem.target.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, rem.target.outerHTML);
 
-                issues.push({
-                    code: 'vanishing-content',
-                    message: 'Status message (Alert/Toast) vanished automatically. Ensure users have enough time to read it.',
-                    type: 'error',
-                    context: `[Step ${stepNum}: Vanishing Content] ${tagName} alert vanished automatically.`,
-                    selector: selector,
-                    wcag: 'wcag221,wcag2a,wcag224,wcag2aaa',
-                    lineNumber: ln,
-                    source_type: 'heuristic'
-                });
+                // Check if user clicked something recently before this disappearance
+                const hasCloseInteraction = logs.some(l =>
+                    ['click', 'type', 'keydown', 'action-trigger'].includes(l.type) &&
+                    l.timestamp > (rem.timestamp - 1500) && // Look back 1.5s for a trigger
+                    l.timestamp < rem.timestamp
+                );
+
+                if (!hasCloseInteraction) {
+                    let ln = 0;
+                    if (rem.target.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, rem.target.outerHTML);
+
+                    issues.push({
+                        code: 'vanishing-content',
+                        message: 'Status message (Alert/Toast) vanished automatically. Ensure users have enough time to read it.',
+                        type: 'error',
+                        context: `[Step ${stepNum}: Vanishing Content] ${tagName} alert vanished automatically.`,
+                        selector: selector,
+                        wcag: 'wcag221,wcag2a,wcag224,wcag2aaa',
+                        lineNumber: ln,
+                        source_type: 'heuristic'
+                    });
+                }
             }
         });
 
