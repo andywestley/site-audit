@@ -64,7 +64,7 @@ if (!($isAjax ?? false)): ?>
                         <i class="bi bi-search" id="searchIcon"></i>
                         <span class="spinner-border spinner-border-sm d-none" id="searchSpinner"></span>
                     </span>
-                    <input type="text" id="pathFilter" class="form-control" placeholder="Filter by path..." value="<?= htmlspecialchars($search ?? '') ?>" onkeyup="if(event.key === 'Enter') refreshPages({search: this.value, page: 1})">
+                    <input type="text" id="pathFilter" class="form-control" placeholder="Filter by path..." value="<?= htmlspecialchars($search ?? '') ?>" onkeydown="if(event.key === 'Enter') { event.preventDefault(); refreshPages({search: this.value, page: 1}); }">
                 </div>
 
                 <div class="vr mx-2"></div>
