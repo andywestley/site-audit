@@ -276,26 +276,67 @@ $breadcrumbs = [
                 <div class="row align-items-center">
                     <div class="col-md-3 text-center border-end">
                         <div class="display-4 fw-bold <?= $iClass ?>"><?= $iScore ?></div>
-                        <div class="text-muted small text-uppercase">Interaction Score</div>
+                        <div class="text-muted small text-uppercase">Interaction Score <i class="bi bi-info-circle ms-1 text-muted" title="Calculated based on element weights: Buttons/Inputs (2.0), ARIA states (3.0), Event Handlers (2.0), and Links (0.5). Capped at 100."></i></div>
                     </div>
                     <div class="col-md-9 ps-md-4">
                         <div class="progress mb-3" style="height: 10px;">
                             <div class="progress-bar <?= $proBarClass ?>" role="progressbar" style="width: <?= min($iScore, 100) ?>%"></div>
                         </div>
                         
-                        <div class="row g-2">
-                            <?php if ($iDetails): ?>
-                                <?php foreach ($iDetails as $key => $val): ?>
-                                    <div class="col-6 col-sm-4 col-md-3">
-                                        <div class="p-2 bg-light rounded text-center border">
-                                            <div class="h5 mb-0"><?= $val ?></div>
-                                            <div class="small text-muted text-uppercase" style="font-size: 0.7rem;"><?= ucfirst($key) ?></div>
-                                        </div>
-                                    </div>
-                                <?php endforeach; ?>
-                            <?php else: ?>
-                                <div class="col-12 text-muted">No details available.</div>
-                            <?php endif; ?>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered mb-0 small text-center">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="text-start">Category</th>
+                                        <th>Count</th>
+                                        <th>Weight</th>
+                                        <th>Points</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php if ($iDetails): ?>
+                                        <?php 
+                                        $weights = [
+                                            'buttons' => 2.0,
+                                            'inputs' => 2.0,
+                                            'aria' => 3.0,
+                                            'handlers' => 2.0,
+                                            'links' => 0.5
+                                        ];
+                                        foreach ($weights as $key => $w): 
+                                            $count = $iDetails[$key] ?? 0;
+                                            $pts = $count * $w;
+                                        ?>
+                                            <tr>
+                                                <td class="text-start"><?= ucfirst($key) ?></td>
+                                                <td><?= $count ?></td>
+                                                <td class="text-muted"><?= number_format($w, 1) ?></td>
+                                                <td class="fw-bold"><?= $pts ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                        <?php 
+                                            $sCount = $iDetails['scripts'] ?? 0;
+                                            $sPts = ($sCount > 5 ? 7 : ($sCount > 0 ? 2 : 0));
+                                        ?>
+                                        <tr>
+                                            <td class="text-start">Scripts</td>
+                                            <td><?= $sCount ?></td>
+                                            <td class="text-muted">Complexity</td>
+                                            <td class="fw-bold"><?= $sPts ?></td>
+                                        </tr>
+                                    <?php else: ?>
+                                        <tr><td colspan="4" class="text-muted py-3">No details available.</td></tr>
+                                    <?php endif; ?>
+                                </tbody>
+                                <?php if ($iDetails): ?>
+                                <tfoot class="table-light">
+                                    <tr>
+                                        <th colspan="3" class="text-end">Raw Score:</th>
+                                        <th class="text-primary"><?= array_sum(array_map(fn($k) => ($iDetails[$k]??0)*$weights[$k], array_keys($weights))) + $sPts ?></th>
+                                    </tr>
+                                </tfoot>
+                                <?php endif; ?>
+                            </table>
                         </div>
                         
                         <?php if ($iScore > 5): ?>
