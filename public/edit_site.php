@@ -842,12 +842,14 @@ require_once __DIR__ . '/includes/header.php';
                         setTimeout(() => input.classList.remove('bg-success', 'text-white'), 1000);
                     }
                 } else {
-                    status.innerHTML = `<span class="text-warning"><i class="bi bi-exclamation-triangle"></i> ${data.message || 'No platform detected.'}</span>`;
+                    // Show specific error if available
+                    const errorMsg = data.error || data.message || 'No platform detected.';
+                    status.innerHTML = `<span class="text-danger"><i class="bi bi-exclamation-triangle"></i> ${errorMsg}</span>`;
                 }
             })
             .catch(err => {
                 console.error(err);
-                status.innerHTML = `<span class="text-danger"><i class="bi bi-x-circle"></i> Error calling detection API.</span>`;
+                status.innerHTML = `<span class="text-danger"><i class="bi bi-x-circle"></i> Connection Error: ${err.message}</span>`;
             })
             .finally(() => {
                 btn.disabled = false;

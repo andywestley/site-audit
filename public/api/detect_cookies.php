@@ -4,19 +4,31 @@
 
 require_once __DIR__ . '/../includes/init.php';
 
-// API Configuration: Override global error handler to return JSON
-set_exception_handler(function ($e) {
-    if (!headers_sent()) {
-        header('Content-Type: application/json'); // Ensure JSON header
-        http_response_code(500);
+// Register Shutdown Handler (matches queue_scan.php pattern)
+register_shutdown_function(function() {
+    $error = error_get_last();
+    if ($error && ($error['type'] === E_ERROR || $error['type'] === E_PARSE || $error['type'] === E_CORE_ERROR || $error['type'] === E_COMPILE_ERROR)) {
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: application/json');
+        }
+        // Force JSON response
+        echo json_encode(['error' => "Fatal Error: {$error['message']} in {$error['file']}:{$error['line']}"]);
+        exit;
     }
-    echo json_encode(['error' => $e->getMessage(), 'file' => $e->getFile(), 'line' => $e->getLine()]);
-    exit;
 });
 
-header('Content-Type: application/json'); // Reset content type after init.php might have set it
-
-// Note: init.php should already provide $pdo and debugLog()
+header('Content-Type: application/json'); // Ensure JSON header early
+// Instantiate Database (init.php autoloads, but does not connect)
+use App\Database;
+try {
+    $db = new Database(__DIR__ . '/../../db/database.sqlite');
+    $pdo = $db->getPdo();
+} catch (Exception $e) {
+    http_response_code(500);
+    echo json_encode(['error' => 'Database connection failed: ' . $e->getMessage()]);
+    exit;
+}
 
 // Check Request Method
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -92,9 +104,22 @@ $output = [];
 $returnVar = 0;
 exec($cmd, $output, $returnVar);
 
-// Parse Output
 $fullOutput = implode("\n", $output);
-debugLog("Detect Cookie Output: " . substr($fullOutput, 0, 500)); // Log first 500 chars
+debugLog("Detect Cookie Output (Exit Code $returnVar): " . substr($fullOutput, 0, 500));
+
+// Check for execution failure
+if ($returnVar !== 0) {
+    $errMsg = "Cookie Detection Failed (Exit Code $returnVar)";
+    debugLog($errMsg);
+    
+    http_response_code(500);
+    echo json_encode([
+        'error' => $errMsg,
+        'details' => $fullOutput ?: 'Unknown error (check logs)',
+        'cmd' => $cmd
+    ]);
+    exit;
+}
 
 // Attempt to find JSON in output (Node might output other logs)
 // We look for the last line that looks like JSON
