@@ -224,6 +224,13 @@ This separation ensures that business logic (Scoring), data access (Repositories
     *   **Migrate DB**: Safely update database schema without data loss.
     *   **Scanner Configuration**:
         *   **Cookie Consent**: Define a CSS selector (e.g., `#accept-cookies`) to automatically click cookie banners before scanning.
+            *   **Built-in Support**: The scanner automatically detects and hides banners from:
+                *   **Silktide**
+                *   **Cookiebot**
+                *   **OneTrust**
+                *   **Cookie Consent (Osano)**
+                *   **Quantcast Choice**
+                *   **Generic** implementations (using `#cookie-consent`, `.cookie-banner`, `[aria-label="cookie"]`, etc.)
         *   **Extra CSS**: Inject custom CSS to hide sticky headers, chatbots, or overlays that might block accessibility checks.
 
     *   **Journey-Specific Overrides**:

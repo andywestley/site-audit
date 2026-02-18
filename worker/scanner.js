@@ -954,7 +954,7 @@ class Scanner {
     async setupPage(page, options) {
         // Strategy Override Logic
         const strategy = options.cookieStrategy || 'default';
-        const hidePatterns = '#silktide-wrapper, .cookie-banner, [aria-label*="cookie"], #cookie-consent, .cc-window, #onetrust-banner-sdk, .qc-cmp2-container { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }';
+        const hidePatterns = '#silktide-wrapper, #silktide-modal, #silktide-cookie-icon, #CybotCookiebotDialog, #CybotCookiebotDialogBodyUnderlay, .cookie-banner, [aria-label*="cookie"], #cookie-consent, .cc-window, #onetrust-banner-sdk, .qc-cmp2-container { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }';
 
         if (strategy === 'hide') {
             logger.info("Cookie Strategy: Force Hide (Injecting CSS)");
@@ -986,10 +986,10 @@ class Scanner {
             } catch (e) {
                 logger.warn(`Cookie consent click failed: ${e.message}`);
             }
-
-            // Safety net: Even if we click, we hide common patterns to be sure
-            await page.addStyleTag({ content: hidePatterns });
         }
+
+        // Safety net: Apply suppression patterns in Default mode too (to catch Silktide etc. even if no selector configured)
+        await page.addStyleTag({ content: hidePatterns });
     }
 
     // --- Shared Helper Methods ---

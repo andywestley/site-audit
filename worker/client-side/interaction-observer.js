@@ -88,12 +88,17 @@
                         const nested = n.querySelectorAll(liveSelectors);
                         nested.forEach(c => logEvent('live-region', c));
 
+                        // NEW: Recursive Filter: Ignore mutations within known cookie banner subtrees
+                        // We use the same selector as scanner.js + strict IDs
+                        if (n.closest && n.closest('#silktide-wrapper, #silktide-modal, #silktide-cookie-icon, #CybotCookiebotDialog, #CybotCookiebotDialogBodyUnderlay, .silktide-banner, .cookie-banner, [aria-label*="cookie"], #cookie-consent, [id*="silktide"], [class*="silktide"]')) {
+                            return;
+                        }
+
                         // NEW: Log generic mutation for silent update detection
                         // We filter for "Content" changes (Nodes added)
                         if (!['SCRIPT', 'STYLE', 'LINK', 'META'].includes(n.tagName)) {
                             // Mark this as a CONTENT mutation (potential silent update)
                             n._mutationType = 'mutation-visual';
-                            significantMutations.push(n);
                         }
                     } else if (n.nodeType === 3 && n.textContent.trim()) { // Text node added
                         checkLiveRegion(n.parentElement);
@@ -109,14 +114,27 @@
                         // but we can log a special event. 
                         // Note: getSelector(n) might still work if it's an Element object, just detached.
                         logEvent('mutation-removal', n);
+                        // Recursive Filter: Ignore mutations within known cookie banner subtrees
+                        const isSystemUI = m.target.closest && m.target.closest('#silktide-wrapper, #silktide-modal, #silktide-cookie-icon, #CybotCookiebotDialog, #CybotCookiebotDialogBodyUnderlay, .silktide-banner, .cookie-banner, [aria-label*="cookie"], #cookie-consent, [id*="silktide"], [class*="silktide"]');
+                        if (isSystemUI) return;
+
                     }
                 });
-
             } else if (m.type === 'characterData') { // Text changed
+                // Recursive Filter: Ignore mutations within known cookie banner subtrees
+                if (m.target.parentElement && m.target.parentElement.closest && m.target.parentElement.closest('#silktide-wrapper, #silktide-modal, #silktide-cookie-icon, #CybotCookiebotDialog, #CybotCookiebotDialogBodyUnderlay, .silktide-banner, .cookie-banner, [aria-label*="cookie"], #cookie-consent, [id*="silktide"], [class*="silktide"]')) {
+                    return;
+                }
+
                 checkLiveRegion(m.target.parentElement);
                 m.target.parentElement._mutationType = 'mutation-visual';
                 significantMutations.push(m.target.parentElement);
             } else if (m.type === 'attributes') {
+                // Recursive Filter: Ignore mutations within known cookie banner subtrees
+                if (m.target.closest && m.target.closest('#silktide-wrapper, #silktide-modal, #silktide-cookie-icon, #CybotCookiebotDialog, #CybotCookiebotDialogBodyUnderlay, .silktide-banner, .cookie-banner, [aria-label*="cookie"], #cookie-consent, [id*="silktide"], [class*="silktide"]')) {
+                    return;
+                }
+
                 if (['class', 'style', 'hidden'].includes(m.attributeName)) {
                     // Visual Attribute Change
                     m.target._mutationType = 'mutation-visual';
@@ -132,9 +150,11 @@
         // Throttle and Log Significant Mutations
         const uniqueTargets = new Set();
         significantMutations.forEach(t => {
-            // Note: removed nodes are logged immediately above, so this loop is for added/changed nodes.
-            // We removed the isVisible(t) check because we NEED to log elements that ARE becoming hidden 
-            // to detect "Vanishing Content" (e.g. toasts, auto-hiding banners).
+            // Final Safety Check
+            if (t && t.closest && t.closest('#silktide-wrapper, #silktide-modal, #silktide-cookie-icon, #CybotCookiebotDialog, #CybotCookiebotDialogBodyUnderlay, .silktide-banner, .cookie-banner, [aria-label*="cookie"], #cookie-consent, [id*="silktide"], [class*="silktide"]')) {
+                return;
+            }
+
             if (t) {
                 if (!uniqueTargets.has(t)) {
                     uniqueTargets.add(t);
