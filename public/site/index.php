@@ -3,6 +3,8 @@ require_once __DIR__ . '/boot.php';
 
 $view = 'overview';
 $allStats = $repo->getSiteViolations($site_id, null);
+$totalPages = $repo->getSitePageCount($site_id);
+
 
 // Dashboard data (Static/General)
 $currentStats = $staticStats;
