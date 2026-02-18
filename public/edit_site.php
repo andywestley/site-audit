@@ -657,9 +657,14 @@ require_once __DIR__ . '/includes/header.php';
                                 <h5 class="mb-3 text-secondary">Scanner Configuration</h5>
                                 
                                 <div class="mb-3">
-                                    <label class="form-label">Cookie Consent Selector</label>
-                                    <input type="text" class="form-control" name="cookie_selector" id="cookie_selector_input" value="<?= htmlspecialchars($site['cookie_selector'] ?? '') ?>" placeholder="e.g. #accept-cookies-btn">
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" name="cookie_selector" id="cookie_selector_input" value="<?= htmlspecialchars($site['cookie_selector'] ?? '') ?>" placeholder="e.g. #accept-cookies-btn">
+                                        <button class="btn btn-outline-secondary" type="button" id="btnDetectCookie">
+                                            <i class="bi bi-magic"></i> Detect
+                                        </button>
+                                    </div>
                                     <div class="form-text">CSS selector for the "Accept" button.</div>
+                                    <div id="detectStatus" class="small mt-1"></div>
                                     
                                     <?php if (!empty($site['detected_cookie_platform'])): ?>
                                         <div class="alert alert-info d-flex align-items-center mt-2 py-2">
@@ -792,4 +797,47 @@ require_once __DIR__ . '/includes/header.php';
     </div>
     <?php endif; ?>
 
+<script>
+    // Cookie Detection
+    const btnDetect = document.getElementById('btnDetectCookie');
+    if (btnDetect) {
+        btnDetect.addEventListener('click', function() {
+            const btn = this;
+            const input = document.getElementById('cookie_selector_input');
+            const status = document.getElementById('detectStatus');
+            const url = '<?= $site['url'] ?>'; // Use PHP to get current site URL
+
+            // Reset
+            status.innerHTML = '<span class="text-muted"><i class="spinner-border spinner-border-sm"></i> Detecting... this may take 10-20 seconds.</span>';
+            btn.disabled = true;
+
+            fetch('api/detect_cookies.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: url })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    status.innerHTML = `<span class="text-success"><i class="bi bi-check-circle"></i> Detected: <strong>${data.platform}</strong></span>`;
+                    if (data.selector) {
+                        input.value = data.selector;
+                        // Flash effect
+                        input.classList.add('bg-success', 'text-white');
+                        setTimeout(() => input.classList.remove('bg-success', 'text-white'), 1000);
+                    }
+                } else {
+                    status.innerHTML = `<span class="text-warning"><i class="bi bi-exclamation-triangle"></i> ${data.message || 'No platform detected.'}</span>`;
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                status.innerHTML = `<span class="text-danger"><i class="bi bi-x-circle"></i> Error calling detection API.</span>`;
+            })
+            .finally(() => {
+                btn.disabled = false;
+            });
+        });
+    }
+</script>
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
