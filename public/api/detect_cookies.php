@@ -2,10 +2,12 @@
 // API: Ad-hoc Cookie Detection
 // Wrapper for worker/cli_detect_cookies.js
 
-require_once __DIR__ . '/../../db/database.php';
+require_once __DIR__ . '/../includes/init.php';
 header('Content-Type: application/json');
 ini_set('display_errors', 1);
 error_reporting(E_ALL);
+
+// Note: init.php should already provide $pdo and debugLog()
 
 // Check Request Method
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
