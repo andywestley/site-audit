@@ -1,22 +1,23 @@
 <?php
-require_once 'includes/init.php';
+require_once __DIR__ . '/../../includes/init.php';
 
 use App\JourneyRepository;
 use App\ReportRepository;
 use App\Database;
 use App\Auth;
 
-$db = new Database(__DIR__ . '/../db/database.sqlite');
-$auth = new Auth($db);
+$db = new Database(__DIR__ . '/../../db/database.sqlite');
 $auth->requireLogin();
 
 $pdo = $db->getPdo();
 $repo = new JourneyRepository($pdo);
 
-$journeyId = $_GET['id'] ?? null;
-$stepIndex = (int)($_GET['step'] ?? 1); // 1-based index
+$id = $_GET['journey_id'] ?? $_GET['id'] ?? null;
+$currentStepIdx = isset($_GET['step']) ? (int)$_GET['step'] : 0;
+$site_id = $_GET['site_id'] ?? null;
 
-if (!$journeyId) die("Journey ID required");
+if (!$id) die("Journey ID required");
+$journeyId = $id;
 
 $journey = $repo->getById($journeyId);
 if (!$journey) die("Journey not found");
@@ -55,6 +56,7 @@ if ($pageRow) {
 // Let's map URL step=0 to Initial Load. URL step=1 to First Interaction.
 // Actually, usually easier if URL step param matches the loop index $i.
 // Let's assume input 'step' matches the $i valid range [0 ... stepCount].
+// Filter Issues
 $currentStepIdx = isset($_GET['step']) ? (int)$_GET['step'] : 0;
 if ($currentStepIdx < 0) $currentStepIdx = 0;
 if ($currentStepIdx > $stepCount) $currentStepIdx = $stepCount;
@@ -111,8 +113,8 @@ for($k=0; $k < $currentStepIdx; $k++) {
 $stepDesc = $currentStepIdx === 0 ? "Initial Load" : ($steps[$currentStepIdx-1]['type'] . " " . ($steps[$currentStepIdx-1]['selector'] ?? ''));
 
 // Navigation Links
-$prevUrl = ($currentStepIdx > 0) ? "journey_step.php?id=$journeyId&step=" . ($currentStepIdx - 1) : null;
-$nextUrl = ($currentStepIdx < $stepCount) ? "journey_step.php?id=$journeyId&step=" . ($currentStepIdx + 1) : null;
+$prevUrl = ($currentStepIdx > 0) ? "/site/$site_id/journeys/$journeyId/step/" . ($currentStepIdx - 1) . "/index.php" : null;
+$nextUrl = ($currentStepIdx < $stepCount) ? "/site/$site_id/journeys/$journeyId/step/" . ($currentStepIdx + 1) . "/index.php" : null;
 
 // Screenshot
 $screenshotPath = "data/screenshots/$journeyId/step_$currentStepIdx.jpg";
@@ -121,12 +123,12 @@ $pageTitle = "Journey Step $currentStepIdx: " . htmlspecialchars($journey['name'
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => 'Journeys and interactivity', 'url' => "journeys.php?site_id=$site_id"],
-    ['label' => $journey['name'], 'url' => "journey_report.php?id=$journeyId"],
+    ['label' => 'Site', 'url' => "/site/$site_id/"],
+    ['label' => $journey['name'], 'url' => "/site/$site_id/journeys/$journeyId/index.php"],
     ['label' => "Step $currentStepIdx"]
 ];
 
-include 'includes/header.php';
+include __DIR__ . '/../../includes/header.php';
 
 
 ?>
@@ -169,7 +171,7 @@ include 'includes/header.php';
                 <a href="<?= $prevUrl ? $prevUrl : '#' ?>" class="btn btn-outline-secondary <?= !$prevUrl ? 'disabled' : '' ?>">
                     <i class="bi bi-chevron-left"></i> Previous
                 </a>
-                <a href="journey_report.php?id=<?= $journeyId ?>" class="btn btn-outline-secondary">
+                <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/index.php" class="btn btn-outline-secondary">
                     Dashboard
                 </a>
                 <a href="<?= $nextUrl ? $nextUrl : '#' ?>" class="btn btn-outline-secondary <?= !$nextUrl ? 'disabled' : '' ?>">
@@ -429,7 +431,7 @@ include 'includes/header.php';
                                         $uniqueId = $uniqueInstId;
                                         
                                         // Render Partial
-                                        require __DIR__ . '/includes/issue_card_visuals.php';
+                                        require __DIR__ . '/../../includes/issue_card_visuals.php';
                                         ?>
 
                                         <!-- Advice -->
@@ -490,4 +492,4 @@ include 'includes/header.php';
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
 
-<?php include 'includes/footer.php'; ?>
+<?php include __DIR__ . '/../../includes/footer.php'; ?>

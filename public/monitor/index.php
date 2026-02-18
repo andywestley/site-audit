@@ -1,5 +1,4 @@
-<?php
-require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../../vendor/autoload.php';
 
 // Enable error reporting for debugging
 ini_set('display_errors', 1);
@@ -8,7 +7,7 @@ error_reporting(E_ALL);
 
 // Simple file-based logging for the monitor page
 function monitorLog($message) {
-    $logFile = __DIR__ . '/../logs/monitor.log';
+    $logFile = __DIR__ . '/../../logs/monitor.log';
     if (!file_exists(dirname($logFile))) mkdir(dirname($logFile), 0777, true);
     $entry = "[" . date('Y-m-d H:i:s') . "] " . $message . PHP_EOL;
     file_put_contents($logFile, $entry, FILE_APPEND);
@@ -21,7 +20,7 @@ $breadcrumbs = [
     ['label' => 'System Monitor']
 ];
 
-require_once __DIR__ . '/includes/header.php'; ?>
+require_once __DIR__ . '/../includes/header.php'; ?>
 
     <h2 class="mb-4">Background Worker Monitor</h2>
     
@@ -31,7 +30,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
             <div class="card text-white bg-secondary mb-3 h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span>Worker Status</span>
-                    <a href="admin_logs.php?log=worker" class="btn btn-sm btn-light text-dark" style="font-size: 0.7em;">Logs</a>
+                    <a href="/admin_logs.php?log=worker" class="btn btn-sm btn-light text-dark" style="font-size: 0.7em;">Logs</a>
                 </div>
                 <div class="card-body">
                     <h5 class="card-title" id="workerStatus">-</h5>
@@ -69,7 +68,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
             <div class="card text-white bg-secondary mb-3 h-100" id="crawlerCard">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span>Discovery Crawler</span>
-                    <a href="admin_logs.php?log=crawler" class="btn btn-sm btn-light text-dark" style="font-size: 0.7em;">Logs</a>
+                    <a href="/admin_logs.php?log=crawler" class="btn btn-sm btn-light text-dark" style="font-size: 0.7em;">Logs</a>
                 </div>
                 <div class="card-body">
                     <h5 class="card-title" id="crawlerStatusBadge">Idle</h5>
@@ -265,7 +264,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
             
             if (!confirm(`Are you sure you want to ${action} ${selectedIds.size} items?`)) return;
 
-            fetch('api/queue_manage.php', {
+            fetch('/api/queue_manage.php', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({
@@ -295,7 +294,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
             btn.disabled = true;
             btn.innerText = 'Pruning...';
 
-            fetch('api/system_cleanup.php', { method: 'POST' })
+            fetch('/api/system_cleanup.php', { method: 'POST' })
                 .then(res => res.json())
                 .then(data => {
                     if (data.success) {
@@ -330,7 +329,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
             // Pause updates if user is selecting items to prevent UI jumping
             if (isSelectionActive) return;
 
-            fetch(`api/worker_stats.php?q_page=${currentQueuePage}&q_limit=${currentQueueLimit}`)
+            fetch(`/api/worker_stats.php?q_page=${currentQueuePage}&q_limit=${currentQueueLimit}`)
                 .then(response => response.json())
                 .then(data => {
                     // Worker Status
@@ -500,4 +499,4 @@ require_once __DIR__ . '/includes/header.php'; ?>
         setInterval(updateStats, 2000);
     </script>
 
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<?php require_once __DIR__ . '/../includes/footer.php'; ?>

@@ -2,10 +2,10 @@
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
-require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
 
-$db = new Database(__DIR__ . '/../db/database.sqlite');
+$db = new Database(__DIR__ . '/../../db/database.sqlite');
 $pdo = $db->getPdo();
 
 $success = false;
@@ -188,7 +188,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     }
 
     if ($_POST['action'] === 'normalize_tags') {
-        $migrationScript = __DIR__ . '/../db/updates/update_db_v26_normalize_tags.php';
+        $migrationScript = __DIR__ . '/../../db/updates/update_db_v26_normalize_tags.php';
         if (file_exists($migrationScript)) {
             ob_start();
             include $migrationScript;
@@ -200,7 +200,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     }
 
     if ($_POST['action'] === 'run_v29_migration') {
-        $migrationScript = __DIR__ . '/../db/updates/update_db_v29_interactivity_metrics.php';
+        $migrationScript = __DIR__ . '/../../db/updates/update_db_v29_interactivity_metrics.php';
         if (file_exists($migrationScript)) {
             ob_start();
             include $migrationScript;
@@ -212,7 +212,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     }
 
     if ($_POST['action'] === 'run_v31_migration') {
-        $migrationScript = __DIR__ . '/../db/updates/update_db_v31_cookie_strategy.php';
+        $migrationScript = __DIR__ . '/../../db/updates/update_db_v31_cookie_strategy.php';
         if (file_exists($migrationScript)) {
             ob_start();
             include $migrationScript;
@@ -258,16 +258,16 @@ $pageStatusMismatch = $pdo->query("
     GROUP BY p.status
 ")->fetchAll(PDO::FETCH_KEY_PAIR);
 
-$dbPathReal = realpath(__DIR__ . '/../db/database.sqlite');
+$dbPathReal = realpath(__DIR__ . '/../../db/database.sqlite');
 $pageStats = $pdo->query("SELECT status, count(*) as c FROM pages GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
 $queueSample = $pdo->query("SELECT id, url FROM pages WHERE status='queued' LIMIT 3")->fetchAll(PDO::FETCH_ASSOC);
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => 'Admin Settings']
+    ['label' => 'Admin Settings', 'url' => '/admin/index.php']
 ];
 
-require_once __DIR__ . '/includes/header.php'; ?>
+require_once __DIR__ . '/../includes/header.php'; ?>
 
 
     <div class="row justify-content-center">
@@ -454,8 +454,8 @@ require_once __DIR__ . '/includes/header.php'; ?>
 
                             <h5>Database Tools</h5>
                             <div class="d-grid gap-2 d-md-flex mb-4">
-                                <a href="admin_logs.php" class="btn btn-outline-dark"><i class="bi bi-journal-text me-2"></i> View Logs</a>
-                                <a href="verify_db.php" class="btn btn-outline-info"><i class="bi bi-shield-check me-2"></i> Verify DB Schema</a>
+                                <a href="/admin_logs.php" class="btn btn-outline-dark"><i class="bi bi-journal-text me-2"></i> View Logs</a>
+                                <a href="/verify_db.php" class="btn btn-outline-info"><i class="bi bi-shield-check me-2"></i> Verify DB Schema</a>
                                 <form method="post" style="display:inline;" onsubmit="return confirm('Remove all orphaned issues (Ghost Data)?');">
                                     <input type="hidden" name="action" value="prune_orphans">
                                     <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-2"></i> Prune Ghost Data</button>
@@ -472,7 +472,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                     <input type="hidden" name="action" value="run_v31_migration">
                                     <button type="submit" class="btn btn-outline-primary"><i class="bi bi-cookie me-2"></i> Add Cookie Strategy Column</button>
                                 </form>
-                                <a href="migrate.php" class="btn btn-outline-warning"><i class="bi bi-database-fill-gear me-2"></i> Run Migrations</a>
+                                <a href="/migrate.php" class="btn btn-outline-warning"><i class="bi bi-database-fill-gear me-2"></i> Run Migrations</a>
                             </div>
 
                             <hr>
@@ -719,7 +719,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 let allSchedules = [];
 
                                 function loadAdminSchedules() {
-                                    fetch('api/schedules.php')
+                                    fetch('/api/schedules.php')
                                         .then(r => r.json())
                                         .then(data => {
                                             if(data.success) {
@@ -856,4 +856,4 @@ require_once __DIR__ . '/includes/header.php'; ?>
     <!-- Bootstrap JS for Tabs -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<?php require_once __DIR__ . '/../includes/footer.php'; ?>

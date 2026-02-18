@@ -1,13 +1,14 @@
 <?php
-require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../../../vendor/autoload.php';
 use App\Database;
 use App\ReportRepository;
 
-$db = new Database(__DIR__ . '/../db/database.sqlite');
+$db = new Database(__DIR__ . '/../../../db/database.sqlite');
 $repo = new ReportRepository($db);
 
-$id = $_GET['id'] ?? null;
+$id = $_GET['page_id'] ?? $_GET['id'] ?? null;
 $code = $_GET['code'] ?? null;
+$site_id = $_GET['site_id'] ?? null;
 
 if (!$id || !$code) die("ID and Issue Code required");
 
@@ -29,7 +30,7 @@ $breadcrumbs = [
     ['label' => 'Issue Details']
 ];
 
-require_once __DIR__ . '/includes/header.php';
+require_once __DIR__ . '/../../includes/header.php';
 ?>
 
     <!-- PrismJS for inline snippet (Coy theme) -->
@@ -242,7 +243,7 @@ require_once __DIR__ . '/includes/header.php';
                     ];
                     $uniqueId = $index;
 
-                    require __DIR__ . '/includes/issue_card_visuals.php';
+                    require __DIR__ . '/../../includes/issue_card_visuals.php';
                     ?>
                 </div>
             </div>
@@ -253,4 +254,4 @@ require_once __DIR__ . '/includes/header.php';
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
 
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<?php require_once __DIR__ . '/../../includes/footer.php'; ?>

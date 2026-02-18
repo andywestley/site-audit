@@ -27,10 +27,10 @@ if ($site_id) {
     if ($siteName) {
         $breadcrumbs[] = ['label' => $siteName, 'url' => "site.php?id=$site_id"];
     } else {
-        $breadcrumbs[] = ['label' => 'Admin Settings', 'url' => 'settings.php'];
+        $breadcrumbs[] = ['label' => 'Admin Settings', 'url' => '/admin/index.php'];
     }
 } else {
-    $breadcrumbs[] = ['label' => 'Admin Settings', 'url' => 'settings.php'];
+    $breadcrumbs[] = ['label' => 'Admin Settings', 'url' => '/admin/index.php'];
 }
 $breadcrumbs[] = ['label' => 'Database Maintenance'];
 
@@ -54,7 +54,7 @@ if (!$site_id) {
                         </select>
                     </div>
                     <button type="submit" class="btn btn-primary">Manage Database</button>
-                    <a href="settings.php" class="btn btn-secondary">Back to Admin</a>
+                    <a href="/admin/index.php" class="btn btn-secondary">Back to Admin</a>
                 </form>
             </div>
         </div>

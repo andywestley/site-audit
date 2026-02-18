@@ -125,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => 'Admin Settings', 'url' => 'settings.php'],
+    ['label' => 'Admin Settings', 'url' => '/admin/index.php'],
     ['label' => 'Database Migrations']
 ];
 
@@ -137,7 +137,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-database-fill-gear me-2"></i> Database Migrations</span>
-                <a href="settings.php" class="btn btn-sm btn-outline-dark">Back to Settings</a>
+                <a href="/admin/index.php" class="btn btn-sm btn-outline-dark">Back to Settings</a>
             </div>
             <div class="card-body">
                 <p>Manage database schema updates. Run the <strong>Base Schema</strong> for new installs, or individual <strong>Update Scripts</strong> for upgrades.</p>

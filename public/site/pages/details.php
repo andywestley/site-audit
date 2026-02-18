@@ -302,9 +302,9 @@ $breadcrumbs = [
                                 }
                                 ?>
                                 <div class="fw-bold">
-                                    <a href="issue_details.php?id=<?= $page['id'] ?>&code=<?= $group['code'] ?>" class="text-decoration-none text-danger">
-                                        <?= htmlspecialchars($group['message']) ?>
-                                    </a>
+                                    <a href="/site/<?= $page['site_id'] ?>/pages/<?= $page['id'] ?>/issue/<?= urlencode($group['code']) ?>/index.php" class="text-decoration-none fw-bold text-dark">
+                            <?= htmlspecialchars($group['message']) ?>
+                        </a>
                                 </div>
                                 <small class="text-muted font-monospace"><?= htmlspecialchars($group['code']) ?></small>
                             </td>

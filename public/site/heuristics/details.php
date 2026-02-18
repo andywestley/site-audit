@@ -144,10 +144,10 @@ require_once __DIR__ . '/../../includes/header.php';
                     <?php foreach ($pages as $p): ?>
                     <tr>
                         <td>
-                            <a href="issue_details.php?id=<?= $p['id'] ?>&code=<?= htmlspecialchars($code) ?>" class="text-decoration-none fw-bold">
+                            <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/issue/<?= urlencode($code) ?>/index.php" class="text-decoration-none fw-bold">
                                 <?= htmlspecialchars($p['url']) ?>
                             </a>
-                            <a href="page.php?id=<?= $p['id'] ?>" class="text-muted ms-2" title="View Page Report">
+                            <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/index.php" class="text-muted ms-2" title="View Page Report">
                                 <i class="bi bi-box-arrow-up-right small"></i>
                             </a>
                         </td>

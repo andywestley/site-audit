@@ -51,10 +51,10 @@ $auth->requireLogin();
                         <a class="nav-link" href="/">Dashboard</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="monitor.php">Monitor</a>
+                        <a class="nav-link" href="/monitor/index.php">Monitor</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="settings.php">Admin</a>
+                        <a class="nav-link" href="/admin/index.php">Admin</a>
                     </li>
                 </div>
             </div>

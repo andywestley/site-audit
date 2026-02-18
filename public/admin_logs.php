@@ -25,7 +25,7 @@ $lines = tail($fileToRead, 200);
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => 'Admin Settings', 'url' => 'settings.php'],
+    ['label' => 'Admin Settings', 'url' => '/admin/index.php'],
     ['label' => 'Server Logs']
 ];
 

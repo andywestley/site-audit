@@ -1,12 +1,12 @@
 <?php
-require_once __DIR__ . '/../../../includes/init.php';
+require_once __DIR__ . '/../../includes/init.php';
 
 use App\JourneyRepository;
 use App\ReportRepository;
 use App\Database;
 use App\Auth;
 
-$db = new Database(__DIR__ . '/../../../db/database.sqlite');
+$db = new Database(__DIR__ . '/../../db/database.sqlite');
 $auth = new Auth($db);
 $auth->requireLogin();
 
@@ -330,7 +330,7 @@ include __DIR__ . '/../../includes/header.php';
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-end pe-4">
-                                        <a href="journey_step.php?id=<?= $journeyId ?>&step=<?= $i ?>" class="btn btn-sm btn-primary">
+                                        <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/step/<?= $i ?>/index.php" class="btn btn-sm btn-primary">
                                             View Details
                                         </a>
                                     </td>
@@ -439,14 +439,14 @@ include __DIR__ . '/../../includes/header.php';
                                                         ?>
                                                         <tr class="border-bottom bg-white">
                                                             <td class="align-middle py-3">
-                                                                <a href="journey_step.php?id=<?= $journeyId ?>&step=<?= $sNum ?>" class="badge bg-secondary text-decoration-none">Step <?= $sNum ?></a>
+                                                                 <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/step/<?= $sNum ?>/index.php" class="badge bg-secondary text-decoration-none">Step <?= $sNum ?></a>
                                                             </td>
                                                             <td class="align-middle py-3">
                                                                 <div class="font-monospace text-primary mb-1"><?= htmlspecialchars($inst['selector']) ?></div>
                                                                 <div class="text-muted"><?= htmlspecialchars($cleanContext) ?></div>
                                                             </td>
                                                             <td class="align-middle text-end py-3">
-                                                                <a href="journey_step.php?id=<?= $journeyId ?>&step=<?= $sNum ?>" class="btn btn-sm btn-outline-secondary">
+                                                                 <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/step/<?= $sNum ?>/index.php" class="btn btn-sm btn-outline-secondary">
                                                                     View
                                                                 </a>
                                                             </td>
@@ -570,7 +570,7 @@ include __DIR__ . '/../../includes/header.php';
             this.disabled = true;
             this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Scanning...';
 
-            fetch('api/queue_scan.php', {
+            fetch('/api/queue_scan.php', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({ journey_id: id })
