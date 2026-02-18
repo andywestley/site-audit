@@ -21,3 +21,6 @@ debug_console_*.txt
 brought-back-database.sqlite
 Real memory usage-data-2026-02-12 07_56_42.csv
 Real memory usage-data-2026-02-12 08_24_38.csv
+
+# Local Debug Scripts
+local_scripts/
