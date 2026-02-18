@@ -43,7 +43,35 @@ if (!filter_var($url, FILTER_VALIDATE_URL)) {
 }
 
 // Ensure Node is available
-$nodeBinary = 'node'; // Or absolute path if needed
+// Ensure Node is available
+$nodeBinary = 'node'; // Default
+
+// 1. Try Configured Path from DB
+$stmt = $pdo->prepare("SELECT value FROM settings WHERE key = 'node_binary_path'");
+$stmt->execute();
+$configuredPath = $stmt->fetchColumn();
+
+if ($configuredPath && file_exists($configuredPath) && is_executable($configuredPath)) {
+    $nodeBinary = $configuredPath;
+} else {
+    // 2. Try to find absolute path if 'node' is not in PATH (and not configured)
+    if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
+        $detectedNode = trim(shell_exec('which node'));
+        if (!empty($detectedNode)) {
+            $nodeBinary = $detectedNode;
+        } else {
+             // Fallbacks for common Linux paths
+            $commonPaths = ['/usr/bin/node', '/usr/local/bin/node', '/bin/node', '/snap/bin/node', '/usr/sbin/node'];
+            foreach ($commonPaths as $path) {
+                if (file_exists($path) && is_executable($path)) {
+                    $nodeBinary = $path;
+                    break;
+                }
+            }
+        }
+    }
+}
+
 $workerScript = realpath(__DIR__ . '/../../worker/cli_detect_cookies.js');
 
 if (!$workerScript || !file_exists($workerScript)) {
