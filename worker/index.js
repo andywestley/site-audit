@@ -124,7 +124,11 @@ async function processNextJob() {
                     cookieSelector: journey.cookie_selector,
                     extraCss: journey.extra_css,
                     cookieStrategy: (journey.cookie_strategy && journey.cookie_strategy !== 'default') ? journey.cookie_strategy : (journey.site_cookie_strategy || 'default'),
-                    browser: sharedBrowser
+                    browser: sharedBrowser,
+                    onCookieDetected: async (platform, selector) => {
+                        logger.info(`Job [${page.id}] Journey detected cookie platform: ${platform}`);
+                        await db.updateSiteCookieDetection(journey.site_id, platform, selector);
+                    }
                 };
 
                 issues = await scanner.scanJourney(journey, scanOptions);
@@ -132,11 +136,16 @@ async function processNextJob() {
             } else {
                 const scanOptions = {
                     pageId: page.id,
+                    siteId: page.site_id, // Ensure siteId is passed
                     cookieSelector: page.cookie_selector,
                     extraCss: page.extra_css,
                     cookieStrategy: page.cookie_strategy,
                     browser: sharedBrowser,
-                    forcePassive: !!page.force_passive
+                    forcePassive: !!page.force_passive,
+                    onCookieDetected: async (platform, selector) => {
+                        logger.info(`Job [${page.id}] Detected cookie platform: ${platform}`);
+                        await db.updateSiteCookieDetection(page.site_id, platform, selector);
+                    }
                 };
                 issues = await scanner.scan(page.url, scanOptions);
             }

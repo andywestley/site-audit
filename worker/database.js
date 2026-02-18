@@ -522,15 +522,26 @@ class Database {
                         logger.info(`Crawler Update: Added ${addedQueued} queued, ${addedDiscovered} discovered.`);
                         resolve({ queued: addedQueued, discovered: addedDiscovered });
                     })
-                    .catch(err => {
-                        logger.error(`updateSitePages Bulk Insert Error: ${err.message}`);
-                        reject(err);
-                    });
-
             } catch (err) {
                 logger.error(`updateSitePages Error: ${err.message}`);
                 reject(err);
             }
+        });
+    }
+
+    updateSiteCookieDetection(siteId, platform, selector) {
+        return new Promise((resolve, reject) => {
+            const sql = `UPDATE sites SET detected_cookie_platform = ?, detected_cookie_selector = ? WHERE id = ?`;
+            this.db.run(sql, [platform, selector, siteId], (err) => {
+                if (err) {
+                    logger.error(`Failed to update detected cookie settings for site ${siteId}: ${err.message}`);
+                    // Don't reject, just log error locally so we don't fail the job
+                    resolve();
+                } else {
+                    logger.info(`Updated Site ${siteId} with detected cookie platform: ${platform}`);
+                    resolve();
+                }
+            });
         });
     }
 }

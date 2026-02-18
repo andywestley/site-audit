@@ -658,8 +658,23 @@ require_once __DIR__ . '/includes/header.php';
                                 
                                 <div class="mb-3">
                                     <label class="form-label">Cookie Consent Selector</label>
-                                    <input type="text" class="form-control" name="cookie_selector" value="<?= htmlspecialchars($site['cookie_selector'] ?? '') ?>" placeholder="e.g. #accept-cookies-btn">
+                                    <input type="text" class="form-control" name="cookie_selector" id="cookie_selector_input" value="<?= htmlspecialchars($site['cookie_selector'] ?? '') ?>" placeholder="e.g. #accept-cookies-btn">
                                     <div class="form-text">CSS selector for the "Accept" button.</div>
+                                    
+                                    <?php if (!empty($site['detected_cookie_platform'])): ?>
+                                        <div class="alert alert-info d-flex align-items-center mt-2 py-2">
+                                            <i class="bi bi-robot me-2 fs-4"></i>
+                                            <div class="flex-grow-1 small">
+                                                <strong>Auto-Detected:</strong> <?= htmlspecialchars($site['detected_cookie_platform']) ?>
+                                                <div class="text-muted">Selector: <code><?= htmlspecialchars($site['detected_cookie_selector'] ?? 'N/A') ?></code></div>
+                                            </div>
+                                            <?php if (!empty($site['detected_cookie_selector']) && ($site['cookie_selector'] ?? '') !== $site['detected_cookie_selector']): ?>
+                                                <button type="button" class="btn btn-sm btn-primary" onclick="document.getElementById('cookie_selector_input').value = '<?= htmlspecialchars($site['detected_cookie_selector']) ?>';">
+                                                    Use This
+                                                </button>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Cookie Strategy</label>

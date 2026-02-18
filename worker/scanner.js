@@ -986,10 +986,59 @@ class Scanner {
             } catch (e) {
                 logger.warn(`Cookie consent click failed: ${e.message}`);
             }
-        }
 
-        // Safety net: Apply suppression patterns in Default mode too (to catch Silktide etc. even if no selector configured)
-        await page.addStyleTag({ content: hidePatterns });
+            // Safety net: Even if we click, we hide common patterns to be sure
+            await page.addStyleTag({ content: hidePatterns });
+        } else {
+            // AUTO-DETECTION LOGIC
+            // If no selector is configured, try to detect known platforms
+            if (options.onCookieDetected) {
+                try {
+                    // Check for Cookiebot
+                    const cookiebot = await page.$('#CybotCookiebotDialog');
+                    if (cookiebot) {
+                        logger.info("Auto-Detected: Cookiebot");
+                        await options.onCookieDetected('Cookiebot', '#CybotCookiebotDialog');
+                        // Apply hiding immediately
+                        await page.addStyleTag({ content: hidePatterns });
+                        return;
+                    }
+
+                    // Check for Silktide
+                    const silktide = await page.$('#silktide-wrapper, #silktide-modal, .silktide-banner');
+                    if (silktide) {
+                        logger.info("Auto-Detected: Silktide");
+                        await options.onCookieDetected('Silktide', '#silktide-wrapper'); // Default selector
+                        await page.addStyleTag({ content: hidePatterns });
+                        return;
+                    }
+
+                    // Check for OneTrust
+                    const onetrust = await page.$('#onetrust-banner-sdk');
+                    if (onetrust) {
+                        logger.info("Auto-Detected: OneTrust");
+                        await options.onCookieDetected('OneTrust', '#onetrust-banner-sdk');
+                        await page.addStyleTag({ content: hidePatterns });
+                        return;
+                    }
+
+                    // Check for Generic Cookie Consent (Osano / Insites)
+                    const osano = await page.$('.cc-window, .cc-banner');
+                    if (osano) {
+                        logger.info("Auto-Detected: Cookie Consent (Osano)");
+                        await options.onCookieDetected('Cookie Consent', '.cc-window');
+                        await page.addStyleTag({ content: hidePatterns });
+                        return;
+                    }
+
+                } catch (detectErr) {
+                    logger.warn(`Cookie auto-detection error: ${detectErr.message}`);
+                }
+            }
+
+            // Safety net: Apply suppression patterns in Default mode too (to catch Silktide etc. even if no selector configured)
+            await page.addStyleTag({ content: hidePatterns });
+        }
     }
 
     // --- Shared Helper Methods ---
