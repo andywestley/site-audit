@@ -3,9 +3,18 @@
 // Wrapper for worker/cli_detect_cookies.js
 
 require_once __DIR__ . '/../includes/init.php';
-header('Content-Type: application/json');
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
+
+// API Configuration: Override global error handler to return JSON
+set_exception_handler(function ($e) {
+    if (!headers_sent()) {
+        header('Content-Type: application/json'); // Ensure JSON header
+        http_response_code(500);
+    }
+    echo json_encode(['error' => $e->getMessage(), 'file' => $e->getFile(), 'line' => $e->getLine()]);
+    exit;
+});
+
+header('Content-Type: application/json'); // Reset content type after init.php might have set it
 
 // Note: init.php should already provide $pdo and debugLog()
 
