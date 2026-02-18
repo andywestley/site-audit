@@ -59,25 +59,47 @@ if (!filter_var($url, FILTER_VALIDATE_URL)) {
 $nodeBinary = 'node'; // Default
 
 // 1. Try Configured Path from DB
-$stmt = $pdo->prepare("SELECT value FROM settings WHERE key = 'node_binary_path'");
-$stmt->execute();
-$configuredPath = $stmt->fetchColumn();
+// 1. Try Configured Path from DB
+$configuredPath = false;
+try {
+    $stmt = $pdo->prepare("SELECT value FROM settings WHERE key = 'node_binary_path'");
+    $stmt->execute();
+    $configuredPath = $stmt->fetchColumn();
+} catch (Exception $e) {}
 
-if ($configuredPath && (@file_exists($configuredPath) || @is_executable($configuredPath))) {
+if (!empty($configuredPath)) {
+    // TRUST THE USER CONFIGURATION.
+    // Do not check file_exists() or is_executable() as this triggers open_basedir restrictions.
     $nodeBinary = $configuredPath;
 } else {
     // 2. Try to find absolute path if 'node' is not in PATH (and not configured)
     if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
-        $detectedNode = trim(shell_exec('which node'));
-        if (!empty($detectedNode)) {
-            // If which found it, trust it. file_exists might fail due to open_basedir
-            $nodeBinary = $detectedNode;
+        $detectedNode = shell_exec('which node');
+        if ($detectedNode) {
+            $nodeBinary = trim($detectedNode);
         } else {
-             // Fallbacks for common Linux paths
-            $commonPaths = ['/usr/bin/node', '/usr/local/bin/node', '/bin/node', '/snap/bin/node', '/usr/sbin/node', '/opt/plesk/node/24/bin/node'];
+             // Fallbacks for common Linux paths (including Plesk paths)
+            $commonPaths = [
+                '/usr/bin/node', 
+                '/usr/local/bin/node', 
+                '/bin/node', 
+                '/snap/bin/node', 
+                '/usr/sbin/node', 
+                '/opt/plesk/node/24/bin/node',
+                '/opt/plesk/node/22/bin/node',
+                '/opt/plesk/node/20/bin/node',
+                '/opt/plesk/node/18/bin/node',
+                '/opt/plesk/node/16/bin/node'
+            ];
+            
             foreach ($commonPaths as $path) {
-                // Suppress open_basedir warnings
-                if (@file_exists($path) && @is_executable($path)) {
+                // To bypass open_basedir restrictions on file_exists, we try to execute it.
+                // If it returns a version (exit code 0), it's usable.
+                $output = [];
+                $returnVar = -1;
+                @exec("$path -v 2>/dev/null", $output, $returnVar); // Suppress errors
+                
+                if ($returnVar === 0) {
                     $nodeBinary = $path;
                     break;
                 }
