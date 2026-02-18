@@ -425,17 +425,30 @@ class Scanner {
             // JSDOM
             const dom = new JSDOM(source, { runScripts: 'dangerously', resources: 'usable' });
 
-            // Allow JSDOM to process (scripts etc) - though 'dangerously' is needed for Axe
-            // Note: Axe requires a relatively modern environment. JSDOM is often "good enough" for basic structure checks
-            // but fails on layout-dependent rules (color contrast, visibility).
+            // Axe requires window, document, Node, and Element to be global in Node environments
+            // to satisfy its environment checks.
+            global.window = dom.window;
+            global.document = dom.window.document;
+            global.Node = dom.window.Node;
+            global.Element = dom.window.Element;
 
-            // Configure Axe for JSDOM (disable color-contrast)
+            // Allow JSDOM to process (scripts etc)
+            // ...
+
+            // Configure Axe for JSDOM
             const jsdomConfig = { ...AXE_CONFIG };
             jsdomConfig.rules['color-contrast'] = { enabled: false };
 
-            // Inject Axe? No, require it.
-            // Axe core works in Node.
-            const results = await axeCore.run(dom.window.document, jsdomConfig);
+            let results;
+            try {
+                results = await axeCore.run(dom.window.document, jsdomConfig);
+            } finally {
+                // Cleanup globals to avoid side effects in other parts of the worker
+                delete global.window;
+                delete global.document;
+                delete global.Node;
+                delete global.Element;
+            }
 
             logger.info(`JSDOM Scan finished. Found ${results.violations.length} violations.`);
 

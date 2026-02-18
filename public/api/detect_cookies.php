@@ -31,15 +31,20 @@ try {
 }
 
 // Check Request Method
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $_SERVER['REQUEST_METHOD'] !== 'GET') {
     http_response_code(405);
     echo json_encode(['error' => 'Method Not Allowed']);
     exit;
 }
 
 // Get input
-$input = json_decode(file_get_contents('php://input'), true);
-$url = $input['url'] ?? '';
+$url = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $input = json_decode(file_get_contents('php://input'), true);
+    $url = $input['url'] ?? '';
+} else {
+    $url = $_GET['url'] ?? '';
+}
 
 if (empty($url)) {
     http_response_code(400);
