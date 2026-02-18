@@ -46,6 +46,8 @@ if (!$workerScript || !file_exists($workerScript)) {
 $escapedUrl = escapeshellarg($url);
 $cmd = "$nodeBinary \"$workerScript\" $escapedUrl 2>&1";
 
+debugLog("Running Detect Cookie CMD: $cmd");
+
 // Execute
 $output = [];
 $returnVar = 0;
@@ -53,39 +55,34 @@ exec($cmd, $output, $returnVar);
 
 // Parse Output
 $fullOutput = implode("\n", $output);
+debugLog("Detect Cookie Output: " . substr($fullOutput, 0, 500)); // Log first 500 chars
 
 // Attempt to find JSON in output (Node might output other logs)
 // We look for the last line that looks like JSON
 $jsonResult = null;
 foreach (array_reverse($output) as $line) {
-    $decoded = json_decode($line, true);
-    if (json_last_error() === JSON_ERROR_NONE && isset($decoded['success'])) {
-        $jsonResult = $decoded;
-        break;
+    // Basic check for JSON object start/end
+    if (strpos(trim($line), '{') === 0) {
+        $decoded = json_decode($line, true);
+        if (json_last_error() === JSON_ERROR_NONE && (isset($decoded['success']) || isset($decoded['error']))) {
+            $jsonResult = $decoded;
+            break;
+        }
     }
 }
 
 if ($jsonResult) {
-    if ($jsonResult['success']) {
-        echo json_encode([
-            'success' => true,
-            'platform' => $jsonResult['platform'],
-            'selector' => $jsonResult['selector']
-        ]);
-    } else {
-        echo json_encode([
-            'success' => false,
-            'message' => $jsonResult['message'] ?? 'Detection failed',
-            'error' => $jsonResult['error'] ?? null
-        ]);
-    }
+    echo json_encode($jsonResult);
 } else {
     // Fallback error
+    $errMsg = "Internal Server Error: No valid JSON from script.";
+    debugLog($errMsg);
+    
     http_response_code(500);
     echo json_encode([
-        'error' => 'Internal Server Error',
-        'details' => 'No JSON output from script',
-        'raw_output' => $fullOutput,
+        'error' => $errMsg,
+        'details' => 'Raw output logged to application.log',
+        'raw_output' => $fullOutput, // Keep for frontend debug if needed
         'cmd' => $cmd
     ]);
 }
