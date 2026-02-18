@@ -13,7 +13,7 @@
                 Actions
             </button>
             <ul class="dropdown-menu">
-                <li><a class="dropdown-item" href="/edit_site.php?id=<?= $site_id ?>"><i class="bi bi-gear me-2"></i>Settings</a></li>
+                <li><a class="dropdown-item" href="/site/<?= $site_id ?>/settings.php"><i class="bi bi-gear me-2"></i>Settings</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><button class="dropdown-item text-warning" id="queueScan"><i class="bi bi-arrow-clockwise me-2"></i>Request Manual Scan</button></li>
             </ul>

@@ -37,7 +37,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
             <div class="card mb-4">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">Monitored Sites</h5>
-                    <a href="edit_site.php" class="btn btn-primary btn-sm">Add New Site</a>
+                    <a href="/add_site.php" class="btn btn-primary btn-sm">Add New Site</a>
                 </div>
                 <div class="card-body">
                     <?php if (count($sites) > 0): ?>

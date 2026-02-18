@@ -1,0 +1,92 @@
+<?php
+require_once __DIR__ . '/includes/init.php';
+use App\Database;
+
+$db = new Database(__DIR__ . '/../db/database.sqlite');
+$pdo = $db->getPdo();
+
+$id = null;
+$isNew = true;
+$message = null;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'create') {
+    $name = $_POST['name'] ?? '';
+    $base_url = $_POST['base_url'] ?? '';
+    $enabled = isset($_POST['enabled']) ? 1 : 0;
+    $frequency = $_POST['frequency'] ?? 'hourly';
+    $scan_time = $_POST['scan_time'] ?? '00:00';
+    $scan_day = (int)($_POST['scan_day'] ?? 1);
+    
+    $discovery_mode = $_POST['discovery_mode'] ?? 'sitemap';
+    $max_pages = (int)($_POST['max_pages'] ?? 100);
+    $crawl_throttle = (int)($_POST['crawl_throttle'] ?? 2000);
+    $run_crawl_on_import = isset($_POST['run_crawl_on_import']) ? 1 : 0;
+    
+    $org_name = $_POST['org_name'] ?? '';
+    $statement_contact_email = $_POST['statement_contact_email'] ?? '';
+    $statement_contact_phone = $_POST['statement_contact_phone'] ?? '';
+    $statement_response_days = $_POST['statement_response_days'] ?? '';
+    $statement_feedback_contact = $_POST['statement_feedback_contact'] ?? '';
+    $statement_fix_date = $_POST['statement_fix_date'] ?? '';
+    
+    $cookie_selector = $_POST['cookie_selector'] ?? null;
+    $cookie_strategy = $_POST['cookie_strategy'] ?? 'default';
+    $extra_css = $_POST['extra_css'] ?? null;
+    
+    $target_version = $_POST['target_version'] ?? '2.2';
+    $target_level = $_POST['target_level'] ?? 'AA';
+
+    $sql = "INSERT INTO sites (
+                name, base_url, enabled, frequency, scan_time, scan_day,
+                org_name, statement_contact_email, statement_contact_phone,
+                statement_response_days, statement_feedback_contact, statement_fix_date,
+                cookie_selector, cookie_strategy, extra_css,
+                discovery_mode, max_pages, crawl_throttle, run_crawl_on_import,
+                target_version, target_level
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([
+        $name, $base_url, $enabled, $frequency, $scan_time, $scan_day,
+        $org_name, $statement_contact_email, $statement_contact_phone,
+        $statement_response_days, $statement_feedback_contact, $statement_fix_date,
+        $cookie_selector, $cookie_strategy, $extra_css,
+        $discovery_mode, $max_pages, $crawl_throttle, $run_crawl_on_import,
+        $target_version, $target_level
+    ]);
+    
+    $newId = $pdo->lastInsertId();
+    
+    // Initial Scan Logic
+    if (isset($_POST['initial_scan']) && $_POST['initial_scan'] == '1') {
+        $script = __DIR__ . '/cli_import.php';
+        $phpBin = 'php';
+        $pStmt = $pdo->query("SELECT value FROM settings WHERE key = 'php_binary_path'");
+        $configPhp = $pStmt->fetchColumn();
+        if ($configPhp && file_exists($configPhp) && is_executable($configPhp)) { $phpBin = $configPhp; }
+
+        $cmd = "\"$phpBin\" \"$script\" $newId";
+        if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') { pclose(popen("start /B $cmd", "r")); }
+        else { exec("$cmd >> \"logs/cli_debug.txt\" 2>&1 &"); }
+    }
+
+    header("Location: /site/$newId/");
+    exit;
+}
+
+$site = [
+    'name' => '', 'base_url' => '', 'enabled' => 1, 'frequency' => 'hourly', 'scan_time' => '00:00', 'scan_day' => 1,
+    'cookie_strategy' => 'default', 'discovery_mode' => 'sitemap', 'max_pages' => 100, 'crawl_throttle' => 2000,
+    'run_crawl_on_import' => 1, 'target_version' => '2.2', 'target_level' => 'AA', 'org_name' => '',
+    'statement_contact_email' => '', 'statement_contact_phone' => '', 'statement_response_days' => '',
+    'statement_feedback_contact' => '', 'statement_fix_date' => '', 'cookie_selector' => '', 'extra_css' => '',
+];
+
+$breadcrumbs = [
+    ['label' => 'Home', 'url' => '/'],
+    ['label' => 'Add New Site']
+];
+
+require_once __DIR__ . '/includes/header.php';
+require __DIR__ . '/views/site_form.php';
+require_once __DIR__ . '/includes/footer.php';
