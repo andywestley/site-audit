@@ -62,8 +62,8 @@ foreach ($siteIssues as $issue) {
         <table class="table table-hover mb-0">
             <thead class="table-light">
                 <tr>
-                    <th width="40" class="text-center">Status</th>
                     <th>Heuristic Definition</th>
+                    <th width="80" class="text-center">Status</th>
                     <th class="text-center">Pages Affected</th>
                     <th class="text-center">Total Instances</th>
                     <th width="100" class="text-end">Actions</th>
@@ -80,13 +80,6 @@ foreach ($siteIssues as $issue) {
                         $isFail = ($issue !== null);
                         ?>
                         <tr>
-                            <td class="text-center">
-                                <?php if ($isFail): ?>
-                                    <i class="bi bi-x-circle-fill text-danger fs-5"></i>
-                                <?php else: ?>
-                                    <i class="bi bi-check-circle-fill text-success fs-5"></i>
-                                <?php endif; ?>
-                            </td>
                             <td>
                                 <div class="fw-bold text-dark"><?= htmlspecialchars($info['label']) ?></div>
                                 <small class="text-muted"><?= htmlspecialchars($info['desc']) ?></small>
@@ -96,6 +89,13 @@ foreach ($siteIssues as $issue) {
                                             Code: <?= htmlspecialchars($code) ?>
                                         </small>
                                     </div>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-center">
+                                <?php if ($isFail): ?>
+                                    <i class="bi bi-x-circle-fill text-danger fs-5"></i>
+                                <?php else: ?>
+                                    <i class="bi bi-check-circle-fill text-success fs-5"></i>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
