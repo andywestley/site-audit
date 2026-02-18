@@ -42,7 +42,7 @@ class Database {
             // Priority: processing (stuck?) > new > queued
             // JOIN with sites to get configuration
             const sql = `
-                SELECT p.*, s.cookie_selector, s.extra_css 
+                SELECT p.*, s.cookie_selector, s.extra_css, s.cookie_strategy 
                 FROM pages p
                 JOIN sites s ON p.site_id = s.id
                 WHERE p.status IN ('new', 'queued') 
@@ -63,7 +63,7 @@ class Database {
         return new Promise((resolve, reject) => {
             // Updated to JOIN sites to get cookie settings
             const sql = `
-                SELECT j.id, j.site_id, j.name, j.steps, j.cookie_strategy, s.cookie_selector, s.extra_css 
+                SELECT j.id, j.site_id, j.name, j.steps, j.cookie_strategy, s.cookie_selector, s.extra_css, s.cookie_strategy AS site_cookie_strategy 
                 FROM user_journeys j
                 JOIN sites s ON j.site_id = s.id
                 WHERE j.id = ?

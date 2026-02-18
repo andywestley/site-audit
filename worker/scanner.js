@@ -954,22 +954,22 @@ class Scanner {
     async setupPage(page, options) {
         // Strategy Override Logic
         const strategy = options.cookieStrategy || 'default';
+        const hidePatterns = '#silktide-wrapper, .cookie-banner, [aria-label*="cookie"], #cookie-consent, .cc-window, #onetrust-banner-sdk, .qc-cmp2-container { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }';
 
         if (strategy === 'hide') {
             logger.info("Cookie Strategy: Force Hide (Injecting CSS)");
-            await page.addStyleTag({ content: '#silktide-wrapper, .cookie-banner, [aria-label*="cookie"], #cookie-consent { display: none !important; }' });
-            // Also apply extraCss if provided
+            await page.addStyleTag({ content: hidePatterns });
             if (options.extraCss) await page.addStyleTag({ content: options.extraCss });
-            return; // Skip click logic
+            return;
         }
 
         if (strategy === 'none') {
             logger.info("Cookie Strategy: None (Leaving banner visible)");
             if (options.extraCss) await page.addStyleTag({ content: options.extraCss });
-            return; // Skip click logic
+            return;
         }
 
-        // Default Behavior
+        // Default Behavior: Click + Inject
         if (options.extraCss) {
             logger.info("Injecting Extra CSS...");
             await page.addStyleTag({ content: options.extraCss });
@@ -978,16 +978,17 @@ class Scanner {
         if (options.cookieSelector) {
             try {
                 logger.info(`Attempting to click cookie consent: ${options.cookieSelector}`);
-                // Wait for it to be visible
                 const cookieBtn = await page.waitForSelector(options.cookieSelector, { visible: true, timeout: 5000 });
                 if (cookieBtn) {
                     await cookieBtn.click();
-                    // Wait for fade out / removal
                     await new Promise(r => setTimeout(r, 2000));
                 }
             } catch (e) {
-                logger.warn(`Cookie consent click failed (or not found): ${e.message}`);
+                logger.warn(`Cookie consent click failed: ${e.message}`);
             }
+
+            // Safety net: Even if we click, we hide common patterns to be sure
+            await page.addStyleTag({ content: hidePatterns });
         }
     }
 

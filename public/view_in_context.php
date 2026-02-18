@@ -146,6 +146,13 @@ $script = <<<JS
         transition: all 0.5s ease-in-out;
         z-index: 999999;
     }
+    /* Hide common cookie banners */
+    #silktide-wrapper, .cookie-banner, [aria-label*="cookie"], #cookie-consent, .cc-window, #onetrust-banner-sdk, .qc-cmp2-container { 
+        display: none !important; 
+        visibility: hidden !important; 
+        opacity: 0 !important; 
+        pointer-events: none !important; 
+    }
 </style>
 <script>
     (function() {

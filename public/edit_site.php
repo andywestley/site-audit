@@ -40,6 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $statement_fix_date = $_POST['statement_fix_date'] ?? '';
         
         $cookie_selector = $_POST['cookie_selector'] ?? null;
+        $cookie_strategy = $_POST['cookie_strategy'] ?? 'default';
         $extra_css = $_POST['extra_css'] ?? null;
         
         $target_version = $_POST['target_version'] ?? '2.2';
@@ -49,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 name = ?, enabled = ?, frequency = ?, scan_time = ?, scan_day = ?,
                 org_name = ?, statement_contact_email = ?, statement_contact_phone = ?,
                 statement_response_days = ?, statement_feedback_contact = ?, statement_fix_date = ?,
-                cookie_selector = ?, extra_css = ?,
+                cookie_selector = ?, cookie_strategy = ?, extra_css = ?,
                 discovery_mode = ?, max_pages = ?, crawl_throttle = ?, run_crawl_on_import = ?,
                 target_version = ?, target_level = ?
                 WHERE id = ?";
@@ -59,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $name, $enabled, $frequency, $scan_time, $scan_day,
             $org_name, $statement_contact_email, $statement_contact_phone,
             $statement_response_days, $statement_feedback_contact, $statement_fix_date,
-            $cookie_selector, $extra_css,
+            $cookie_selector, $cookie_strategy, $extra_css,
             $discovery_mode, $max_pages, $crawl_throttle, $run_crawl_on_import,
             $target_version, $target_level,
             $id
@@ -87,6 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $statement_fix_date = $_POST['statement_fix_date'] ?? '';
         
         $cookie_selector = $_POST['cookie_selector'] ?? null;
+        $cookie_strategy = $_POST['cookie_strategy'] ?? 'default';
         $extra_css = $_POST['extra_css'] ?? null;
         
         $target_version = $_POST['target_version'] ?? '2.2';
@@ -96,17 +98,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     name, base_url, enabled, frequency, scan_time, scan_day,
                     org_name, statement_contact_email, statement_contact_phone,
                     statement_response_days, statement_feedback_contact, statement_fix_date,
-                    cookie_selector, extra_css,
+                    cookie_selector, cookie_strategy, extra_css,
                     discovery_mode, max_pages, crawl_throttle, run_crawl_on_import,
                     target_version, target_level
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
                 
         $stmt = $pdo->prepare($sql);
         $stmt->execute([
             $name, $base_url, $enabled, $frequency, $scan_time, $scan_day,
             $org_name, $statement_contact_email, $statement_contact_phone,
             $statement_response_days, $statement_feedback_contact, $statement_fix_date,
-            $cookie_selector, $extra_css,
+            $cookie_selector, $cookie_strategy, $extra_css,
             $discovery_mode, $max_pages, $crawl_throttle, $run_crawl_on_import,
             $target_version, $target_level
         ]);
@@ -240,6 +242,7 @@ if ($id) {
         'frequency' => 'hourly',
         'scan_time' => '00:00',
         'scan_day' => 1,
+        'cookie_strategy' => 'default',
         'discovery_mode' => 'sitemap',
         'max_pages' => 100,
         'crawl_throttle' => 2000,
@@ -657,6 +660,15 @@ require_once __DIR__ . '/includes/header.php';
                                     <label class="form-label">Cookie Consent Selector</label>
                                     <input type="text" class="form-control" name="cookie_selector" value="<?= htmlspecialchars($site['cookie_selector'] ?? '') ?>" placeholder="e.g. #accept-cookies-btn">
                                     <div class="form-text">CSS selector for the "Accept" button.</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Cookie Strategy</label>
+                                    <select name="cookie_strategy" class="form-select">
+                                        <option value="default" <?= ($site['cookie_strategy'] ?? 'default') === 'default' ? 'selected' : '' ?>>Default (Click + Safety Hide)</option>
+                                        <option value="hide" <?= ($site['cookie_strategy'] ?? '') === 'hide' ? 'selected' : '' ?>>Force Hide (CSS injection only)</option>
+                                        <option value="none" <?= ($site['cookie_strategy'] ?? '') === 'none' ? 'selected' : '' ?>>None (Leave visible)</option>
+                                    </select>
+                                    <div class="form-text">How the scanner should handle cookie banners.</div>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Extra CSS (Hide Elements)</label>

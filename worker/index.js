@@ -123,7 +123,7 @@ async function processNextJob() {
                 const scanOptions = {
                     cookieSelector: journey.cookie_selector,
                     extraCss: journey.extra_css,
-                    cookieStrategy: journey.cookie_strategy,
+                    cookieStrategy: (journey.cookie_strategy && journey.cookie_strategy !== 'default') ? journey.cookie_strategy : (journey.site_cookie_strategy || 'default'),
                     browser: sharedBrowser
                 };
 
@@ -134,6 +134,7 @@ async function processNextJob() {
                     pageId: page.id,
                     cookieSelector: page.cookie_selector,
                     extraCss: page.extra_css,
+                    cookieStrategy: page.cookie_strategy,
                     browser: sharedBrowser,
                     forcePassive: !!page.force_passive
                 };
