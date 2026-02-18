@@ -805,7 +805,22 @@ require_once __DIR__ . '/includes/header.php';
             const btn = this;
             const input = document.getElementById('cookie_selector_input');
             const status = document.getElementById('detectStatus');
-            const url = '<?= $site['url'] ?>'; // Use PHP to get current site URL
+            const urlInput = document.getElementById('base_url');
+            let url = urlInput ? urlInput.value.trim() : '';
+
+            if (!url) {
+                alert('Please enter a Base URL or Sitemap URL first.');
+                return;
+            }
+
+            // Strip sitemap.xml or other XML files
+            // Simple heuristic: if it ends in .xml, strip the filename
+            if (url.toLowerCase().endsWith('.xml')) {
+                const lastSlash = url.lastIndexOf('/');
+                if (lastSlash > 8) { 
+                    url = url.substring(0, lastSlash + 1);
+                }
+            }
 
             // Reset
             status.innerHTML = '<span class="text-muted"><i class="spinner-border spinner-border-sm"></i> Detecting... this may take 10-20 seconds.</span>';
