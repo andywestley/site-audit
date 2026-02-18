@@ -452,6 +452,9 @@ require_once __DIR__ . '/includes/header.php';
     elseif ($view === 'heuristics') {
         require __DIR__ . '/views/site_heuristics.php';
     }
+    elseif ($view === 'journeys') {
+        require __DIR__ . '/views/site_journeys.php';
+    }
     ?>
 </div>
 
@@ -780,12 +783,6 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     }
-
-    // Initialize Bootstrap Tooltips
-    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
-    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-      return new bootstrap.Tooltip(tooltipTriggerEl)
-    })
 </script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
