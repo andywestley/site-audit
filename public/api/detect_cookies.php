@@ -63,19 +63,21 @@ $stmt = $pdo->prepare("SELECT value FROM settings WHERE key = 'node_binary_path'
 $stmt->execute();
 $configuredPath = $stmt->fetchColumn();
 
-if ($configuredPath && file_exists($configuredPath) && is_executable($configuredPath)) {
+if ($configuredPath && (@file_exists($configuredPath) || @is_executable($configuredPath))) {
     $nodeBinary = $configuredPath;
 } else {
     // 2. Try to find absolute path if 'node' is not in PATH (and not configured)
     if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
         $detectedNode = trim(shell_exec('which node'));
         if (!empty($detectedNode)) {
+            // If which found it, trust it. file_exists might fail due to open_basedir
             $nodeBinary = $detectedNode;
         } else {
              // Fallbacks for common Linux paths
-            $commonPaths = ['/usr/bin/node', '/usr/local/bin/node', '/bin/node', '/snap/bin/node', '/usr/sbin/node'];
+            $commonPaths = ['/usr/bin/node', '/usr/local/bin/node', '/bin/node', '/snap/bin/node', '/usr/sbin/node', '/opt/plesk/node/24/bin/node'];
             foreach ($commonPaths as $path) {
-                if (file_exists($path) && is_executable($path)) {
+                // Suppress open_basedir warnings
+                if (@file_exists($path) && @is_executable($path)) {
                     $nodeBinary = $path;
                     break;
                 }
