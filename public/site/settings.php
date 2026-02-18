@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/site/boot.php';
+require_once __DIR__ . '/boot.php';
 
 $isNew = false;
 $id = $site_id; // from boot
