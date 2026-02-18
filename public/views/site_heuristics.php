@@ -59,14 +59,14 @@ foreach ($siteIssues as $issue) {
 <!-- HEURISTICS VIEW -->
 <div class="card-body p-0">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="bg-light small text-uppercase fw-bold">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
                 <tr>
                     <th width="40" class="text-center">Status</th>
                     <th>Heuristic Definition</th>
                     <th class="text-center">Pages Affected</th>
                     <th class="text-center">Total Instances</th>
-                    <th width="100">Action</th>
+                    <th width="100" class="text-end">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -88,7 +88,7 @@ foreach ($siteIssues as $issue) {
                                 <?php endif; ?>
                             </td>
                             <td>
-                                <div class="fw-bold"><?= htmlspecialchars($info['label']) ?></div>
+                                <div class="fw-bold text-dark"><?= htmlspecialchars($info['label']) ?></div>
                                 <small class="text-muted"><?= htmlspecialchars($info['desc']) ?></small>
                                 <?php if ($isFail): ?>
                                     <div class="mt-1">
@@ -100,14 +100,14 @@ foreach ($siteIssues as $issue) {
                             </td>
                             <td class="text-center">
                                 <?php if ($isFail): ?>
-                                    <span class="fw-bold"><?= $issue['page_count'] ?></span>
+                                    <div class="fs-5 fw-bold"><?= number_format($issue['page_count']) ?></div>
                                 <?php else: ?>
                                     <span class="text-muted">-</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
                                 <?php if ($isFail): ?>
-                                    <span class="badge bg-danger rounded-pill"><?= $issue['total_count'] ?></span>
+                                    <div class="fs-5 fw-bold"><?= number_format($issue['total_count']) ?></div>
                                 <?php else: ?>
                                     <span class="text-muted">-</span>
                                 <?php endif; ?>
@@ -115,7 +115,7 @@ foreach ($siteIssues as $issue) {
                             <td class="text-end pe-3">
                                 <?php if ($isFail): ?>
                                     <a href="site_issue.php?id=<?= $site_id ?>&code=<?= htmlspecialchars($code) ?>" 
-                                       class="btn btn-sm btn-outline-danger">
+                                       class="btn btn-sm btn-outline-primary">
                                         Investigate
                                     </a>
                                 <?php else: ?>
