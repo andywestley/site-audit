@@ -13,7 +13,7 @@
                 Actions
             </button>
             <ul class="dropdown-menu">
-                <li><a class="dropdown-item" href="edit_site.php?id=<?= $site_id ?>"><i class="bi bi-gear me-2"></i>Settings</a></li>
+                <li><a class="dropdown-item" href="/edit_site.php?id=<?= $site_id ?>"><i class="bi bi-gear me-2"></i>Settings</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><button class="dropdown-item text-warning" id="queueScan"><i class="bi bi-arrow-clockwise me-2"></i>Request Manual Scan</button></li>
             </ul>
@@ -26,16 +26,16 @@
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                 <li><h6 class="dropdown-header">Reports</h6></li>
-                <li><a class="dropdown-menu-item dropdown-item" href="api/export_report.php?id=<?= $site_id ?>&format=html" target="_blank">Executive Summary (Web)</a></li>
-                <li><a class="dropdown-menu-item dropdown-item" href="api/export_report.php?id=<?= $site_id ?>&format=md">Criteria Report (Markdown)</a></li>
+                <li><a class="dropdown-menu-item dropdown-item" href="/api/export_report.php?id=<?= $site_id ?>&format=html" target="_blank">Executive Summary (Web)</a></li>
+                <li><a class="dropdown-menu-item dropdown-item" href="/api/export_report.php?id=<?= $site_id ?>&format=md">Criteria Report (Markdown)</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><h6 class="dropdown-header">Statement</h6></li>
-                <li><a class="dropdown-menu-item dropdown-item" href="api/export_statement.php?id=<?= $site_id ?>" target="_blank"><i class="bi bi-eye me-2"></i>View Web Statement</a></li>
-                <li><a class="dropdown-menu-item dropdown-item" href="api/export_statement.php?id=<?= $site_id ?>&format=pdf" target="_blank"><i class="bi bi-file-earmark-pdf me-2"></i>Export as PDF</a></li>
-                <li><a class="dropdown-menu-item dropdown-item" href="api/export_statement.php?id=<?= $site_id ?>&format=word"><i class="bi bi-file-earmark-word me-2"></i>Export as Word</a></li>
+                <li><a class="dropdown-menu-item dropdown-item" href="/api/export_statement.php?id=<?= $site_id ?>" target="_blank"><i class="bi bi-eye me-2"></i>View Web Statement</a></li>
+                <li><a class="dropdown-menu-item dropdown-item" href="/api/export_statement.php?id=<?= $site_id ?>&format=pdf" target="_blank"><i class="bi bi-file-earmark-pdf me-2"></i>Export as PDF</a></li>
+                <li><a class="dropdown-menu-item dropdown-item" href="/api/export_statement.php?id=<?= $site_id ?>&format=word"><i class="bi bi-file-earmark-word me-2"></i>Export as Word</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><h6 class="dropdown-header">Data</h6></li>
-                <li><a class="dropdown-menu-item dropdown-item" href="api/export_report.php?id=<?= $site_id ?>&format=csv"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Developer Data (CSV)</a></li>
+                <li><a class="dropdown-menu-item dropdown-item" href="/api/export_report.php?id=<?= $site_id ?>&format=csv"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Developer Data (CSV)</a></li>
             </ul>
         </div>
         
@@ -43,23 +43,21 @@
     </div>
 </div>
 
-
-
 <!-- Navigation -->
 <ul class="nav nav-pills mb-4">
     <li class="nav-item">
-        <a class="nav-link <?= $view === 'overview' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=overview">Overview</a>
+        <a class="nav-link <?= $view === 'overview' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/">Overview</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=issues">Issues</a>
+        <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/issues.php">Issues</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link <?= $view === 'pages' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=pages">Pages</a>
+        <a class="nav-link <?= $view === 'pages' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/pages.php">Pages</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link <?= $view === 'journeys' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=journeys"><i class="bi bi-diagram-3 me-2"></i>Journeys</a>
+        <a class="nav-link <?= $view === 'journeys' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/journeys.php"><i class="bi bi-diagram-3 me-2"></i>Journeys</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link <?= $view === 'heuristics' ? 'active' : '' ?>" href="site.php?id=<?= $site_id ?>&view=heuristics">Passive</a>
+        <a class="nav-link <?= $view === 'heuristics' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/heuristics.php">Passive</a>
     </li>
 </ul>

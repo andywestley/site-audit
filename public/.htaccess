@@ -8,5 +8,13 @@ ErrorDocument 404 /404.php
     # The following ruled caused all 404s to load the homepage
     # RewriteCond %{REQUEST_FILENAME} !-f
     # RewriteCond %{REQUEST_FILENAME} !-d
-    # RewriteRule ^ index.php [L]
+    # Rewrite /site/123/page.php -> /site/page.php?id=123
+    RewriteRule ^site/([0-9]+)/([a-z0-9-]+)\.php$ site/$2.php?id=$1 [QSA,L]
+
+    # Rewrite /site/123/ -> /site/index.php?id=123
+    RewriteRule ^site/([0-9]+)/?$ site/index.php?id=$1 [QSA,L]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.php [L]
 </IfModule>

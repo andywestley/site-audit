@@ -148,8 +148,4 @@
     </div>
 </div>
 
-<script>
-// We wait for the main site.php to have its chart logic, 
-// but we'll need to mirror the global siteHistory data if we want it here.
-// For now, site.php already has a chart. Let's see if we should move it here.
-</script>
+

@@ -1,0 +1,50 @@
+<?php
+require_once __DIR__ . '/../includes/init.php';
+use App\Database;
+use App\ReportRepository;
+use App\JourneyRepository;
+
+$db = new Database(__DIR__ . '/../../db/database.sqlite');
+$repo = new ReportRepository($db);
+$journeyRepo = new JourneyRepository($db->getPdo());
+
+$site_id = $_GET['id'] ?? null;
+if (!$site_id) die("ID required");
+
+// Fetch Site
+$site = $repo->getSite($site_id);
+if (!$site) die("Site not found");
+
+$breadcrumbs = [
+    ['label' => 'Home', 'url' => '/'],
+    ['label' => $site['name']]
+];
+
+$wcagFilter = $_GET['wcag_filter'] ?? [];
+
+// Helper: Map WCAG Filter to Tags
+$wcagTags = [
+    ['value' => 'wcag2a', 'label' => 'Level A'],
+    ['value' => 'wcag2aa', 'label' => 'Level AA'],
+    ['value' => 'wcag2aaa', 'label' => 'Level AAA'],
+    ['value' => 'section508', 'label' => 'Section 508'],
+    ['value' => 'best-practice', 'label' => 'Best Practice']
+];
+$tagLabelMap = [];
+foreach ($wcagTags as $tag) $tagLabelMap[$tag['value']] = $tag['label'];
+
+$targetV = $site['target_version'] ?? '2.2';
+$targetL = $site['target_level'] ?? 'AA';
+
+// Live Snapshots (Most views need these for the dashboard)
+$staticSnapshot = $repo->getLiveSnapshot($site_id);
+$heuristicSnapshot = $repo->getLiveHeuristicSnapshot($site_id);
+$journeySnapshot = $repo->getLiveJourneySnapshot($site_id);
+
+// Computed Stats
+$staticStats = $repo->calculateScore($staticSnapshot);
+$heuristicStats = $repo->calculateScore($heuristicSnapshot);
+$journeyStats = $repo->calculateScore($journeySnapshot);
+
+$unifiedScore = $repo->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats);
+$dashUnified = $unifiedScore['score'];

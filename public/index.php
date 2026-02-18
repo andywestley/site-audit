@@ -110,7 +110,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                         <div class="col-md-3 border-end">
                                             <div class="d-flex align-items-center justify-content-between mb-2">
                                                 <h5 class="mb-0 text-truncate" style="max-width: 90%;">
-                                                    <a href="site.php?id=<?= $site['id'] ?>" class="text-dark text-decoration-none fw-bold stretched-link">
+                                                    <a href="/site/<?= $site['id'] ?>/" class="text-dark text-decoration-none fw-bold stretched-link">
                                                         <?= htmlspecialchars($site['name']) ?>
                                                     </a>
                                                     <i class="bi bi-info-circle text-muted ms-1" 
