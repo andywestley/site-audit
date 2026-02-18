@@ -64,7 +64,7 @@ if (!($isAjax ?? false)): ?>
                         <i class="bi bi-search" id="searchIcon"></i>
                         <span class="spinner-border spinner-border-sm d-none" id="searchSpinner"></span>
                     </span>
-                    <input type="text" id="pathFilter" class="form-control" placeholder="Filter by path..." value="<?= htmlspecialchars($search ?? '') ?>" onkeydown="if(event.key === 'Enter') { event.preventDefault(); refreshPages({search: this.value, page: 1}); }">
+                    <input type="text" id="pathFilter" class="form-control" placeholder="Filter by path..." value="<?= htmlspecialchars($search ?? '') ?>">
                 </div>
 
                 <div class="vr mx-2"></div>
@@ -369,6 +369,16 @@ if (!($isAjax ?? false)): ?>
                 // Update URL without reload to keep shareable links
                 const newUrl = window.location.pathname + '?id=' + state.id + '&view=pages&' + query;
                 window.history.replaceState(state, '', newUrl);
+
+                // Restore focus to search input if it was active
+                const filterInput = document.getElementById('pathFilter');
+                if (filterInput) {
+                    filterInput.focus();
+                    // Put cursor at end
+                    const val = filterInput.value;
+                    filterInput.value = '';
+                    filterInput.value = val;
+                }
             })
             .catch(err => {
                 console.error('Failed to refresh pages:', err);
@@ -386,6 +396,14 @@ if (!($isAjax ?? false)): ?>
     document.addEventListener('change', function(e) {
         if (e.target.id === 'selectAll') {
             document.querySelectorAll('.page-select').forEach(cb => cb.checked = e.target.checked);
+        }
+    });
+
+    // Handle Enter key on path filter
+    document.addEventListener('keydown', function(e) {
+        if (e.target.id === 'pathFilter' && (e.key === 'Enter' || e.keyCode === 13)) {
+            e.preventDefault();
+            refreshPages({ search: e.target.value, page: 1 });
         }
     });
 
