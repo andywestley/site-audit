@@ -27,6 +27,12 @@ class CookieDetector {
                 return { platform: 'OneTrust', selector: '#onetrust-banner-sdk' };
             }
 
+            // Check for Shopify Standard
+            const shopify = await page.$('#shopify-pc__banner');
+            if (shopify) {
+                return { platform: 'Shopify', selector: '#shopify-pc__banner__btn-accept' };
+            }
+
             // Check for Generic Cookie Consent (Osano / Insites)
             const osano = await page.$('.cc-window, .cc-banner');
             if (osano) {
