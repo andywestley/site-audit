@@ -136,7 +136,7 @@
                         <div class="small text-muted text-uppercase">Unique Issues</div>
                      </div>
                      <div>
-                        <div class="fs-2 fw-bold <?= $c['text'] === 'text-white' ? 'text-dark' : 'text-dark' ?>"><?= number_format($c['count']) ?></div>
+                        <div class="fs-2 fw-bold text-dark"><?= number_format($c['count']) ?></div>
                         <div class="small text-muted text-uppercase">Total Instances</div>
                      </div>
                 </div>
