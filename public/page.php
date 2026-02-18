@@ -27,6 +27,33 @@ $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
 $scanHistory = $repo->getPageScanHistory($page_id);
 $avgDuration = $repo->getAveragePageScanDuration($page_id);
 
+// --- Calculate Statistics for Dashboard ---
+$tagCounts = [];
+$totalInstancesCount = 0;
+$errCount = 0;
+$warnCount = 0;
+
+foreach ($groupedIssues as $group) {
+    $totalInstancesCount += $group['count'];
+    if ($group['type'] === 'error') $errCount += $group['count'];
+    else $warnCount += $group['count'];
+
+    $tags = explode(',', $group['wcag'] ?? '');
+    foreach ($tags as $t) {
+        $t = trim($t);
+        if ($t) $tagCounts[$t] = ($tagCounts[$t] ?? 0) + $group['count'];
+    }
+}
+
+$snapshotCount = [
+    'total_pages' => 1,
+    'issue_breakdown' => json_encode($tagCounts),
+    'site_wide_issues' => 0,
+    'site_id' => $page['site_id']
+];
+$stats = $repo->calculateScore($snapshotCount);
+$score = $stats['score'];
+
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $page['site_name'], 'url' => "site.php?id=" . $page['site_id']],
@@ -38,15 +65,12 @@ $breadcrumbs = [
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="h3 text-break"><?= htmlspecialchars($page['url']) ?></h1>
-            <p class="mb-0">
-                Current Status: 
-                <span class="badge bg-<?= $page['status'] === 'scanned' ? 'success' : ($page['status'] === 'error' ? 'danger' : 'secondary') ?>">
-                    <?= $page['status'] ?>
-                </span>
+            <h1 class="mb-0 text-break h3"><?= htmlspecialchars($page['url']) ?></h1>
+            <p class="text-muted mb-0">
+                Last Scanned: <?= $page['last_checked'] ? date('M j, Y H:i', strtotime($page['last_checked'])) : 'Never' ?>
                 <?php if (!empty($page['last_scan_duration'])): ?>
-                    <span class="text-muted ms-2 small" title="Processing Time">
-                        <i class="bi bi-stopwatch"></i> <?= number_format($page['last_scan_duration'] / 1000, 2) ?>s
+                    <span class="ms-2 badge bg-light text-dark border">
+                        <i class="bi bi-stopwatch-fill text-muted"></i> <?= number_format($page['last_scan_duration'] / 1000, 2) ?>s
                     </span>
                 <?php endif; ?>
             </p>
@@ -55,13 +79,89 @@ $breadcrumbs = [
             <div class="form-check form-switch mb-0">
                 <input class="form-check-input" type="checkbox" id="forcePassive" <?= ($page['force_passive'] ?? 0) ? 'checked' : '' ?>>
                 <label class="form-check-label small fw-bold" for="forcePassive">Always Force Passive Explorer</label>
-                <i class="bi bi-info-circle ms-1 text-muted" title="Bypasses interactivity score threshold to ensure exploratory scan runs."></i>
             </div>
             <div class="d-flex gap-2">
-                <button class="btn btn-warning" id="rescanPage">
-                    <i class="bi bi-arrow-clockwise me-1"></i> Request manual scan
+                <a href="site.php?id=<?= $page['site_id'] ?>" class="btn btn-secondary">Back</a>
+                <button class="btn btn-success" id="rescanPage">
+                    <i class="bi bi-arrow-clockwise me-1"></i> Scan Now
                 </button>
-                <a href="page_history.php?id=<?= $page['id'] ?>" class="btn btn-outline-secondary">View Scan History</a>
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                   Actions
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><h6 class="dropdown-header">Page Report</h6></li>
+                    <li>
+                        <a href="page_history.php?id=<?= $page['id'] ?>" class="dropdown-item">
+                           <i class="bi bi-clock-history me-1"></i> View Scan History
+                        </a>
+                    </li>
+                </ul>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Cards -->
+    <div class="row g-3 mb-4">
+        <!-- 1. SCORE -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Page Score</h6>
+                    <?php 
+                        $textClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger'); 
+                        $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger'); 
+                    ?>
+                    <div class="display-3 fw-bold my-1 <?= $textClass ?>"><?= $score ?></div>
+                    <div>
+                        <span class="badge <?= $badgeClass ?>"><?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. UNIQUE ISSUES -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-warning">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Unique Issues</h6>
+                    <div class="display-4 fw-bold text-dark my-2"><?= count($groupedIssues) ?></div>
+                    <small class="text-muted">Distinct Violation Types</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. TOTAL INSTANCES -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Total Instances</h6>
+                    <div class="display-4 fw-bold text-dark my-2"><?= $totalInstancesCount ?></div>
+                    <div class="small text-muted">
+                        <span class="text-danger fw-bold"><?= $errCount ?> Errors</span> / 
+                        <span class="text-warning fw-bold"><?= $warnCount ?> Warnings</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. INTERACTIVITY -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm <?= ($page['interactivity_score'] ?? 0) > 20 ? 'border-primary border-2' : 'border-0' ?>">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Interactivity Score</h6>
+                    <div class="display-4 fw-bold text-dark my-2"><?= $page['interactivity_score'] ?? 0 ?></div>
+                    <div>
+                        <?php if ($page['force_passive'] ?? 0): ?>
+                            <span class="badge bg-info text-dark">Passive: Forced</span>
+                        <?php elseif (($page['interactivity_score'] ?? 0) > 5): ?>
+                            <span class="badge bg-success">Passive: Active</span>
+                        <?php else: ?>
+                            <span class="badge bg-secondary">Passive: Skipped</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -201,7 +301,7 @@ $breadcrumbs = [
                                 }
                                 ?>
                                 <div class="fw-bold">
-                                    <a href="issue_details.php?page_id=<?= $page['id'] ?>&code=<?= $group['code'] ?>" class="text-decoration-none text-danger">
+                                    <a href="issue_details.php?id=<?= $page['id'] ?>&code=<?= $group['code'] ?>" class="text-decoration-none text-danger">
                                         <?= htmlspecialchars($group['message']) ?>
                                     </a>
                                 </div>

@@ -6,18 +6,18 @@ use App\ReportRepository;
 $db = new Database(__DIR__ . '/../db/database.sqlite');
 $repo = new ReportRepository($db);
 
-$page_id = $_GET['page_id'] ?? null;
+$id = $_GET['id'] ?? null;
 $code = $_GET['code'] ?? null;
 
-if (!$page_id || !$code) die("Page ID and Issue Code required");
+if (!$id || !$code) die("ID and Issue Code required");
 
 // Fetch Page Info
-$page = $repo->getPage($page_id);
+$page = $repo->getPage($id);
 
 if (!$page) die("Page not found");
 
 // Fetch Issues
-$issues = $repo->getIssueInstances($page_id, $code);
+$issues = $repo->getIssueInstances($id, $code);
 
 if (count($issues) === 0) die("No issues found for this code.");
 
@@ -85,11 +85,95 @@ require_once __DIR__ . '/includes/header.php';
         };
     </script>
 
-    <div class="mb-4">
-        <h1 class="h4 mb-2"><?= htmlspecialchars($firstIssue['message']) ?></h1>
-        <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="text-break text-decoration-none fw-bold small text-muted">
-            <?= htmlspecialchars($page['url']) ?> <i class="bi bi-box-arrow-up-right small ms-1"></i>
-        </a>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-0 text-break h3"><?= htmlspecialchars($firstIssue['message']) ?></h1>
+            <p class="text-muted mb-0">
+                Page: <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="text-decoration-none fw-bold"><?= htmlspecialchars($page['url']) ?> <i class="bi bi-box-arrow-up-right small"></i></a>
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="page.php?id=<?= $page['id'] ?>" class="btn btn-secondary">Back to Page Report</a>
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                   Actions
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><h6 class="dropdown-header">External Resources</h6></li>
+                    <li>
+                        <a href="https://dequeuniversity.com/rules/axe/4.8/<?= htmlspecialchars($code) ?>" target="_blank" class="dropdown-item">
+                           <i class="bi bi-info-circle me-1"></i> Fix Advice (Deque)
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dashboard Cards -->
+    <div class="row g-3 mb-4">
+        <!-- 1. INSTANCE COUNT -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-info">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Instances on Page</h6>
+                    <div class="display-4 fw-bold text-dark my-2"><?= count($issues) ?></div>
+                    <small class="text-muted">Total occurrences</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. SEVERITY -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Severity</h6>
+                    <?php 
+                        $isError = ($firstIssue['type'] === 'error');
+                        $badgeClass = $isError ? 'bg-danger' : 'bg-warning text-dark';
+                    ?>
+                    <div class="display-4 fw-bold my-2 <?= $isError ? 'text-danger' : 'text-warning' ?>">
+                        <?= ucfirst($firstIssue['type']) ?>
+                    </div>
+                    <div>
+                        <span class="badge <?= $badgeClass ?>"><?= $isError ? 'Critical Fix' : 'Recommended' ?></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. WCAG LEVEL -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">WCAG Level</h6>
+                    <?php
+                        $level = 'N/A';
+                        $levelClass = 'bg-secondary';
+                        $tags = explode(',', $firstIssue['wcag_criteria'] ?? '');
+                        foreach($tags as $t) {
+                            $t = trim($t);
+                            if (str_ends_with($t, 'aaa')) { $level = 'AAA'; $levelClass = 'bg-primary'; break; }
+                            elseif (str_ends_with($t, 'aa')) { $level = 'AA'; $levelClass = 'bg-warning text-dark'; break; }
+                            elseif (str_ends_with($t, 'a')) { $level = 'A'; $levelClass = 'bg-danger'; break; }
+                        }
+                    ?>
+                    <div class="display-4 fw-bold text-dark my-2"><?= $level ?></div>
+                    <div><span class="badge <?= $levelClass ?>">Success Criteria</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. ISSUE CODE -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Issue Code</h6>
+                    <div class="fs-5 fw-bold text-dark my-2 font-monospace"><?= htmlspecialchars($code) ?></div>
+                    <small class="text-muted">Engine Identifier</small>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="row">
@@ -97,48 +181,8 @@ require_once __DIR__ . '/includes/header.php';
         <div class="col-lg-4">
             <div class="sticky-sidebar pe-lg-3 mb-4">
                 
-                <div class="card bg-light border-0 mb-3">
-                    <div class="card-body py-3">
-                        <?php if (!empty($firstIssue['wcag_criteria'])): ?>
-                            <small class="text-muted fw-bold text-uppercase me-2 d-block mb-2">Tags</small>
-                            <div>
-                            <?php 
-                                $tags = explode(',', $firstIssue['wcag_criteria']); 
-                                foreach ($tags as $t) {
-                                    $t = trim($t);
-                                    if (empty($t)) continue;
-
-                                    $label = $t;
-                                    $badgeClass = 'bg-secondary';
-                                    
-                                    // Map to readable labels and colors
-                                    if (str_contains($t, 'wcag')) {
-                                        $ver = str_contains($t, '21') ? '2.1' : (str_contains($t, '22') ? '2.2' : '2.0');
-                                        if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
-                                        elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
-                                        elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
-                                    } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
-                                    elseif ($t === 'section508') { $label = 'Section 508'; }
-                                    elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
-                                    
-                                    echo '<span class="badge ' . $badgeClass . ' me-1 mb-1">' . htmlspecialchars($label) . '</span>';
-                                }
-                            ?>
-                            </div>
-                        <?php else: ?>
-                            <span class="text-muted small">No tags available.</span>
-                        <?php endif; ?>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                     <a href="https://dequeuniversity.com/rules/axe/4.8/<?= htmlspecialchars($code) ?>" target="_blank" class="btn btn-info text-white w-100 text-start">
-                        <i class="bi bi-info-circle me-2"></i> Fix Advice (Deque University)
-                    </a>
-                </div>
-                
                 <p class="text-muted small mb-4">
-                    Found <strong><?= count($issues) ?></strong> instances on this page.
+                    Select an instance below to view visual evidence and source code details.
                 </p>
 
                 <!-- Table of Contents -->

@@ -145,12 +145,11 @@ include 'includes/header.php';
 
 
 
-<div class="container mt-4">
     <!-- Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="mb-0"><?= htmlspecialchars($journey['name']) ?></h1>
-            <p class="text-muted">
+            <h1 class="mb-0 text-break h3"><?= htmlspecialchars($journey['name']) ?></h1>
+            <p class="text-muted mb-0">
                 Last Scanned: <?= $lastScan ?>
                 <?php if (!empty($pageRow['last_scan_duration'])): ?>
                     <span class="ms-2 badge bg-light text-dark border">
@@ -159,27 +158,26 @@ include 'includes/header.php';
                 <?php endif; ?>
             </p>
         </div>
-        <div>
-            <a href="journeys.php?site_id=<?= $site_id ?>" class="btn btn-secondary">Back</a>
+        <div class="d-flex gap-2">
+            <a href="journeys.php?site_id=<?= $site_id ?>" class="btn btn-secondary">Back to Journeys</a>
             
-            <button type="button" class="btn btn-success ms-2 btn-scan-journey" data-id="<?= $journeyId ?>">
+            <button type="button" class="btn btn-success btn-scan-journey" data-id="<?= $journeyId ?>">
                 Scan Now
             </button>
 
-            <div class="btn-group ms-2">
+            <div class="btn-group">
                 <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
-                   Export
+                   Actions
                 </button>
-                <ul class="dropdown-menu">
-                    <li><h6 class="dropdown-header">Replay Data</h6></li>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><h6 class="dropdown-header">Export Replay Data</h6></li>
                     <li>
                         <a href="data:text/json;charset=utf-8,<?= rawurlencode(json_encode($chromeJson, JSON_PRETTY_PRINT)) ?>" 
                            download="<?= htmlspecialchars($journey['name']) ?>.json" 
                            class="dropdown-item">
-                           JSON (Chrome Recorder)
+                           <i class="bi bi-filetype-json me-1"></i> JSON (Chrome Recorder)
                         </a>
                     </li>
-                </ul>
                 </ul>
             </div>
         </div>
@@ -596,9 +594,6 @@ include 'includes/header.php';
         });
     });
     </script>
-
-</div>
-
 <?php include 'includes/footer.php'; ?>
 
 
