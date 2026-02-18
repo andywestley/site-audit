@@ -17,7 +17,7 @@ if (!$site) die("Site not found");
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => $site['name']]
+    ['label' => $site['name'], 'url' => "/site/" . $site['id'] . "/"]
 ];
 
 $wcagFilter = $_GET['wcag_filter'] ?? [];

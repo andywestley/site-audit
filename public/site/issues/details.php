@@ -1,12 +1,12 @@
 <?php
-require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../../../vendor/autoload.php';
 use App\Database;
 use App\ReportRepository;
 
-$db = new Database(__DIR__ . '/../db/database.sqlite');
+$db = new Database(__DIR__ . '/../../../db/database.sqlite');
 $repo = new ReportRepository($db);
 
-$id = $_GET['id'] ?? null;
+$id = $_GET['site_id'] ?? $_GET['id'] ?? null;
 $code = $_GET['code'] ?? null;
 
 if (!$id || !$code) die("ID and Issue Code required");
@@ -30,23 +30,23 @@ $totalSiteInstances = array_sum(array_column($pages, 'instance_count'));
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => $site['name'], 'url' => "site.php?id=" . $site['id']],
-    ['label' => 'Heuristics', 'url' => "site.php?id=" . $site['id'] . "&view=heuristics"],
+    ['label' => $site['name'], 'url' => "/site/" . $site['id'] . "/"],
+    ['label' => 'Issues', 'url' => "/site/" . $site['id'] . "/issues/index.php"],
     ['label' => 'Issue Detail']
 ];
 
-require_once __DIR__ . '/includes/header.php';
+require_once __DIR__ . '/../../includes/header.php';
 ?>
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h1 class="mb-0 text-break h3"><?= htmlspecialchars($issueName) ?></h1>
             <p class="text-muted mb-0">
-                Site: <a href="site.php?id=<?= $id ?>" class="text-decoration-none fw-bold"><?= htmlspecialchars($site['name']) ?></a>
+                Site: <a href="/site/<?= $id ?>/" class="text-decoration-none fw-bold"><?= htmlspecialchars($site['name']) ?></a>
             </p>
         </div>
         <div class="d-flex gap-2">
-            <a href="site.php?id=<?= $id ?>&view=heuristics" class="btn btn-secondary">Back to Site</a>
+            <a href="/site/<?= $id ?>/issues/index.php" class="btn btn-secondary">Back to Site</a>
             <div class="btn-group">
                 <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
                    Actions
@@ -160,4 +160,4 @@ require_once __DIR__ . '/includes/header.php';
             </table>
     </div>
 
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<?php require_once __DIR__ . '/../../includes/footer.php'; ?>

@@ -1,12 +1,13 @@
 <?php
-require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../../../vendor/autoload.php';
 use App\Database;
 use App\ReportRepository;
 
-$db = new Database(__DIR__ . '/../db/database.sqlite');
+$db = new Database(__DIR__ . '/../../../db/database.sqlite');
 $repo = new ReportRepository($db);
 
-$page_id = $_GET['id'] ?? null;
+$page_id = $_GET['page_id'] ?? $_GET['id'] ?? null;
+$site_id = $_GET['site_id'] ?? null;
 if (!$page_id) die("Page ID required");
 
 // Fetch Page Details
@@ -56,12 +57,12 @@ $score = $stats['score'];
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => $page['site_name'], 'url' => "site.php?id=" . $page['site_id']],
+    ['label' => $page['site_name'], 'url' => "/site/" . $page['site_id'] . "/"],
     ['label' => 'Page Report']
 ];
 ?>
 
-<?php require_once __DIR__ . '/includes/header.php'; ?>
+<?php require_once __DIR__ . '/../../includes/header.php'; ?>
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -81,7 +82,7 @@ $breadcrumbs = [
                 <label class="form-check-label small fw-bold" for="forcePassive">Always Force Passive Explorer</label>
             </div>
             <div class="d-flex gap-2">
-                <a href="site.php?id=<?= $page['site_id'] ?>" class="btn btn-secondary">Back</a>
+                <a href="/site/<?= $page['site_id'] ?>/pages/index.php" class="btn btn-secondary">Back</a>
                 <button class="btn btn-success" id="rescanPage">
                     <i class="bi bi-arrow-clockwise me-1"></i> Scan Now
                 </button>
@@ -247,7 +248,7 @@ $breadcrumbs = [
                             <div class="dropdown-divider"></div>
                             <div class="d-grid gap-2">
                                 <button type="submit" class="btn btn-sm btn-primary">Apply Filters</button>
-                                <a href="page.php?id=<?= $page['id'] ?>" class="btn btn-sm btn-light">Reset</a>
+                                <a href="index.php?id=<?= $page['id'] ?>" class="btn btn-sm btn-light">Reset</a>
                             </div>
                         </div>
                     </div>
@@ -496,7 +497,7 @@ $breadcrumbs = [
         echo '<div class="mb-4">';
         $chartId = 'pageComplianceChart';
         $chartTitle = 'Compliance history';
-        require __DIR__ . '/includes/compliance_history_chart.php';
+        require __DIR__ . '/../../includes/compliance_history_chart.php';
         echo '</div>';
     }
     ?>
@@ -575,6 +576,4 @@ $breadcrumbs = [
     });
     </script>
 
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
-
-
+<?php require_once __DIR__ . '/../../includes/footer.php'; ?>

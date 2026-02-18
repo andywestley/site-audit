@@ -24,8 +24,8 @@ if (count($issues) === 0) die("No issues found for this code.");
 $firstIssue = $issues[0];
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => $page['site_name'], 'url' => "site.php?id=" . $page['site_id']],
-    ['label' => 'Page Report', 'url' => "page.php?id=" . $page['id']],
+    ['label' => $page['site_name'], 'url' => "/site/" . $page['site_id'] . "/"],
+    ['label' => 'Page Report', 'url' => "/site/" . $page['site_id'] . "/pages/" . $page['id'] . "/index.php"],
     ['label' => 'Issue Details']
 ];
 
@@ -93,7 +93,7 @@ require_once __DIR__ . '/includes/header.php';
             </p>
         </div>
         <div class="d-flex gap-2">
-            <a href="page.php?id=<?= $page['id'] ?>" class="btn btn-secondary">Back to Page Report</a>
+            <a href="/site/<?= $page['site_id'] ?>/pages/<?= $page['id'] ?>/index.php" class="btn btn-secondary">Back to Page Report</a>
             <div class="btn-group">
                 <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
                    Actions

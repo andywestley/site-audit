@@ -1,11 +1,35 @@
 <?php
-require_once __DIR__ . '/boot.php';
+require_once __DIR__ . '/../boot.php';
 
-$view = 'issues';
-$sort = $_GET['sort'] ?? 'total_count';
-$dir = $_GET['dir'] ?? 'DESC';
-$siteIssues = $repo->getAllViolations($site_id, $wcagFilter, $sort, $dir);
+// POST Actions for Pages
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    $pageIds = $_POST['page_ids'] ?? [];
+    if (!empty($pageIds)) {
+        $idsStr = implode(',', array_map('intval', $pageIds));
+        if ($_POST['action'] === 'approve_pages') {
+            $db->getPdo()->exec("UPDATE pages SET status = 'queued' WHERE id IN ($idsStr)");
+            header("Location: index.php?msg=approved"); exit;
+        } elseif ($_POST['action'] === 'delete_pages') {
+            $db->getPdo()->exec("DELETE FROM pages WHERE id IN ($idsStr)");
+            header("Location: index.php?filter=discovered&msg=deleted"); exit;
+        }
+    }
+}
+
+$view = 'pages';
+$filter = $_GET['filter'] ?? 'scannable'; 
+$limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 25;
+$currentPage = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+$sort = $_GET['sort'] ?? 'url';
+$dir = $_GET['dir'] ?? 'ASC';
+$search = $_GET['search'] ?? null;
+$offset = ($currentPage - 1) * $limit;
+
+$pages = $repo->getSitePages($site_id, $filter, $limit, $offset, $sort, $dir, $search);
+$totalFilteredPages = $repo->getSitePageCount($site_id, $filter, $search);
+$totalPagesCount = ceil($totalFilteredPages / $limit);
 $allStats = $repo->getSiteViolations($site_id, null);
+$siteScanHistory = $repo->getSiteScanDurationHistory((int)$site_id, 'pages');
 
 // Dashboard data (Static/General)
 $currentStats = $staticStats;
@@ -24,19 +48,15 @@ $countValue = $staticSnapshot['total_pages'] ?? 0;
 $countLabel = "Static Pages";
 $historyData = $repo->getSiteHistory($site_id);
 
-// Chart Data
-$chartLabels = [];
-$dataTotal = []; $dataSiteWide = []; $dataA = []; $dataAA = []; $dataAAA = [];
+// Chart Data (Static)
+$chartLabels = []; $dataTotal = []; $dataSiteWide = []; $dataA = []; $dataAA = []; $dataAAA = [];
 $dataBP = []; $data508 = []; $dataReview = []; $dataScore = []; $dataUnique = []; $dataPages = [];
 foreach ($historyData as $h) {
     if (!$h['recorded_at']) continue;
     $chartLabels[] = date('M d', strtotime($h['recorded_at']));
-    $dataTotal[] = (int)$h['total_issues'];
-    $dataPages[] = $h['total_pages'] ?? 0;
-    $dataSiteWide[] = $h['site_wide_issues'] ?? 0;
+    $dataTotal[] = (int)$h['total_issues']; $dataPages[] = $h['total_pages'] ?? 0; $dataSiteWide[] = $h['site_wide_issues'] ?? 0;
     $histStats = $repo->calculateScore($h);
-    $dataScore[] = $histStats['score'];
-    $c = $histStats['counts'];
+    $dataScore[] = $histStats['score']; $c = $histStats['counts'];
     $dataA[] = $c['A']; $dataAA[] = $c['AA']; $dataAAA[] = $c['AAA'];
     $dataBP[] = $c['BP']; $data508[] = $c['508']; $dataReview[] = $c['Review'];
     $bd = json_decode($h['issue_breakdown'] ?? '{}', true);
@@ -54,12 +74,12 @@ if (!empty($historyData)) {
     ];
 }
 
-require_once __DIR__ . '/../includes/header.php';
-require __DIR__ . '/../includes/site_header.php';
-require __DIR__ . '/../includes/site_dashboard.php';
+require_once __DIR__ . '/../../includes/header.php';
+require __DIR__ . '/../../includes/site_header.php';
+require __DIR__ . '/../../includes/site_dashboard.php';
 ?>
 <div class="card shadow-sm">
-    <?php require __DIR__ . '/../views/site_issues.php'; ?>
+    <?php require __DIR__ . '/../../views/site_pages.php'; ?>
 </div>
-<?php require __DIR__ . '/shared_scripts.php'; ?>
-<?php require_once __DIR__ . '/../includes/footer.php'; ?>
+<?php require __DIR__ . '/../shared_scripts.php'; ?>
+<?php require_once __DIR__ . '/../../includes/footer.php'; ?>

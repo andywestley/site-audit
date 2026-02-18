@@ -1,25 +1,25 @@
 <?php
-require_once __DIR__ . '/boot.php';
+require_once __DIR__ . '/../boot.php';
 
 // POST Actions for Journeys
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['delete_journey_id'])) {
         $journeyRepo->delete((int)$_POST['delete_journey_id'], (int)$site_id);
-        header("Location: journeys.php?msg=deleted"); exit;
+        header("Location: index.php?msg=deleted"); exit;
     }
     if (isset($_POST['queue_journey_id'])) {
         $repo->queueJourneyScan($site_id, (int)$_POST['queue_journey_id']);
-        header("Location: journeys.php?msg=queued"); exit;
+        header("Location: index.php?msg=queued"); exit;
     }
     if (isset($_POST['bulk_journey_action'])) {
         $jIds = $_POST['journey_ids'] ?? [];
         if (!empty($jIds)) {
             if ($_POST['bulk_journey_action'] === 'queue_journeys') {
                 foreach ($jIds as $jid) $repo->queueJourneyScan($site_id, (int)$jid);
-                header("Location: journeys.php?msg=bulk_queued"); exit;
+                header("Location: index.php?msg=bulk_queued"); exit;
             } elseif ($_POST['bulk_journey_action'] === 'delete_journeys') {
                 $journeyRepo->deleteMultiple($jIds, (int)$site_id);
-                header("Location: journeys.php?msg=bulk_deleted"); exit;
+                header("Location: index.php?msg=bulk_deleted"); exit;
             }
         }
     }
@@ -68,12 +68,12 @@ if (!empty($historyData)) {
     ];
 }
 
-require_once __DIR__ . '/../includes/header.php';
-require __DIR__ . '/../includes/site_header.php';
-require __DIR__ . '/../includes/site_dashboard.php';
+require_once __DIR__ . '/../../includes/header.php';
+require __DIR__ . '/../../includes/site_header.php';
+require __DIR__ . '/../../includes/site_dashboard.php';
 ?>
 <div class="card shadow-sm">
-    <?php require __DIR__ . '/../views/site_journeys.php'; ?>
+    <?php require __DIR__ . '/../../views/site_journeys.php'; ?>
 </div>
-<?php require __DIR__ . '/shared_scripts.php'; ?>
-<?php require_once __DIR__ . '/../includes/footer.php'; ?>
+<?php require __DIR__ . '/../shared_scripts.php'; ?>
+<?php require_once __DIR__ . '/../../includes/footer.php'; ?>

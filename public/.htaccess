@@ -4,16 +4,29 @@ ErrorDocument 404 /404.php
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    # Only rewrite if we specifically need routing (currently app is flat-file)
-    # The following ruled caused all 404s to load the homepage
-    # RewriteCond %{REQUEST_FILENAME} !-f
-    # RewriteCond %{REQUEST_FILENAME} !-d
-    # Rewrite /site/123/page.php -> /site/page.php?id=123
-    RewriteRule ^site/([0-9]+)/([a-z0-9-]+)\.php$ site/$2.php?id=$1 [QSA,L]
 
-    # Rewrite /site/123/ -> /site/index.php?id=123
+    # 1. Top-level categories: /site/[ID]/[TYPE]/index.php
+    # Matches /site/123/pages/index.php -> site/pages/index.php?id=123
+    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics)/index\.php$ site/$2/index.php?id=$1 [QSA,L]
+
+    # 2. Detail pages
+    # /site/[SID]/pages/[PID]/index.php
+    RewriteRule ^site/([0-9]+)/pages/([0-9]+)/index\.php$ site/pages/details.php?site_id=$1&page_id=$2 [QSA,L]
+    
+    # /site/[SID]/journeys/[JID]/index.php
+    RewriteRule ^site/([0-9]+)/journeys/([0-9]+)/index\.php$ site/journeys/details.php?site_id=$1&journey_id=$2 [QSA,L]
+
+    # /site/[SID]/issues/[CODE]/index.php and heuristics
+    RewriteRule ^site/([0-9]+)/issues/([^/]+)/index\.php$ site/issues/details.php?site_id=$1&code=$2 [QSA,L]
+    RewriteRule ^site/([0-9]+)/heuristics/([^/]+)/index\.php$ site/heuristics/details.php?site_id=$1&code=$2 [QSA,L]
+
+    # 3. Site Overview: /site/[ID]/
     RewriteRule ^site/([0-9]+)/?$ site/index.php?id=$1 [QSA,L]
 
+    # 4. Legacy Support / General Site PHP files
+    RewriteRule ^site/([0-9]+)/([a-z0-9-]+)\.php$ site/$2.php?id=$1 [QSA,L]
+
+    # 5. Global Fallback for Clean URLs
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^ index.php [L]

@@ -44,11 +44,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($id) {
                 $repo->update($id, $name, $description, $steps, $cookieStrategy);
                 debugLog("Journey updated: ID $id, Name: $name");
-                header("Location: journeys.php?site_id=$site_id&msg=updated");
+                header("Location: /site/$site_id/journeys/index.php?msg=updated");
             } else {
                 $repo->create($site_id, $name, $description, $steps, $cookieStrategy);
                 debugLog("Journey created for Site $site_id, Name: $name");
-                header("Location: journeys.php?site_id=$site_id&msg=created");
+                header("Location: /site/$site_id/journeys/index.php?msg=created");
             }
             exit;
         } catch (Exception $e) {
@@ -62,8 +62,8 @@ $pageTitle = $id ? "Edit Journey" : "New Journey";
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => $site['name'] ?? 'Site', 'url' => "site.php?id=$site_id"],
-    ['label' => 'Journeys and interactivity', 'url' => "journeys.php?site_id=$site_id"],
+    ['label' => $site['name'] ?? 'Site', 'url' => "/site/$site_id/"],
+    ['label' => 'Journeys', 'url' => "/site/$site_id/journeys/index.php"],
     ['label' => $id ? 'Edit' : 'New Journey']
 ];
 
@@ -73,7 +73,7 @@ include 'includes/header.php';
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1><?= $pageTitle ?></h1>
-        <a href="journeys.php?site_id=<?= $site_id ?>" class="btn btn-outline-secondary">Back to List</a>
+        <a href="/site/<?= $site_id ?>/journeys/index.php" class="btn btn-outline-secondary">Back to List</a>
     </div>
 
     <?php if (isset($error)): ?>

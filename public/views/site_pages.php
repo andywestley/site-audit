@@ -38,7 +38,7 @@ if (!($isAjax ?? false)): ?>
 </div>
 
 <div class="card-body p-0">
-    <form method="post" action="site.php?id=<?= $site_id ?>" id="pageForm">
+    <form method="post" action="index.php" id="pageForm">
 
 
         
@@ -164,13 +164,13 @@ if (!($isAjax ?? false)): ?>
                                 </td>
                             <?php endif; ?>
                             <td>
-                                <a href="page.php?id=<?= $p['id'] ?>" class="text-decoration-none fw-bold">
+                                <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/index.php" class="text-decoration-none fw-bold">
                                     <?= htmlspecialchars($p['url']) ?>
                                 </a>
                             </td>
                             <td>
                                 <?php if ($p['status'] === 'scanned'): ?>
-                                    <a href="page.php?id=<?= $p['id'] ?>" class="text-decoration-none">
+                                    <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/index.php" class="text-decoration-none">
                                         <?= $p['issue_count'] ?>
                                     </a>
                                 <?php else: ?>
@@ -356,7 +356,7 @@ if (!($isAjax ?? false)): ?>
         }
 
         const query = new URLSearchParams(state).toString();
-        fetch('api/site_pages_render.php?' + query)
+        fetch('../../api/site_pages_render.php?' + query)
             .then(res => res.text())
             .then(html => {
                 container.innerHTML = html;
@@ -367,7 +367,7 @@ if (!($isAjax ?? false)): ?>
                 // will reset the container to the non-loading state from PHP
                 
                 // Update URL without reload to keep shareable links
-                const newUrl = window.location.pathname + '?id=' + state.id + '&view=pages&' + query;
+                const newUrl = window.location.pathname + '?' + query;
                 window.history.replaceState(state, '', newUrl);
 
                 // Restore focus to search input if it was active
@@ -416,7 +416,7 @@ if (!($isAjax ?? false)): ?>
             const originalHtml = btn.innerHTML;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
 
-            fetch('api/queue_scan.php', {
+            fetch('../../api/queue_scan.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ page_id: id })

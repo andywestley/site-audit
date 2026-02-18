@@ -4,7 +4,7 @@ $dir = $_GET['dir'] ?? 'DESC';
 
 function getSortUrl($site_id, $view, $wcagFilter, $targetSort, $currentSort, $currentDir) {
     $newDir = ($targetSort === $currentSort && strtoupper($currentDir) === 'ASC') ? 'DESC' : 'ASC';
-    $url = "site.php?id=$site_id&view=$view&sort=$targetSort&dir=$newDir";
+    $url = "/site/$site_id/$view/index.php?sort=$targetSort&dir=$newDir";
     foreach ($wcagFilter as $f) {
         $url .= "&wcag_filter[]=" . urlencode($f);
     }
@@ -55,7 +55,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     <div class="dropdown-divider"></div>
                     <div class="d-grid gap-2">
                         <button type="submit" class="btn btn-sm btn-primary">Apply Filters</button>
-                        <a href="site.php?id=<?= $site['id'] ?>&view=issues" class="btn btn-sm btn-light">Reset</a>
+                        <a href="index.php" class="btn btn-sm btn-light">Reset</a>
                     </div>
                 </div>
             </div>
@@ -113,7 +113,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                 <tr>
                     <td>
                         <div class="fw-bold text-dark">
-                            <a href="site.php?id=<?= $site['id'] ?>&view=pages&filter_issue=<?= urlencode($issue['code']) ?>" class="text-decoration-none text-dark">
+                            <a href="/site/<?= $site['id'] ?>/issues/<?= urlencode($issue['code']) ?>/index.php" class="text-decoration-none text-dark">
                                 <?= htmlspecialchars($issue['message']) ?>
                             </a>
                         </div>
@@ -180,7 +180,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         <div class="fs-5 fw-bold"><?= number_format($issue['total_count']) ?></div>
                     </td>
                     <td class="text-end">
-                        <a href="site.php?id=<?= $site['id'] ?>&view=pages&filter_issue=<?= urlencode($issue['code']) ?>" 
+                        <a href="/site/<?= $site['id'] ?>/issues/<?= urlencode($issue['code']) ?>/index.php" 
                            class="btn btn-sm btn-outline-primary">
                             Details
                         </a>

@@ -1,12 +1,12 @@
 <?php
-require_once 'includes/init.php';
+require_once __DIR__ . '/../../../includes/init.php';
 
 use App\JourneyRepository;
 use App\ReportRepository;
 use App\Database;
 use App\Auth;
 
-$db = new Database(__DIR__ . '/../db/database.sqlite');
+$db = new Database(__DIR__ . '/../../../db/database.sqlite');
 $auth = new Auth($db);
 $auth->requireLogin();
 
@@ -14,7 +14,8 @@ $pdo = $db->getPdo();
 $repo = new JourneyRepository($pdo);
 $reportRepo = new ReportRepository($db);
 
-$journeyId = $_GET['id'] ?? null;
+$journeyId = $_GET['journey_id'] ?? $_GET['id'] ?? null;
+$site_id = $_GET['site_id'] ?? null;
 if (!$journeyId) {
     debugLog("journey_report.php: Missing ID");
     die("Journey ID required");
@@ -135,12 +136,12 @@ $pageTitle = "Journey Report: " . htmlspecialchars($journey['name']);
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => 'Site', 'url' => "site.php?id=$site_id"], 
-    ['label' => 'Journeys and interactivity', 'url' => "journeys.php?site_id=$site_id"],
+    ['label' => 'Site', 'url' => "/site/$site_id/"], 
+    ['label' => 'Journeys', 'url' => "/site/$site_id/journeys/index.php"],
     ['label' => $journey['name']]
 ];
 
-include 'includes/header.php';
+include __DIR__ . '/../../includes/header.php';
 ?>
 
 
@@ -159,7 +160,7 @@ include 'includes/header.php';
             </p>
         </div>
         <div class="d-flex gap-2">
-            <a href="journeys.php?site_id=<?= $site_id ?>" class="btn btn-secondary">Back to Journeys</a>
+            <a href="/site/<?= $site_id ?>/journeys/index.php" class="btn btn-secondary">Back to Journeys</a>
             
             <button type="button" class="btn btn-success btn-scan-journey" data-id="<?= $journeyId ?>">
                 Scan Now
@@ -594,6 +595,6 @@ include 'includes/header.php';
         });
     });
     </script>
-<?php include 'includes/footer.php'; ?>
+<?php include __DIR__ . '/../../includes/footer.php'; ?>
 
 

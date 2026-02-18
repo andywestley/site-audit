@@ -237,7 +237,7 @@ document.addEventListener('DOMContentLoaded', function() {
         queueBtn.addEventListener('click', function() {
             if (!confirm('This will reset all pages to "queued" and the background worker will re-scan them. Continue?')) return;
             this.disabled = true; this.textContent = 'Queuing...';
-            fetch('../../api/queue_scan.php', {
+            fetch('/api/queue_scan.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ site_id: <?= $site_id ?> })

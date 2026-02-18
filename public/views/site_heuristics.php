@@ -114,7 +114,7 @@ foreach ($siteIssues as $issue) {
                             </td>
                             <td class="text-end pe-3">
                                 <?php if ($isFail): ?>
-                                    <a href="site_issue.php?id=<?= $site_id ?>&code=<?= htmlspecialchars($code) ?>" 
+                                    <a href="/site/<?= $site_id ?>/heuristics/<?= htmlspecialchars($code) ?>/index.php" 
                                        class="btn btn-sm btn-outline-primary">
                                         Investigate
                                     </a>

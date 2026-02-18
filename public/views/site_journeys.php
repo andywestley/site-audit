@@ -15,7 +15,7 @@
             <a href="edit_journey.php?site_id=<?= $site_id ?>" class="btn btn-primary mt-2">Create Journey</a>
         </div>
     <?php else: ?>
-        <form method="POST" id="bulkJourneyForm" action="site.php?id=<?= $site_id ?>&view=journeys">
+        <form method="POST" id="bulkJourneyForm" action="index.php">
             <!-- BULK ACTIONS TOOLBAR -->
             <div class="d-flex align-items-center justify-content-between bg-light p-2 mb-3 rounded border">
                 <div class="d-flex align-items-center gap-3">
@@ -97,7 +97,7 @@
                                 <input type="checkbox" name="journey_ids[]" value="<?= $j['id'] ?>" class="form-check-input journey-checkbox">
                             </td>
                             <td>
-                                <a href="journey_report.php?id=<?= $j['id'] ?>" class="text-decoration-none fw-bold text-dark">
+                                <a href="/site/<?= $site_id ?>/journeys/<?= $j['id'] ?>/index.php" class="text-decoration-none fw-bold text-dark">
                                     <?= htmlspecialchars($j['name']) ?>
                                 </a>
                                 <?php if (!empty($j['description'])): ?>

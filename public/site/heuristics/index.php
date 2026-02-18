@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/boot.php';
+require_once __DIR__ . '/../boot.php';
 
 $view = 'heuristics';
 $siteIssues = $repo->getHeuristicViolations($site_id, $wcagFilter);
@@ -43,12 +43,12 @@ if (!empty($historyData)) {
     ];
 }
 
-require_once __DIR__ . '/../includes/header.php';
-require __DIR__ . '/../includes/site_header.php';
-require __DIR__ . '/../includes/site_dashboard.php';
+require_once __DIR__ . '/../../includes/header.php';
+require __DIR__ . '/../../includes/site_header.php';
+require __DIR__ . '/../../includes/site_dashboard.php';
 ?>
 <div class="card shadow-sm">
-    <?php require __DIR__ . '/../views/site_heuristics.php'; ?>
+    <?php require __DIR__ . '/../../views/site_heuristics.php'; ?>
 </div>
-<?php require __DIR__ . '/shared_scripts.php'; ?>
-<?php require_once __DIR__ . '/../includes/footer.php'; ?>
+<?php require __DIR__ . '/../shared_scripts.php'; ?>
+<?php require_once __DIR__ . '/../../includes/footer.php'; ?>
