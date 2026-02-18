@@ -82,6 +82,8 @@ if ($jsonResult) {
     http_response_code(500);
     echo json_encode([
         'error' => 'Internal Server Error',
-        'details' => $fullOutput
+        'details' => 'No JSON output from script',
+        'raw_output' => $fullOutput,
+        'cmd' => $cmd
     ]);
 }
