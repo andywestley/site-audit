@@ -9,6 +9,10 @@ $allStats = $repo->getSiteViolations($site_id, null);
 
 // Dashboard data (Static/General)
 $currentStats = $staticStats;
+
+// DEBUG: Log to file to diagnose zero stats
+file_put_contents(__DIR__ . '/debug.log', "Target: $targetV / $targetL\nSnapshot: " . json_encode($staticSnapshot) . "\n", FILE_APPEND);
+
 $score = $staticStats['score'];
 $inScopeUnique = 0; $inScopeInstances = 0;
 $sStatsUnique = json_decode($staticSnapshot['unique_breakdown'] ?? '{}', true);
