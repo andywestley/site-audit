@@ -25,7 +25,7 @@ foreach ($siteIssues as $issue) {
                 <tr>
                     <th>Heuristic Definition</th>
                     <th width="80" class="text-center">Status</th>
-                    <th class="text-center">Pages Affected</th>
+                    <th class="text-center">Pages/Journeys Affected</th>
                     <th class="text-center">Source</th>
                     <th class="text-center">Total Instances</th>
                 </tr>

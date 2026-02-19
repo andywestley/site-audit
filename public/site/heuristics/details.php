@@ -107,9 +107,9 @@ require_once __DIR__ . '/../../includes/header.php';
         <div class="col-md-3">
             <div class="card h-100 shadow-sm border-0 border-start border-4 border-warning">
                 <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="card-title text-muted text-uppercase small">Pages Affected</h6>
+                    <h6 class="card-title text-muted text-uppercase small">Pages/Journeys Affected</h6>
                     <div class="display-4 fw-bold text-dark my-2"><?= count($pages) ?></div>
-                    <small class="text-muted">Unique URLs</small>
+                    <small class="text-muted">Unique URLs/Journeys</small>
                 </div>
             </div>
         </div>
@@ -169,12 +169,12 @@ require_once __DIR__ . '/../../includes/header.php';
 
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white">
-            <h5 class="mb-0">Pages with this Issue</h5>
+            <h5 class="mb-0">Pages/Journeys with this Issue</h5>
         </div>
             <table class="table table-hover mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th data-type="text">Page URL</th>
+                        <th data-type="text">Page or Journey</th>
                         <th class="text-center" data-type="numeric">Instances on Page</th>
                     </tr>
                 </thead>
@@ -183,7 +183,7 @@ require_once __DIR__ . '/../../includes/header.php';
                     <tr>
                         <td>
                             <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/issue/<?= urlencode($code) ?>/index.php" class="text-decoration-none fw-bold">
-                                <?= htmlspecialchars($p['url']) ?>
+                                <?= htmlspecialchars($p['display_url'] ?? $p['url']) ?>
                             </a>
                             <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/index.php" class="text-muted ms-2" title="View Page Report">
                                 <i class="bi bi-box-arrow-up-right small"></i>

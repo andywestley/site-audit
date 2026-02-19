@@ -304,9 +304,14 @@ class ViolationRepository {
     public function getPagesWithViolation(int $siteId, string $code, bool $includeJourneys = false): array {
         $journeyFilter = $includeJourneys ? "" : "AND p.url NOT LIKE 'JOURNEY:%'";
         $stmt = $this->pdo->prepare("
-            SELECT MAX(p.id) as id, p.url, COUNT(i.id) as instance_count
+            SELECT MAX(p.id) as id, p.url, COUNT(i.id) as instance_count,
+                   CASE 
+                        WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
+                        ELSE p.url 
+                   END as display_url
             FROM pages p
             JOIN issues i ON p.id = i.page_id
+            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
             WHERE p.site_id = ? AND i.code = ? $journeyFilter
             AND i.status IN ('active', 'needs_review')
             GROUP BY p.url
