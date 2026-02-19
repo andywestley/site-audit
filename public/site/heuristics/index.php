@@ -108,22 +108,26 @@ foreach ($historyData as $h) {
     $failedCount = 0;
     if (is_array($bd)) {
         foreach ($heuristicCodes as $code) {
+            // Check if the code itself is tracked (new logic) or if it's the latest record (fallback to live data for chart parity)
             if (isset($bd[$code])) $failedCount++;
         }
     }
-    $passedCount = $totalPossibleHeuristics - $failedCount;
-    $dataHeuristicPassRate[] = $totalPossibleHeuristics > 0 ? round(($passedCount / $totalPossibleHeuristics) * 100) : 100;
+
+    // FALLBACK: If this is the latest history record AND we just calculated a live pass rate, 
+    // use the live rate to ensure the chart is up-to-date even before the next snapshot cron.
+    if ($h === end($historyData) && isset($passRate)) {
+        $dataHeuristicPassRate[] = $passRate;
+    } else {
+        $passedCount = $totalPossibleHeuristics - $failedCount;
+        $dataHeuristicPassRate[] = $totalPossibleHeuristics > 0 ? round(($passedCount / $totalPossibleHeuristics) * 100) : 100;
+    }
 }
 
 $chartPageLabel = 'Total Pages';
 if (!empty($historyData)) {
     $chartDatasets = [
         ['label' => 'Heuristic Pass Rate %', 'data' => $dataHeuristicPassRate, 'borderColor' => '#0d6efd', 'backgroundColor' => 'rgba(13, 110, 253, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 4, 'pointRadius' => 4, 'fill' => true],
-        ['label' => 'Accessibility Score', 'data' => $dataScore, 'borderColor' => '#20c997', 'backgroundColor' => 'rgba(32, 201, 151, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 2, 'pointRadius' => 0, 'pointHoverRadius' => 6],
-        ['label' => $chartPageLabel, 'data' => $dataPages, 'borderColor' => '#212529', 'backgroundColor' => '#212529', 'borderWidth' => 2, 'tension' => 0.1, 'yAxisID' => 'y1', 'pointStyle' => 'circle'],
-        ['label' => 'Total Issues', 'data' => $dataTotal, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(33, 37, 41, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => false],
-        ['label' => 'Level A', 'data' => $dataA, 'borderColor' => '#dc3545', 'tension' => 0.4, 'yAxisID' => 'y'],
-        ['label' => 'Level AA', 'data' => $dataAA, 'borderColor' => '#ffc107', 'tension' => 0.4, 'yAxisID' => 'y']
+        ['label' => 'Total Instances', 'data' => $dataTotal, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => true, 'borderWidth' => 2]
     ];
 }
 

@@ -44,21 +44,21 @@ foreach ($siteIssues as $issue) {
 ?>
 
 <!-- VIEW HEADER -->
-<div class="card-header bg-light d-flex justify-content-between align-items-center">
-    <div>
-        <h6 class="mb-0 fw-bold">Observable Heuristics</h6>
-        <p class="text-muted small mb-0">
-            Measures interaction stability. Issues are discovered via <strong>Autonomous Discovery</strong> (exploratory passive testing) and <strong>Passive DOM Analysis</strong>.
-        </p>
-    </div>
-    <div class="text-end">
-        <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i> PASS</span>
-        <span class="badge bg-danger ms-2"><i class="bi bi-x-circle me-1"></i> FAIL</span>
-    </div>
+<div class="card-header bg-light">
+    <h6 class="mb-0 fw-bold">Observable Heuristics</h6>
 </div>
 
 <!-- HEURISTICS VIEW -->
 <div class="card-body p-0">
+    <div class="p-4 border-bottom bg-white">
+        <p class="mb-0">
+            <strong>Observable Heuristics</strong> measure interaction stability and follow-through. 
+            Unlike static rules (e.g., "alt text exists"), heuristics look for failures in <strong>interaction flow</strong> and <strong>pattern stability</strong>. 
+            They represent the "negative space" of accessibility—things that only break when a user tries to use the interface. 
+            Issues are discovered via <strong>Autonomous Discovery</strong> (exploratory passive testing) and <strong>Passive DOM Analysis</strong>.
+        </p>
+    </div>
+
     <div class="table-responsive">
         <table class="table table-hover mb-0">
             <thead class="table-light">
@@ -67,13 +67,12 @@ foreach ($siteIssues as $issue) {
                     <th width="80" class="text-center">Status</th>
                     <th class="text-center">Pages Affected</th>
                     <th class="text-center">Total Instances</th>
-                    <th width="100" class="text-end">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 <?php foreach ($heuristicMaster as $category => $heuristics): ?>
                     <tr class="table-light">
-                        <td colspan="5" class="fw-bold small px-3"><?= htmlspecialchars($category) ?></td>
+                        <td colspan="4" class="fw-bold small px-3 text-uppercase text-muted" style="letter-spacing: 0.05rem;"><?= htmlspecialchars($category) ?></td>
                     </tr>
                     <?php foreach ($heuristics as $code => $info): ?>
                         <?php 
@@ -82,21 +81,16 @@ foreach ($siteIssues as $issue) {
                         ?>
                         <tr>
                             <td>
-                                <div class="fw-bold text-dark"><?= htmlspecialchars($info['label']) ?></div>
+                                <a href="/site/<?= $site_id ?>/heuristics/<?= htmlspecialchars($code) ?>/index.php" class="text-decoration-none">
+                                    <div class="fw-bold text-primary"><?= htmlspecialchars($info['label']) ?></div>
+                                </a>
                                 <small class="text-muted"><?= htmlspecialchars($info['desc']) ?></small>
-                                <?php if ($isFail): ?>
-                                    <div class="mt-1">
-                                        <small class="badge bg-light text-danger border border-danger fw-normal">
-                                            Code: <?= htmlspecialchars($code) ?>
-                                        </small>
-                                    </div>
-                                <?php endif; ?>
                             </td>
                             <td class="text-center">
                                 <?php if ($isFail): ?>
-                                    <i class="bi bi-x-circle-fill text-danger fs-5"></i>
+                                    <i class="bi bi-x-circle-fill text-danger fs-5" data-bs-toggle="tooltip" title="Fail: Issues detected in scans."></i>
                                 <?php else: ?>
-                                    <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                                    <i class="bi bi-check-circle-fill text-success fs-5" data-bs-toggle="tooltip" title="Pass: No issues found across site."></i>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
@@ -113,36 +107,10 @@ foreach ($siteIssues as $issue) {
                                     <span class="text-muted">-</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="text-end pe-3">
-                                <?php if ($isFail): ?>
-                                    <a href="/site/<?= $site_id ?>/heuristics/<?= htmlspecialchars($code) ?>/index.php" 
-                                       class="btn btn-sm btn-outline-primary">
-                                        Investigate
-                                    </a>
-                                <?php else: ?>
-                                    <button class="btn btn-sm btn-outline-secondary disabled" disabled>Passed</button>
-                                <?php endif; ?>
-                            </td>
                         </tr>
                     <?php endforeach; ?>
                 <?php endforeach; ?>
             </tbody>
         </table>
-    </div>
-</div>
-
-<div class="card-footer bg-light py-3">
-    <div class="row align-items-center">
-        <div class="col-md-8">
-            <h6 class="small fw-bold mb-1">What are heuristics?</h6>
-            <p class="small text-muted mb-0">Unlike static rules (e.g. "alt text exists"), heuristics look for failures in <strong>interaction flow</strong> and <strong>pattern stability</strong>. They represent the "negative space" of accessibility—things that only break when a user tries to use the interface.</p>
-        </div>
-        <div class="col-md-4 text-md-end">
-            <div class="d-inline-block text-start">
-                <div class="small fw-bold">Legend:</div>
-                <div class="small"><i class="bi bi-check-circle-fill text-success me-1"></i> Pass: No issues found across site.</div>
-                <div class="small"><i class="bi bi-x-circle-fill text-danger me-1"></i> Fail: Issues detected in scans.</div>
-            </div>
-        </div>
     </div>
 </div>

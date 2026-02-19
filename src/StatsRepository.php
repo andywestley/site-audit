@@ -118,6 +118,11 @@ class StatsRepository {
             $tags = explode(',', $row['wcag_criteria'] ?? '');
             $signature = $row['code'] . '|' . $row['message'];
             
+            // For heuristics, we ALSO track the heuristic code itself in the breakdown
+            if ($sourceType === 'heuristic') {
+                $tags[] = $row['code'];
+            }
+
             foreach ($tags as $tag) {
                 $t = trim($tag);
                 if (!$t) continue;
