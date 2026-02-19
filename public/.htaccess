@@ -26,6 +26,9 @@ ErrorDocument 404 /404.php
     RewriteRule ^site/([0-9]+)/issues/([^/]+)/index\.php$ site/issues/details.php?site_id=$1&code=$2 [QSA,L]
     RewriteRule ^site/([0-9]+)/heuristics/([^/]+)/index\.php$ site/heuristics/details.php?site_id=$1&code=$2 [QSA,L]
 
+    # Monitor Job Details
+    RewriteRule ^monitor/job/([0-9]+)/index\.php$ monitor/job/index.php?id=$1 [QSA,L]
+
     # 3. Global Monitoring & Admin
     RewriteRule ^monitor/?$ monitor/index.php [L]
     RewriteRule ^admin/?$ admin/index.php [L]

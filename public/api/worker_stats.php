@@ -81,7 +81,7 @@ $recentJobs = $pdo->query("
 ")->fetchAll(PDO::FETCH_ASSOC);
 
 foreach ($recentJobs as &$job) {
-    $job['link_url'] = "/monitor/job/index.php?id={$job['id']}";
+    $job['link_url'] = "/monitor/job/{$job['id']}/index.php";
 }
 // 4. Crawler Status (Manual/Discovery)
 $crawlerRunning = false;
