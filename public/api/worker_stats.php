@@ -67,7 +67,7 @@ foreach ($queuedList as &$job) {
 
 // 3. Recently Finished (from scan_history)
 $recentJobs = $pdo->query("
-    SELECT sh.status_code, sh.success, sh.duration_ms, sh.created_at, sh.message, p.id as page_id, p.url, s.name as site_name, s.id as site_id,
+    SELECT sh.id, sh.status_code, sh.success, sh.duration_ms, sh.created_at, sh.message, p.id as page_id, p.url, s.name as site_name, s.id as site_id,
            CASE 
                 WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
                 ELSE p.url 
@@ -81,7 +81,7 @@ $recentJobs = $pdo->query("
 ")->fetchAll(PDO::FETCH_ASSOC);
 
 foreach ($recentJobs as &$job) {
-    $job['link_url'] = "/site/{$job['site_id']}/pages/{$job['page_id']}/index.php";
+    $job['link_url'] = "/monitor/job/index.php?id={$job['id']}";
 }
 // 4. Crawler Status (Manual/Discovery)
 $crawlerRunning = false;
