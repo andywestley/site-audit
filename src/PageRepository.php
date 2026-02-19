@@ -24,6 +24,7 @@ class PageRepository {
                     ELSE p.url 
                 END as display_url,
                 (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id) as issue_count,
+                (SELECT COUNT(DISTINCT code) FROM issues i WHERE i.page_id = p.id) as distinct_issue_count,
                 (SELECT GROUP_CONCAT(wcag_criteria) FROM issues i WHERE i.page_id = p.id) as all_tags
                 FROM pages p 
                 LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
@@ -45,7 +46,7 @@ class PageRepository {
         $sql .= " AND p.url NOT LIKE 'JOURNEY:%' ";
         
         // Validate sort and dir
-        $allowedSort = ['url', 'issue_count', 'last_scan_duration', 'last_checked', 'interactivity_score'];
+        $allowedSort = ['url', 'issue_count', 'distinct_issue_count', 'last_scan_duration', 'last_checked', 'interactivity_score'];
         if (!in_array($sort, $allowedSort)) $sort = 'url';
         $dir = strtoupper($dir) === 'DESC' ? 'DESC' : 'ASC';
 

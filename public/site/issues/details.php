@@ -17,7 +17,7 @@ $site = $repo->getSite($id);
 if (!$site) die("Site not found");
 
 // Fetch Pages with this Issue
-$pages = $repo->getPagesWithViolation($id, $code);
+$pages = $repo->getPagesWithViolation($id, $code, true);
 
 // Get Issue Name
 $issueName = $repo->getIssueMessage($code);

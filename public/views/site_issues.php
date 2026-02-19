@@ -89,8 +89,8 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                 </th>
                 <th style="width: 15%">Category</th>
                 <th style="width: 10%">
-                    <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'source_type', $sort, $dir) ?>" class="text-decoration-none text-dark">
-                        Source <?= getSortIcon('source_type', $sort, $dir) ?>
+                    <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'source_types', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                        Source <?= getSortIcon('source_types', $sort, $dir) ?>
                     </a>
                 </th>
                 <th class="text-center" style="width: 15%">
@@ -161,16 +161,22 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     </td>
                     <td>
                         <?php
-                        $src = $issue['source_type'] ?: 'static';
-                        $badgeCls = 'bg-secondary';
-                        $icon = 'bi-code-slash';
+                        $sources = explode(',', $issue['source_types'] ?? '');
+                        sort($sources); // Ensure consistent order
                         
-                        if ($src === 'journey') { $badgeCls = 'bg-purple text-white'; $icon = 'bi-diagram-3'; }
-                        if ($src === 'heuristic') { $badgeCls = 'bg-info text-dark'; $icon = 'bi-eye'; }
+                        foreach ($sources as $src) {
+                            $src = trim($src);
+                            if (!$src) $src = 'static';
+                            
+                            $badgeCls = 'bg-secondary';
+                            $icon = 'bi-code-slash';
+                            
+                            if ($src === 'journey') { $badgeCls = 'bg-purple text-white'; $icon = 'bi-diagram-3'; }
+                            if ($src === 'heuristic') { $badgeCls = 'bg-info text-dark'; $icon = 'bi-eye'; }
+                            
+                            echo "<span class='badge $badgeCls me-1'><i class='bi $icon me-1'></i> " . ucfirst($src) . "</span>";
+                        }
                         ?>
-                        <span class="badge <?= $badgeCls ?>">
-                            <i class="bi <?= $icon ?> me-1"></i> <?= ucfirst($src) ?>
-                        </span>
                     </td>
                     <td class="text-center">
                         <div class="fs-5 fw-bold"><?= number_format($issue['page_count']) ?></div>

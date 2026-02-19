@@ -131,8 +131,13 @@ if (!($isAjax ?? false)): ?>
                             </a>
                         </th>
                         <th data-no-sort="true">
+                            <a href="javascript:void(0)" onclick="refreshPages({sort: 'distinct_issue_count', dir: '<?= ($sort === 'distinct_issue_count' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-dark">
+                                Issues <?= getSortIcon('distinct_issue_count', $sort, $dir) ?>
+                            </a>
+                        </th>
+                        <th data-no-sort="true">
                             <a href="javascript:void(0)" onclick="refreshPages({sort: 'issue_count', dir: '<?= ($sort === 'issue_count' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-dark">
-                                Issues <?= getSortIcon('issue_count', $sort, $dir) ?>
+                                Instances <?= getSortIcon('issue_count', $sort, $dir) ?>
                             </a>
                         </th>
                         <th data-type="text">Issue categories</th>
@@ -167,6 +172,9 @@ if (!($isAjax ?? false)): ?>
                                 <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/index.php" class="text-decoration-none fw-bold">
                                     <?= htmlspecialchars($p['display_url'] ?? $p['url']) ?>
                                 </a>
+                            </td>
+                            <td>
+                                <span class="fw-bold"><?= $p['distinct_issue_count'] ?? 0 ?></span>
                             </td>
                             <td>
                                 <?php if ($p['status'] === 'scanned'): ?>
@@ -356,7 +364,7 @@ if (!($isAjax ?? false)): ?>
         }
 
         const query = new URLSearchParams(state).toString();
-        fetch('../../api/site_pages_render.php?' + query)
+        fetch('/api/site_pages_render.php?' + query)
             .then(res => res.text())
             .then(html => {
                 container.innerHTML = html;
@@ -416,7 +424,7 @@ if (!($isAjax ?? false)): ?>
             const originalHtml = btn.innerHTML;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
 
-            fetch('../../api/queue_scan.php', {
+            fetch('/api/queue_scan.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ page_id: id })
