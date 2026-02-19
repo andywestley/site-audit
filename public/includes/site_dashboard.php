@@ -75,16 +75,7 @@
         </div>
     <?php endif; ?>
     
-    <!-- EAA Info Row -->
-    <?php if ($view !== 'heuristics'): ?>
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="alert alert-light border d-flex align-items-center justify-content-between py-2 m-0 shadow-sm">
-                <span class="small text-muted"><i class="bi bi-info-circle me-2"></i><strong>EAA / EN 301 549 Compliance:</strong> This standard maps equivalent to <strong>WCAG 2.1 Level AA</strong>. If you have 0 errors in Level A and AA columns below, you are likely compliant.</span>
-            </div>
-        </div>
-    </div>
-    <?php endif; ?>
+
 
     <!-- ROW 2: Breakdown Cards (WCAG 2.2) -->
     <?php if ($view !== 'heuristics' && $view !== 'journeys'): ?>
