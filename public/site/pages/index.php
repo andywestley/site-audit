@@ -78,8 +78,15 @@ require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../includes/site_header.php';
 require __DIR__ . '/../../includes/site_dashboard.php';
 ?>
-<div class="card shadow-sm">
+<div class="card shadow-sm mb-4">
     <?php require __DIR__ . '/../../views/site_pages.php'; ?>
+</div>
+
+<div class="mb-4">
+    <?php 
+    $chartTitle = 'Compliance history';
+    require __DIR__ . '/../../includes/compliance_history_chart.php'; 
+    ?>
 </div>
 <?php require __DIR__ . '/../shared_scripts.php'; ?>
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>
