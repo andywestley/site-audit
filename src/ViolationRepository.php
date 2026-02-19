@@ -323,10 +323,11 @@ class ViolationRepository {
     }
     
     public function getIssueMessage(string $code): string {
-        $stmt = $this->pdo->prepare("SELECT message FROM issues WHERE code = ? LIMIT 1");
+        $stmt = $this->pdo->prepare("SELECT message, wcag_criteria FROM issues WHERE code = ? LIMIT 1");
         $stmt->execute([$code]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $row['message'] ?? $code;
+        if (!$row) return $code;
+        return $this->enrichMessage($row['message'], $row['wcag_criteria'] ?? '', $code);
     }
 
     public function getIssuesWithLocations(int $siteId): array {
@@ -386,7 +387,12 @@ class ViolationRepository {
         }
         
         // Clean up message - Remove Deque URLs
-        $message = preg_replace('/Learn more:.*?dequeuniversity\.com.*?$/i', '', $message);
+        // Handles: "Message (https://dequeuniversity.com...)" and "Learn more: https://deque..."
+        $patterns = [
+            '/\s*\(\s*https?:\/\/.*?(?:dequeuniversity\.com|deque\.com).*?\)\s*$/i',
+            '/Learn more:.*?dequeuniversity\.com.*?$/i'
+        ];
+        $message = preg_replace($patterns, '', $message);
         $message = trim($message, " \t\n\r\0\x0B-:");
 
         $refs = $this->mapIssueToCriteria($criteriaStr);
