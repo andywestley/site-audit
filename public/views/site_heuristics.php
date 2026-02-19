@@ -22,12 +22,12 @@ foreach ($siteIssues as $issue) {
     <div class="table-responsive">
         <table class="table table-hover mb-0">
             <thead class="table-light">
-                <tr>
+                <tr class="align-middle">
                     <th>Heuristic Definition</th>
                     <th width="80" class="text-center">Status</th>
-                    <th class="text-center">Pages/Journeys Affected</th>
-                    <th class="text-center">Source</th>
-                    <th class="text-center">Total Instances</th>
+                    <th class="text-center" width="160">Pages/Journeys Affected</th>
+                    <th width="140">Source</th>
+                    <th class="text-center" width="140">Total Instances</th>
                 </tr>
             </thead>
             <tbody>
@@ -40,7 +40,7 @@ foreach ($siteIssues as $issue) {
                         $issue = $issuesByCode[$code] ?? null; 
                         $isFail = ($issue !== null);
                         ?>
-                        <tr>
+                        <tr class="align-middle">
                             <td>
                                 <a href="/site/<?= $site_id ?>/heuristics/<?= htmlspecialchars($code) ?>/index.php" class="text-decoration-none">
                                     <div class="fw-bold text-primary"><?= htmlspecialchars($info['label']) ?></div>
@@ -61,20 +61,21 @@ foreach ($siteIssues as $issue) {
                                     <span class="text-muted">-</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="text-center">
+                            <td>
                                 <?php if ($isFail): ?>
-                                    <?php 
-                                    $sources = explode(',', $issue['detection_source'] ?? '');
-                                    sort($sources); // Ensure consistent order
-                                    foreach ($sources as $source): 
-                                        $badgeClass = ($source === 'Journey') ? 'bg-purple text-white' : 'bg-primary';
-                                        $icon = ($source === 'Journey') ? 'bi-diagram-3' : 'bi-code-slash';
-                                    ?>
-                                        <span class="badge <?= $badgeClass ?> shadow-sm">
-                                            <i class="bi <?= $icon ?> me-1"></i> <?= htmlspecialchars($source) ?>
-                                        </span>
-                                    <?php endforeach; ?>
-
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <?php 
+                                        $sources = explode(',', $issue['detection_source'] ?? '');
+                                        sort($sources); // Ensure consistent order
+                                        foreach ($sources as $source): 
+                                            $badgeClass = ($source === 'Journey') ? 'bg-purple text-white' : 'bg-primary';
+                                            $icon = ($source === 'Journey') ? 'bi-diagram-3' : 'bi-code-slash';
+                                        ?>
+                                            <span class="badge <?= $badgeClass ?> shadow-sm">
+                                                <i class="bi <?= $icon ?> me-1"></i> <?= htmlspecialchars($source) ?>
+                                            </span>
+                                        <?php endforeach; ?>
+                                    </div>
                                 <?php else: ?>
                                     <span class="text-muted">-</span>
                                 <?php endif; ?>
