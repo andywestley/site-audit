@@ -32,18 +32,15 @@ $allStats = $repo->getSiteViolations($site_id, null);
 $siteScanHistory = $repo->getSiteScanDurationHistory((int)$site_id, 'pages');
 
 // Dashboard data (Static/General)
+// Dashboard data (Static/General)
 $currentStats = $staticStats;
 $score = $staticStats['score'];
-$inScopeUnique = 0; $inScopeInstances = 0;
-$sStatsUnique = json_decode($staticSnapshot['unique_breakdown'] ?? '{}', true);
-$sStatsTotal = json_decode($staticSnapshot['issue_breakdown'] ?? '{}', true);
-foreach ($sStatsTotal as $tag => $count) {
-    if ($repo->scoringService->classifyTag($tag, $targetV, $targetL) === 'IN_SCOPE') {
-        $inScopeInstances += $count;
-        $inScopeUnique += ($sStatsUnique[$tag] ?? 0);
-    }
-}
-$dashUnique = $inScopeUnique; $dashInstances = $inScopeInstances; 
+
+// Fix: Use $allStats (calculated from DB) instead of potentially empty $staticSnapshot
+$dashUnique = count($allStats);
+$dashInstances = array_sum(array_column($allStats, 'total_count'));
+
+$countValue = $staticSnapshot['total_pages'] ?? 0; 
 $countValue = $staticSnapshot['total_pages'] ?? 0;
 $countLabel = "Static Pages";
 $historyData = $repo->getSiteHistory($site_id);

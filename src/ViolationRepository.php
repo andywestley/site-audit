@@ -138,12 +138,12 @@ class ViolationRepository {
         }
 
         // Whitelist validation for sorting
-        $allowedSorts = ['code', 'message', 'total_count', 'page_count', 'source_type'];
+        $allowedSorts = ['code', 'message', 'total_count', 'page_count', 'source_types'];
         if (!in_array($sort, $allowedSorts)) $sort = 'total_count';
         $dir = strtoupper($dir) === 'ASC' ? 'ASC' : 'DESC';
         
         $sql = "
-            SELECT code, message, wcag_criteria, source_type, COUNT(*) as total_count, COUNT(DISTINCT page_id) as page_count 
+            SELECT code, message, wcag_criteria, GROUP_CONCAT(DISTINCT source_type) as source_types, COUNT(*) as total_count, COUNT(DISTINCT page_id) as page_count 
             FROM (
                 -- Static
                 SELECT i.code, i.message, i.wcag_criteria, 'static' as source_type, i.page_id
@@ -168,7 +168,9 @@ class ViolationRepository {
                 WHERE p.site_id = ? AND p.url LIKE 'JOURNEY:%' AND i.status IN ('active', 'needs_review')
             ) as combined
             WHERE 1=1 $filterClause
-            GROUP BY code, message, source_type
+            ) as combined
+            WHERE 1=1 $filterClause
+            GROUP BY code, message
             ORDER BY $sort $dir
         ";
 

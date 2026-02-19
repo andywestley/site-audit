@@ -34,10 +34,14 @@ $currentStats = $journeyStats;
 $score = $journeyStats['score'];
 $scoreLabel = "Interactive Journey Analysis";
 $scoreTooltip = "journeyScoreModal";
-$snapshot = $journeySnapshot;
-$ubd = json_decode($snapshot['unique_breakdown'] ?? '{}', true);
-$dashUnique = array_sum($ubd);
-$dashInstances = $snapshot['total_issues'];
+$scoreTooltip = "journeyScoreModal";
+
+// Fix: Use live data instead of static snapshot
+$journeyViolations = $repo->getJourneyViolations($site_id);
+$dashUnique = count($journeyViolations);
+$dashInstances = array_sum(array_column($journeyViolations, 'total_count'));
+
+$countValue = $snapshot['total_pages'] ?? 0;
 $countValue = $snapshot['total_pages'] ?? 0;
 $countLabel = "Journeys";
 $historyData = $repo->getJourneyHistory($site_id);

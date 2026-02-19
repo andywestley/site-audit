@@ -10,20 +10,13 @@ $allStats = $repo->getSiteViolations($site_id, null);
 // Dashboard data (Static/General)
 $currentStats = $staticStats;
 
-// DEBUG: Log to file to diagnose zero stats
-file_put_contents(__DIR__ . '/debug.log', "Target: $targetV / $targetL\nSnapshot: " . json_encode($staticSnapshot) . "\n", FILE_APPEND);
+// Fix: Calculate Dashboard stats from ALL issues (Static + Journey + Heuristic)
+// Previously this only used $staticSnapshot which ignored Journey/Heuristic issues.
+$dashUnique = count($siteIssues);
+$dashInstances = array_sum(array_column($siteIssues, 'total_count'));
 
-$score = $staticStats['score'];
-$inScopeUnique = 0; $inScopeInstances = 0;
-$sStatsUnique = json_decode($staticSnapshot['unique_breakdown'] ?? '{}', true);
-$sStatsTotal = json_decode($staticSnapshot['issue_breakdown'] ?? '{}', true);
-foreach ($sStatsTotal as $tag => $count) {
-    if ($repo->scoringService->classifyTag($tag, $targetV, $targetL) === 'IN_SCOPE') {
-        $inScopeInstances += $count;
-        $inScopeUnique += ($sStatsUnique[$tag] ?? 0);
-    }
-}
-$dashUnique = $inScopeUnique; $dashInstances = $inScopeInstances; 
+$countValue = $staticSnapshot['total_pages'] ?? 0;
+// ... rest of file 
 $countValue = $staticSnapshot['total_pages'] ?? 0;
 $countLabel = "Static Pages";
 $historyData = $repo->getSiteHistory($site_id);
