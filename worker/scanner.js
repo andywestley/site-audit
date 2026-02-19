@@ -435,19 +435,27 @@ class Scanner {
             // Allow JSDOM to process (scripts etc)
             // ...
 
+            // FIX: Re-require axe-core to pick up the new globals (window, document, etc)
+            // This is necessary because axe-core captures the environment on first require.
+            delete require.cache[require.resolve('axe-core')];
+            const axeCoreInstance = require('axe-core');
+
             // Configure Axe for JSDOM
             const jsdomConfig = { ...AXE_CONFIG };
             jsdomConfig.rules['color-contrast'] = { enabled: false };
 
             let results;
             try {
-                results = await axeCore.run(dom.window.document, jsdomConfig);
+                results = await axeCoreInstance.run(dom.window.document, jsdomConfig);
             } finally {
                 // Cleanup globals to avoid side effects in other parts of the worker
                 delete global.window;
                 delete global.document;
                 delete global.Node;
                 delete global.Element;
+
+                // Cleanup axe-core from cache to avoid polluting future requires
+                delete require.cache[require.resolve('axe-core')];
             }
 
             logger.info(`JSDOM Scan finished. Found ${results.violations.length} violations.`);
