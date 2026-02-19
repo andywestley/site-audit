@@ -168,8 +168,6 @@ class ViolationRepository {
                 WHERE p.site_id = ? AND p.url LIKE 'JOURNEY:%' AND i.status IN ('active', 'needs_review')
             ) as combined
             WHERE 1=1 $filterClause
-            ) as combined
-            WHERE 1=1 $filterClause
             GROUP BY code, message
             ORDER BY $sort $dir
         ";
