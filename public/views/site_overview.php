@@ -86,17 +86,13 @@
         <?php endforeach; ?>
     </div>
 
-    <!-- History Chart (Re-using the logic from site.php) -->
+    <!-- History Chart -->
     <div class="row g-4">
         <div class="col-md-8">
-            <div class="card bg-light border-0 h-100">
-                <div class="card-body">
-                    <h6 class="fw-bold mb-3">Compliance History</h6>
-                    <div style="height: 300px;">
-                        <canvas id="complianceChart"></canvas>
-                    </div>
-                </div>
-            </div>
+            <?php 
+            $chartTitle = 'Compliance Trend';
+            require __DIR__ . '/../includes/compliance_history_chart.php'; 
+            ?>
         </div>
         <div class="col-md-4">
             <div class="card border shadow-sm h-100">

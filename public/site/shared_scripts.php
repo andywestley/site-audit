@@ -1,3 +1,6 @@
+<!-- Global JS Dependencies -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 <?php if (!empty($siteScanHistory)): ?>
 <div class="card shadow-sm mt-4">
     <div class="card-body">
@@ -230,7 +233,7 @@ document.addEventListener('DOMContentLoaded', function() {
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 <script type="text/javascript">
     const queueBtn = document.getElementById('queueScan');
     if(queueBtn) {
