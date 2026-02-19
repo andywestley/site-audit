@@ -20,6 +20,7 @@ $heuristicMaster = [
         'silent-update' => ['label' => 'Silent Updates', 'desc' => 'Detects dynamic content changes that aren\'t announced via ARIA live regions.'],
         'state-mismatch-ghost' => ['label' => 'Ghost States', 'desc' => 'Detects ARIA state changes that have no corresponding visual feedback.'],
         'state-mismatch-broken' => ['label' => 'Broken Interactions', 'desc' => 'Identifies interactive elements that fail to trigger any response.'],
+        'validation-good' => ['label' => 'Positive Validation', 'desc' => 'Correctly moves focus to invalid fields with appropriate error states.'],
     ],
     'Sensory & Visual' => [
         'color-dependency' => ['label' => 'Color Dependency', 'desc' => 'Checks for elements that rely solely on color to convey information.'],
