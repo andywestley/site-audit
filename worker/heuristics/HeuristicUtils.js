@@ -1,4 +1,19 @@
+const fs = require('fs');
+const path = require('path');
+
 class HeuristicUtils {
+    static getDefinitions() {
+        try {
+            const configPath = path.resolve(__dirname, '../../config/heuristics.json');
+            if (fs.existsSync(configPath)) {
+                return JSON.parse(fs.readFileSync(configPath, 'utf8'));
+            }
+        } catch (e) {
+            console.error('[HeuristicUtils] Error loading definitions:', e.message);
+        }
+        return {};
+    }
+
     static identifyLineNumber(sourceHtml, snippet) {
         if (!sourceHtml || !snippet) return 0;
 

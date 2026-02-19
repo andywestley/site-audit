@@ -11,6 +11,15 @@ $code = $_GET['code'] ?? null;
 
 if (!$id || !$code) die("ID and Issue Code required");
 
+// Load Shared Heuristic Definitions
+$heuristicMasterFlat = [];
+$heuristicGroups = require __DIR__ . '/../../includes/heuristics_config.php';
+foreach ($heuristicGroups as $group => $items) {
+    foreach ($items as $c => $data) {
+        $heuristicMasterFlat[$c] = array_merge($data, ['group' => $group]);
+    }
+}
+
 // Fetch Site Info
 $site = $repo->getSite($id);
 
@@ -19,12 +28,17 @@ if (!$site) die("Site not found");
 // Fetch Pages with this Issue
 $pages = $repo->getPagesWithViolation($id, $code);
 
-// Get Issue Name
-$issueName = $repo->getIssueMessage($code);
-// Get Issue Metadata (type and wcag) from any instance
-$stmtMeta = $db->getPdo()->prepare("SELECT type, wcag_criteria FROM issues WHERE code = ? LIMIT 1");
+// Get Issue Info from Master or DB fallback
+$heuristicInfo = $heuristicMasterFlat[$code] ?? null;
+$issueName = $heuristicInfo ? $heuristicInfo['label'] : $repo->getIssueMessage($code);
+$issueDesc = $heuristicInfo ? $heuristicInfo['desc'] : '';
+
+// Get Issue Metadata (type and wcag)
+$stmtMeta = $db->getPdo()->prepare("SELECT type, wcag_criteria, source_type FROM issues WHERE code = ? LIMIT 1");
 $stmtMeta->execute([$code]);
 $meta = $stmtMeta->fetch(PDO::FETCH_ASSOC);
+
+$isHeuristic = ($meta['source_type'] === 'heuristic' || $heuristicInfo !== null);
 
 $totalSiteInstances = array_sum(array_column($pages, 'instance_count'));
 
@@ -32,7 +46,7 @@ $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $site['name'], 'url' => "/site/" . $site['id'] . "/"],
     ['label' => 'Heuristics', 'url' => "/site/" . $site['id'] . "/heuristics/index.php"],
-    ['label' => 'Issue Detail']
+    ['label' => $issueName]
 ];
 
 require_once __DIR__ . '/../../includes/header.php';
@@ -53,15 +67,38 @@ require_once __DIR__ . '/../../includes/header.php';
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><h6 class="dropdown-header">External Resources</h6></li>
+                    <?php if (!$isHeuristic): ?>
                     <li>
                         <a href="https://dequeuniversity.com/rules/axe/4.8/<?= htmlspecialchars($code) ?>" target="_blank" class="dropdown-item">
                            <i class="bi bi-info-circle me-1"></i> Fix Advice (Deque)
                         </a>
                     </li>
+                    <?php else: ?>
+                    <li>
+                        <a href="https://www.w3.org/WAI/WCAG22/Understanding/<?= str_replace('wcag', '', strtolower($meta['wcag_criteria'] ?? '')) ?>" target="_blank" class="dropdown-item">
+                           <i class="bi bi-book me-1"></i> WCAG Understanding Doc
+                        </a>
+                    </li>
+                    <?php endif; ?>
                 </ul>
             </div>
         </div>
     </div>
+
+    <?php if ($issueDesc): ?>
+    <!-- HEURISTIC REFERENCE CARD -->
+    <div class="card shadow-sm border-0 mb-4 bg-light">
+        <div class="card-body">
+            <h6 class="text-uppercase text-muted small fw-bold mb-2">Heuristic Reference</h6>
+            <p class="mb-0 fs-5"><?= htmlspecialchars($issueDesc) ?></p>
+            <?php if (!empty($meta['wcag_criteria'])): ?>
+                <div class="mt-2">
+                    <span class="badge bg-secondary">WCAG Reference: <?= htmlspecialchars($meta['wcag_criteria']) ?></span>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+    <?php endif; ?>
 
     <!-- Dashboard Cards -->
     <div class="row g-3 mb-4">

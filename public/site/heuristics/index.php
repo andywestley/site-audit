@@ -5,38 +5,7 @@ $view = 'heuristics';
 $siteIssues = $repo->getHeuristicViolations($site_id, $wcagFilter);
 
 // Define Heuristic Master List for calculation
-$heuristicMaster = [
-    'Focus Management' => [
-        'focus-order-visual' => ['label' => 'Visual Focus Order', 'desc' => 'Checks for significant upward jumps in focus movement.'],
-        'focus-order-tabindex' => ['label' => 'Tabindex Logic', 'desc' => 'Detects illogical or inconsistent use of positive tabindex.'],
-        'focus-occlusion' => ['label' => 'Focus Occlusion', 'desc' => 'Checks if the active element is obscured by sticky/fixed overlays.'],
-        'focus-invisible' => ['label' => 'Focus Visibility', 'desc' => 'Detects elements that have removed the default focus ring without replacement.'],
-        'focus-reset' => ['label' => 'Focus Reset', 'desc' => 'Identifies when focus is unexpectedly reset to the document body.'],
-        'keyboard-trap' => ['label' => 'Keyboard Trap', 'desc' => 'Detects cyclical focus loops that prevent navigation.'],
-    ],
-    'Interaction Integrity' => [
-        'ghost-modal' => ['label' => 'Ghost Modals', 'desc' => 'Identifies visual overlays that lack proper dialog roles or modal attributes.'],
-        'aria-integrity' => ['label' => 'ARIA State Integrity', 'desc' => 'Checks for mismatches between visual states and ARIA attributes.'],
-        'validation-focus-fail' => ['label' => 'Validation Focus', 'desc' => 'Ensures focus moves to error fields after a blocked form submission.'],
-        'validation-association-fail' => ['label' => 'Validation Association', 'desc' => 'Checks if focused error fields are properly associated with error messages.'],
-        'silent-update' => ['label' => 'Silent Updates', 'desc' => 'Detects dynamic content changes that aren\'t announced via ARIA live regions.'],
-        'state-mismatch-ghost' => ['label' => 'Ghost States', 'desc' => 'Detects ARIA state changes that have no corresponding visual feedback.'],
-        'state-mismatch-broken' => ['label' => 'Broken Interactions', 'desc' => 'Identifies interactive elements that fail to trigger any response.'],
-        'validation-good' => ['label' => 'Positive Validation', 'desc' => 'Correctly moves focus to invalid fields with appropriate error states.'],
-    ],
-    'Sensory & Visual' => [
-        'color-dependency' => ['label' => 'Color Dependency', 'desc' => 'Checks for elements that rely solely on color to convey information.'],
-        'visual-only-captcha' => ['label' => 'Visual-Only CAPTCHA', 'desc' => 'Identifies CAPTCHAs that lack accessible alternatives.'],
-        'layout-shift' => ['label' => 'Visual Stability (CLS)', 'desc' => 'Detects unexpected layout shifts during interaction.'],
-    ],
-    'Timing & Motion' => [
-        'motion-actuation' => ['label' => 'Motion Actuation', 'desc' => 'Detects reliance on device motion without alternative inputs.'],
-        'meta-refresh' => ['label' => 'Meta Refresh', 'desc' => 'Identifies time-based page refreshes that can disrupt users.'],
-        'session-timeout' => ['label' => 'Session Timeout', 'desc' => 'Checks for session expiration warnings and extension mechanisms.'],
-        'motion-unstoppable' => ['label' => 'Unstoppable Motion', 'desc' => 'Detects continuous animations (e.g. carousels) without a pause mechanism.'],
-        'vanishing-content' => ['label' => 'Vanishing Content', 'desc' => 'Detects context changes or content that disappears too quickly.'],
-    ]
-];
+$heuristicMaster = require __DIR__ . '/../../includes/heuristics_config.php';
 
 // Calculate Metrics
 $totalHeuristics = 0;

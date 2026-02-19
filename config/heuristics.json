@@ -1,0 +1,120 @@
+{
+    "Focus Management": {
+        "focus-order-visual": {
+            "label": "Visual Focus Order",
+            "desc": "Checks for significant upward jumps in focus movement.",
+            "wcag": "wcag132,wcag2a"
+        },
+        "focus-order-tabindex": {
+            "label": "Tabindex Integrity",
+            "desc": "Checks for illogical or risky positive tabindex usage.",
+            "wcag": "wcag243,wcag2a"
+        },
+        "focus-occlusion": {
+            "label": "Focus Occlusion",
+            "desc": "Detects when the focused element is hidden behind sticky/fixed overlays.",
+            "wcag": "wcag2411,wcag2aa"
+        },
+        "focus-invisible": {
+            "label": "Focus Visibility",
+            "desc": "Detects interactive elements that lack a visible focus indicator.",
+            "wcag": "wcag247,wcag2aa"
+        },
+        "focus-reset": {
+            "label": "Focus Reset",
+            "desc": "Detects when focus is lost to the document body during interactions.",
+            "wcag": "wcag243,wcag21a,wcag2a"
+        },
+        "keyboard-trap": {
+            "label": "Keyboard Trap",
+            "desc": "Detects when a keyboard user cannot escape a specific set of elements.",
+            "wcag": "wcag212,wcag21a"
+        }
+    },
+    "Interaction Integrity": {
+        "aria-integrity": {
+            "label": "Interaction Integrity",
+            "desc": "Compares expected ARIA states with actual visual updates.",
+            "wcag": "wcag412,wcag21a"
+        },
+        "validation-focus-fail": {
+            "label": "Focus Mismanagement",
+            "desc": "Submission failed but focus did not move to the error.",
+            "wcag": "wcag331,wcag333,wcag2a"
+        },
+        "validation-association-fail": {
+            "label": "Validation Association",
+            "desc": "Focus moved correctly but target lacks ARIA error relationships.",
+            "wcag": "wcag331,wcag333,wcag2a"
+        },
+        "silent-update": {
+            "label": "Silent Updates",
+            "desc": "Detects content changes that occur without ARIA live region announcements.",
+            "wcag": "wcag413,wcag21a"
+        },
+        "state-mismatch-ghost": {
+            "label": "Ghost State Change",
+            "desc": "ARIA state changed but no content was updated (Confusing).",
+            "wcag": "wcag412,wcag21a"
+        },
+        "state-mismatch-broken": {
+            "label": "Broken Interaction",
+            "desc": "ARIA control was clicked but triggered no state or visual change.",
+            "wcag": "wcag412,wcag21a"
+        },
+        "vanishing-content": {
+            "label": "Vanishing Content",
+            "desc": "Detects alerts or content that disappears before a user can read it.",
+            "wcag": "wcag221,wcag2a,wcag224,wcag2aaa"
+        }
+    },
+    "Layout & Content Dynamics": {
+        "layout-shift": {
+            "label": "Layout Stability",
+            "desc": "Detects unexpected layout shifts (CLS) that disrupt reading or clicking.",
+            "wcag": "visual-stability"
+        },
+        "ghost-modal": {
+            "label": "Ghost Modal",
+            "desc": "Detects visual overlays that lack standard modal/dialog accessibility semantics.",
+            "wcag": "wcag412,wcag2a"
+        },
+        "color-dependency": {
+            "label": "Color Dependency",
+            "desc": "Detects elements (like status dots) that rely purely on color to convey info.",
+            "wcag": "wcag141,wcag2a"
+        },
+        "visual-only-captcha": {
+            "label": "Visual CAPTCHA",
+            "desc": "Detects CAPTCHA patterns without obvious non-visual alternatives.",
+            "wcag": "wcag111,wcag2a"
+        }
+    },
+    "Timing & Motion": {
+        "motion-unstoppable": {
+            "label": "Unstoppable Motion",
+            "desc": "Detects moving content (carousels/animations) that lacks a pause/stop mechanism.",
+            "wcag": "wcag222,wcag2a"
+        },
+        "motion-actuation": {
+            "label": "Motion Actuation",
+            "desc": "Detects device shake/tilt requirements that may lack accessible alternatives.",
+            "wcag": "wcag254,wcag21a"
+        },
+        "meta-refresh": {
+            "label": "Timed Refreshes",
+            "desc": "Detects meta-tag refreshes that can disrupt or time-out users.",
+            "wcag": "wcag221,wcag2a"
+        },
+        "session-timeout": {
+            "label": "Session Timeout",
+            "desc": "Detects vanishing sessions that may not allow enough time for data entry.",
+            "wcag": "wcag221,wcag2a"
+        },
+        "validation-good": {
+            "label": "Positive Validation",
+            "desc": "Focus correctly managed during error handling (Good Practice).",
+            "wcag": "best-practice"
+        }
+    }
+}
