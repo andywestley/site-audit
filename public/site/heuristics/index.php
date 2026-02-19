@@ -79,7 +79,7 @@ $historyData = $repo->getSiteHistory($site_id);
 // Chart Data (Heuristic)
 $chartLabels = []; $dataTotal = []; $dataSiteWide = []; $dataA = []; $dataAA = []; $dataAAA = [];
 $dataBP = []; $data508 = []; $dataReview = []; $dataScore = []; $dataUnique = []; $dataPages = [];
-$dataHeuristicPassRate = [];
+$dataHeuristicPassRate = []; $dataHeuristicInstances = [];
 
 // Extract all heuristic codes for historical lookup
 $heuristicCodes = [];
@@ -113,13 +113,17 @@ foreach ($historyData as $h) {
         }
     }
 
-    // FALLBACK: If this is the latest history record AND we just calculated a live pass rate, 
-    // use the live rate to ensure the chart is up-to-date even before the next snapshot cron.
-    if ($h === end($historyData) && isset($passRate)) {
-        $dataHeuristicPassRate[] = $passRate;
+    // FALLBACK: If this is the latest history record AND we have live results, 
+    // use the live values to ensure the chart is up-to-date.
+    if ($h === end($historyData)) {
+        if (isset($passRate)) $dataHeuristicPassRate[] = $passRate;
+        if (isset($totalInstances)) $dataHeuristicInstances[] = $totalInstances;
     } else {
         $passedCount = $totalPossibleHeuristics - $failedCount;
         $dataHeuristicPassRate[] = $totalPossibleHeuristics > 0 ? round(($passedCount / $totalPossibleHeuristics) * 100) : 100;
+        
+        // Only plot instances if we think this is a heuristic snapshot (failedCount exists in breakdown)
+        $dataHeuristicInstances[] = ($failedCount > 0) ? (int)$h['total_issues'] : null;
     }
 }
 
@@ -127,7 +131,7 @@ $chartPageLabel = 'Total Pages';
 if (!empty($historyData)) {
     $chartDatasets = [
         ['label' => 'Heuristic Pass Rate %', 'data' => $dataHeuristicPassRate, 'borderColor' => '#0d6efd', 'backgroundColor' => 'rgba(13, 110, 253, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 4, 'pointRadius' => 4, 'fill' => true],
-        ['label' => 'Total Instances', 'data' => $dataTotal, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => true, 'borderWidth' => 2]
+        ['label' => 'Total Instances', 'data' => $dataHeuristicInstances, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => true, 'borderWidth' => 2]
     ];
 }
 
