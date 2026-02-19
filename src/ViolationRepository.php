@@ -184,7 +184,8 @@ class ViolationRepository {
 
     public function getHeuristicViolations(int $siteId, $wcagFilter = null): array {
         $sql = "
-            SELECT i.code, i.message, i.wcag_criteria, 'heuristic' as source_type, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
+            SELECT i.code, i.message, i.wcag_criteria, 'heuristic' as source_type, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count,
+                   GROUP_CONCAT(DISTINCT CASE WHEN p.url LIKE 'JOURNEY:%' THEN 'Journey' ELSE 'Static' END) as detection_source
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
             WHERE p.site_id = ? AND i.source_type = 'heuristic' AND i.status IN ('active', 'needs_review')
