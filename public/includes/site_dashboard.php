@@ -1,30 +1,82 @@
-<?php if ($view === 'issues' || $view === 'pages' || $view === 'journeys'): ?>
-    <div class="row g-3 mb-4">
-        
-        <!-- 2. UNIQUE ISSUES -->
-        <div class="col-md-6">
-            <div class="card h-100 shadow-sm border-0 border-start border-4 border-warning">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="card-title text-muted text-uppercase small">Unique Issues (<?= ucwords($view) ?>)</h6>
-                    <div class="display-4 fw-bold text-dark my-2"><?= number_format($dashUnique) ?></div>
-                    <small class="text-muted">Distinct Violation Types</small>
+<?php if ($view === 'issues' || $view === 'pages' || $view === 'journeys' || $view === 'heuristics'): ?>
+    <?php if ($view === 'heuristics'): ?>
+        <!-- Heuristic Metrics Row -->
+        <div class="row g-3 mb-4">
+            <!-- 1. PAGES AFFECTED -->
+            <div class="col-md-3">
+                <div class="card h-100 shadow-sm border-0 border-start border-4 border-info">
+                    <div class="card-body text-center d-flex flex-column justify-content-center">
+                        <h6 class="card-title text-muted text-uppercase small">Pages Affected</h6>
+                        <div class="display-4 fw-bold text-dark my-2"><?= number_format($heuristicOverview['pages_affected'] ?? 0) ?></div>
+                        <small class="text-muted">Pages with Heuristic Failures</small>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- 3. TOTAL INSTANCES -->
-        <div class="col-md-6">
-            <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="card-title text-muted text-uppercase small">Total Instances (<?= ucwords($view) ?>)</h6>
-                    <div class="display-4 fw-bold text-dark my-2"><?= number_format($dashInstances) ?></div>
-                    <small class="text-muted">Total Occurrences Found</small>
+            <!-- 2. TOTAL INSTANCES -->
+            <div class="col-md-3">
+                <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
+                    <div class="card-body text-center d-flex flex-column justify-content-center">
+                        <h6 class="card-title text-muted text-uppercase small">Total Instances</h6>
+                        <div class="display-4 fw-bold text-dark my-2"><?= number_format($heuristicOverview['total_instances'] ?? 0) ?></div>
+                        <small class="text-muted">Total Occurrences Found</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. HEURISTICS PASSED -->
+            <div class="col-md-3">
+                <div class="card h-100 shadow-sm border-0 border-start border-4 border-success">
+                    <div class="card-body text-center d-flex flex-column justify-content-center">
+                        <h6 class="card-title text-muted text-uppercase small">Heuristics Passed</h6>
+                        <div class="display-4 fw-bold text-dark my-2">
+                            <?= $heuristicOverview['passed_count'] ?? 0 ?> <span class="fs-4 text-muted">of <?= $heuristicOverview['total_count'] ?? 0 ?></span>
+                        </div>
+                        <small class="text-muted">Criteria Meeting Standard</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. COMPLIANCE RATE -->
+            <div class="col-md-3">
+                <div class="card h-100 shadow-sm border-0 border-start border-4 border-primary">
+                    <div class="card-body text-center d-flex flex-column justify-content-center">
+                        <h6 class="card-title text-muted text-uppercase small">Compliance Rate</h6>
+                        <div class="display-4 fw-bold text-dark my-2"><?= $heuristicOverview['pass_rate'] ?? 0 ?>%</div>
+                        <small class="text-muted">Overall Heuristic Success</small>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+    <?php else: ?>
+        <div class="row g-3 mb-4">
+            
+            <!-- 2. UNIQUE ISSUES -->
+            <div class="col-md-6">
+                <div class="card h-100 shadow-sm border-0 border-start border-4 border-warning">
+                    <div class="card-body text-center d-flex flex-column justify-content-center">
+                        <h6 class="card-title text-muted text-uppercase small">Unique Issues (<?= ucwords($view) ?>)</h6>
+                        <div class="display-4 fw-bold text-dark my-2"><?= number_format($dashUnique) ?></div>
+                        <small class="text-muted">Distinct Violation Types</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. TOTAL INSTANCES -->
+            <div class="col-md-6">
+                <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
+                    <div class="card-body text-center d-flex flex-column justify-content-center">
+                        <h6 class="card-title text-muted text-uppercase small">Total Instances (<?= ucwords($view) ?>)</h6>
+                        <div class="display-4 fw-bold text-dark my-2"><?= number_format($dashInstances) ?></div>
+                        <small class="text-muted">Total Occurrences Found</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
     
     <!-- EAA Info Row -->
+    <?php if ($view !== 'heuristics'): ?>
     <div class="row mb-4">
         <div class="col-12">
             <div class="alert alert-light border d-flex align-items-center justify-content-between py-2 m-0 shadow-sm">
@@ -32,89 +84,13 @@
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
     <!-- ROW 2: Breakdown Cards (WCAG 2.2) -->
+    <?php if ($view !== 'heuristics' && $view !== 'journeys'): ?>
     <div class="row g-3 mb-4">
         <?php
-        $c = $currentStats['counts'];
-        
-        // Calculate Unique Counts per Category from $allStats if not already ready?
-        // Note: For Journeys, $allStats isn't used the same way.
-        // We need to ensure variables are set correctly in Controller.
-        // In Journey Mode, $dashUnique is pre-calced.
-        // But the Breakdown Cards below use $allStats for standard view.
-        
-        // Let's rely on what was previously there.
-        // Standard View uses $allStats to calculate Unique Breakdown.
-        // Journey View didn't use this section in the original code? 
-        // Wait, looking at original code (Step 301), line 301 starts the context dashboard.
-        // Then line 366 starts Breakdown Cards.
-        // LINE 372: `foreach ($allStats as $issue)`
-        // $allStats is Global Static Violations.
-        // If we are in Journey View, this Breakdown might show Static stats even if we are in Journey Mode?
-        // Let's check `site.php` again.
-        
-        // In Step 252 (MultiReplace), I modified Line 259 to include 'journeys'.
-        // But I didn't verify if Breakdown Cards logic supports Journey Data.
-        // In Journey View, `currentStats` IS `interactiveStats`.
-        // BUT $allStats is still Static Violations.
-        // So the Breakdown Cards might show mismatched data (Interactive Totals but Static Uniques).
-        // I should fix this in the Controller or here.
-        
-        // Decision: In Controller, ensure $uCounts is prepared correctly for the active view.
-        // For now, I will extract exactly what is there to conserve behavior, then refactor Controller to provide the data cleanly.
-        
-        // Actually, I'll calculate $uCounts here locally to keep logic isolated if possible, OR expect it from Controller.
-        // The original code calculated it inline.
-        
-        $uCounts = ['A'=>0, 'AA'=>0, 'AAA'=>0, 'BP'=>0, '508'=>0, 'Review'=>0];
-        
-        $sourceIssues = $view === 'journeys' ? [] : ($allStats ?? []); 
-        // If Journeys, we need a different source for Uniques in Breakdown?
-        // In the previous file state, Journey View had its OWN Breakdown section (lines 574+ in Step 301 output).
-        // Wait.
-        // The Dashboard (301-354) is shared.
-        // The Breakdown Cards (366-416) seem to be Static-Specific in the original code?
-        // Because they loop $allStats.
-        // JOURNEY VIEW has its own Breakdown at line 574 (Step 301).
-        
-        // Logic:
-        // If (Static), show Static Breakdown (366-416).
-        // If (Journey), show Journey Breakdown (574-600+).
-        
-        // The Shared Dashboard block I am extracting includes simpler Score Cards.
-        // I should probably ONLY extract the Score Row (302-354) and Chart?
-        // The Breakdown Rows differ.
-        
-        // Let's look closer.
-        // Line 301: `if ($view === 'issues' || $view === 'pages' || $view === 'journeys')`
-        // Line 366: Breakdown Cards.
-        // Line 441: End of IF.
-        
-        // This implies the Static Breakdown Cards are shown for Journeys too?
-        // If so, that's a bug I introduced or existing behavior.
-        // If $view === 'journeys', $allStats is still Static. 
-        // So User sees Interactive Score, but Static Breakdown? That's confusing.
-        // JOURNEY VIEW had its own cards below the dashboard in the original code (Line 574).
-        
-        // Correction:
-        // Include only the Top Row (Score, Unique, Instances, Pages) and Chart in `site_dashboard.php`.
-        // Move the Breakdown Cards into the specific Views (`site_issues.php` / `site_journeys.php`)? 
-        // Or make `site_dashboard.php` smart.
-        
-        // Let's make `site_dashboard.php` smart.
-        // It will take `$cardsData` as input.
-        ?>
-        
-        <?php
-        // If cards are passed in:
-        if (isset($cardsData) && is_array($cardsData)) {
-             $cards = $cardsData;
-        } else {
-             // Fallback calculation for Static (legacy inline logic)
-             // We'll move this calculation to Controller preferably.
-             $cards = []; 
-        }
+        $cards = $cardsData ?? [];
         ?>
 
         <?php foreach ($cards as $c): ?>
@@ -144,8 +120,10 @@
         </div>
         <?php endforeach; ?>
     </div>
+    <?php endif; ?>
     
     <!-- COMPLIANCE HISTORY CHART -->
+    <?php if (!($hideChart ?? false)): ?>
     <div class="row mb-4">
         <div class="col-12">
             <?php 
@@ -154,4 +132,6 @@
             ?>
         </div>
     </div>
+    <?php endif; ?>
 <?php endif; ?>
+
