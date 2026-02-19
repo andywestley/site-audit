@@ -165,7 +165,7 @@ if (!($isAjax ?? false)): ?>
                             <?php endif; ?>
                             <td>
                                 <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/index.php" class="text-decoration-none fw-bold">
-                                    <?= htmlspecialchars($p['url']) ?>
+                                    <?= htmlspecialchars($p['display_url'] ?? $p['url']) ?>
                                 </a>
                             </td>
                             <td>

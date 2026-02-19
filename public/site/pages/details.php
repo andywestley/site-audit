@@ -66,7 +66,7 @@ $breadcrumbs = [
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="mb-0 text-break h3"><?= htmlspecialchars($page['url']) ?></h1>
+            <h1 class="mb-0 text-break h3"><?= htmlspecialchars($page['display_url'] ?? $page['url']) ?></h1>
             <p class="text-muted mb-0">
                 Last Scanned: <?= $page['last_checked'] ? date('M j, Y H:i', strtotime($page['last_checked'])) : 'Never' ?>
                 <?php if (!empty($page['last_scan_duration'])): ?>

@@ -379,26 +379,36 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                     if (!data.queued_list || data.queued_list.length === 0) {
                             queuedTableBody.innerHTML = '<tr><td colspan="3" class="text-center">Queue empty.</td></tr>';
                     } else {
-                        queuedTableBody.innerHTML = data.queued_list.map(job => `
-                            <tr>
-                                <td><input type="checkbox" class="queue-item-check" value="${job.id}" onclick="toggleItem('${job.id}')"></td>
-                                <td><small>${job.site_name}</small></td>
-                                <td>
-                                    ${job.priority > 0 ? '<span class="badge bg-warning text-dark me-1" title="Prioritized">Priority</span>' : ''}
-                                    <a href="${job.url}" target="_blank" title="${job.url}">${job.url}</a>
-                                </td>
-                            </tr>
-                        `).join('');
+                        queuedTableBody.innerHTML = data.queued_list.map(job => {
+                            const isJourney = job.url.startsWith('JOURNEY:');
+                            const displayUrl = job.display_url || job.url;
+                            const label = isJourney ? `<span class="badge bg-info text-dark me-1">Journey</span>${displayUrl.replace('Journey: ', '')}` : displayUrl;
+                            
+                            return `
+                                <tr>
+                                    <td><input type="checkbox" class="queue-item-check" value="${job.id}" onclick="toggleItem('${job.id}')"></td>
+                                    <td><small>${job.site_name}</small></td>
+                                    <td>
+                                        ${job.priority > 0 ? '<span class="badge bg-warning text-dark me-1" title="Prioritized">Priority</span>' : ''}
+                                        <a href="${job.link_url || '#'}" title="${job.url}">${label}</a>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('');
                     }
 
                     // Active Job
                     const activeContainer = document.getElementById('activeJobContent');
                     if (data.current_job) {
+                        const isJourney = data.current_job.url.startsWith('JOURNEY:');
+                        const displayUrl = data.current_job.display_url || data.current_job.url;
+                        const label = isJourney ? `<span class="badge bg-info text-dark me-1">Journey</span>${displayUrl.replace('Journey: ', '')}` : displayUrl;
+
                         activeContainer.innerHTML = `
                             <h5 class="card-title blink">Processing...</h5>
                             <p class="card-text">
                                 <strong>Site:</strong> ${data.current_job.site_name}<br>
-                                <strong>URL:</strong> <a href="page_history.php?id=${data.current_job.page_id}" class="text-white">${data.current_job.url}</a>
+                                <strong>Target:</strong> <a href="${data.current_job.link_url || '#'}" class="text-white">${label}</a>
                             </p>
                         `;
                     } else {
@@ -413,28 +423,34 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                     if (data.recent_jobs.length === 0) {
                         tableBody.innerHTML = '<tr><td colspan="5" class="text-center">No recent activity.</td></tr>';
                     } else {
-                        tableBody.innerHTML = data.recent_jobs.map(job => `
-                            <tr>
-                                <td>
-                                    <small class="d-block text-muted">${job.site_name}</small>
-                                    <a href="page_history.php?id=${job.page_id}" class="text-truncate d-block fw-bold">${job.url}</a>
-                                </td>
-                                <td>
-                                    ${job.success == 1 ? 
-                                        '<span class="badge bg-success">Scanned</span>' : 
-                                        '<span class="badge bg-danger">Failed</span>'
-                                    }
-                                </td>
-                                <td>
-                                    ${(() => {
-                                        const match = job.message ? job.message.match(/\[Mem:\s*(\d+)MB\]/) : null;
-                                        return match ? `<span class="badge bg-secondary">${match[1]} MB</span>` : '<span class="text-muted">-</span>';
-                                    })()}
-                                </td>
-                                <td><small class="text-muted">${(job.duration_ms / 1000).toFixed(2)}s</small></td>
-                                <td><small>${job.created_at.split(' ')[1]}</small></td>
-                            </tr>
-                        `).join('');
+                        tableBody.innerHTML = data.recent_jobs.map(job => {
+                            const isJourney = job.url.startsWith('JOURNEY:');
+                            const displayUrl = job.display_url || job.url;
+                            const label = isJourney ? `<span class="badge bg-info text-dark me-1">Journey</span>${displayUrl.replace('Journey: ', '')}` : displayUrl;
+
+                            return `
+                                <tr>
+                                    <td>
+                                        <small class="d-block text-muted">${job.site_name}</small>
+                                        <a href="${job.link_url || '#'}" class="text-truncate d-block fw-bold">${label}</a>
+                                    </td>
+                                    <td>
+                                        ${job.success == 1 ? 
+                                            '<span class="badge bg-success">Scanned</span>' : 
+                                            '<span class="badge bg-danger">Failed</span>'
+                                        }
+                                    </td>
+                                    <td>
+                                        ${(() => {
+                                            const match = job.message ? job.message.match(/\[Mem:\s*(\d+)MB\]/) : null;
+                                            return match ? `<span class="badge bg-secondary">${match[1]} MB</span>` : '<span class="text-muted">-</span>';
+                                        })()}
+                                    </td>
+                                    <td><small class="text-muted">${(job.duration_ms / 1000).toFixed(2)}s</small></td>
+                                    <td><small>${job.created_at.split(' ')[1]}</small></td>
+                                </tr>
+                            `;
+                        }).join('');
                     }
 
                     // --- CRAWLER STATUS ---

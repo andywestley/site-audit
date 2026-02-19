@@ -19,9 +19,14 @@ class PageRepository {
     public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null, string $sort = 'url', string $dir = 'ASC', ?string $search = null): array {
         // Use subqueries to strict ensure 1 row per page (prevents join duplication)
         $sql = "SELECT p.*, 
+                CASE 
+                    WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
+                    ELSE p.url 
+                END as display_url,
                 (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id) as issue_count,
                 (SELECT GROUP_CONCAT(wcag_criteria) FROM issues i WHERE i.page_id = p.id) as all_tags
                 FROM pages p 
+                LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
                 WHERE p.site_id = ? ";
 
         if ($filter === 'scannable') {
@@ -32,7 +37,8 @@ class PageRepository {
 
         $params = [$siteId];
         if (!empty($search)) {
-            $sql .= " AND p.url LIKE ? ";
+            $sql .= " AND (p.url LIKE ? OR uj.name LIKE ?) ";
+            $params[] = "%$search%";
             $params[] = "%$search%";
         }
 
@@ -58,7 +64,16 @@ class PageRepository {
     }
 
     public function getPage(int $pageId): ?array {
-        $stmt = $this->pdo->prepare("SELECT p.*, s.name as site_name, s.id as site_id FROM pages p JOIN sites s ON p.site_id = s.id WHERE p.id = ?");
+        $sql = "SELECT p.*, s.name as site_name, s.id as site_id,
+                CASE 
+                    WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
+                    ELSE p.url 
+                END as display_url
+                FROM pages p 
+                JOIN sites s ON p.site_id = s.id 
+                LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
+                WHERE p.id = ?";
+        $stmt = $this->pdo->prepare($sql);
         $stmt->execute([$pageId]);
         $page = $stmt->fetch(PDO::FETCH_ASSOC);
         return $page ?: null;

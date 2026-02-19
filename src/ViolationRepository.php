@@ -363,9 +363,15 @@ class ViolationRepository {
 
     public function getAllIssuesIterator(int $siteId) {
         $sql = "
-            SELECT p.url as URL, i.type, i.code, i.message, i.selector, i.context, i.wcag_criteria as 'WCAG Tags'
+            SELECT 
+                CASE 
+                    WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
+                    ELSE p.url 
+                END as URL,
+                i.type, i.code, i.message, i.selector, i.context, i.wcag_criteria as 'WCAG Tags'
             FROM issues i
             JOIN pages p ON i.page_id = p.id
+            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
             WHERE p.site_id = ?
         ";
         $stmt = $this->pdo->prepare($sql);
