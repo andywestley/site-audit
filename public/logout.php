@@ -8,5 +8,5 @@ $auth = new Auth($db);
 
 $auth->logout();
 
-header('Location: login.php');
+header('Location: /login.php');
 exit;

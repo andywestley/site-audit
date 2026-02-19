@@ -1,3 +1,4 @@
+<?php
 require_once __DIR__ . '/../../vendor/autoload.php';
 
 // Enable error reporting for debugging

@@ -5,7 +5,10 @@ use App\Auth;
 // Ensure Auth is checked
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $auth = new Auth($db);
-$auth->requireLogin();
+
+if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
+    $auth->requireLogin();
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">

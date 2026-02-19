@@ -56,7 +56,13 @@ class Auth {
         }
 
         if (!$this->isLoggedIn()) {
-            header('Location: login.php');
+            $returnUrl = $_SERVER['REQUEST_URI'] ?? '/';
+            // Avoid redirect loops if somehow called on login.php or with weird paths
+            if (strpos($returnUrl, '/login.php') !== false) {
+                header('Location: /login.php');
+            } else {
+                header('Location: /login.php?return=' . urlencode($returnUrl));
+            }
             exit;
         }
     }

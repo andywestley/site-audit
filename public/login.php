@@ -14,7 +14,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $remember = isset($_POST['remember']);
 
     if ($auth->login($username, $password, $remember)) {
-        header('Location: index.php');
+        $return = $_GET['return'] ?? '/';
+        // Sanitize redirect to ensure it's local
+        if (strpos($return, '/') !== 0) $return = '/';
+        header("Location: $return");
         exit;
     } else {
         $error = "Invalid username or password.";
