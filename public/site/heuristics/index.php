@@ -140,6 +140,15 @@ require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../includes/site_header.php';
 require __DIR__ . '/../../includes/site_dashboard.php';
 ?>
+<div class="mb-4">
+    <p class="lead-sm text-muted">
+        <strong>Observable Heuristics</strong> measure interaction stability and follow-through. 
+        Unlike static rules (e.g., "alt text exists"), heuristics look for failures in <strong>interaction flow</strong> and <strong>pattern stability</strong>. 
+        They represent the "negative space" of accessibility—things that only break when a user tries to use the interface. 
+        Issues are discovered via <strong>Autonomous Discovery</strong> (exploratory passive testing) and <strong>Passive DOM Analysis</strong>.
+    </p>
+</div>
+
 <div class="card shadow-sm mb-4">
     <?php require __DIR__ . '/../../views/site_heuristics.php'; ?>
 </div>

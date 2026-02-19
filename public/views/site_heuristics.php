@@ -50,15 +50,6 @@ foreach ($siteIssues as $issue) {
 
 <!-- HEURISTICS VIEW -->
 <div class="card-body p-0">
-    <div class="p-4 border-bottom bg-white">
-        <p class="mb-0">
-            <strong>Observable Heuristics</strong> measure interaction stability and follow-through. 
-            Unlike static rules (e.g., "alt text exists"), heuristics look for failures in <strong>interaction flow</strong> and <strong>pattern stability</strong>. 
-            They represent the "negative space" of accessibility—things that only break when a user tries to use the interface. 
-            Issues are discovered via <strong>Autonomous Discovery</strong> (exploratory passive testing) and <strong>Passive DOM Analysis</strong>.
-        </p>
-    </div>
-
     <div class="table-responsive">
         <table class="table table-hover mb-0">
             <thead class="table-light">
