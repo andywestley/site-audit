@@ -39,6 +39,9 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
         
         /* Tooltip Text Alignment */
         .tooltip-inner { text-align: left !important; }
+        
+        /* Custom Colors */
+        .bg-purple { background-color: #6f42c1 !important; }
     </style>
 </head>
 <body class="bg-light">

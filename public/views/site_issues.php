@@ -117,7 +117,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                                 <?= htmlspecialchars($issue['message']) ?>
                             </a>
                         </div>
-                        <div class="small text-muted font-monospace"><?= htmlspecialchars($issue['code']) ?></div>
+                        <!-- Code hidden as per user request -->
                     </td>
                     <td>
                         <?php
@@ -161,7 +161,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     </td>
                     <td>
                         <?php
-                        $src = $issue['source_type'] ?? 'static';
+                        $src = $issue['source_type'] ?: 'static';
                         $badgeCls = 'bg-secondary';
                         $icon = 'bi-code-slash';
                         

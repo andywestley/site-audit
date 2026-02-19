@@ -385,6 +385,10 @@ class ViolationRepository {
             $criteriaStr = ($criteriaStr ? $criteriaStr . ',' : '') . 'wcag2411';
         }
         
+        // Clean up message - Remove Deque URLs
+        $message = preg_replace('/Learn more:.*?dequeuniversity\.com.*?$/i', '', $message);
+        $message = trim($message, " \t\n\r\0\x0B-:");
+
         $refs = $this->mapIssueToCriteria($criteriaStr);
         if (!empty($refs)) {
             $id = reset($refs);
