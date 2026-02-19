@@ -301,12 +301,14 @@ class ViolationRepository {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getPagesWithViolation(int $siteId, string $code): array {
+    public function getPagesWithViolation(int $siteId, string $code, bool $includeJourneys = false): array {
+        $journeyFilter = $includeJourneys ? "" : "AND p.url NOT LIKE 'JOURNEY:%'";
         $stmt = $this->pdo->prepare("
             SELECT MAX(p.id) as id, p.url, COUNT(i.id) as instance_count
             FROM pages p
             JOIN issues i ON p.id = i.page_id
-            WHERE p.site_id = ? AND i.code = ? AND p.url NOT LIKE 'JOURNEY:%'
+            WHERE p.site_id = ? AND i.code = ? $journeyFilter
+            AND i.status IN ('active', 'needs_review')
             GROUP BY p.url
             ORDER BY instance_count DESC
         ");

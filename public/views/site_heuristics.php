@@ -26,13 +26,14 @@ foreach ($siteIssues as $issue) {
                     <th>Heuristic Definition</th>
                     <th width="80" class="text-center">Status</th>
                     <th class="text-center">Pages Affected</th>
+                    <th class="text-center">Source</th>
                     <th class="text-center">Total Instances</th>
                 </tr>
             </thead>
             <tbody>
                 <?php foreach ($heuristicMaster as $category => $heuristics): ?>
                     <tr class="table-light">
-                        <td colspan="4" class="fw-bold small px-3 text-uppercase text-muted" style="letter-spacing: 0.05rem;"><?= htmlspecialchars($category) ?></td>
+                        <td colspan="5" class="fw-bold small px-3 text-uppercase text-muted" style="letter-spacing: 0.05rem;"><?= htmlspecialchars($category) ?></td>
                     </tr>
                     <?php foreach ($heuristics as $code => $info): ?>
                         <?php 
@@ -62,6 +63,24 @@ foreach ($siteIssues as $issue) {
                             </td>
                             <td class="text-center">
                                 <?php if ($isFail): ?>
+                                    <?php 
+                                    $sources = explode(',', $issue['detection_source'] ?? '');
+                                    sort($sources); // Ensure consistent order
+                                    foreach ($sources as $source): 
+                                        $badgeClass = ($source === 'Journey') ? 'bg-purple text-white' : 'bg-primary';
+                                        $icon = ($source === 'Journey') ? 'bi-diagram-3' : 'bi-code-slash';
+                                    ?>
+                                        <span class="badge <?= $badgeClass ?> shadow-sm">
+                                            <i class="bi <?= $icon ?> me-1"></i> <?= htmlspecialchars($source) ?>
+                                        </span>
+                                    <?php endforeach; ?>
+
+                                <?php else: ?>
+                                    <span class="text-muted">-</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-center">
+                                <?php if ($isFail): ?>
                                     <div class="fs-5 fw-bold"><?= number_format($issue['total_count']) ?></div>
                                 <?php else: ?>
                                     <span class="text-muted">-</span>
@@ -70,6 +89,7 @@ foreach ($siteIssues as $issue) {
                         </tr>
                     <?php endforeach; ?>
                 <?php endforeach; ?>
+
             </tbody>
         </table>
     </div>

@@ -97,8 +97,8 @@ class ReportRepository {
         return $this->violationRepo->getIssueInstances($pageId, $code);
     }
 
-    public function getPagesWithViolation(int $siteId, string $code): array {
-        return $this->violationRepo->getPagesWithViolation($siteId, $code);
+    public function getPagesWithViolation(int $siteId, string $code, bool $includeJourneys = false): array {
+        return $this->violationRepo->getPagesWithViolation($siteId, $code, $includeJourneys);
     }
     
     public function getIssueMessage(string $code): string {
