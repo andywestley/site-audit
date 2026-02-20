@@ -13,7 +13,7 @@ if (!$id) {
 
 // Fetch Job Details
 $stmt = $pdo->prepare("
-    SELECT sh.*, p.url, p.id as page_id, s.name as site_name, s.id as site_id,
+    SELECT sh.*, p.url, p.id as page_id, s.name as site_name, s.id as site_id, p.interactivity_score,
            CASE 
                 WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
                 ELSE p.url 
@@ -47,7 +47,7 @@ require_once __DIR__ . '/../../includes/header.php';
     </div>
 
     <div class="row">
-        <div class="col-md-6">
+        <div class="col-md-4">
             <div class="card mb-4">
                 <div class="card-header">Job Information</div>
                 <div class="card-body">
@@ -74,20 +74,12 @@ require_once __DIR__ . '/../../includes/header.php';
                             <th>Created At:</th>
                             <td><?= htmlspecialchars($job['created_at']) ?></td>
                         </tr>
-                        <tr>
-                            <th>Errors Found:</th>
-                            <td><span class="text-danger fw-bold"><?= $job['error_count'] ?? 0 ?></span></td>
-                        </tr>
-                        <tr>
-                            <th>Warnings Found:</th>
-                            <td><span class="text-warning fw-bold"><?= $job['warning_count'] ?? 0 ?></span></td>
-                        </tr>
                     </table>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-6">
+        <div class="col-md-8">
              <div class="card mb-4">
                 <div class="card-header">Target Information</div>
                 <div class="card-body">
@@ -99,9 +91,29 @@ require_once __DIR__ . '/../../includes/header.php';
                         <tr>
                             <th>Target URL:</th>
                             <td>
-                                <a href="<?= htmlspecialchars($job['url']) ?>" target="_blank">
+                                <a href="<?= htmlspecialchars($job['url']) ?>" target="_blank" class="text-break">
                                     <?= htmlspecialchars($job['display_url']) ?> <i class="bi bi-box-arrow-up-right small"></i>
                                 </a>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Errors Found:</th>
+                            <td><span class="text-danger fw-bold"><?= $job['error_count'] ?? 0 ?></span></td>
+                        </tr>
+                        <tr>
+                            <th>Warnings Found:</th>
+                            <td><span class="text-warning fw-bold"><?= $job['warning_count'] ?? 0 ?></span></td>
+                        </tr>
+                        <tr>
+                            <th>Interactivity Score:</th>
+                            <td>
+                                <?php if ($job['interactivity_score'] !== null): ?>
+                                    <span class="badge <?= $job['interactivity_score'] >= 50 ? 'bg-success' : ($job['interactivity_score'] >= 20 ? 'bg-warning text-dark' : 'bg-secondary') ?>">
+                                        <?= $job['interactivity_score'] ?>
+                                    </span>
+                                <?php else: ?>
+                                    <span class="text-muted small">N/A</span>
+                                <?php endif; ?>
                             </td>
                         </tr>
                          <tr>
