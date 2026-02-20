@@ -23,6 +23,7 @@ if (!url) {
 
         // Navigate
         await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
+        await new Promise(r => setTimeout(r, 2000));
 
         // Detect
         const result = await CookieDetector.detect(page);
