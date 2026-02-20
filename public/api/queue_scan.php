@@ -81,6 +81,29 @@ try {
             $parser = new \App\SitemapParser($db);
             try {
                 $urls = $parser->parse($site['base_url']);
+
+                // Find existing URLs to remove stale ones
+                $existing_stmt = $pdo->prepare("SELECT url FROM pages WHERE site_id = ? AND url NOT LIKE 'JOURNEY:%'");
+                $existing_stmt->execute([$site_id]);
+                $existing = $existing_stmt->fetchAll(PDO::FETCH_COLUMN);
+
+                $sitemap_urls = array_flip($urls);
+                $to_delete = [];
+                foreach ($existing as $url) {
+                    if (!isset($sitemap_urls[$url])) {
+                        $to_delete[] = $url;
+                    }
+                }
+
+                if (!empty($to_delete)) {
+                    $chunks = array_chunk($to_delete, 100);
+                    foreach ($chunks as $chunk) {
+                        $placeholders = str_repeat('?,', count($chunk) - 1) . '?';
+                        $del_stmt = $pdo->prepare("DELETE FROM pages WHERE site_id = ? AND url IN ($placeholders)");
+                        $del_stmt->execute(array_merge([$site_id], $chunk));
+                    }
+                }
+
                 $insertStmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
                 foreach ($urls as $url) {
                     $status = $parser->isExcluded($url) ? 'excluded' : 'new';
