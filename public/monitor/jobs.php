@@ -188,12 +188,13 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                     <th><a href="#" class="text-dark text-decoration-none sort-link" data-sort="site_name">Site <i class="bi bi-arrow-down-up small text-muted"></i></a></th>
                                     <th><a href="#" class="text-dark text-decoration-none sort-link" data-sort="url">URL/Journey <i class="bi bi-arrow-down-up small text-muted"></i></a></th>
                                     <th><a href="#" class="text-dark text-decoration-none sort-link" data-sort="success">Result <i class="bi bi-arrow-down-up small text-muted"></i></a></th>
+                                    <th>Memory</th>
                                     <th><a href="#" class="text-dark text-decoration-none sort-link" data-sort="duration_ms">Duration <i class="bi bi-arrow-down-up small text-muted"></i></a></th>
                                     <th class="pe-3"><a href="#" class="text-dark text-decoration-none sort-link" data-sort="created_at">Time <i class="bi bi-arrow-down-up small text-muted"></i></a></th>
                                 </tr>
                             </thead>
                             <tbody id="jobsTableBody">
-                                <tr><td colspan="6" class="text-center py-4">Loading...</td></tr>
+                                <tr><td colspan="7" class="text-center py-4">Loading...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -336,7 +337,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
             const tbody = document.getElementById('jobsTableBody');
             
             if (jobs.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">No jobs found matching criteria.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No jobs found matching criteria.</td></tr>';
                 return;
             }
 
@@ -345,9 +346,9 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 const displayUrl = job.display_url || job.url;
                 const label = isJourney ? `<span class="badge bg-info text-dark me-1">Journey</span>${displayUrl.replace('Journey: ', '')}` : displayUrl;
                 
-                let memLabel = '';
+                let memLabel = '<span class="text-muted">-</span>';
                 const match = job.message ? job.message.match(/\[Mem:\s*(\d+)MB\]/) : null;
-                if (match) memLabel = ` <span class="badge bg-secondary ms-1" style="font-size: 0.65em">${match[1]}MB</span>`;
+                if (match) memLabel = `${match[1]} MB`;
 
                 return `
                     <tr>
@@ -362,7 +363,8 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                 : '<span class="badge bg-danger">Failed</span>'
                             }
                         </td>
-                        <td class="align-middle"><small class="text-muted">${job.duration}</small>${memLabel}</td>
+                        <td class="align-middle">${memLabel}</td>
+                        <td class="align-middle"><small class="text-muted">${job.duration}</small></td>
                         <td class="align-middle pe-3"><small class="text-nowrap">${job.created_at}</small></td>
                     </tr>
                 `;
