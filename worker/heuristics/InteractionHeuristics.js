@@ -26,6 +26,100 @@ class InteractionHeuristics {
         return issues;
     }
 
+    static async analyzeStatic(page) {
+        const issues = [];
+        try {
+            const metrics = await page.evaluate(() => {
+                const count = (selector) => document.querySelectorAll(selector).length;
+
+                // 1. Standard Interactive Elements
+                const buttons = count('button, input[type="button"], input[type="submit"], input[type="reset"]');
+                const links = count('a[href]');
+                const inputs = count('input:not([type="hidden"]), select, textarea');
+
+                // 2. Complex Widgets (ARIA)
+                const dialogs = count('[role="dialog"], [role="alertdialog"]');
+                const tablists = count('[role="tablist"]');
+                const menus = count('[role="menu"], [role="menubar"]');
+                const comboboxes = count('[role="combobox"]');
+                const grids = count('[role="grid"], [role="treegrid"]');
+
+                // 3. Media
+                const video = count('video');
+                const audio = count('audio');
+                const canvas = count('canvas'); // Often interactive
+
+                // 4. JavaScript Event Handlers (Attributes only - poor man's check)
+                // Real listener counting in Puppeteer is hard without CDPSession. 
+                // We'll check for on* attributes which are common in legacy/simple sites, 
+                // but for modern frameworks (React) this won't catch much.
+                // However, detailed interaction logs come from the Dynamic Scan.
+                const allElements = document.querySelectorAll('*');
+                let handlerCount = 0;
+                const events = ['onclick', 'onmouseover', 'onkeydown', 'onfocus', 'onsubmit', 'onchange'];
+
+                allElements.forEach(el => {
+                    events.forEach(evt => {
+                        if (el.hasAttribute(evt)) handlerCount++;
+                    });
+                });
+
+                // Weighted Score Calculation
+                // Base Score: 0
+                // Button/Link: 1
+                // Input: 2 (More complex interaction)
+                // Dialog/Menu/Grid: 10 (High complexity)
+                // Video/Audio/Canvas: 5
+
+                let score = 0;
+                score += (buttons * 1);
+                score += (links * 0.5); // Links are low cost
+                score += (inputs * 2);
+
+                score += (dialogs * 10);
+                score += (tablists * 5);
+                score += (menus * 5);
+                score += (comboboxes * 5);
+                score += (grids * 10);
+
+                score += (video * 5);
+                score += (audio * 3);
+                score += (canvas * 5);
+
+                score += (handlerCount * 1);
+
+                return {
+                    score: Math.min(100, Math.ceil(score)), // Cap at 100 for "Very High"? Or leave uncapped? 
+                    // Let's leave uncapped but maybe normalize later. 
+                    // For now, raw score.
+                    details: {
+                        buttons, links, inputs,
+                        widgets: dialogs + tablists + menus + comboboxes + grids,
+                        media: video + audio + canvas,
+                        handlers: handlerCount
+                    }
+                };
+            });
+
+            // Push the Metric Issue (Info)
+            issues.push({
+                code: 'METRIC_INTERACTIVITY',
+                message: JSON.stringify(metrics), // Pass data as string to be parsed by Scanner
+                type: 'info',
+                context: `Interactivity Score: ${metrics.score}`,
+                selector: 'body',
+                wcag: 'metric',
+                lineNumber: 0,
+                source_type: 'metric'
+            });
+
+        } catch (e) {
+            // console.error(e);
+        }
+
+        return issues;
+    }
+
     static async checkUnstoppableMotion(page, logs, stepNum, logger) {
         const issues = [];
         // 1. Identify Background Mutations (not triggered by user)
