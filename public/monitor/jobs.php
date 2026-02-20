@@ -347,7 +347,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 const label = isJourney ? `<span class="badge bg-info text-dark me-1">Journey</span>${displayUrl.replace('Journey: ', '')}` : displayUrl;
                 
                 let memLabel = '<span class="text-muted">-</span>';
-                const match = job.message ? job.message.match(/\[Mem:\s*(\d+)MB\]/) : null;
+                const match = job.message ? job.message.match(/\[Mem:\s*([\d.]+)\s*MB\]/i) : null;
                 if (match) memLabel = `${match[1]} MB`;
 
                 return `
