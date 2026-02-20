@@ -26,9 +26,10 @@ class JourneyScanner {
             throw { custom: true, status: 'error', reason: 'No Navigation Start Step' };
         }
 
-        logger.info(`Journey [${journey.name}]: Starting at ${startStep.value}`);
-        if (options.scanLog) options.scanLog.push(`Starting at ${startStep.value}`);
-        await page.goto(startStep.value, { waitUntil: 'networkidle2' });
+        const startUrl = startStep.url || startStep.value;
+        logger.info(`Journey [${journey.name}]: Starting at ${startUrl}`);
+        if (options.scanLog) options.scanLog.push(`Starting at ${startUrl}`);
+        await page.goto(startUrl, { waitUntil: 'networkidle2' });
 
         // Cookie Handling (Site Level)
         await ConsentManager.setupPage(page, options);
@@ -37,25 +38,35 @@ class JourneyScanner {
         for (let i = 0; i < steps.length; i++) {
             const step = steps[i];
             const action = step.action || step.type;
-            const msg = `Journey Step ${i + 1}: ${action} -> ${step.selector || step.value || 'N/A'}`;
+            const msg = `Journey Step ${i + 1}: ${action} -> ${step.selector || step.value || step.key || 'N/A'}`;
             logger.info(msg);
             if (options.scanLog) options.scanLog.push(msg);
 
             try {
                 if (action === 'navigate') {
-                    if (i > 0) await page.goto(step.value, { waitUntil: 'networkidle2' });
+                    if (i > 0) await page.goto(step.url || step.value, { waitUntil: 'networkidle2' });
                 }
                 else if (action === 'click') {
-                    await page.waitForSelector(step.selector, { visible: true, timeout: 5000 });
+                    try {
+                        await page.waitForSelector(step.selector, { visible: true, timeout: 15000 });
+                    } catch (e) { /* ignore if missing, click might still work e.g body */ }
                     await page.click(step.selector);
                     await new Promise(r => setTimeout(r, 1000));
                 }
                 else if (action === 'type') {
-                    await page.waitForSelector(step.selector, { visible: true });
+                    await page.waitForSelector(step.selector, { visible: true, timeout: 15000 });
                     await page.type(step.selector, step.value);
                 }
                 else if (action === 'wait') {
-                    await new Promise(r => setTimeout(r, parseInt(step.value) || 1000));
+                    await new Promise(r => setTimeout(r, parseInt(step.duration || step.value) || 1000));
+                }
+                else if (action === 'keyDown') {
+                    await page.keyboard.down(step.key);
+                    await new Promise(r => setTimeout(r, 200));
+                }
+                else if (action === 'keyUp') {
+                    await page.keyboard.up(step.key);
+                    await new Promise(r => setTimeout(r, 200));
                 }
                 else if (action === 'scan') {
                     // Explicit scan requested at this state
