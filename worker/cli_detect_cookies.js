@@ -23,7 +23,21 @@ if (!url) {
 
         // Navigate
         await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
-        await new Promise(r => setTimeout(r, 2000));
+
+        // Wait for any known cookie banner selector to appear (up to 8 seconds)
+        const knownSelectors = [
+            '#CybotCookiebotDialog',
+            '#silktide-wrapper', '#silktide-modal', '.silktide-banner',
+            '#onetrust-banner-sdk',
+            '#shopify-pc__banner',
+            '.cc-window', '.cc-banner'
+        ].join(', ');
+
+        try {
+            await page.waitForSelector(knownSelectors, { timeout: 8000 });
+        } catch (e) {
+            // If timeout occurs, we proceed to check anyway as a fallback
+        }
 
         // Detect
         const result = await CookieDetector.detect(page);

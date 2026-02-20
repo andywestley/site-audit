@@ -42,6 +42,8 @@ class ConsentManager {
                 const cookieBtn = await page.waitForSelector(options.cookieSelector, { visible: true, timeout: 5000 });
                 if (cookieBtn) {
                     await cookieBtn.click();
+                    logger.info(`Successfully clicked cookie consent button.`);
+                    if (options.scanLog) options.scanLog.push(`Successfully clicked cookie consent button.`);
                     await new Promise(r => setTimeout(r, 2000));
                 }
             } catch (e) {
