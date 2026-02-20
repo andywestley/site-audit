@@ -95,7 +95,7 @@ $breakdown = [
 ];
 
 $totalIssues = count($issues);
-$lastScan = $pageRow['last_checked'] ? date('M j, Y H:i', strtotime($pageRow['last_checked'])) : 'Never';
+$lastScan = ($pageRow && !empty($pageRow['last_checked'])) ? date('M j, Y H:i', strtotime($pageRow['last_checked'])) : 'Never';
 
 // Group by Step
 $issuesByStep = [];
@@ -120,15 +120,17 @@ $chromeJson = [
     'title' => $journey['name'],
     'steps' => []
 ];
-foreach ($steps as $s) {
-    if ($s['type'] === 'navigate') {
-        $chromeJson['steps'][] = ['type' => 'navigate', 'url' => $s['url'] ?? $s['value']];
-    } elseif ($s['type'] === 'click') {
-        $chromeJson['steps'][] = ['type' => 'click', 'selectors' => [[$s['selector']]]];
-    } elseif ($s['type'] === 'type') {
-         $chromeJson['steps'][] = ['type' => 'change', 'selectors' => [[$s['selector']]], 'value' => $s['value']];
-    } elseif ($s['type'] === 'wait') {
-         $chromeJson['steps'][] = ['type' => 'wait', 'duration' => (int)$s['value']];
+if (is_array($steps)) {
+    foreach ($steps as $s) {
+        if ($s['type'] === 'navigate') {
+            $chromeJson['steps'][] = ['type' => 'navigate', 'url' => $s['url'] ?? $s['value']];
+        } elseif ($s['type'] === 'click') {
+            $chromeJson['steps'][] = ['type' => 'click', 'selectors' => [[$s['selector']]]];
+        } elseif ($s['type'] === 'type') {
+             $chromeJson['steps'][] = ['type' => 'change', 'selectors' => [[$s['selector']]], 'value' => $s['value']];
+        } elseif ($s['type'] === 'wait') {
+             $chromeJson['steps'][] = ['type' => 'wait', 'duration' => (int)$s['value']];
+        }
     }
 }
 
@@ -152,7 +154,7 @@ include __DIR__ . '/../../includes/header.php';
             <h1 class="mb-0 text-break h3"><?= htmlspecialchars($journey['name']) ?></h1>
             <p class="text-muted mb-0">
                 Last Scanned: <?= $lastScan ?>
-                <?php if (!empty($pageRow['last_scan_duration'])): ?>
+                <?php if ($pageRow && !empty($pageRow['last_scan_duration'])): ?>
                     <span class="ms-2 badge bg-light text-dark border">
                         <i class="bi bi-stopwatch-fill text-muted"></i> <?= number_format($pageRow['last_scan_duration'] / 1000, 2) ?>s
                     </span>
@@ -502,7 +504,7 @@ include __DIR__ . '/../../includes/header.php';
                 <div class="card-body text-center d-flex flex-column justify-content-center">
                     <h6 class="card-title text-muted text-uppercase small">Last Scan Duration</h6>
                     <div class="display-6 fw-bold text-dark my-1">
-                        <?= !empty($pageRow['last_scan_duration']) ? number_format($pageRow['last_scan_duration'] / 1000, 2) . 's' : '-' ?>
+                        <?= ($pageRow && !empty($pageRow['last_scan_duration'])) ? number_format($pageRow['last_scan_duration'] / 1000, 2) . 's' : '-' ?>
                     </div>
                 </div>
             </div>
