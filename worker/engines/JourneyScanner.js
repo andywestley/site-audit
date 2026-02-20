@@ -20,7 +20,7 @@ class JourneyScanner {
         }
 
         // Find Start
-        const startStep = steps.find(s => s.action === 'navigate');
+        const startStep = steps.find(s => (s.action === 'navigate' || s.type === 'navigate'));
         if (!startStep) {
             if (options.scanLog) options.scanLog.push(`ERROR: No Navigation Start Step`);
             throw { custom: true, status: 'error', reason: 'No Navigation Start Step' };
@@ -36,27 +36,28 @@ class JourneyScanner {
         // 2. Execute Steps
         for (let i = 0; i < steps.length; i++) {
             const step = steps[i];
-            const msg = `Journey Step ${i + 1}: ${step.action} -> ${step.selector || step.value || 'N/A'}`;
+            const action = step.action || step.type;
+            const msg = `Journey Step ${i + 1}: ${action} -> ${step.selector || step.value || 'N/A'}`;
             logger.info(msg);
             if (options.scanLog) options.scanLog.push(msg);
 
             try {
-                if (step.action === 'navigate') {
+                if (action === 'navigate') {
                     if (i > 0) await page.goto(step.value, { waitUntil: 'networkidle2' });
                 }
-                else if (step.action === 'click') {
+                else if (action === 'click') {
                     await page.waitForSelector(step.selector, { visible: true, timeout: 5000 });
                     await page.click(step.selector);
                     await new Promise(r => setTimeout(r, 1000));
                 }
-                else if (step.action === 'type') {
+                else if (action === 'type') {
                     await page.waitForSelector(step.selector, { visible: true });
                     await page.type(step.selector, step.value);
                 }
-                else if (step.action === 'wait') {
+                else if (action === 'wait') {
                     await new Promise(r => setTimeout(r, parseInt(step.value) || 1000));
                 }
-                else if (step.action === 'scan') {
+                else if (action === 'scan') {
                     // Explicit scan requested at this state
                     logger.info(`Journey Step ${i + 1}: Running Snapshot Scan...`);
                     if (options.scanLog) options.scanLog.push(`Journey Step ${i + 1}: Running Snapshot Scan...`);
