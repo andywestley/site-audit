@@ -1,0 +1,107 @@
+const Logger = require('../../Logger');
+const logger = new Logger();
+const StaticScanner = require('./StaticScanner');
+const ConsentManager = require('../managers/ConsentManager');
+const axeCore = require('axe-core');
+
+class JourneyScanner {
+    /**
+     * Executes a step-by-step user journey and aggregates accessibility issues 
+     * found during explicit snapshot steps or at the final state.
+     */
+    static async run(page, journey, options = {}) {
+        const aggregatedIssues = [];
+
+        if (options.scanLog) options.scanLog.push(`Journey [${journey.name}]: Starting run...`);
+        const steps = journey.steps || [];
+        if (steps.length === 0) {
+            if (options.scanLog) options.scanLog.push(`ERROR: Empty Journey`);
+            throw { custom: true, status: 'error', reason: 'Empty Journey' };
+        }
+
+        // Find Start
+        const startStep = steps.find(s => s.action === 'navigate');
+        if (!startStep) {
+            if (options.scanLog) options.scanLog.push(`ERROR: No Navigation Start Step`);
+            throw { custom: true, status: 'error', reason: 'No Navigation Start Step' };
+        }
+
+        logger.info(`Journey [${journey.name}]: Starting at ${startStep.value}`);
+        if (options.scanLog) options.scanLog.push(`Starting at ${startStep.value}`);
+        await page.goto(startStep.value, { waitUntil: 'networkidle2' });
+
+        // Cookie Handling (Site Level)
+        await ConsentManager.setupPage(page, options);
+
+        // 2. Execute Steps
+        for (let i = 0; i < steps.length; i++) {
+            const step = steps[i];
+            const msg = `Journey Step ${i + 1}: ${step.action} -> ${step.selector || step.value || 'N/A'}`;
+            logger.info(msg);
+            if (options.scanLog) options.scanLog.push(msg);
+
+            try {
+                if (step.action === 'navigate') {
+                    if (i > 0) await page.goto(step.value, { waitUntil: 'networkidle2' });
+                }
+                else if (step.action === 'click') {
+                    await page.waitForSelector(step.selector, { visible: true, timeout: 5000 });
+                    await page.click(step.selector);
+                    await new Promise(r => setTimeout(r, 1000));
+                }
+                else if (step.action === 'type') {
+                    await page.waitForSelector(step.selector, { visible: true });
+                    await page.type(step.selector, step.value);
+                }
+                else if (step.action === 'wait') {
+                    await new Promise(r => setTimeout(r, parseInt(step.value) || 1000));
+                }
+                else if (step.action === 'scan') {
+                    // Explicit scan requested at this state
+                    logger.info(`Journey Step ${i + 1}: Running Snapshot Scan...`);
+                    if (options.scanLog) options.scanLog.push(`Journey Step ${i + 1}: Running Snapshot Scan...`);
+
+                    await page.evaluate(axeCore.source);
+                    let cfg = StaticScanner.AXE_CONFIG;
+                    const results = await page.evaluate(async (cfg) => await axe.run(document, cfg), cfg);
+                    const issues = StaticScanner.processResults(results);
+
+                    // Tag issues with Step ID
+                    issues.forEach(issue => issue.context = `[Step ${i + 1}] ${issue.context}`);
+                    aggregatedIssues.push(...issues);
+                }
+            } catch (stepErr) {
+                logger.error(`Journey Step Failed: ${stepErr.message}`);
+                if (options.scanLog) options.scanLog.push(`ERROR: Step ${i + 1} Failed: ${stepErr.message}`);
+                throw { custom: true, status: 'error', reason: `Step ${i + 1} Failed: ${stepErr.message}` };
+            }
+        }
+
+        // Implicit Final Scan if no explicit scans occurred?
+        if (aggregatedIssues.length === 0) {
+            logger.info("Journey: No explicit scan steps. Running final state scan.");
+            if (options.scanLog) options.scanLog.push(`No explicit scan steps. Running final state scan.`);
+
+            await page.evaluate(axeCore.source);
+            let cfg = StaticScanner.AXE_CONFIG;
+            const results = await page.evaluate(async (cfg) => await axe.run(document, cfg), cfg);
+            aggregatedIssues.push(...StaticScanner.processResults(results));
+        }
+
+        // Dedup Aggregated Issues
+        const uniqueIssues = [];
+        const seen = new Set();
+        aggregatedIssues.forEach(issue => {
+            const k = `${issue.code}|${issue.selector}`;
+            if (!seen.has(k)) {
+                seen.add(k);
+                uniqueIssues.push(issue);
+            }
+        });
+
+        if (options.scanLog) options.scanLog.push(`Journey run complete. Deduped ${uniqueIssues.length} unique issues.`);
+        return uniqueIssues;
+    }
+}
+
+module.exports = JourneyScanner;

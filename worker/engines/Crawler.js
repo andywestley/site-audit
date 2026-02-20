@@ -1,0 +1,103 @@
+const puppeteer = require('puppeteer');
+const axios = require('axios');
+const robotsParser = require('robots-parser');
+const Logger = require('../../Logger');
+const logger = new Logger();
+
+class Crawler {
+    /**
+     * Crawls a domain starting at `startUrl` using a Breadth-First Search strategy.
+     * Adheres to robots.txt and limits crawl based on `options.maxPages`.
+     */
+    static async crawl(startUrl, options = {}) {
+        const discoveredUrls = new Set();
+        const queue = [startUrl];
+        const maxPages = options.maxPages || 100;
+        const throttle = options.throttle || 2000;
+
+        // Parse Host for domain locking
+        const startUrlObj = new URL(startUrl);
+        const allowedHost = startUrlObj.hostname;
+        const origin = startUrlObj.origin;
+
+        // Fetch Robots.txt
+        let robots = null;
+        try {
+            const robotsUrl = `${origin}/robots.txt`;
+            logger.info(`Fetching robots.txt from ${robotsUrl}`);
+            const resp = await axios.get(robotsUrl, { timeout: 5000, validateStatus: () => true });
+            if (resp.status === 200) {
+                robots = robotsParser(robotsUrl, resp.data);
+            }
+        } catch (e) {
+            logger.warn(`Could not fetch robots.txt: ${e.message}. Assuming allow all.`);
+        }
+
+        let browser = null;
+        try {
+            browser = await puppeteer.launch({
+                headless: true,
+                args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+            });
+            const page = await browser.newPage();
+            await page.setUserAgent('AccessibilityAnalyser/3.0 (Crawler)');
+
+            while (queue.length > 0 && discoveredUrls.size < maxPages) {
+                const url = queue.shift();
+                if (discoveredUrls.has(url)) continue;
+
+                // Robots check
+                if (robots && !robots.isAllowed(url, 'AccessibilityAnalyser/3.0 (Crawler)')) {
+                    logger.info(`Skipping blocked URL (robots.txt): ${url}`);
+                    continue;
+                }
+
+                logger.info(`Crawling: ${url}`);
+                try {
+                    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 });
+                    discoveredUrls.add(url);
+
+                    // Extract Links
+                    const links = await page.evaluate(() => {
+                        return Array.from(document.querySelectorAll('a[href]'))
+                            .map(a => a.href)
+                            .filter(href => href.startsWith('http'));
+                    });
+
+                    links.forEach(link => {
+                        try {
+                            const linkUrl = new URL(link);
+                            // Same domain check
+                            if (linkUrl.hostname === allowedHost && !discoveredUrls.has(link)) {
+                                // Filter out common static assets and junk query params if needed
+                                const cleanLink = link.split('#')[0]; // Remove fragment
+                                if (!discoveredUrls.has(cleanLink) && !queue.includes(cleanLink)) {
+                                    queue.push(cleanLink);
+                                }
+                            }
+                        } catch (e) { }
+                    });
+
+                    // Heartbeat callback prevents the worker from timing out during long crawls
+                    if (options.heartbeatCallback) options.heartbeatCallback();
+
+                    // Throttle
+                    await new Promise(resolve => setTimeout(resolve, throttle));
+
+                } catch (e) {
+                    logger.warn(`Failed to crawl ${url}: ${e.message}`);
+                }
+            }
+
+        } catch (error) {
+            logger.error(`Crawler Error: ${error.message}`);
+            throw error;
+        } finally {
+            if (browser) await browser.close();
+        }
+
+        return Array.from(discoveredUrls);
+    }
+}
+
+module.exports = Crawler;
