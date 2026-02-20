@@ -72,8 +72,23 @@ The system is designed to audit against specific legal mandates while simultaneo
 
 *   **WCAG 2.2 Baseline**: The application is standardized to **WCAG 2.2** as the minimum required version. Legacy 2.0 and 2.1 options remain compatible but 2.2 is the recommended audit baseline.
 *   **Custom Compliance Levels**: Sites can be configured to target **Level A**, **Level AA** (Standard), or **Level AAA** (Optimal).
-*   **Intelligent Penalty Filtering**: The core **Compliance Score** only reflects failures within the chosen mandate. For example, if a site targets AA, AAA failures are tracked for "Excellence" but do not lower the primary compliance grade.
 *   **Dynamic Visual Highlighting**: The dashboard automatically dims ("lowlights") issues that fall outside the current audit scope, allowing teams to focus on their primary legal requirements first.
+
+### Issue Categories Glossary
+
+Accessibility Analyser classifies discovered issues into several core categories. These categories reflect both established standards (like WCAG) and our own custom interaction and journey heuristics.
+
+| Category | Source | Description |
+| :--- | :--- | :--- |
+| **Level A** | Static & Heuristic | Critical accessibility barriers that prevent many assistive technology users from accessing content. |
+| **Level AA** | Static & Heuristic | Significant barriers that impact usability. Standard compliance target for most modern web applications. |
+| **Level AAA** | Static | The highest standard of accessibility. Excellent enhancements for cognitive and sensory limitations. |
+| **Best Practice** | Static | Recommendations that go beyond strict WCAG conformance but significantly improve the user experience. |
+| **Section 508** | Static | Rules specifically mapped to US Federal Government accessibility requirements. |
+| **Needs Review** | Static | Issues where automated tools cannot definitively determine pass/fail (e.g. contrast with background gradients). Requires human validation. |
+| **Visual Stability** | Heuristic Engine | Identifies unexpected visual movement (Cumulative Layout Shift) when content updates synchronously without warning, which can disorient users. |
+| **Interaction Problem** | Heuristic Engine | Covers issues like focus management failures, keyboard traps, unstoppable motion, vanishing content, and ARIA state mismatches. |
+| **Journey Error** | User Journeys | Logged when the scanner is entirely blocked from progressing (e.g., unable to find an expected button). Indicates severe functional blockers. |
 
 ### In-Tool Remediation & Flagging
 

@@ -131,23 +131,26 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                             $label = $t;
                             $badgeClass = 'bg-secondary';
                             
-                            // Map to readable labels
-                            if (str_contains($t, 'wcag')) {
-                                if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
-                                elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
-                                elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
-                                else continue;
-                            } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
-                            elseif ($t === 'section508') { $label = 'Section 508'; }
-                            elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
-                            elseif (str_starts_with($t, 'cat.')) continue;
-                            
-                            $displayBadges[$label] = $badgeClass;
-                        }
+                        // Map to readable labels
+                        if (str_contains($t, 'wcag')) {
+                            if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
+                            elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
+                            elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
+                            else continue;
+                        } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
+                        elseif ($t === 'section508') { $label = 'Section 508'; }
+                        elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
+                        elseif ($t === 'visual-stability') { $label = 'Visual Stability'; $badgeClass = 'bg-info text-dark'; }
+                        elseif ($t === 'interaction-dynamics') { $label = 'Interaction Problem'; $badgeClass = 'bg-info text-dark'; }
+                        elseif ($t === 'journey-error' || $t === 'journey-errority') { $label = 'Journey Error'; $badgeClass = 'bg-danger'; }
+                        elseif (str_starts_with($t, 'cat.')) continue;
+                        
+                        $displayBadges[$label] = $badgeClass;
+                    }
 
-                        $desiredOrder = ["Level A", "Level AA", "Level AAA", "Best Practice", "Section 508", "Needs Review"];
-                        $found = false;
-                        foreach ($desiredOrder as $lbl) {
+                    $desiredOrder = ["Level A", "Level AA", "Level AAA", "Best Practice", "Section 508", "Needs Review", "Visual Stability", "Interaction Problem", "Journey Error"];
+                    $found = false;
+                    foreach ($desiredOrder as $lbl) {
                             if (isset($displayBadges[$lbl])) {
                                 echo "<span class=\"badge {$displayBadges[$lbl]} me-1\">" . htmlspecialchars($lbl) . "</span>";
                                 $found = true;
