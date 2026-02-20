@@ -484,7 +484,7 @@ class Scanner {
                         message: v.help + " (" + v.helpUrl + ")",
                         context: node.html,
                         selector: node.target.join(', '),
-                        wcag: v.tags.filter(t => t.startsWith('wcag')).join(','),
+                        wcag: v.tags.join(','),
                         source_type: 'axe'
                     });
                 });
