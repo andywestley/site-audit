@@ -179,20 +179,23 @@ require_once __DIR__ . '/../includes/header.php'; ?>
     <div class="row">
         <div class="col-12">
             <div class="card mb-4">
-                <div class="card-header">Recently Completed Jobs</div>
-                <div class="card-body">
-                    <table class="table table-sm table-striped">
-                        <thead>
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Recently Completed Jobs (Latest 5)</span>
+                    <a href="/monitor/jobs.php" class="btn btn-sm btn-primary">View All Completed Jobs &raquo;</a>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-sm table-striped table-borderless mb-0">
+                        <thead class="table-light">
                             <tr>
-                                <th>Site/URL</th>
+                                <th class="ps-3">Site/URL</th>
                                 <th>Result</th>
                                 <th>Memory</th>
                                 <th>Duration</th>
-                                <th>Time</th>
+                                <th class="pe-3">Time</th>
                             </tr>
                         </thead>
                         <tbody id="recentJobsTable">
-                            <tr><td colspan="5" class="text-center">Loading...</td></tr>
+                            <tr><td colspan="5" class="text-center py-3">Loading...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -420,34 +423,37 @@ require_once __DIR__ . '/../includes/header.php'; ?>
 
                     // Recent Jobs
                     const tableBody = document.getElementById('recentJobsTable');
-                    if (data.recent_jobs.length === 0) {
-                        tableBody.innerHTML = '<tr><td colspan="5" class="text-center">No recent activity.</td></tr>';
+                    // Only show the latest 5 here
+                    const displayJobs = data.recent_jobs.slice(0, 5);
+                    
+                    if (displayJobs.length === 0) {
+                        tableBody.innerHTML = '<tr><td colspan="5" class="text-center py-3">No recent activity.</td></tr>';
                     } else {
-                        tableBody.innerHTML = data.recent_jobs.map(job => {
+                        tableBody.innerHTML = displayJobs.map(job => {
                             const isJourney = job.url.startsWith('JOURNEY:');
                             const displayUrl = job.display_url || job.url;
                             const label = isJourney ? `<span class="badge bg-info text-dark me-1">Journey</span>${displayUrl.replace('Journey: ', '')}` : displayUrl;
 
                             return `
                                 <tr>
-                                    <td>
+                                    <td class="ps-3">
                                         <small class="d-block text-muted">${job.site_name}</small>
                                         <a href="${job.link_url || '#'}" class="text-truncate d-block fw-bold">${label}</a>
                                     </td>
-                                    <td>
+                                    <td class="align-middle">
                                         ${job.success == 1 ? 
                                             '<span class="badge bg-success">Scanned</span>' : 
                                             '<span class="badge bg-danger">Failed</span>'
                                         }
                                     </td>
-                                    <td>
+                                    <td class="align-middle">
                                         ${(() => {
                                             const match = job.message ? job.message.match(/\[Mem:\s*(\d+)MB\]/) : null;
                                             return match ? `<span class="badge bg-secondary">${match[1]} MB</span>` : '<span class="text-muted">-</span>';
                                         })()}
                                     </td>
-                                    <td><small class="text-muted">${(job.duration_ms / 1000).toFixed(2)}s</small></td>
-                                    <td><small>${job.created_at.split(' ')[1]}</small></td>
+                                    <td class="align-middle"><small class="text-muted">${(job.duration_ms / 1000).toFixed(2)}s</small></td>
+                                    <td class="align-middle pe-3"><small>${job.created_at.split(' ')[1]}</small></td>
                                 </tr>
                             `;
                         }).join('');

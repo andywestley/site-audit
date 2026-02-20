@@ -1,0 +1,42 @@
+<?php
+require_once __DIR__ . '/../../vendor/autoload.php';
+use App\Database;
+use App\WorkerRepository;
+
+header('Content-Type: application/json');
+
+$db = new Database(__DIR__ . '/../../db/database.sqlite');
+$pdo = $db->getPdo();
+$repo = new WorkerRepository($pdo);
+
+$page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+$limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 50;
+$sortField = isset($_GET['sort']) ? $_GET['sort'] : 'created_at';
+$sortDir = isset($_GET['dir']) ? $_GET['dir'] : 'DESC';
+
+$filters = [];
+if (isset($_GET['success']) && $_GET['success'] !== '') {
+    $filters['success'] = $_GET['success'];
+}
+if (isset($_GET['site_id']) && $_GET['site_id'] !== '') {
+    $filters['site_id'] = $_GET['site_id'];
+}
+
+$offset = ($page - 1) * $limit;
+
+try {
+    $result = $repo->getPaginatedJobs($limit, $offset, $sortField, $sortDir, $filters);
+    
+    echo json_encode([
+        'success' => true,
+        'data' => $result['data'],
+        'pagination' => [
+            'current_page' => $page,
+            'limit' => $limit,
+            'total_items' => $result['total'],
+            'total_pages' => ceil($result['total'] / $limit)
+        ]
+    ]);
+} catch (Exception $e) {
+    echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+}

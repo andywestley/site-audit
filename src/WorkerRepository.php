@@ -161,4 +161,89 @@ class WorkerRepository {
 
         return $stats;
     }
+
+    public function getPaginatedJobs(int $limit, int $offset, string $sortField = 'created_at', string $sortDir = 'DESC', array $filters = []): array {
+        $validSortFields = ['site_name', 'url', 'status_code', 'success', 'duration_ms', 'created_at', 'message'];
+        $sortField = in_array($sortField, $validSortFields) ? $sortField : 'created_at';
+        $sortDir = strtoupper($sortDir) === 'ASC' ? 'ASC' : 'DESC';
+
+        $whereClauses = [];
+        $params = [];
+
+        if (isset($filters['success']) && $filters['success'] !== '') {
+            $whereClauses[] = "sh.success = :success";
+            $params[':success'] = (int)$filters['success'];
+        }
+        if (isset($filters['site_id']) && $filters['site_id'] !== '') {
+            $whereClauses[] = "s.id = :site_id";
+            $params[':site_id'] = (int)$filters['site_id'];
+        }
+
+        $whereSql = count($whereClauses) > 0 ? "WHERE " . implode(' AND ', $whereClauses) : "";
+
+        // Get total count for pagination
+        $countSql = "
+            SELECT COUNT(*) 
+            FROM scan_history sh 
+            JOIN pages p ON sh.page_id = p.id 
+            JOIN sites s ON p.site_id = s.id 
+            $whereSql
+        ";
+        $stmtCount = $this->pdo->prepare($countSql);
+        foreach ($params as $key => $val) {
+            $stmtCount->bindValue($key, $val);
+        }
+        $stmtCount->execute();
+        $totalItems = $stmtCount->fetchColumn();
+
+        // Get actual data
+        $orderPrefix = in_array($sortField, ['site_name', 'url']) ? ($sortField === 'site_name' ? 's.' : 'p.') : 'sh.';
+        $sql = "
+            SELECT sh.id, sh.status_code, sh.success, sh.duration_ms, sh.created_at, sh.message, p.id as page_id, p.url, s.name as site_name, s.id as site_id,
+                   CASE 
+                        WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
+                        ELSE p.url 
+                   END as display_url
+            FROM scan_history sh 
+            JOIN pages p ON sh.page_id = p.id 
+            JOIN sites s ON p.site_id = s.id 
+            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
+            $whereSql
+            ORDER BY {$orderPrefix}{$sortField} {$sortDir} 
+            LIMIT :limit OFFSET :offset
+        ";
+        
+        $stmt = $this->pdo->prepare($sql);
+        foreach ($params as $key => $val) {
+            $stmt->bindValue($key, $val);
+        }
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        $jobs = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($jobs as &$job) {
+            $job['link_url'] = "/monitor/job/{$job['id']}/index.php";
+            $job['duration'] = ($job['duration_ms'] / 1000) . 's';
+        }
+
+        return [
+            'data' => $jobs,
+            'total' => $totalItems
+        ];
+    }
+
+    public function deleteJobs(array $ids): int {
+        if (empty($ids)) return 0;
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $this->pdo->prepare("DELETE FROM scan_history WHERE id IN ($placeholders)");
+        $stmt->execute($ids);
+        return $stmt->rowCount();
+    }
+
+    public function pruneJobsBefore(string $date): int {
+        $stmt = $this->pdo->prepare("DELETE FROM scan_history WHERE created_at < :date");
+        $stmt->execute([':date' => $date]);
+        return $stmt->rowCount();
+    }
 }
