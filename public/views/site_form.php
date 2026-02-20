@@ -477,7 +477,7 @@
                     input.value = data.selector;
                     status.innerHTML = '<span class="text-success">Detected ' + (data.platform || 'unknown platform') + '!</span>';
                 } else {
-                    status.innerHTML = '<span class="text-danger">Detection failed. ' + (data.error || '') + '</span>';
+                    status.innerHTML = '<span class="text-danger">Detection failed. ' + (data.error || data.message || '') + '</span>';
                 }
             })
             .catch(e => {
