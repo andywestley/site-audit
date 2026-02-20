@@ -5,17 +5,14 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
 ## Features
 
 ### Scanning Engine (Node.js)
-*   **Powered by Puppeteer**: Uses **Headless Chrome** and `axe-core` to scan pages exactly as users see them, including full support for JavaScript-rendered content (SPA/React/Vue).
-*   **Hybrid Weighted Scoring**: Uses a sophisticated algorithm combining Compliance (60%), Best Practices (20%), and Excellence (20%). Critical errors (WCAG A/AA) carry heavy weight using logarithmic decay, ensuring a fair score that highlights serious issues without being skewed by minor suggestions.
-*   **Self-Healing Worker**: 
-    *   **Heartbeat Locking**: Uses a real-time heartbeat mechanism to prevent multiple worker instances from running simultaneously (anti-pileup).
-    *   **Auto-Reset**: Automatically clears "zombie" jobs if the worker crashes or hangs.
-    *   **Memory Guard**: Automatically terminates and restarts if memory usage exceeds **800MB**, preventing server-side leaks.
-    *   **Shared Browser instance**: Reuses a single browser instance for batch processing, significantly reducing memory and CPU overhead compared to per-page launches.
-    *   **Auto-Import**: Automatically discovers new pages from sitemaps before every scan.
-*   **Anti-Hang**: Includes robust timeouts and navigation safeguards to prevent complex pages from stalling the queue.
-*   **Hybrid Architecture**: Node.js worker handles browsing/scanning; PHP handles reporting and UI.
-*   **[Technical Deep Dive: Scan Lifecycle](SCAN_PATH.md)**: A detailed walkthrough of how jobs are processed from queue to completion.
+The Node.js worker processing the queue features a modular, separation-of-concerns architecture designed for robustness and maintainability:
+*   **BrowserManager**: Encapsulates all Puppeteer logic, maintaining a **Shared Browser instance** to significantly reduce memory and CPU overhead compared to per-page launches. It handles robust timeouts and navigation safeguards to prevent complex pages from stalling the queue.
+*   **Crawler**: An autonomous discovery engine that finds new pages by executing JavaScript (SPA aware) and following links.
+*   **StaticScanner**: Powered by **Axe-core**, it audits the DOM state exactly as users see it for static compliance (Contrast, ARIA, structure).
+*   **Heuristics Engine**: Pluggable modules (`InteractionHeuristics`) that passively monitor the page for complex dynamic issues like focus loss, ghost states, and layout shifts during interactions.
+*   **Hybrid Weighted Scoring**: Uses a sophisticated algorithm combining Compliance (60%), Best Practices (20%), and Excellence (20%).
+*   **Self-Healing Worker**: Includes a real-time heartbeat to prevent pileups, auto-reset for zombie jobs, and an auto-restart **Memory Guard** if memory exceeds 800MB.
+*   **[Technical Deep Dive: Scan Lifecycle](SCAN_PATH.md)**: A detailed walkthrough of how jobs are processed from queue to completion by these engines.
 
 ### Dashboard & Reporting (PHP)
 *   **Site-Wide Summary**: Prioritizes issues that affect multiple pages.

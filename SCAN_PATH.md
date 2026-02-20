@@ -14,28 +14,29 @@ The background worker (`worker/index.js`) runs continuously and periodically che
 2. **Setup**: Once a job is found, the worker updates its status to `processing` and resets the "heartbeat" timestamp (to prevent other workers from stealing it).
 3. **Browser Orchestration**: The worker typically uses a **Shared Browser Instance** (Puppeteer) to save resources, but can fall back to dedicated instances if needed.
 
-## 3. The Scanning Phase (`Scanner.js`)
-The core logic resides in `worker/scanner.js`. A standard scan follows these steps:
+## 3. The Scanning Phase (Orchestration)
+The core logic involves the main scanner (`worker/scanner.js`) delegating tasks to modular engines. A standard scan follows these steps:
 
-### A. Initialization & Navigation
-- **Passive Observers**: Before navigating, the scanner injects "Mutation Observers" into the page. These act like invisible spies, watching for any changes to the DOM (elements appearing/disappearing) or layout shifts.
-- **Navigation**: The browser navigates to the target URL and waits until the network is idle.
+### A. Initialization & Navigation (`BrowserManager.js`)
+- **Browser Lifecycle**: The `BrowserManager` acquires a page from the shared browser pool.
+- **Passive Observers**: Before navigating, the `HeuristicsScanner` injects "Mutation Observers" into the page context. These act like invisible spies, watching for any changes to the DOM or layout shifts.
+- **Navigation**: The `BrowserManager` navigates to the target URL and waits until the network is idle.
 - **Setup**: Cookie consent selectors are cleared (if configured) and custom CSS is injected.
 - **Post-Setup Flush**: The interaction logs are cleared immediately after setup. This ensures that the scanner's own actions (like hiding or clicking a cookie banner) aren't incorrectly flagged as "vanishing content" by the heuristics later on.
 
-### B. Visual Capture
+### B. Visual Capture (`StaticScanner.js`)
 - **Mobile Screenshot**: The viewport is narrowed to 320px to capture how the site looks on small screens.
 - **Desktop Screenshot**: A standard 1280px screenshot is taken for the main report.
 - **Text Spacing Injection**: A special stylesheet is applied to check WCAG 1.4.12 (Text Spacing). The browser captures a "before and after" to help auditors see if content overlaps or breaks.
 
-### C. Automated Audit
-- **Axe Scan**: The `axe-core` library is run within the page context to identify technical WCAG violations (missing Alt text, color contrast, ARIA errors, etc.).
-- **Bounding Boxes**: For every issue found, the scanner calculates the exact pixel coordinates (x, y, width, height) of the element so they can be highlighted in the UI.
+### C. Automated Audit (`StaticScanner.js`)
+- **Axe Scan**: The `StaticScanner` executes the `axe-core` library within the page context to identify technical WCAG violations (missing Alt text, color contrast, ARIA errors, etc.).
+- **Bounding Boxes**: For every issue found, it calculates the exact pixel coordinates (x, y, width, height) of the element so they can be highlighted in the UI.
 
-### D. Exploratory Analysis (Passive Explorer)
+### D. Exploratory Analysis (`HeuristicsScanner.js`)
 - **Automatic Interactions**: The scanner identifies potentially interactive elements (buttons, links) and "prods" them.
-- **Heuristic Detection**: While prodding, it looks for:
-    - **Vanishing Content**: Elements that appear and then vanish too quickly (e.g., auto-fading toasts).
+- **Heuristic Detection**: While prodding, the `InteractionHeuristics` modules look for:
+    - **Vanishing Content**: Elements that appear and then vanish too quickly.
     - **Keyboard Traps**: Situations where focus gets stuck in a loop.
     - **Silent Updates**: Content that changes but isn't announced to screen readers.
 - **Interactivity Assessment**: A score (0-100) is calculated based on the density of interactive elements and scripts.
