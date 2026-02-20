@@ -2,6 +2,23 @@ const HeuristicUtils = require('./HeuristicUtils');
 
 class PageHeuristics {
 
+    static async analyze(page, stepNum = 0, pageSource = '') {
+        const issues = [];
+        try {
+            issues.push(...await this.checkFocusOcclusion(page, null, stepNum, pageSource));
+            issues.push(...await this.checkFocusVisibility(page, null, stepNum, pageSource));
+            issues.push(...await this.checkVisualHeuristics(page, stepNum, pageSource));
+            issues.push(...await this.checkColorDependency(page, stepNum));
+            issues.push(...await this.checkPointerGestures(page, stepNum));
+            issues.push(...await this.checkMotionActuation(page, stepNum));
+            issues.push(...await this.checkTimedSession(page, stepNum));
+            issues.push(...await this.checkVisualCaptcha(page, stepNum));
+        } catch (e) {
+            console.error('[PageHeuristics] Error during analyze:', e);
+        }
+        return issues;
+    }
+
     static checkFocusOrder(history, stepNum, pageSource = '') {
         if (history.length < 2) return [];
 

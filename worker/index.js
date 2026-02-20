@@ -107,6 +107,7 @@ async function processNextJob() {
         // Update Heartbeat (I am alive)
         await db.updateHeartbeat();
 
+        let scanLog = [];
         try {
             let issues = [];
 
@@ -121,6 +122,7 @@ async function processNextJob() {
                 journey.id = journeyId;
 
                 const scanOptions = {
+                    scanLog: scanLog,
                     cookieSelector: journey.cookie_selector,
                     extraCss: journey.extra_css,
                     cookieStrategy: (journey.cookie_strategy && journey.cookie_strategy !== 'default') ? journey.cookie_strategy : (journey.site_cookie_strategy || 'default'),
@@ -135,6 +137,7 @@ async function processNextJob() {
 
             } else {
                 const scanOptions = {
+                    scanLog: scanLog,
                     pageId: page.id,
                     siteId: page.site_id, // Ensure siteId is passed
                     cookieSelector: page.cookie_selector,
@@ -179,7 +182,8 @@ async function processNextJob() {
             const warningCount = issues.filter(i => i.type === 'warning').length;
 
             const memoryUsage = Math.round(process.memoryUsage().rss / 1024 / 1024);
-            const statusMsg = `Scan successful [Mem: ${memoryUsage}MB]`;
+            scanLog.push(`Done. Memory usage: ${memoryUsage}MB`);
+            const statusMsg = scanLog.join('\n');
 
             logger.info(`Job [${page.id}] Completed in ${duration}ms. Found ${issues.length} issues (${errorCount} errors, ${warningCount} warnings). Mem: ${memoryUsage}MB`);
             await db.logHistory(page.id, 200, true, statusMsg, duration, errorCount, warningCount);
@@ -200,17 +204,18 @@ async function processNextJob() {
 
         } catch (error) {
             const duration = Date.now() - (typeof startTime !== 'undefined' ? startTime : Date.now());
+            const memoryUsage = Math.round(process.memoryUsage().rss / 1024 / 1024);
 
             if (error.custom && error.status) {
                 logger.info(`Job [${page.id}] Marked as ${error.status} (${error.code || error.reason || ''})`);
                 await db.updatePageStatus(page.id, error.status);
-                const memoryUsage = Math.round(process.memoryUsage().rss / 1024 / 1024);
-                await db.logHistory(page.id, error.code || 0, false, `${error.status}: ${error.reason || ''} [Mem: ${memoryUsage}MB]`, duration, 0, 0);
+                scanLog.push(`Job marked as ${error.status}: ${error.reason || ''} [Mem: ${memoryUsage}MB]`);
+                await db.logHistory(page.id, error.code || 0, false, scanLog.join('\n'), duration, 0, 0);
             } else {
                 logger.error(`Job [${page.id}] Failed: ${error.message}`);
                 await db.updatePageStatus(page.id, 'error');
-                const memoryUsage = Math.round(process.memoryUsage().rss / 1024 / 1024);
-                await db.logHistory(page.id, 0, false, `Error: ${error.message} [Mem: ${memoryUsage}MB]`, duration, 0, 0);
+                scanLog.push(`Error: ${error.message} [Mem: ${memoryUsage}MB]`);
+                await db.logHistory(page.id, 0, false, scanLog.join('\n'), duration, 0, 0);
             }
 
             try {

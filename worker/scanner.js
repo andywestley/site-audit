@@ -53,7 +53,8 @@ class Scanner {
 
             if (isEnvError) {
                 logger.error(`Puppeteer failed due to missing server libraries. Falling back to JSDOM (Results may be less accurate). Error: ${msg}`);
-                return await this.scanWithJsdom(url);
+                if (options.scanLog) options.scanLog.push(`Puppeteer environment error. Falling back to JSDOM...`);
+                return await this.scanWithJsdom(url, options);
             }
 
             // If it's a timeout or HTTP error, JSDOM won't help, so re-throw
@@ -62,7 +63,8 @@ class Scanner {
             // For other unknown errors, try fallback anyway? 
             // Better to try fallback to maximize robustness.
             logger.error(`Puppeteer failed [${msg}]. Retrying with JSDOM...`);
-            return await this.scanWithJsdom(url);
+            if (options.scanLog) options.scanLog.push(`Puppeteer scan failed. Retrying with JSDOM...`);
+            return await this.scanWithJsdom(url, options);
         }
     }
 
@@ -162,6 +164,7 @@ class Scanner {
         const browserMode = options.browser ? 'Shared' : 'Dedicated';
 
         try {
+            if (options.scanLog) options.scanLog.push("Initializing browser instance...");
             if (options.browser) {
                 browser = options.browser;
             } else {
@@ -202,9 +205,11 @@ class Scanner {
             // Puppeteer verification is complex for headers-only without navigation.
             // We'll navigate and catch errors.
 
+            if (options.scanLog) options.scanLog.push(`Navigating to target URL...`);
             const response = await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
 
             if (!response) {
+                if (options.scanLog) options.scanLog.push(`ERROR: No Response from Page`);
                 throw { custom: true, status: 'error', reason: 'No Response from Page' };
             }
 
@@ -227,9 +232,11 @@ class Scanner {
             }
 
             // --- COOKIE & MODAL HANDLING ---
+            if (options.scanLog) options.scanLog.push(`Executing page setup (Cookies/Modals)...`);
             await this.setupPage(page, options);
 
             // --- INTERACTIVITY CHECK (Passive) ---
+            if (options.scanLog) options.scanLog.push(`Injecting interaction observers...`);
             if (!options.forcePassive) {
                 // If not forced to be passive (like in a fast scan), we might do Interaction checks here?
                 // Actually, InteractionHeuristics is usually run parallel or before Axe.
@@ -248,6 +255,7 @@ class Scanner {
             await page.evaluate(axeSource);
 
             // Run Axe
+            if (options.scanLog) options.scanLog.push(`Running Axe Analysis (Automated WCAG Checks)...`);
             logger.info("Running Axe Analysis...");
 
             // Build Axe Config with exclusions if needed
@@ -266,6 +274,7 @@ class Scanner {
             logger.info(`Axe finished. Found ${results.violations.length} violation types.`);
 
             // --- HEURISTIC ANALYSIS (AI-Lite) ---
+            if (options.scanLog) options.scanLog.push(`Running Heuristic Analysis (Page & Interactions)...`);
             logger.info("Running Heuristic Analysis...");
 
             // 1. Page-Level Heuristics (Visual, Structure)
@@ -281,6 +290,7 @@ class Scanner {
             const dynamicIssues = InteractionHeuristics.analyzeLogs ? InteractionHeuristics.analyzeLogs(interactionLogs) : [];
 
             // --- MERGE RESULTS ---
+            if (options.scanLog) options.scanLog.push(`Merging results... Scan Complete.`);
             const finalIssues = this.processResults(results, pageHeuristics, interactionIssues, dynamicIssues);
 
             if (!options.browser) {
@@ -417,12 +427,14 @@ class Scanner {
         }
     }
 
-    async scanWithJsdom(url) {
+    async scanWithJsdom(url, options = {}) {
         try {
+            if (options.scanLog) options.scanLog.push(`Starting JSDOM scan for ${url}...`);
             const resp = await axios.get(url, { timeout: 30000 });
             const source = resp.data;
 
             // JSDOM
+            if (options.scanLog) options.scanLog.push(`JSDOM parsing page source...`);
             const dom = new JSDOM(source, { runScripts: 'dangerously', resources: 'usable' });
 
             // Axe requires window, document, Node, and Element to be global in Node environments
@@ -444,6 +456,7 @@ class Scanner {
             const jsdomConfig = { ...AXE_CONFIG };
             jsdomConfig.rules['color-contrast'] = { enabled: false };
 
+            if (options.scanLog) options.scanLog.push(`Running Axe Analysis inside JSDOM...`);
             let results;
             try {
                 results = await axeCoreInstance.run(dom.window.document, jsdomConfig);
@@ -459,6 +472,7 @@ class Scanner {
             }
 
             logger.info(`JSDOM Scan finished. Found ${results.violations.length} violations.`);
+            if (options.scanLog) options.scanLog.push(`JSDOM Scan finished. Complete.`);
 
             // Cleanup
             dom.window.close();
@@ -467,6 +481,7 @@ class Scanner {
 
         } catch (error) {
             logger.error(`JSDOM Scan Failed: ${error.message}`);
+            if (options.scanLog) options.scanLog.push(`ERROR: JSDOM Scan Failed: ${error.message}`);
             throw { custom: true, status: 'error', reason: `JSDOM Failed: ${error.message}` };
         }
     }
