@@ -278,7 +278,7 @@ class Scanner {
             // 3. Process Interaction Logs (if any collected during load/setup)
             // (Wait a small bit for any delayed hydration events?)
             await new Promise(r => setTimeout(r, 1000));
-            const dynamicIssues = InteractionHeuristics.analyzeLogs(interactionLogs);
+            const dynamicIssues = InteractionHeuristics.analyzeLogs ? InteractionHeuristics.analyzeLogs(interactionLogs) : [];
 
             // --- MERGE RESULTS ---
             const finalIssues = this.processResults(results, pageHeuristics, interactionIssues, dynamicIssues);
