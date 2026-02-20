@@ -238,7 +238,7 @@ document.querySelectorAll('.btn-scan-journey').forEach(btn => {
         this.disabled = true;
         this.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
 
-        fetch('api/queue_scan.php', {
+        fetch('/api/queue_scan.php', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({ journey_id: id })

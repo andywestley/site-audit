@@ -175,7 +175,7 @@ $breadcrumbs = [
 
         const forcePassive = document.getElementById('forcePassive')?.checked ? 1 : 0;
 
-        fetch('api/queue_scan.php', {
+        fetch('/api/queue_scan.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ 

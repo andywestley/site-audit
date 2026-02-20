@@ -807,7 +807,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                     renderAdminGrid();
                                     status.innerText = `Updating schedule for ${site.name}...`;
 
-                                    fetch('api/update_schedule.php', {
+                                    fetch('/api/update_schedule.php', {
                                         method: 'POST',
                                         headers: { 'Content-Type': 'application/json' },
                                         body: JSON.stringify({
