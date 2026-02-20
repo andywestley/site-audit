@@ -38,7 +38,8 @@ class JourneyScanner {
         for (let i = 0; i < steps.length; i++) {
             const step = steps[i];
             const action = step.action || step.type;
-            const msg = `Journey Step ${i + 1}: ${action} -> ${step.selector || step.value || step.key || 'N/A'}`;
+            const selector = step.selector || (step.selectors && step.selectors[0] ? step.selectors[0][0] : null);
+            const msg = `Journey Step ${i + 1}: ${action} -> ${selector || step.value || step.key || 'N/A'}`;
             logger.info(msg);
             if (options.scanLog) options.scanLog.push(msg);
 
@@ -47,15 +48,23 @@ class JourneyScanner {
                     if (i > 0) await page.goto(step.url || step.value, { waitUntil: 'networkidle2' });
                 }
                 else if (action === 'click') {
+                    if (!selector) {
+                        logger.warn(`Journey Step ${i + 1}: Click missing selector`);
+                        continue;
+                    }
                     try {
-                        await page.waitForSelector(step.selector, { visible: true, timeout: 15000 });
-                    } catch (e) { /* ignore if missing, click might still work e.g body */ }
-                    await page.click(step.selector);
-                    await new Promise(r => setTimeout(r, 1000));
+                        await page.waitForSelector(selector, { visible: true, timeout: 15000 });
+                        await page.click(selector);
+                        await new Promise(r => setTimeout(r, 1000));
+                    } catch (e) {
+                        logger.warn(`Journey Step ${i + 1}: Could not click ${selector} - ${e.message}`);
+                        if (options.scanLog) options.scanLog.push(`Warning: Could not click ${selector}`);
+                        // Don't throw, let the journey continue as it might be an optional popup or body click
+                    }
                 }
                 else if (action === 'type') {
-                    await page.waitForSelector(step.selector, { visible: true, timeout: 15000 });
-                    await page.type(step.selector, step.value);
+                    await page.waitForSelector(selector, { visible: true, timeout: 15000 });
+                    await page.type(selector, step.value);
                 }
                 else if (action === 'wait') {
                     await new Promise(r => setTimeout(r, parseInt(step.duration || step.value) || 1000));
