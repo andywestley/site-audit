@@ -6,7 +6,7 @@ use App\ReportRepository;
 use App\Database;
 use App\Auth;
 
-$db = new Database(__DIR__ . '/../../db/database.sqlite');
+$db = new Database(__DIR__ . '/../../../db/database.sqlite');
 $auth->requireLogin();
 
 $pdo = $db->getPdo();
