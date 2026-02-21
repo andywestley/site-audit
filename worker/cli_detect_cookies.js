@@ -45,7 +45,13 @@ if (!url) {
         if (result) {
             console.log(JSON.stringify({ success: true, platform: result.platform, selector: result.selector }));
         } else {
-            console.log(JSON.stringify({ success: false, message: 'No known cookie banner detected.' }));
+            const html = await page.content();
+            const snippet = html.substring(0, 500).replace(/[\n\r]+/g, ' ').trim();
+            const title = await page.title();
+            console.log(JSON.stringify({
+                success: false,
+                message: `No known cookie banner detected.\nPage Title: ${title}\nHTML: ${snippet}...`
+            }));
         }
 
     } catch (e) {
