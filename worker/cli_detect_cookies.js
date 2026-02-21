@@ -21,6 +21,9 @@ if (!url) {
         // Mobile viewport by default for banners? Or desktop? Desktop usually better for robust selectors.
         await page.setViewport({ width: 1280, height: 800 });
 
+        // Add realistic User-Agent to prevent basic WAF blocks that might happen from PHP's shell
+        await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
+
         // Navigate
         await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
 
