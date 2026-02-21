@@ -181,6 +181,8 @@ if (!($isAjax ?? false)): ?>
                                     <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/index.php" class="text-decoration-none">
                                         <?= $p['issue_count'] ?>
                                     </a>
+                                <?php elseif ($p['status'] === 'error'): ?>
+                                    <a href="/monitor/job_latest.php?page_id=<?= $p['id'] ?>" class="badge bg-danger text-decoration-none" title="View Error Logs">Scan Failed</a>
                                 <?php else: ?>
                                     <span class="badge bg-light text-dark border"><?= $p['status'] ?></span>
                                 <?php endif; ?>

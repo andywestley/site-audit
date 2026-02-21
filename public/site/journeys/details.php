@@ -168,6 +168,10 @@ include __DIR__ . '/../../includes/header.php';
                 Scan Now
             </button>
 
+            <a href="/edit_journey.php?site_id=<?= $site_id ?>&id=<?= $journeyId ?>" class="btn btn-primary">
+                <i class="bi bi-pencil"></i> Edit Journey
+            </a>
+
             <div class="btn-group">
                 <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
                    Actions

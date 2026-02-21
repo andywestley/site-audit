@@ -209,11 +209,13 @@ async function processNextJob() {
             if (error.custom && error.status) {
                 logger.info(`Job [${page.id}] Marked as ${error.status} (${error.code || error.reason || ''})`);
                 await db.updatePageStatus(page.id, error.status);
+                await db.clearIssues(page.id);
                 scanLog.push(`Job marked as ${error.status}: ${error.reason || ''} [Mem: ${memoryUsage}MB]`);
                 await db.logHistory(page.id, error.code || 0, false, scanLog.join('\n'), duration, 0, 0);
             } else {
                 logger.error(`Job [${page.id}] Failed: ${error.message}`);
                 await db.updatePageStatus(page.id, 'error');
+                await db.clearIssues(page.id);
                 scanLog.push(`Error: ${error.message} [Mem: ${memoryUsage}MB]`);
                 await db.logHistory(page.id, 0, false, scanLog.join('\n'), duration, 0, 0);
             }

@@ -49,7 +49,7 @@ include 'includes/header.php';
         </div>
         <div>
             <a href="site.php?id=<?= $site_id ?>" class="btn btn-outline-secondary me-2">Back to Site</a>
-            <a href="edit_journey.php?site_id=<?= $site_id ?>" class="btn btn-primary">+ New Journey</a>
+            <a href="/edit_journey.php?site_id=<?= $site_id ?>" class="btn btn-primary">+ New Journey</a>
         </div>
     </div>
 
@@ -57,7 +57,7 @@ include 'includes/header.php';
         <div class="alert alert-info py-4 text-center">
             <h4 class="alert-heading"><i class="bi bi-diagram-3"></i> No Journeys Yet</h4>
             <p>Journeys and interactivity allow you to test critical flows (like Login, Checkout) step-by-step.</p>
-            <a href="edit_journey.php?site_id=<?= $site_id ?>" class="btn btn-primary mt-2">Create First Journey</a>
+            <a href="/edit_journey.php?site_id=<?= $site_id ?>" class="btn btn-primary mt-2">Create First Journey</a>
         </div>
     <?php else: ?>
         <div class="card shadow-sm">

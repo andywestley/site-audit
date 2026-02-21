@@ -131,6 +131,19 @@ class Database {
         });
     }
 
+    clearIssues(pageId) {
+        return new Promise((resolve, reject) => {
+            this.db.serialize(() => {
+                this.db.run(`DELETE FROM issues WHERE page_id = ?`, [pageId], (err) => {
+                    if (err) logger.error(`clearIssues: Delete failed for page ${pageId}:`, err.message);
+                });
+                this.db.run(`UPDATE pages SET interactivity_score = NULL WHERE id = ?`, [pageId], (err) => {
+                    if (err) logger.error(`clearIssues: Update interactivity failed for page ${pageId}:`, err.message);
+                });
+                resolve();
+            });
+        });
+    }
 
     saveIssues(pageId, issues) {
         return new Promise((resolve, reject) => {

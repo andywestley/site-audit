@@ -12,11 +12,11 @@
         },
         {
             "type": "navigate",
-            "url": "https://inaccessible.andrewwestley.co.uk/journeys/keyboard_trap.php",
+            "url": "https://inaccessible.andrewwestley.co.uk/heuristics/keyboard_trap.php",
             "assertedEvents": [
                 {
                     "type": "navigation",
-                    "url": "https://inaccessible.andrewwestley.co.uk/journeys/keyboard_trap.php",
+                    "url": "https://inaccessible.andrewwestley.co.uk/heuristics/keyboard_trap.php",
                     "title": "Keyboard Trap Journey"
                 }
             ]

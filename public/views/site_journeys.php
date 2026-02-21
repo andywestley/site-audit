@@ -4,7 +4,7 @@
 
         <p class="text-muted mb-0">Interactive flows allow you to script and test complex interactions (e.g. login, checkout).</p>
         <div class="d-flex gap-2">
-            <a href="edit_journey.php?site_id=<?= $site_id ?>" class="btn btn-outline-primary btn-sm">+ New Journey</a>
+            <a href="/edit_journey.php?site_id=<?= $site_id ?>" class="btn btn-outline-primary btn-sm">+ New Journey</a>
         </div>
     </div>
 
@@ -12,7 +12,7 @@
         <div class="alert alert-info py-4 text-center">
             <h4 class="alert-heading"><i class="bi bi-diagram-3"></i> No Journeys Yet</h4>
             <p>Create your first journey to test interactive parts of your site.</p>
-            <a href="edit_journey.php?site_id=<?= $site_id ?>" class="btn btn-primary mt-2">Create Journey</a>
+            <a href="/edit_journey.php?site_id=<?= $site_id ?>" class="btn btn-primary mt-2">Create Journey</a>
         </div>
     <?php else: ?>
         <form method="POST" id="bulkJourneyForm" action="index.php">
@@ -79,7 +79,8 @@
 
                             if ($runStats) {
                                 $isQueued = ($runStats['status'] === 'queued');
-                                if (!$isQueued && $runStats['last_checked']) {
+                                $isError = ($runStats['status'] === 'error');
+                                if (!$isQueued && !$isError && $runStats['last_checked']) {
                                     $hasData = true;
                                     $lastScanned = date('M j, Y H:i', strtotime($runStats['last_checked']));
                                     $score = $runStats['score'];
@@ -89,6 +90,8 @@
                                     $scoreLabel = $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical'));
                                 } elseif ($isQueued) {
                                     $lastScanned = 'Queued'; 
+                                } elseif ($isError) {
+                                    $lastScanned = $runStats['last_checked'] ? date('M j, Y H:i', strtotime($runStats['last_checked'])) : 'Error';
                                 }
                             }
                         ?>
@@ -108,7 +111,9 @@
                                 <span class="badge bg-light text-dark border"><?= $stepCount ?></span>
                             </td>
                             <td class="text-center" data-sort="<?= $hasData ? $score : -1 ?>">
-                                <?php if ($isQueued): ?>
+                                <?php if ($isError): ?>
+                                     <a href="/monitor/job_latest.php?page_id=<?= $runStats['id'] ?>" class="badge bg-danger text-decoration-none" title="View Error Logs">Failed</a>
+                                <?php elseif ($isQueued): ?>
                                      <span class="badge bg-secondary"><i class="bi bi-hourglass-split"></i></span>
                                 <?php elseif ($hasData): ?>
                                      <span class="badge <?= $scoreBadgeClass ?>" title="<?= $scoreLabel ?>"><?= $score ?></span>
@@ -156,6 +161,12 @@
                                                 <i class="bi bi-arrow-clockwise text-primary"></i>
                                                 <span>Rescan now</span>
                                             </button>
+                                        </li>
+                                        <li>
+                                            <a href="/edit_journey.php?site_id=<?= $site_id ?>&id=<?= $j['id'] ?>" class="dropdown-item d-flex align-items-center gap-2 py-2">
+                                                <i class="bi bi-pencil"></i>
+                                                <span>Edit journey</span>
+                                            </a>
                                         </li>
                                         <li><hr class="dropdown-divider my-1"></li>
                                         <li>
