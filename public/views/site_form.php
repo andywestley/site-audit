@@ -467,9 +467,20 @@
         const status = document.getElementById('detectStatus');
         const input = document.getElementById('cookie_selector_input');
         if (!urlField.value) { alert('Please enter a site URL first.'); return; }
+        
+        let targetUrl = urlField.value;
+        if (targetUrl.endsWith('.xml') || targetUrl.includes('sitemap')) {
+            try {
+                const urlObj = new URL(targetUrl);
+                targetUrl = urlObj.origin + '/';
+            } catch (e) {
+                targetUrl = targetUrl.replace(/\/sitemap\.xml.*$/, '/');
+            }
+        }
+
         this.disabled = true; this.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
         status.innerHTML = 'Detecting...';
-        fetch('/api/detect_cookies.php?url=' + encodeURIComponent(urlField.value))
+        fetch('/api/detect_cookies.php?url=' + encodeURIComponent(targetUrl))
             .then(r => r.json())
             .then(data => {
                 this.disabled = false; this.innerHTML = '<i class="bi bi-magic"></i> Detect';
