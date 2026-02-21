@@ -25,7 +25,7 @@ if (!url) {
         await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
 
         // Navigate
-        await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
+        const response = await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
 
         // Wait for any known cookie banner selector to appear (up to 8 seconds)
         const knownSelectors = [
@@ -51,9 +51,11 @@ if (!url) {
             const html = await page.content();
             const snippet = html.substring(0, 500).replace(/[\n\r]+/g, ' ').trim();
             const title = await page.title();
+            const currentUrl = page.url();
+            const statusCode = response ? response.status() : 'null';
             console.log(JSON.stringify({
                 success: false,
-                message: `No known cookie banner detected.\nPage Title: ${title}\nHTML: ${snippet}...`
+                message: `No known cookie banner detected.\nURL: ${currentUrl}\nStatus: ${statusCode}\nPage Title: ${title}\nHTML Length: ${html.length}\nSnippet: ${snippet}...`
             }));
         }
 
