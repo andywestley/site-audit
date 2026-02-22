@@ -61,7 +61,7 @@ require __DIR__ . '/../../includes/site_dashboard.php';
                     ?>
                         <tr>
                             <td class="ps-3">
-                                <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/" class="fw-bold d-block text-primary"><?= htmlspecialchars($p['url']) ?></a>
+                                <a href="/site/<?= $site_id ?>/insights/<?= $p['id'] ?>/" class="fw-bold d-block text-primary"><?= htmlspecialchars($p['url']) ?></a>
                             </td>
                             <td class="text-center">
                                 <span class="badge bg-<?= $perfColor ?>"><?= $p['lighthouse_perf'] ?? '-' ?></span>

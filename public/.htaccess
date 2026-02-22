@@ -18,8 +18,11 @@ ErrorDocument 404 /404.php
     # /site/[SID]/pages/[PID]/issue/[CODE]/
     RewriteRule ^site/([0-9]+)/pages/([0-9]+)/issue/([^/]+)/(index\.php)?$ site/pages/issue_details.php?site_id=$1&page_id=$2&code=$3 [QSA,L]
 
-    # /site/[SID]/pages/[PID]/
+    # /site/[SID]/pages/[PID/
     RewriteRule ^site/([0-9]+)/pages/([0-9]+)/(index\.php)?$ site/pages/details.php?site_id=$1&page_id=$2 [QSA,L]
+
+    # /site/[SID]/insights/[PID]/
+    RewriteRule ^site/([0-9]+)/insights/([0-9]+)/(index\.php)?$ site/insights/details.php?site_id=$1&page_id=$2 [QSA,L]
     
     # /site/[SID]/journeys/[JID]/
     RewriteRule ^site/([0-9]+)/journeys/([0-9]+)/(index\.php)?$ site/journeys/details.php?site_id=$1&journey_id=$2 [QSA,L]
