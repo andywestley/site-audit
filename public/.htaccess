@@ -15,24 +15,24 @@ ErrorDocument 404 /404.php
     RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights)/index\.php$ site/$2/index.php?id=$1 [QSA,L]
 
     # 2. Detail pages
-    # /site/[SID]/pages/[PID]/issue/[CODE]/index.php
-    RewriteRule ^site/([0-9]+)/pages/([0-9]+)/issue/([^/]+)/index\.php$ site/pages/issue_details.php?site_id=$1&page_id=$2&code=$3 [QSA,L]
+    # /site/[SID]/pages/[PID]/issue/[CODE]/
+    RewriteRule ^site/([0-9]+)/pages/([0-9]+)/issue/([^/]+)/(index\.php)?$ site/pages/issue_details.php?site_id=$1&page_id=$2&code=$3 [QSA,L]
 
-    # /site/[SID]/pages/[PID]/index.php
-    RewriteRule ^site/([0-9]+)/pages/([0-9]+)/index\.php$ site/pages/details.php?site_id=$1&page_id=$2 [QSA,L]
+    # /site/[SID]/pages/[PID]/
+    RewriteRule ^site/([0-9]+)/pages/([0-9]+)/(index\.php)?$ site/pages/details.php?site_id=$1&page_id=$2 [QSA,L]
     
-    # /site/[SID]/journeys/[JID]/index.php
-    RewriteRule ^site/([0-9]+)/journeys/([0-9]+)/index\.php$ site/journeys/details.php?site_id=$1&journey_id=$2 [QSA,L]
+    # /site/[SID]/journeys/[JID]/
+    RewriteRule ^site/([0-9]+)/journeys/([0-9]+)/(index\.php)?$ site/journeys/details.php?site_id=$1&journey_id=$2 [QSA,L]
 
-    # /site/[SID]/journeys/[JID]/step/[STEP-ID]/index.php
-    RewriteRule ^site/([0-9]+)/journeys/([0-9]+)/step/([0-9]+)/index\.php$ site/journeys/step.php?site_id=$1&journey_id=$2&step=$3 [QSA,L]
+    # /site/[SID]/journeys/[JID]/step/[STEP-ID]/
+    RewriteRule ^site/([0-9]+)/journeys/([0-9]+)/step/([0-9]+)/(index\.php)?$ site/journeys/step.php?site_id=$1&journey_id=$2&step=$3 [QSA,L]
 
-    # /site/[SID]/issues/[CODE]/index.php and heuristics
-    RewriteRule ^site/([0-9]+)/issues/([^/]+)/index\.php$ site/issues/details.php?site_id=$1&code=$2 [QSA,L]
-    RewriteRule ^site/([0-9]+)/heuristics/([^/]+)/index\.php$ site/heuristics/details.php?site_id=$1&code=$2 [QSA,L]
+    # /site/[SID]/issues/[CODE]/ and heuristics
+    RewriteRule ^site/([0-9]+)/issues/([^/]+)/(index\.php)?$ site/issues/details.php?site_id=$1&code=$2 [QSA,L]
+    RewriteRule ^site/([0-9]+)/heuristics/([^/]+)/(index\.php)?$ site/heuristics/details.php?site_id=$1&code=$2 [QSA,L]
 
     # Monitor Job Details
-    RewriteRule ^monitor/job/([0-9]+)/index\.php$ monitor/job/index.php?id=$1 [QSA,L]
+    RewriteRule ^monitor/job/([0-9]+)/(index\.php)?$ monitor/job/index.php?id=$1 [QSA,L]
 
     # 3. Global Monitoring & Admin
     RewriteRule ^monitor/?$ monitor/index.php [L]
