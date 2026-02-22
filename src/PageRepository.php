@@ -38,9 +38,18 @@ class PageRepository {
 
         $params = [$siteId];
         if (!empty($search)) {
-            $sql .= " AND (p.url LIKE ? OR uj.name LIKE ?) ";
-            $params[] = "%$search%";
-            $params[] = "%$search%";
+            if (str_starts_with($search, '/') && str_ends_with($search, '/')) {
+                // Regex Search
+                $pattern = substr($search, 1, -1);
+                $sql .= " AND (p.url REGEXP ? OR uj.name REGEXP ?) ";
+                $params[] = $pattern;
+                $params[] = $pattern;
+            } else {
+                // Standard LIKE Search
+                $sql .= " AND (p.url LIKE ? OR uj.name LIKE ?) ";
+                $params[] = "%$search%";
+                $params[] = "%$search%";
+            }
         }
 
         $sql .= " AND p.url NOT LIKE 'JOURNEY:%' ";
@@ -156,8 +165,16 @@ class PageRepository {
 
         $params = [$siteId];
         if (!empty($search)) {
-            $sql .= " AND url LIKE ? ";
-            $params[] = "%$search%";
+            if (str_starts_with($search, '/') && str_ends_with($search, '/')) {
+                // Regex Search
+                $pattern = substr($search, 1, -1);
+                $sql .= " AND (url REGEXP ?) ";
+                $params[] = $pattern;
+            } else {
+                // Standard LIKE Search
+                $sql .= " AND url LIKE ? ";
+                $params[] = "%$search%";
+            }
         }
 
         $stmt = $this->pdo->prepare($sql);

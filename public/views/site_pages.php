@@ -64,7 +64,7 @@ if (!($isAjax ?? false)): ?>
                         <i class="bi bi-search" id="searchIcon"></i>
                         <span class="spinner-border spinner-border-sm d-none" id="searchSpinner"></span>
                     </span>
-                    <input type="text" id="pathFilter" class="form-control" placeholder="Filter by path..." value="<?= htmlspecialchars($search ?? '') ?>">
+                    <input type="text" id="pathFilter" class="form-control" placeholder="Filter by path (use /regex/)..." value="<?= htmlspecialchars($search ?? '') ?>">
                 </div>
 
                 <div class="vr mx-2"></div>

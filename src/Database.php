@@ -12,6 +12,11 @@ class Database {
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         // Enable Foreign Keys for SQLite (Important for Cascading Deletes)
         $this->pdo->exec("PRAGMA foreign_keys = ON;");
+
+        // Register REGEXP function for SQLite
+        $this->pdo->sqliteCreateFunction('regexp', function($pattern, $value) {
+            return (int)preg_match('/' . str_replace('/', '\/', $pattern) . '/i', $value);
+        }, 2);
     }
 
     public function getPdo() {
