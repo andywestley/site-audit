@@ -12,7 +12,6 @@ const Crawler = require('./engines/Crawler');
 const StaticScanner = require('./engines/StaticScanner');
 const HeuristicsScanner = require('./engines/HeuristicsScanner');
 const LighthouseScanner = require('./engines/LighthouseScanner');
-const BrowserManager = require('./managers/BrowserManager');
 const JourneyScanner = require('./engines/JourneyScanner');
 const JsDomScanner = require('./engines/JsDomScanner');
 

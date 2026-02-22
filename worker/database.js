@@ -484,10 +484,59 @@ class Database {
 
     updateHeartbeat() {
         return new Promise((resolve) => {
-            const NOW = Math.floor(Date.now() / 1000);
-            this.db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_last_run', ?)", [NOW], (err) => {
-                if (err) logger.error("Heartbeat Error:", { error: err.message });
+            const NOW_SEC = Math.floor(Date.now() / 1000);
+            const NOW_ISO = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+            this.db.serialize(() => {
+                // 1. Global Heartbeat (Legacy compatibility)
+                this.db.run("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_last_run', ?)", [NOW_SEC], (err) => {
+                    if (err) logger.error("Global Heartbeat Error:", { error: err.message });
+                });
+
+                // 2. Instance Heartbeat
+                if (this.workerId) {
+                    this.db.run("UPDATE workers SET last_heartbeat = ? WHERE id = ?", [NOW_ISO, this.workerId], (err) => {
+                        if (err) logger.error("Instance Heartbeat Error:", { error: err.message });
+                    });
+                }
                 resolve();
+            });
+        });
+    }
+
+    registerWorker(id, hostname, pid) {
+        return new Promise((resolve, reject) => {
+            const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
+            const sql = `INSERT OR REPLACE INTO workers (id, hostname, pid, last_heartbeat, started_at) VALUES (?, ?, ?, ?, ?)`;
+            this.db.run(sql, [id, hostname, pid, NOW, NOW], (err) => {
+                if (err) {
+                    logger.error("Worker Registration Error:", err.message);
+                    reject(err);
+                } else {
+                    this.workerId = id;
+                    resolve();
+                }
+            });
+        });
+    }
+
+    getActiveWorkerCount() {
+        return new Promise((resolve, reject) => {
+            // Workers that haven't pulsed in 30 seconds are considered dead
+            const sql = `SELECT COUNT(*) as cnt FROM workers WHERE last_heartbeat > datetime('now', '-30 seconds')`;
+            this.db.get(sql, [], (err, row) => {
+                if (err) reject(err);
+                else resolve(row.cnt);
+            });
+        });
+    }
+
+    getWorkers() {
+        return new Promise((resolve, reject) => {
+            const sql = `SELECT * FROM workers WHERE last_heartbeat > datetime('now', '-5 minutes') ORDER BY last_heartbeat DESC`;
+            this.db.all(sql, [], (err, rows) => {
+                if (err) reject(err);
+                else resolve(rows);
             });
         });
     }

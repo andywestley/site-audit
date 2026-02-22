@@ -26,7 +26,19 @@ async function run() {
 
     // 1b. Multi-Worker Identity & Registration
     const workerId = `${os.hostname()}-${process.pid}`;
-    db.setWorkerId(workerId);
+    const hostname = os.hostname();
+    const pid = process.pid;
+
+    // Check Concurrency Limit
+    const activeWorkers = await db.getActiveWorkerCount();
+    const maxWorkers = parseInt(await db.getSetting('max_workers', 3));
+
+    if (activeWorkers >= maxWorkers) {
+        logger.info(`Worker limit reached (${activeWorkers}/${maxWorkers}). Exiting.`);
+        process.exit(0);
+    }
+
+    await db.registerWorker(workerId, hostname, pid);
     logger.info(`Worker ID: ${workerId}`);
 
     try {
@@ -36,7 +48,7 @@ async function run() {
 
         // Relaxed lock: Only warn if heartbeat is extremely recent, but don't exit
         // This allows multiple workers to start simultaneously.
-        if (diff < 5) {
+        if (diff < 5 && activeWorkers === 0) {
             logger.debug(`Concurrent worker detected (last heartbeat ${diff}s ago). Proceeding in multi-worker mode.`);
         }
     } catch (e) {
@@ -52,6 +64,8 @@ async function run() {
 
     // 3. Get Settings
     const includeBestPractices = await db.getSetting('include_best_practices', 1);
+    const workerLimit = await db.getSetting('worker_limit', 10);
+    const logSizeMB = await db.getSetting('log_size_mb', 50);
 
     logger.info(`Worker Config: Limit=${workerLimit}, MaxLogSize=${logSizeMB}MB, BestPractices=${includeBestPractices}`);
 
@@ -66,10 +80,11 @@ async function run() {
         logger.error(`Failed to launch shared browser: ${bErr.message}. Worker will fall back to per-job launch (Not Recommended).`);
     }
 
-    // 4. Scheduler
+    // 4. Scheduler (First Check)
     await scheduler.check();
 
     // 5. Job Loop
+    let idleCycles = 0;
     while (jobsProcessed < workerLimit) {
         // Active Memory Guard
         const used = process.memoryUsage().rss / 1024 / 1024;
@@ -78,11 +93,24 @@ async function run() {
             break;
         }
 
-        const hasMore = await processNextJob();
+        const hasMore = await processNextJob(includeBestPractices);
         if (!hasMore) {
-            logger.debug("No more jobs to process. Exiting loop.");
-            break;
+            idleCycles++;
+            // Update Heartbeat while idle
+            await db.updateHeartbeat();
+
+            // Periodically check scheduler (approx every 60s: 12 cycles * 5s)
+            if (idleCycles % 12 === 0) {
+                logger.debug("Idle Poll: Checking scheduler...");
+                await scheduler.check();
+            }
+
+            // Sleep 5 seconds
+            await new Promise(r => setTimeout(r, 5000));
+            continue;
         }
+
+        idleCycles = 0; // Reset idle tracker
     }
 
     if (sharedBrowser) {
@@ -93,7 +121,7 @@ async function run() {
     process.exit(0);
 }
 
-async function processNextJob() {
+async function processNextJob(includeBestPractices) {
     try {
         const page = await db.getQueuedJob();
 

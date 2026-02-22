@@ -246,4 +246,9 @@ class WorkerRepository {
         $stmt->execute([':date' => $date]);
         return $stmt->rowCount();
     }
+
+    public function getActiveWorkers(): array {
+        $stmt = $this->pdo->query("SELECT * FROM workers WHERE last_heartbeat > datetime('now', '-30 seconds') ORDER BY last_heartbeat DESC");
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 }

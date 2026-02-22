@@ -402,33 +402,36 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         }).join('');
                     }
 
-                    // Active Jobs (Workers)
+                    // Active Workers (Persistent Instances)
                     const workersList = document.getElementById('activeWorkersList');
                     const workerBadge = document.getElementById('workerCountBadge');
                     
-                    workerBadge.innerText = `${data.active_jobs.length} / ${data.worker_limit}`;
+                    workerBadge.innerText = `${data.active_workers.length} / ${data.max_workers}`;
                     
-                    if (data.active_jobs && data.active_jobs.length > 0) {
-                        workersList.innerHTML = data.active_jobs.map(job => {
-                            const isJourney = job.url.startsWith('JOURNEY:');
-                            const displayUrl = job.display_url || job.url;
-                            const label = isJourney ? `<span class="badge bg-info text-dark me-1" style="font-size: 0.7em;">J</span>${displayUrl.replace('Journey: ', '')}` : displayUrl;
-                            const workerShortId = job.worker_id ? job.worker_id.split('-').pop() : '??';
+                    if (data.active_workers && data.active_workers.length > 0) {
+                        workersList.innerHTML = data.active_workers.map(worker => {
+                            const shortId = worker.id.split('-').pop();
+                            const lastSeen = formatStatusTime(new Date(worker.last_heartbeat).getTime() / 1000);
+                            
+                            // Check if this worker is currently processing a job
+                            const activeJob = data.active_jobs.find(j => j.worker_id === worker.id);
+                            const statusColor = activeJob ? 'text-success' : 'text-muted';
+                            const jobLabel = activeJob ? activeJob.display_url : 'Idle';
 
                             return `
                                 <li class="list-group-item bg-transparent text-white border-secondary py-1 px-2">
                                     <div class="d-flex justify-content-between align-items-center">
-                                        <div class="text-truncate" style="max-width: 80%;">
-                                            <small class="d-block text-muted" style="font-size: 0.75em;">Worker #${workerShortId}</small>
-                                            <a href="${job.link_url || '#'}" class="text-white text-decoration-none" title="${job.url}">${label}</a>
+                                        <div class="text-truncate" style="max-width: 85%;">
+                                            <small class="d-block text-muted" style="font-size: 0.7em;">Worker #${shortId} (${worker.hostname}:${worker.pid})</small>
+                                            <span class="${statusColor}" style="font-size: 0.85em;">${jobLabel}</span>
                                         </div>
-                                        <div class="spinner-grow spinner-grow-sm text-success" role="status" style="width: 0.7rem; height: 0.7rem;"></div>
+                                        <div class="spinner-grow spinner-grow-sm ${activeJob ? 'text-success' : 'text-secondary'}" role="status" style="width: 0.5rem; height: 0.5rem;"></div>
                                     </div>
                                 </li>
                             `;
                         }).join('');
                     } else {
-                        workersList.innerHTML = '<li class="list-group-item bg-transparent text-white border-secondary py-3 text-center opacity-50">All workers idle</li>';
+                        workersList.innerHTML = '<li class="list-group-item bg-transparent text-white border-secondary py-3 text-center opacity-50">No workers detected</li>';
                     }
 
                     // Recent Jobs
