@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const Logger = require('../../Logger');
 const logger = new Logger();
 const StaticScanner = require('./StaticScanner');
@@ -33,6 +35,18 @@ class JourneyScanner {
 
         // Cookie Handling (Site Level)
         await ConsentManager.setupPage(page, options);
+
+        if (journey.id) {
+            try {
+                const dir = path.join(__dirname, '..', '..', 'public', 'data', 'screenshots', journey.id.toString());
+                if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+                // Slight wait to allow initial cookies/overlays to settle
+                await new Promise(r => setTimeout(r, 500));
+                await page.screenshot({ path: path.join(dir, 'step_0.jpg'), type: 'jpeg', quality: 60 });
+            } catch (snapErr) {
+                logger.warn(`Could not capture screenshot for Initial Load: ${snapErr.message}`);
+            }
+        }
 
         // 2. Execute Steps
         for (let i = 0; i < steps.length; i++) {
@@ -90,6 +104,16 @@ class JourneyScanner {
                     // Tag issues with Step ID
                     issues.forEach(issue => issue.context = `[Step ${i + 1}] ${issue.context}`);
                     aggregatedIssues.push(...issues);
+                }
+
+                if (journey.id) {
+                    try {
+                        const dir = path.join(__dirname, '..', '..', 'public', 'data', 'screenshots', journey.id.toString());
+                        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+                        await page.screenshot({ path: path.join(dir, `step_${i + 1}.jpg`), type: 'jpeg', quality: 60 });
+                    } catch (snapErr) {
+                        logger.warn(`Could not capture screenshot for Step ${i + 1}: ${snapErr.message}`);
+                    }
                 }
             } catch (stepErr) {
                 logger.error(`Journey Step Failed: ${stepErr.message}`);

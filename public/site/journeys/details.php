@@ -281,7 +281,6 @@ include __DIR__ . '/../../includes/header.php';
                                     <th class="ps-4">Step</th>
                                     <th>Action</th>
                                     <th>Issue categories</th>
-                                    <th class="text-end pe-4">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -338,11 +337,6 @@ include __DIR__ . '/../../includes/header.php';
                                                 <?php if($stepCats['Review'] > 0): ?><span class="badge bg-warning text-dark border border-dark">Needs Review</span><?php endif; ?>
                                             </div>
                                         <?php endif; ?>
-                                    </td>
-                                    <td class="text-end pe-4">
-                                        <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/step/<?= $i ?>/index.php" class="btn btn-sm btn-primary">
-                                            View Details
-                                        </a>
                                     </td>
                                 </tr>
                                 <?php endfor; ?>
