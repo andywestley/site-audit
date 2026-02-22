@@ -1,4 +1,6 @@
 const puppeteer = require('puppeteer');
+const Logger = require('../../Logger');
+const logger = new Logger();
 
 class BrowserManager {
     /**
@@ -7,8 +9,20 @@ class BrowserManager {
      */
     static async launch(options = {}) {
         if (options.scanLog) options.scanLog.push("Initializing browser instance...");
+
+        // Check if shared browser is provided AND still connected
         if (options.browser) {
-            return options.browser;
+            try {
+                if (options.browser.isConnected()) {
+                    return options.browser;
+                } else {
+                    const warnMsg = "Shared browser instance is disconnected. Falling back to dedicated launch.";
+                    logger.warn(warnMsg);
+                    if (options.scanLog) options.scanLog.push(warnMsg);
+                }
+            } catch (e) {
+                logger.error(`Error checking shared browser status: ${e.message}`);
+            }
         }
 
         return await puppeteer.launch({

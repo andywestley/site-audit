@@ -36,14 +36,18 @@ class Scanner {
                 msg.includes('Failed to launch the browser');
 
             if (isEnvError) {
-                logger.error(`Puppeteer failed due to missing server libraries. Falling back to JSDOM (Results may be less accurate). Error: ${msg}`);
+                logger.error(`Puppeteer environment error. Falling back to JSDOM. Error: ${msg}`);
                 if (options.scanLog) options.scanLog.push(`Puppeteer environment error. Falling back to JSDOM...`);
                 return await JsDomScanner.run(url, options);
             }
 
             // For other unknown errors, try fallback anyway to maximize robustness.
-            logger.error(`Puppeteer failed [${msg}]. Retrying with JSDOM...`);
-            if (options.scanLog) options.scanLog.push(`Puppeteer scan failed. Retrying with JSDOM...`);
+            const errorType = error.name || 'UnknownError';
+            const logMsg = `Puppeteer failed [${errorType}: ${msg}]. Retrying with JSDOM...`;
+            logger.error(logMsg);
+            if (error.stack) logger.debug(`Puppeteer Error Stack: ${error.stack}`);
+
+            if (options.scanLog) options.scanLog.push(`Puppeteer scan failed (${errorType}). Retrying with JSDOM...`);
             return await JsDomScanner.run(url, options);
         }
     }

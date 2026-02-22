@@ -16,6 +16,7 @@ let workerLimit = 10; // Default
 let jobsProcessed = 0;
 let sharedBrowser = null;
 const MEMORY_LIMIT_MB = 800;
+const IDLE_TIMEOUT_CYCLES = 60; // 60 * 5s = 5 minutes
 
 async function run() {
     console.log("DEBUG: Entering run()");
@@ -104,6 +105,11 @@ async function run() {
             if (idleCycles % 12 === 0) {
                 logger.debug("Idle Poll: Checking scheduler...");
                 await scheduler.check();
+            }
+
+            if (idleCycles >= IDLE_TIMEOUT_CYCLES) {
+                logger.info(`Worker has been idle for ${Math.round(IDLE_TIMEOUT_CYCLES * 5 / 60)} minutes. Exiting gracefully.`);
+                break;
             }
 
             // Sleep 5 seconds
