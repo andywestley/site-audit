@@ -15,6 +15,8 @@ const LighthouseScanner = require('./engines/LighthouseScanner');
 const JourneyScanner = require('./engines/JourneyScanner');
 const JsDomScanner = require('./engines/JsDomScanner');
 
+const VERSION = '3.1.2-DEBUG';
+
 class Scanner {
     constructor() {
     }
@@ -22,8 +24,9 @@ class Scanner {
     async scan(url, options = {}) {
         try {
             const browserMode = options.browser ? 'Shared Browser' : 'Dedicated Browser';
-            logger.info(`Starting scan for: ${url} [Mode: ${browserMode}]`);
-            if (options.scanLog) options.scanLog.push(`Starting scan for: ${url} [Mode: ${browserMode}]`);
+            const startMsg = `[v${VERSION}] Starting scan for: ${url} [Mode: ${browserMode}]`;
+            logger.info(startMsg);
+            if (options.scanLog) options.scanLog.push(startMsg);
 
             return await this.scanWithPuppeteer(url, options);
         } catch (error) {
@@ -57,15 +60,23 @@ class Scanner {
     }
 
     async scanWithPuppeteer(url, options = {}) {
+        const log = (msg) => {
+            logger.info(`[v${VERSION}] [PuppeteerSetup] ${msg}`);
+            if (options.scanLog) options.scanLog.push(msg);
+        };
+
         let browser;
         let page;
 
         try {
+            log("Phase 1: Launching/Acquiring Browser...");
             browser = await BrowserManager.launch(options);
+            log("Phase 2: Creating New Page...");
             page = await BrowserManager.createPage(browser, options);
+            log("Phase 3: Page Created Successfully.");
 
             // --- NAVIGATION ---
-            if (options.scanLog) options.scanLog.push(`Navigating to target URL...`);
+            log("Phase 4: Navigating to target URL...");
             const response = await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
 
             if (!response) {

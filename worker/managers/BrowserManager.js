@@ -8,23 +8,32 @@ class BrowserManager {
      * Reuses the provided browser if `options.browser` is supplied.
      */
     static async launch(options = {}) {
-        if (options.scanLog) options.scanLog.push("Initializing browser instance...");
+        const log = (msg) => {
+            logger.info(`[BrowserManager] ${msg}`);
+            if (options.scanLog) options.scanLog.push(msg);
+        };
+
+        log("Attempting to acquire browser...");
 
         // Check if shared browser is provided AND still connected
         if (options.browser) {
             try {
-                if (options.browser.isConnected()) {
+                const isConnected = options.browser.isConnected();
+                if (isConnected) {
+                    log("Shared browser instance detected and CONNECTED.");
                     return options.browser;
                 } else {
-                    const warnMsg = "Shared browser instance is disconnected. Falling back to dedicated launch.";
-                    logger.warn(warnMsg);
-                    if (options.scanLog) options.scanLog.push(warnMsg);
+                    log("Shared browser instance detected but DISCONNECTED. Falling back to dedicated launch.");
                 }
             } catch (e) {
                 logger.error(`Error checking shared browser status: ${e.message}`);
+                log(`Error checking shared browser status: ${e.message}`);
             }
+        } else {
+            log("No shared browser instance provided. Launching dedicated instance...");
         }
 
+        log("Launching Puppeteer (headless: true)...");
         return await puppeteer.launch({
             headless: true,
             args: [

@@ -146,8 +146,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
         exec("taskkill /F /IM node.exe /T 2>&1", $output);
     } else {
-        exec("pkill -f node 2>&1", $output);
-        exec("pkill -9 -f node 2>&1", $output); // Force if needed
+        // Broad kill including full command line matching
+        exec("pkill -9 -f node 2>&1", $output); 
+        exec("killall -9 node 2>&1", $output); // Secondary fallback
     }
     $killOutput = implode("\n", $output) ?: "Command executed (no output).";
     $success = "Sent kill signal to all Node processes.";
@@ -535,7 +536,17 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                     
                                     $procList .= "\n" . shell_exec('tasklist /FI "IMAGENAME eq chrome.exe" /NH | find /c /v ""') . " Chrome processes active";
                                 } else {
-                                    $nodeOut = shell_exec('pgrep -a node') ?? '';
+                                    // Use pgrep -f for full process matching (more robust for Plesk/containers)
+                                    $nodeOut = shell_exec('pgrep -a -f node') ?? '';
+                                    
+                                    // Fallback: If pgrep returns nothing, check ps aux as a safety net
+                                    if (!trim($nodeOut)) {
+                                        $psOut = shell_exec('ps aux | grep node | grep -v grep') ?? '';
+                                        if (trim($psOut)) {
+                                            $nodeOut = $psOut;
+                                        }
+                                    }
+
                                     if (trim($nodeOut)) {
                                         $procList .= "Node Processes:\n" . $nodeOut;
                                         $hasNodeProcesses = true;

@@ -166,6 +166,39 @@ $breadcrumbs = [
             </div>
         </div>
     </div>
+    
+    <!-- Lighthouse Insights -->
+    <?php if (($page['lighthouse_perf'] ?? null) !== null || ($page['lighthouse_bp'] ?? null) !== null || ($page['lighthouse_seo'] ?? null) !== null): ?>
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <?php $perfColor = $page['lighthouse_perf'] >= 90 ? 'success' : ($page['lighthouse_perf'] >= 50 ? 'warning' : 'danger'); ?>
+            <div class="card h-100 shadow-sm border-0 border-top border-4 border-<?= $perfColor ?>">
+                <div class="card-body text-center d-flex flex-column justify-content-center py-3">
+                    <h6 class="card-title text-muted text-uppercase small mb-2">Performance</h6>
+                    <div class="h2 fw-bold mb-0 text-<?= $perfColor ?>"><?= $page['lighthouse_perf'] ?? '-' ?></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <?php $bpColor = $page['lighthouse_bp'] >= 90 ? 'success' : ($page['lighthouse_bp'] >= 50 ? 'warning' : 'danger'); ?>
+            <div class="card h-100 shadow-sm border-0 border-top border-4 border-<?= $bpColor ?>">
+                <div class="card-body text-center d-flex flex-column justify-content-center py-3">
+                    <h6 class="card-title text-muted text-uppercase small mb-2">Best Practices</h6>
+                    <div class="h2 fw-bold mb-0 text-<?= $bpColor ?>"><?= $page['lighthouse_bp'] ?? '-' ?></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <?php $seoColor = $page['lighthouse_seo'] >= 90 ? 'success' : ($page['lighthouse_seo'] >= 50 ? 'warning' : 'danger'); ?>
+            <div class="card h-100 shadow-sm border-0 border-top border-4 border-<?= $seoColor ?>">
+                <div class="card-body text-center d-flex flex-column justify-content-center py-3">
+                    <h6 class="card-title text-muted text-uppercase small mb-2">SEO</h6>
+                    <div class="h2 fw-bold mb-0 text-<?= $seoColor ?>"><?= $page['lighthouse_seo'] ?? '-' ?></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
 
     <script>
     document.getElementById('rescanPage')?.addEventListener('click', function() {
