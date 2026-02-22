@@ -105,10 +105,31 @@ if (!empty($historyData)) {
 }
 
 
+$breadcrumbs[] = ['label' => 'Heuristic Accessibility'];
+
 require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../includes/site_header.php';
 require __DIR__ . '/../../includes/site_dashboard.php';
 ?>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm bg-primary text-white">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center">
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
+                        <i class="bi bi-robot fs-1"></i>
+                    </div>
+                    <div>
+                        <h2 class="mb-1">Heuristic Analysis</h2>
+                        <p class="mb-0 opacity-75">Advanced interaction testing that identifies user experience friction and pattern failures.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="mb-4">
     <p class="lead-sm text-muted">
         <strong>Observable Heuristics</strong> measure interaction stability and follow-through. 

@@ -62,9 +62,30 @@ if (!empty($historyData)) {
     ];
 }
 
+$breadcrumbs[] = ['label' => 'Overview'];
+
 require_once __DIR__ . '/../includes/header.php';
 require __DIR__ . '/../includes/site_header.php';
 ?>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm bg-purple text-white">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center">
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
+                        <i class="bi bi-speedometer2 fs-1"></i>
+                    </div>
+                    <div>
+                        <h2 class="mb-1">Compliance Overview</h2>
+                        <p class="mb-0 opacity-75">A high-level summary of your site's accessibility health and progress over time.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="card shadow-sm">
     <?php require __DIR__ . '/../views/site_overview.php'; ?>
 </div>

@@ -71,10 +71,31 @@ if (!empty($historyData)) {
     ];
 }
 
+$breadcrumbs[] = ['label' => 'Page Accessibility'];
+
 require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../includes/site_header.php';
 require __DIR__ . '/../../includes/site_dashboard.php';
 ?>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm bg-success text-white">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center">
+                    <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
+                        <i class="bi bi-file-earmark-check fs-1"></i>
+                    </div>
+                    <div>
+                        <h2 class="mb-1">Page Accessibility</h2>
+                        <p class="mb-0 opacity-75">Detailed accessibility analysis for every page on your site.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="card shadow-sm mb-4">
     <?php require __DIR__ . '/../../views/site_pages.php'; ?>
 </div>
