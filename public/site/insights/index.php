@@ -48,13 +48,13 @@ require __DIR__ . '/../../includes/site_dashboard.php';
                 </thead>
                 <tbody>
                     <?php
-                    $pages = $repo->getPagesWithLighthouse($site_id);
-                    if (empty($pages)):
+                    $insightPages = $repo->getPagesWithLighthouse($site_id);
+                    if (empty($insightPages)):
                     ?>
                         <tr>
                             <td colspan="5" class="text-center py-4 text-muted">No insights generated yet. Run a scan to see data here.</td>
                         </tr>
-                    <?php else: foreach ($pages as $p): 
+                    <?php else: foreach ($insightPages as $p): 
                         $perfColor = $p['lighthouse_perf'] >= 90 ? 'success' : ($p['lighthouse_perf'] >= 50 ? 'warning' : 'danger');
                         $bpColor = $p['lighthouse_bp'] >= 90 ? 'success' : ($p['lighthouse_bp'] >= 50 ? 'warning' : 'danger');
                         $seoColor = $p['lighthouse_seo'] >= 90 ? 'success' : ($p['lighthouse_seo'] >= 50 ? 'warning' : 'danger');
