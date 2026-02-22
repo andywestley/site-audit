@@ -115,7 +115,7 @@ $prevUrl = ($currentStepIdx > 0) ? "/site/$site_id/journeys/$journeyId/step/" . 
 $nextUrl = ($currentStepIdx < $stepCount) ? "/site/$site_id/journeys/$journeyId/step/" . ($currentStepIdx + 1) . "/index.php" : null;
 
 // Screenshot
-$screenshotPath = "/data/screenshots/$journeyId/step_$currentStepIdx.jpg";
+$screenshotPath = "/data/screenshots/$journeyId/step_$currentStepIdx.webp";
 
 $pageTitle = "Journey Step $currentStepIdx: " . htmlspecialchars($journey['name']);
 
@@ -209,7 +209,7 @@ include __DIR__ . '/../../includes/header.php';
                         <small class="fw-bold text-uppercase text-muted">Screenshot</small>
                     </div>
                     <div class="card-body p-0 position-relative">
-                         <a href="<?= $screenshotPath ?>" target="_blank" title="View Full Screenshot" style="display: block;">
+                         <a href="#" data-bs-toggle="modal" data-bs-target="#screenshotModal" title="View Full Screenshot" style="display: block;">
                             <img src="<?= $screenshotPath ?>" class="img-fluid w-100" style="object-fit: contain;" onerror="this.src='https://placehold.co/1280x1024?text=No+Screenshot'">
                         </a>
 
@@ -462,6 +462,20 @@ include __DIR__ . '/../../includes/header.php';
     </div>
 </div>
 
+<!-- Screenshot Modal -->
+<div class="modal fade" id="screenshotModal" tabindex="-1" aria-labelledby="screenshotModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header border-bottom-0 pb-0">
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-2 text-center bg-white rounded-bottom">
+        <img src="<?= $screenshotPath ?>" class="img-fluid rounded" style="max-height: 85vh; object-fit: contain;" onerror="this.src='https://placehold.co/1280x1024?text=No+Screenshot'">
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
     window.showLoader = function(type, index) {
         const loader = document.getElementById('loader-' + type + '-' + index);
@@ -476,7 +490,7 @@ include __DIR__ . '/../../includes/header.php';
         const iframe = document.getElementById('iframe-' + index);
         if (iframe && iframe.src === 'about:blank') {
             showLoader('visual', index);
-            iframe.src = 'view_in_context.php?url=' + urlEncoded + '&selector=' + selectorEncoded + '&code=' + code;
+            iframe.src = '/view_in_context.php?url=' + urlEncoded + '&selector=' + selectorEncoded + '&code=' + code;
         }
     };
     window.loadSource = function(index, urlEncoded, lineNumber, snippetEncoded) {
@@ -484,7 +498,7 @@ include __DIR__ . '/../../includes/header.php';
         const iframe = document.getElementById('iframe-source-' + index);
         if (iframe && iframe.src === 'about:blank') {
             showLoader('source', index);
-            iframe.src = 'view_in_context.php?mode=source&url=' + urlEncoded + '&line=' + lineNumber + '&snippet=' + snippetEncoded;
+            iframe.src = '/view_in_context.php?mode=source&url=' + urlEncoded + '&line=' + lineNumber + '&snippet=' + snippetEncoded;
         }
     };
 </script>

@@ -21,12 +21,25 @@ try {
     echo '<!DOCTYPE html><html lang="en"><head><title>404 Not Found</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"></head><body class="bg-light"><div class="container mt-5">';
 }
 ?>
+<?php
+$uri = $_SERVER['REQUEST_URI'];
+$isImage = false;
+if (strpos($uri, '/data/screenshots/') !== false) {
+    $isImage = true;
+}
+
+$title = $isImage ? 'Image Asset Missing' : 'Page Not Found';
+$message = $isImage 
+    ? 'The requested visual evidence could not be found. It may have been purged during storage maintenance or is currently being captured by a background scan.'
+    : 'The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.';
+$icon = $isImage ? 'bi-image' : 'bi-signpost-split';
+?>
 
 <div class="row justify-content-center mt-5">
     <div class="col-md-6 text-center">
-        <div class="display-1 text-muted mb-4"><i class="bi bi-signpost-split"></i> 404</div>
-        <h1 class="h2 mb-3">Page Not Found</h1>
-        <p class="lead text-muted mb-4">The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.</p>
+        <div class="display-1 text-muted mb-4"><i class="bi <?= $icon ?>"></i> <?= $isImage ? '404' : '404' ?></div>
+        <h1 class="h2 mb-3"><?= $title ?></h1>
+        <p class="lead text-muted mb-4"><?= $message ?></p>
         <div class="d-grid gap-2 d-sm-flex justify-content-center">
             <a href="/" class="btn btn-primary btn-lg px-4 gap-3">Go Home</a>
             <a href="javascript:history.back()" class="btn btn-outline-secondary btn-lg px-4">Go Back</a>

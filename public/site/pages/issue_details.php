@@ -73,7 +73,7 @@ require_once __DIR__ . '/../../includes/header.php';
             const iframe = document.getElementById('iframe-' + index);
             if (iframe && iframe.src === 'about:blank') {
                 showLoader('visual', index);
-                iframe.src = 'view_in_context.php?url=' + urlEncoded + '&selector=' + selectorEncoded + '&code=' + code;
+                iframe.src = '/view_in_context.php?url=' + urlEncoded + '&selector=' + selectorEncoded + '&code=' + code;
             }
         };
         
@@ -81,7 +81,7 @@ require_once __DIR__ . '/../../includes/header.php';
             const iframe = document.getElementById('iframe-source-' + index);
             if (iframe && iframe.src === 'about:blank') {
                 showLoader('source', index);
-                iframe.src = 'view_in_context.php?mode=source&url=' + urlEncoded + '&line=' + lineNumber + '&snippet=' + snippetEncoded;
+                iframe.src = '/view_in_context.php?mode=source&url=' + urlEncoded + '&line=' + lineNumber + '&snippet=' + snippetEncoded;
             }
         };
     </script>
@@ -224,14 +224,14 @@ require_once __DIR__ . '/../../includes/header.php';
                     <?php 
                     // Prepare Variables for Partial
                     // Reflow Paths
-                    $mobilePath = "data/screenshots/pages/{$page['id']}/mobile.jpg";
-                    if (!file_exists(__DIR__ . '/data/screenshots/pages/' . $page['id'] . '/mobile.jpg')) $mobilePath = null;
+                    $mobilePath = "/data/screenshots/pages/{$page['id']}/mobile.webp";
+                    if (!file_exists(__DIR__ . '/../../../public/data/screenshots/pages/' . $page['id'] . '/mobile.webp')) $mobilePath = null;
                     
                     // Spacing Paths
-                    $spacingPath = "data/screenshots/pages/{$page['id']}/spacing.jpg";
-                    $desktopPath = "data/screenshots/pages/{$page['id']}/desktop.jpg";
-                    if (!file_exists(__DIR__ . '/data/screenshots/pages/' . $page['id'] . '/spacing.jpg')) $spacingPath = null;
-                    if (!file_exists(__DIR__ . '/data/screenshots/pages/' . $page['id'] . '/desktop.jpg')) $desktopPath = null;
+                    $spacingPath = "/data/screenshots/pages/{$page['id']}/spacing.webp";
+                    $desktopPath = "/data/screenshots/pages/{$page['id']}/desktop.webp";
+                    if (!file_exists(__DIR__ . '/../../../public/data/screenshots/pages/' . $page['id'] . '/spacing.webp')) $spacingPath = null;
+                    if (!file_exists(__DIR__ . '/../../../public/data/screenshots/pages/' . $page['id'] . '/desktop.webp')) $desktopPath = null;
 
                     // Render Partial
                     $url = $page['url'];

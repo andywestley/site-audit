@@ -26,6 +26,9 @@
                         <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#statement" type="button">Statement</button>
                     </li>
                     <?php if (!$isNew): ?>
+                    <li class="nav-item">
+                        <button class="nav-link fw-bold" id="site-storage-tab" data-bs-toggle="tab" data-bs-target="#site-storage" type="button"><i class="bi bi-hdd-fill me-1"></i> Storage</button>
+                    </li>
                     <li class="nav-item ms-auto">
                         <button class="nav-link text-danger fw-bold" data-bs-toggle="tab" data-bs-target="#danger" type="button">Danger Zone</button>
                     </li>
@@ -285,6 +288,60 @@
                             </div>
                         </div>
 
+                        <!-- TAB: STORAGE -->
+                        <?php if (!$isNew): ?>
+                        <div class="tab-pane fade" id="site-storage">
+                            <h5 class="mb-3 text-secondary">Screenshot Storage</h5>
+                            <p class="text-muted small">Visual assets captured during scans for this site.</p>
+                            
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <div class="card bg-light border-0 shadow-sm">
+                                        <div class="card-body">
+                                            <h6 class="text-muted small text-uppercase fw-bold"><i class="bi bi-map me-2"></i>User Journeys</h6>
+                                            <div class="d-flex justify-content-between align-items-end">
+                                                <div class="h3 mb-0" id="siteJourneySize">-</div>
+                                                <div class="text-muted small" id="siteJourneyCount">- files</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card bg-light border-0 shadow-sm">
+                                        <div class="card-body">
+                                            <h6 class="text-muted small text-uppercase fw-bold"><i class="bi bi-file-earmark-image me-2"></i>Static & Heuristic Pages</h6>
+                                            <div class="d-flex justify-content-between align-items-end">
+                                                <div class="h3 mb-0" id="sitePageSize">-</div>
+                                                <div class="text-muted small" id="sitePageCount">- files</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="card border-primary-subtle bg-primary-subtle bg-opacity-10 shadow-sm">
+                                        <div class="card-body d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="text-primary-emphasis small text-uppercase fw-bold mb-1">Total Site Usage</h6>
+                                                <div class="h2 mb-0 text-primary" id="siteTotalSize">-</div>
+                                            </div>
+                                            <button type="button" class="btn btn-outline-danger" onclick="purgeSiteScreenshots()">
+                                                <i class="bi bi-eraser-fill me-1"></i> Purge All Screenshots for Site
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="alert alert-info small d-flex">
+                                <i class="bi bi-info-circle-fill me-3 fs-4"></i>
+                                <div>
+                                    Deleting screenshots will free up server space but will remove visual evidence from existing issue reports. 
+                                    New screenshots will be captured during the next scheduled scan.
+                                </div>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+
                         <!-- TAB: DANGER ZONE -->
                         <?php if (!$isNew): ?>
                         <div class="tab-pane fade" id="danger">
@@ -496,4 +553,52 @@
                 status.innerHTML = '<span class="text-danger">Error contacting API.</span>';
             });
     });
+
+    // --- SITE STORAGE LOGIC ---
+    <?php if (!$isNew): ?>
+    function loadSiteStorage() {
+        fetch('/api/storage.php?action=stats')
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    const siteId = <?= (int)$id ?>;
+                    const siteData = data.sites.find(s => s.id == siteId);
+                    if (siteData) {
+                        const fmtSize = (bytes) => {
+                            const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+                            let b = Math.max(bytes, 0);
+                            let p = b > 0 ? Math.floor(Math.log(b) / Math.log(1024)) : 0;
+                            p = Math.min(p, units.length - 1);
+                            b /= Math.pow(1024, p);
+                            return b.toFixed(2) + ' ' + units[p];
+                        };
+
+                        document.getElementById('siteJourneySize').innerText = fmtSize(siteData.journey_size);
+                        document.getElementById('siteJourneyCount').innerText = siteData.journey_count.toLocaleString() + ' files';
+                        document.getElementById('sitePageSize').innerText = fmtSize(siteData.page_size);
+                        document.getElementById('sitePageCount').innerText = siteData.page_count.toLocaleString() + ' files';
+                        document.getElementById('siteTotalSize').innerText = siteData.total_size_fmt;
+                    }
+                }
+            });
+    }
+
+    window.purgeSiteScreenshots = function() {
+        if (confirm("Delete all screenshots for this site? Visual evidence will be removed until the next scan.")) {
+            fetch('/api/storage.php?action=clear_site&site_id=<?= (int)$id ?>')
+                .then(r => r.json())
+                .then(res => {
+                    if (res.success) {
+                        loadSiteStorage();
+                        alert("Screenshots purged successfully.");
+                    }
+                });
+        }
+    };
+
+    const storageTabBtn = document.getElementById('site-storage-tab');
+    if (storageTabBtn) {
+        storageTabBtn.addEventListener('shown.bs.tab', loadSiteStorage);
+    }
+    <?php endif; ?>
 </script>

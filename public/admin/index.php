@@ -296,6 +296,9 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         <li class="nav-item">
                             <button class="nav-link" id="schedule-tab" data-bs-toggle="tab" data-bs-target="#schedule" type="button" role="tab">Schedule Manager</button>
                         </li>
+                        <li class="nav-item">
+                            <button class="nav-link" id="storage-tab" data-bs-toggle="tab" data-bs-target="#storage" type="button" role="tab"><i class="bi bi-hdd-fill me-1"></i> Storage</button>
+                        </li>
                     </ul>
                 </div>
                 <div class="card-body">
@@ -683,6 +686,75 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                             </div>
                         </div>
 
+                        <!-- TAB 5: STORAGE MANAGER -->
+                        <div class="tab-pane fade" id="storage" role="tabpanel">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <div>
+                                    <h5>Visual Asset Storage</h5>
+                                    <p class="text-muted small mb-0">Monitor and manage screenshot storage across all sites.</p>
+                                </div>
+                                <button class="btn btn-danger btn-sm" onclick="clearAllScreenshots()"><i class="bi bi-trash3-fill me-1"></i> Kill Switch: Delete All</button>
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-4">
+                                    <div class="card bg-light border shadow-sm h-100">
+                                        <div class="card-body text-center">
+                                            <h6 class="text-muted small text-uppercase fw-bold">Total Screenshots</h6>
+                                            <div class="h2 mb-0" id="globalFileCount">-</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card bg-light border shadow-sm h-100">
+                                        <div class="card-body text-center">
+                                            <h6 class="text-muted small text-uppercase fw-bold">Disk Usage</h6>
+                                            <div class="h2 mb-0" id="globalDiskUsage">-</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card bg-light border shadow-sm h-100">
+                                        <div class="card-body">
+                                            <h6 class="text-muted small text-uppercase fw-bold text-center">System Capacity</h6>
+                                            <div class="progress mb-2" style="height: 10px;">
+                                                <div id="diskUsageBar" class="progress-bar bg-primary" role="progressbar" style="width: 0%"></div>
+                                            </div>
+                                            <div class="d-flex justify-content-between small text-muted">
+                                                <span id="diskFree">- free</span>
+                                                <span id="diskTotal">of -</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card border shadow-sm">
+                                <div class="card-header bg-white">
+                                    <h6 class="mb-0 small fw-bold text-muted text-uppercase">Storage Breakdown by Site</h6>
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover mb-0 align-middle">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Site Name</th>
+                                                    <th class="text-center">Journeys</th>
+                                                    <th class="text-center">Pages</th>
+                                                    <th class="text-center">Total Files</th>
+                                                    <th class="text-end">Storage Used</th>
+                                                    <th class="text-end">Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="storageTableBody">
+                                                <tr><td colspan="6" class="text-center py-4 text-muted">Loading stats...</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <style>
                             #adminScheduleGrid .slot {
                                 min-height: 40px;
@@ -702,7 +774,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                 border-radius: 3px;
                                 white-space: nowrap;
                                 overflow: hidden;
-                                text-truncate: ellipsis;
+                                text-overflow: ellipsis;
                                 display: block;
                                 background: #fff;
                                 border: 1px solid #ddd;
@@ -714,8 +786,12 @@ require_once __DIR__ . '/../includes/header.php'; ?>
 
                         <script>
                             document.addEventListener('DOMContentLoaded', function() {
-                                const grid = document.getElementById('adminScheduleGrid');
-                                const status = document.getElementById('scheduleStatus');
+                                const daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                                const daysFull = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                                
+                                // --- SCHEDULE MANAGER LOGIC ---
+                                const scheduleGrid = document.getElementById('adminScheduleGrid');
+                                const scheduleStatus = document.getElementById('scheduleStatus');
                                 let allSchedules = [];
 
                                 function loadAdminSchedules() {
@@ -730,12 +806,9 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                 }
 
                                 function renderAdminGrid() {
-                                    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
                                     let html = '';
-
-                                    // Header
                                     html += '<div class="bg-white"></div>';
-                                    days.forEach(d => html += `<div class="text-center fw-bold py-2 bg-white border-bottom">${d}</div>`);
+                                    daysShort.forEach(d => html += `<div class="text-center fw-bold py-2 bg-white border-bottom">${d}</div>`);
 
                                     for (let h = 0; h < 24; h++) {
                                         const timeLabel = `${h.toString().padStart(2, '0')}:00`;
@@ -773,7 +846,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                             `;
                                         }
                                     }
-                                    grid.innerHTML = html;
+                                    scheduleGrid.innerHTML = html;
                                 }
 
                                 window.handleDragStart = function(e, id) {
@@ -783,51 +856,36 @@ require_once __DIR__ . '/../includes/header.php'; ?>
 
                                 window.handleDrop = function(e, day, hour) {
                                     e.preventDefault();
-                                    const target = e.currentTarget;
-                                    target.classList.remove('drag-over');
+                                    e.currentTarget.classList.remove('drag-over');
                                     
                                     const siteId = e.dataTransfer.getData('text/plain');
                                     const site = allSchedules.find(s => s.id == siteId);
-                                    
                                     if (!site) return;
 
                                     const timeStr = `${hour.toString().padStart(2, '0')}:00`;
-                                    
-                                    // Update local state first for instant feedback
                                     const oldDay = site.day;
                                     const oldTime = site.time;
-                                    const oldFreq = site.frequency;
 
                                     site.day = day;
                                     site.time = timeStr;
-                                    // Normally keep frequency, but if they drag to a slot, we assume they want that slot.
-                                    // If it was daily, it stays daily but changes hour.
-                                    // If it was weekly, it stays weekly but changes day/hour.
-                                    
                                     renderAdminGrid();
-                                    status.innerText = `Updating schedule for ${site.name}...`;
+                                    scheduleStatus.innerText = `Updating schedule for ${site.name}...`;
 
-                                    fetch('/api/update_schedule.php', {
+                                    fetch('/api/schedules.php?action=update', {
                                         method: 'POST',
-                                        headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify({
-                                            id: siteId,
-                                            day: day,
-                                            time: timeStr,
-                                            frequency: site.frequency
-                                        })
+                                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                                        body: `id=${site.id}&day=${day}&time=${encodeURIComponent(timeStr)}`
                                     })
                                     .then(r => r.json())
-                                    .then(data => {
-                                        if (data.success) {
-                                            status.innerText = `Updated ${site.name} to ${days[day]} at ${timeStr}.`;
-                                            setTimeout(() => status.innerText = 'Showing all active schedules.', 3000);
+                                    .then(res => {
+                                        if(res.success) {
+                                            scheduleStatus.innerText = `Updated ${site.name} to ${daysFull[day]} at ${timeStr}.`;
+                                            setTimeout(() => scheduleStatus.innerText = 'Showing all active schedules.', 3000);
                                         } else {
-                                            // Revert on failure
+                                            alert("Failed to update schedule: " + res.message);
                                             site.day = oldDay;
                                             site.time = oldTime;
                                             renderAdminGrid();
-                                            alert('Error updating schedule: ' + data.error);
                                         }
                                     })
                                     .catch(err => {
@@ -838,13 +896,89 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                     });
                                 };
 
-                                // Load on tab click if not already loaded
-                                document.getElementById('schedule-tab').addEventListener('shown.bs.tab', () => {
-                                    loadAdminSchedules();
-                                });
+                                // --- STORAGE MANAGER LOGIC ---
+                                function loadStorageStats() {
+                                    fetch('/api/storage.php?action=stats')
+                                        .then(r => r.json())
+                                        .then(data => {
+                                            if (data.success) {
+                                                document.getElementById('globalFileCount').innerText = data.global.count.toLocaleString();
+                                                document.getElementById('globalDiskUsage').innerText = data.global.size_fmt;
+                                                
+                                                const bar = document.getElementById('diskUsageBar');
+                                                bar.style.width = data.global.usage_pct + '%';
+                                                bar.classList.remove('bg-primary', 'bg-warning', 'bg-danger');
+                                                if (data.global.usage_pct > 90) bar.classList.add('bg-danger');
+                                                else if (data.global.usage_pct > 70) bar.classList.add('bg-warning');
+                                                else bar.classList.add('bg-primary');
 
-                                // Expose for drop handler
-                                window.days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+                                                document.getElementById('diskFree').innerText = data.global.disk_free_fmt + ' free';
+                                                document.getElementById('diskTotal').innerText = 'of ' + data.global.disk_total_fmt;
+
+                                                const tbody = document.getElementById('storageTableBody');
+                                                if (data.sites.length === 0) {
+                                                    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">No site data found.</td></tr>';
+                                                    return;
+                                                }
+
+                                                let html = '';
+                                                data.sites.sort((a, b) => b.total_size - a.total_size);
+                                                data.sites.forEach(site => {
+                                                    html += `
+                                                        <tr>
+                                                            <td>
+                                                                <div class="fw-bold">${site.name}</div>
+                                                                <div class="small text-muted">ID: ${site.id}</div>
+                                                            </td>
+                                                            <td class="text-center">
+                                                                <span class="badge bg-light text-dark border">${site.journey_count} files</span>
+                                                            </td>
+                                                            <td class="text-center">
+                                                                <span class="badge bg-light text-dark border">${site.page_count} files</span>
+                                                            </td>
+                                                            <td class="text-center"><div class="fw-bold">${site.total_count}</div></td>
+                                                            <td class="text-end"><div class="fw-bold text-primary">${site.total_size_fmt}</div></td>
+                                                            <td class="text-end">
+                                                                <button class="btn btn-outline-danger btn-sm" onclick="clearSiteScreenshots(${site.id}, '${site.name}')">
+                                                                    <i class="bi bi-eraser"></i> Purge
+                                                                </button>
+                                                            </td>
+                                                        </tr>`;
+                                                });
+                                                tbody.innerHTML = html;
+                                            }
+                                        });
+                                }
+
+                                window.clearAllScreenshots = function() {
+                                    if (confirm("CRITICAL WARNING: This will delete EVERY screenshot captured across ALL sites. This action cannot be undone.\n\nAre you absolutely sure?")) {
+                                        fetch('/api/storage.php?action=clear_all')
+                                            .then(r => r.json())
+                                            .then(res => {
+                                                if (res.success) {
+                                                    loadStorageStats();
+                                                    alert("All screenshots have been deleted.");
+                                                }
+                                            });
+                                    }
+                                };
+
+                                window.clearSiteScreenshots = function(id, name) {
+                                    if (confirm(`Delete all screenshots for site "${name}"?`)) {
+                                        fetch(`/api/storage.php?action=clear_site&site_id=${id}`)
+                                            .then(r => r.json())
+                                            .then(res => {
+                                                if (res.success) loadStorageStats();
+                                            });
+                                    }
+                                };
+
+                                // Event Listeners for Tab Show
+                                document.getElementById('schedule-tab').addEventListener('shown.bs.tab', loadAdminSchedules);
+                                document.getElementById('storage-tab').addEventListener('shown.bs.tab', loadStorageStats);
+
+                                // Initial Load
+                                loadAdminSchedules();
                             });
                         </script>
                     </div>
@@ -852,8 +986,4 @@ require_once __DIR__ . '/../includes/header.php'; ?>
             </div>
         </div>
     </div>
-    
-    <!-- Bootstrap JS for Tabs -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
