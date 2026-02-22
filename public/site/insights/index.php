@@ -1,22 +1,10 @@
 <?php
-require_once __DIR__ . '/../../../vendor/autoload.php';
-use App\ViolationRepository;
-
-$site_id = (int)$_GET['site_id'];
-$repo = new ViolationRepository(new \App\Database(__DIR__ . '/../../../db/database.sqlite'));
-$site = $repo->getSite($site_id);
-
-if (!$site) {
-    die("Site not found");
-}
+require_once __DIR__ . '/../boot.php';
 
 $view = 'insights';
-$breadcrumbs = [
-    ['label' => 'Home', 'url' => '/'],
-    ['label' => $site['name'], 'url' => "/site/{$site_id}/"],
-    ['label' => 'Best Practice Insights']
-];
+$breadcrumbs[] = ['label' => 'Best Practice Insights'];
 
+require_once __DIR__ . '/../../includes/header.php';
 require_once __DIR__ . '/../../includes/site_header.php';
 ?>
 

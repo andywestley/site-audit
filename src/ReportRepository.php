@@ -100,6 +100,10 @@ class ReportRepository {
     public function getPagesWithViolation(int $siteId, string $code, bool $includeJourneys = false): array {
         return $this->violationRepo->getPagesWithViolation($siteId, $code, $includeJourneys);
     }
+
+    public function getPagesWithLighthouse(int $siteId): array {
+        return $this->violationRepo->getPagesWithLighthouse($siteId);
+    }
     
     public function getIssueMessage(string $code): string {
         return $this->violationRepo->getIssueMessage($code);
