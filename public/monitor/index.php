@@ -389,14 +389,14 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                     <div class="d-flex justify-content-between align-items-center">
                                         <div class="text-truncate" style="max-width: 85%;">
                                             <div class="d-flex align-items-center gap-2 mb-1">
-                                                <small class="text-white-50 fw-bold" style="font-size: 0.7em; letter-spacing: 0.05em;">WORKER #${shortId}</small>
-                                                <small class="text-white-50 opacity-50" style="font-size: 0.7em;">${worker.hostname}:${worker.pid}</small>
+                                                <small class="text-info fw-bold" style="font-size: 0.75em; letter-spacing: 0.05em;">WORKER #${shortId}</small>
+                                                <small class="text-white-50" style="font-size: 0.7em;">${worker.hostname}:${worker.pid}</small>
                                             </div>
-                                            <div class="${statusColor} fw-bold" style="font-size: 0.95em;">${jobLabel}</div>
+                                            <div class="${statusColor} fw-bold" style="font-size: 1.0em;">${jobLabel}</div>
                                         </div>
                                         <div class="d-flex flex-column align-items-end">
                                             <div class="spinner-grow spinner-grow-sm ${activeJob ? 'text-success' : 'text-secondary'} mb-1" role="status" style="width: 0.6rem; height: 0.6rem;"></div>
-                                            <small class="text-white-50" style="font-size: 0.65em;">Seen ${lastSeen}</small>
+                                            <small class="text-light opacity-75" style="font-size: 0.7em;">Seen ${lastSeen}</small>
                                         </div>
                                     </div>
                                 </li>

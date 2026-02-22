@@ -163,6 +163,26 @@ class Database {
         });
     }
 
+    updateLighthouseScores(id, data) {
+        return new Promise((resolve, reject) => {
+            const sql = `UPDATE pages SET 
+                lighthouse_perf = ?, 
+                lighthouse_seo = ?, 
+                lighthouse_bp = ? 
+                WHERE id = ?`;
+
+            this.db.run(sql, [data.performance || 0, data.seo || 0, data.bestPractices || 0, id], (err) => {
+                if (err) {
+                    logger.error(`Failed to update Lighthouse scores for page ${id}: ${err.message}`);
+                    resolve();
+                } else {
+                    resolve();
+                }
+            });
+        });
+    }
+
+
     clearIssues(pageId) {
         return new Promise((resolve, reject) => {
             this.db.serialize(() => {
