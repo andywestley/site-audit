@@ -11,6 +11,10 @@ class LighthouseScanner {
             const browser = page.browser();
             const endpoint = browser.wsEndpoint();
 
+            // Extract port for dynamic discovery
+            const wsUrl = new URL(endpoint);
+            const port = wsUrl.port;
+
             // Lighthouse 10+ support for puppeteer browsers via wsEndpoint
             // Note: We need to pass it in the flags or settings depending on LH version.
             // Using the recommended pattern for LH 10+
@@ -24,7 +28,7 @@ class LighthouseScanner {
             };
 
             const result = await lighthouse(url, {
-                browserEndpoint: endpoint,
+                port: port,
                 disableStorageReset: true,
                 output: 'json'
             }, config);
