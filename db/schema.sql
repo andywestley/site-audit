@@ -30,6 +30,11 @@ CREATE TABLE IF NOT EXISTS pages (
     interactivity_score INTEGER,
     interactivity_details TEXT, -- JSON
     force_passive INTEGER DEFAULT 0,
+    priority INTEGER DEFAULT 0,
+    worker_id TEXT,
+    lighthouse_perf INTEGER,
+    lighthouse_seo INTEGER,
+    lighthouse_bp INTEGER,
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE,
     UNIQUE(site_id, url)
 );
@@ -44,6 +49,7 @@ CREATE TABLE IF NOT EXISTS issues (
     context TEXT,
     wcag_criteria TEXT,
     line_number INTEGER,
+    source_type TEXT DEFAULT 'static',
     FOREIGN KEY(page_id) REFERENCES pages(id) ON DELETE CASCADE
 );
 
