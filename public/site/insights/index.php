@@ -44,7 +44,6 @@ require __DIR__ . '/../../includes/site_dashboard.php';
                         <th class="text-center">Performance</th>
                         <th class="text-center">Best Practices</th>
                         <th class="text-center">SEO</th>
-                        <th class="text-end pe-3">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -62,7 +61,7 @@ require __DIR__ . '/../../includes/site_dashboard.php';
                     ?>
                         <tr>
                             <td class="ps-3">
-                                <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/" class="fw-bold d-block text-truncate" style="max-width: 400px;"><?= htmlspecialchars($p['url']) ?></a>
+                                <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/" class="fw-bold d-block text-primary"><?= htmlspecialchars($p['url']) ?></a>
                             </td>
                             <td class="text-center">
                                 <span class="badge bg-<?= $perfColor ?>"><?= $p['lighthouse_perf'] ?? '-' ?></span>
@@ -73,11 +72,8 @@ require __DIR__ . '/../../includes/site_dashboard.php';
                             <td class="text-center">
                                 <span class="badge bg-<?= $seoColor ?>"><?= $p['lighthouse_seo'] ?? '-' ?></span>
                             </td>
-                            <td class="text-end pe-3">
-                                <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/" class="btn btn-sm btn-outline-primary">Details</a>
-                            </td>
                         </tr>
-                    <?php endforeach; endif; ?>
+<?php endforeach; endif; ?>
                 </tbody>
             </table>
         </div>
