@@ -7,6 +7,7 @@ use App\Database;
 use App\Auth;
 
 $db = new Database(__DIR__ . '/../../../db/database.sqlite');
+$auth = new Auth($db);
 $auth->requireLogin();
 
 $pdo = $db->getPdo();
@@ -26,9 +27,6 @@ $site_id = $journey['site_id'];
 $steps = json_decode($journey['steps'], true);
 $stepCount = is_array($steps) ? count($steps) : 0;
 
-// Validate Step Index
-if ($stepIndex < 1) $stepIndex = 1;
-if ($stepIndex > $stepCount + 1) $stepIndex = $stepCount + 1; // Allow going to end? Actually step count is usually 0-indexed in array but let's stick to 1-based Loop
 
 // Data Prep
 // We need to find the specific issues for this step.

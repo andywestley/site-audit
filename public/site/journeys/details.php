@@ -296,8 +296,12 @@ include __DIR__ . '/../../includes/header.php';
                                 <tr>
                                     <td class="ps-4">
                                         <div class="d-flex align-items-center">
-                                            <img src="<?= $thumb ?>" class="rounded border me-3" style="width: 60px; height: 40px; object-fit: cover;" onerror="this.src='https://placehold.co/60x40?text=...'">
-                                            <span class="badge bg-secondary rounded-pill">Step <?= $i ?></span>
+                                            <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/step/<?= $i ?>/index.php">
+                                                <img src="<?= $thumb ?>" class="rounded border me-3" style="width: 60px; height: 40px; object-fit: cover;" onerror="this.src='https://placehold.co/60x40?text=...'">
+                                            </a>
+                                            <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/step/<?= $i ?>/index.php" class="fw-bold text-dark text-decoration-none">
+                                                Step <?= $i ?>
+                                            </a>
                                         </div>
                                     </td>
                                     <td>
