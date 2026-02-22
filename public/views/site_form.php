@@ -557,14 +557,15 @@
     // --- SITE STORAGE LOGIC ---
     <?php if (!$isNew): ?>
     function loadSiteStorage() {
+        const siteId = <?= (int)$id ?>;
         fetch('/api/storage.php?action=stats')
             .then(r => r.json())
             .then(data => {
-                if (data.success) {
-                    const siteId = <?= (int)$id ?>;
+                if (data.success && data.sites) {
                     const siteData = data.sites.find(s => s.id == siteId);
                     if (siteData) {
                         const fmtSize = (bytes) => {
+                            if (!bytes || bytes === 0) return '0 B';
                             const units = ['B', 'KB', 'MB', 'GB', 'TB'];
                             let b = Math.max(bytes, 0);
                             let p = b > 0 ? Math.floor(Math.log(b) / Math.log(1024)) : 0;
@@ -574,13 +575,14 @@
                         };
 
                         document.getElementById('siteJourneySize').innerText = fmtSize(siteData.journey_size);
-                        document.getElementById('siteJourneyCount').innerText = siteData.journey_count.toLocaleString() + ' files';
+                        document.getElementById('siteJourneyCount').innerText = (siteData.journey_count || 0).toLocaleString() + ' files';
                         document.getElementById('sitePageSize').innerText = fmtSize(siteData.page_size);
-                        document.getElementById('sitePageCount').innerText = siteData.page_count.toLocaleString() + ' files';
-                        document.getElementById('siteTotalSize').innerText = siteData.total_size_fmt;
+                        document.getElementById('sitePageCount').innerText = (siteData.page_count || 0).toLocaleString() + ' files';
+                        document.getElementById('siteTotalSize').innerText = siteData.total_size_fmt || '0 B';
                     }
                 }
-            });
+            })
+            .catch(err => console.error('Error loading storage stats:', err));
     }
 
     window.purgeSiteScreenshots = function() {
@@ -599,6 +601,10 @@
     const storageTabBtn = document.getElementById('site-storage-tab');
     if (storageTabBtn) {
         storageTabBtn.addEventListener('shown.bs.tab', loadSiteStorage);
+        // Load immediately if already active
+        if (storageTabBtn.classList.contains('active')) {
+            loadSiteStorage();
+        }
     }
     <?php endif; ?>
 </script>

@@ -52,6 +52,7 @@ if ($action === 'stats') {
     $siteBreakdown = [];
     foreach ($siteNames as $id => $name) {
         $siteBreakdown[$id] = [
+            'id' => $id,
             'name' => $name,
             'journey_size' => 0,
             'journey_count' => 0,
