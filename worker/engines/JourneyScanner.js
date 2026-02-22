@@ -43,8 +43,11 @@ class JourneyScanner {
                 // Slight wait to allow initial cookies/overlays to settle
                 await new Promise(r => setTimeout(r, 500));
                 await page.screenshot({ path: path.join(dir, 'step_0.jpg'), type: 'jpeg', quality: 60 });
+                logger.info(`Screenshot captured: step_0.jpg`);
+                if (options.scanLog) options.scanLog.push(`Screenshot captured: step_0.jpg`);
             } catch (snapErr) {
                 logger.warn(`Could not capture screenshot for Initial Load: ${snapErr.message}`);
+                if (options.scanLog) options.scanLog.push(`Warning: Screenshot failed for Initial Load: ${snapErr.message}`);
             }
         }
 
@@ -111,8 +114,11 @@ class JourneyScanner {
                         const dir = path.join(__dirname, '..', '..', 'public', 'data', 'screenshots', journey.id.toString());
                         if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
                         await page.screenshot({ path: path.join(dir, `step_${i + 1}.jpg`), type: 'jpeg', quality: 60 });
+                        logger.info(`Screenshot captured: step_${i + 1}.jpg`);
+                        if (options.scanLog) options.scanLog.push(`Screenshot captured: step_${i + 1}.jpg`);
                     } catch (snapErr) {
                         logger.warn(`Could not capture screenshot for Step ${i + 1}: ${snapErr.message}`);
+                        if (options.scanLog) options.scanLog.push(`Warning: Screenshot failed for Step ${i + 1}: ${snapErr.message}`);
                     }
                 }
             } catch (stepErr) {

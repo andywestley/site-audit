@@ -290,7 +290,7 @@ include __DIR__ . '/../../includes/header.php';
                                      $errCount = count(array_filter($localIssues, fn($x) => $x['type'] === 'error'));
                                      $warnCount = count(array_filter($localIssues, fn($x) => $x['type'] !== 'error'));
                                      
-                                     $thumb = "data/screenshots/$journeyId/step_$i.jpg";
+                                     $thumb = "/data/screenshots/$journeyId/step_$i.jpg";
                                 ?>
                                 <tr>
                                     <td class="ps-4">

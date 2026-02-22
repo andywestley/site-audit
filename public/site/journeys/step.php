@@ -115,7 +115,7 @@ $prevUrl = ($currentStepIdx > 0) ? "/site/$site_id/journeys/$journeyId/step/" . 
 $nextUrl = ($currentStepIdx < $stepCount) ? "/site/$site_id/journeys/$journeyId/step/" . ($currentStepIdx + 1) . "/index.php" : null;
 
 // Screenshot
-$screenshotPath = "data/screenshots/$journeyId/step_$currentStepIdx.jpg";
+$screenshotPath = "/data/screenshots/$journeyId/step_$currentStepIdx.jpg";
 
 $pageTitle = "Journey Step $currentStepIdx: " . htmlspecialchars($journey['name']);
 
