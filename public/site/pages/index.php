@@ -8,10 +8,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         $idsStr = implode(',', array_map('intval', $pageIds));
         if ($_POST['action'] === 'approve_pages') {
             $db->getPdo()->exec("UPDATE pages SET status = 'queued' WHERE id IN ($idsStr)");
-            header("Location: index.php?msg=approved"); exit;
+            header("Location: ./?msg=approved"); exit;
         } elseif ($_POST['action'] === 'delete_pages') {
             $db->getPdo()->exec("DELETE FROM pages WHERE id IN ($idsStr)");
-            header("Location: index.php?filter=discovered&msg=deleted"); exit;
+            header("Location: ./?filter=discovered&msg=deleted"); exit;
         }
     }
 }

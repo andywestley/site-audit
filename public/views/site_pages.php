@@ -169,7 +169,7 @@ if (!($isAjax ?? false)): ?>
                                 </td>
                             <?php endif; ?>
                             <td>
-                                <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/index.php" class="text-decoration-none fw-bold">
+                                <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/" class="text-decoration-none fw-bold">
                                     <?= htmlspecialchars($p['display_url'] ?? $p['url']) ?>
                                 </a>
                             </td>
@@ -178,7 +178,7 @@ if (!($isAjax ?? false)): ?>
                             </td>
                             <td>
                                 <?php if ($p['status'] === 'scanned'): ?>
-                                    <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/index.php" class="text-decoration-none">
+                                    <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/" class="text-decoration-none">
                                         <?= $p['issue_count'] ?>
                                     </a>
                                 <?php elseif ($p['status'] === 'error'): ?>
@@ -377,7 +377,30 @@ if (!($isAjax ?? false)): ?>
                 // will reset the container to the non-loading state from PHP
                 
                 // Update URL without reload to keep shareable links
-                const newUrl = window.location.pathname + '?' + query;
+                let newUrl = window.location.pathname;
+                
+                // If we have a page number > 1, use the folder format
+                if (state.page > 1) {
+                    // Remove existing /page/N/ if present to avoid nesting
+                    newUrl = newUrl.replace(/\/page\/[0-9]+\/?$/, '');
+                    if (!newUrl.endsWith('/')) newUrl += '/';
+                    newUrl += 'page/' + state.page + '/';
+                } else {
+                    // Remove /page/N/ if we're on page 1
+                    newUrl = newUrl.replace(/\/page\/[0-9]+\/?$/, '');
+                    if (!newUrl.endsWith('/')) newUrl += '/';
+                }
+
+                // Add other params as query string
+                const queryParams = new URLSearchParams({...state});
+                queryParams.delete('page');
+                queryParams.delete('id'); // ID is in the path
+                
+                const queryString = queryParams.toString();
+                if (queryString) {
+                    newUrl += '?' + queryString;
+                }
+
                 window.history.replaceState(state, '', newUrl);
 
                 // Restore focus to search input if it was active
