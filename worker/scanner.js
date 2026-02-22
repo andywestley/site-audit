@@ -11,6 +11,8 @@ const ConsentManager = require('./managers/ConsentManager');
 const Crawler = require('./engines/Crawler');
 const StaticScanner = require('./engines/StaticScanner');
 const HeuristicsScanner = require('./engines/HeuristicsScanner');
+const LighthouseScanner = require('./engines/LighthouseScanner');
+const BrowserManager = require('./managers/BrowserManager');
 const JourneyScanner = require('./engines/JourneyScanner');
 const JsDomScanner = require('./engines/JsDomScanner');
 
@@ -107,9 +109,16 @@ class Scanner {
                 await this.captureVisuals(page, options.pageId, options);
             }
 
+            // --- LIGHTHOUSE SCAN (Insights) ---
+            let lighthouseIssues = [];
+            if (options.includeBestPractices) {
+                if (options.scanLog) options.scanLog.push("Running Lighthouse (Insights) lens...");
+                lighthouseIssues = await LighthouseScanner.run(page, options);
+            }
+
             // --- MERGE RESULTS ---
             if (options.scanLog) options.scanLog.push(`Merging results... Scan Complete.`);
-            const finalIssues = [...axeIssues, ...heuristicIssues];
+            const finalIssues = [...axeIssues, ...heuristicIssues, ...lighthouseIssues];
 
             await BrowserManager.close(browser, page, options);
 

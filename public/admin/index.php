@@ -347,7 +347,8 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                 </div>
                                 
                                 <hr>
-                                <h5>Worker Settings</h5>
+                                <h5>The Quaternity: Worker & Insight Settings</h5>
+                                <p class="text-muted small">Configure how the background workers handle accessibility and quality audits.</p>
                                 <div class="mb-3">
                                     <label class="form-label">Node Executable Path (Optional)</label>
                                     <input type="text" name="node_binary_path" class="form-control" placeholder="e.g. /opt/plesk/node/24/bin/node" value="<?= htmlspecialchars($settings['node_binary_path'] ?? '') ?>">
@@ -360,8 +361,9 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                 </div>
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Batch Limit</label>
+                                        <label class="form-label">Batch Limit (per worker run)</label>
                                         <input type="number" name="worker_limit" class="form-control" value="<?= $settings['worker_limit'] ?>" min="1" max="100">
+                                        <div class="form-text">Pages processed per worker instance.</div>
                                     </div>
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Scan Delay (sec)</label>
@@ -412,7 +414,8 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                 <div class="mb-3 form-check">
                                     <input type="hidden" name="include_best_practices" value="0">
                                     <input type="checkbox" name="include_best_practices" value="1" class="form-check-input" id="bpCheck" <?= ($settings['include_best_practices'] ?? 1) == 1 ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="bpCheck">Include Best Practice Checks</label>
+                                    <label class="form-check-label" for="bpCheck">Include Best Practice Insights (Lighthouse)</label>
+                                    <div class="form-text">Adds Performance, SEO, and Quality audits to Every scan. Adds ~20s per page.</div>
                                 </div>
 
                                 <button type="submit" class="btn btn-primary mt-2">Save Configuration</button>

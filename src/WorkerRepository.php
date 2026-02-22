@@ -20,9 +20,9 @@ class WorkerRepository {
         ];
     }
 
-    public function getCurrentJob(): ?array {
+    public function getActiveJobs(): array {
         $stmt = $this->pdo->query("
-            SELECT p.id, p.url, s.name as site_name, s.id as site_id,
+            SELECT p.id, p.url, p.worker_id, s.name as site_name, s.id as site_id,
                    CASE 
                         WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
                         ELSE p.url 
@@ -31,15 +31,15 @@ class WorkerRepository {
             JOIN sites s ON p.site_id = s.id 
             LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
             WHERE p.status = 'processing' 
-            LIMIT 1
+            ORDER BY p.last_checked DESC
         ");
-        $job = $stmt->fetch(PDO::FETCH_ASSOC);
+        $jobs = $stmt->fetchAll(PDO::FETCH_ASSOC);
         
-        if ($job) {
+        foreach ($jobs as &$job) {
             $job['link_url'] = "/site/{$job['site_id']}/pages/{$job['id']}/index.php";
         }
         
-        return $job ?: null;
+        return $jobs;
     }
 
     public function getWorkerLastRun() {

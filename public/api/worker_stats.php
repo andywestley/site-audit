@@ -15,10 +15,13 @@ $queued = $stats['queued'];
 $processing = $stats['processing'];
 
 // 2. Currently Processing
-$currentJob = ($processing > 0) ? $repo->getCurrentJob() : null;
+$activeJobs = $repo->getActiveJobs();
 
 // 2.5 Heartbeat
 $lastRun = $repo->getWorkerLastRun();
+
+// 2.6 Worker Limit
+$workerLimit = $pdo->query("SELECT value FROM settings WHERE key = 'worker_limit'")->fetchColumn() ?: 10;
 
 // 2.6 Queued List
 $qPage = isset($_GET['q_page']) ? (int)$_GET['q_page'] : 1;
@@ -39,14 +42,15 @@ $systemStats = $repo->getSystemStats();
 echo json_encode([
     'queued' => $queued,
     'processing_count' => $processing,
-    'current_job' => $currentJob,
+    'active_jobs' => $activeJobs,
     'recent_jobs' => $recentJobs,
     'worker_last_run' => $lastRun,
+    'worker_limit' => (int)$workerLimit,
     'queued_list' => $queuedList,
     'queued_pagination' => [
         'current_page' => $qPage,
         'limit' => $qLimit,
-        'total_queued' => $queued + $stats['new'] // Queued + New are both in the list
+        'total_queued' => $queued + $stats['new'] 
     ],
     'crawler_status' => $crawlerStatus,
     'system_stats' => $systemStats

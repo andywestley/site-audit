@@ -52,12 +52,15 @@
         <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/issues/index.php">Issues</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link <?= $view === 'pages' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/pages/index.php">Pages</a>
+        <a class="nav-link <?= $view === 'pages' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/pages/index.php">Page Accessibility</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link <?= $view === 'journeys' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/journeys/index.php"><i class="bi bi-diagram-3 me-2"></i>Journeys</a>
+        <a class="nav-link <?= $view === 'journeys' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/journeys/index.php"><i class="bi bi-diagram-3 me-2"></i>Journey Accessibility</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link <?= $view === 'heuristics' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/heuristics/index.php">Passive</a>
+        <a class="nav-link <?= $view === 'heuristics' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/heuristics/index.php">Heuristic Accessibility</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link <?= $view === 'insights' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/insights/index.php"><i class="bi bi-lightbulb me-2"></i>Best Practice Insights</a>
     </li>
 </ul>

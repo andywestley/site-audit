@@ -10,6 +10,7 @@ console.log("DEBUG: Loaded Logger");
 const logger = new Logger();
 
 const puppeteer = require('puppeteer');
+const os = require('os');
 
 let workerLimit = 10; // Default
 let jobsProcessed = 0;
@@ -23,21 +24,23 @@ async function run() {
     // 1. Connect DB
     await db.connect();
 
-    // 1b. Check Locking (Single Instance)
+    // 1b. Multi-Worker Identity & Registration
+    const workerId = `${os.hostname()}-${process.pid}`;
+    db.setWorkerId(workerId);
+    logger.info(`Worker ID: ${workerId}`);
+
     try {
         const lastRun = await db.getSetting('worker_last_run', 0);
         const nowSec = Math.floor(Date.now() / 1000);
         const diff = nowSec - lastRun;
 
-        // 1-minute lock (60 seconds) - Check if another worker is ACTIVE
-        if (diff < 60) {
-            logger.info(`Worker Active: Another process updated heartbeat ${diff}s ago. Aborting to prevent overlap.`);
-            process.exit(0);
-        } else {
-            logger.info(`Worker Lock Check Passed: No active process found (Last heartbeat was ${diff}s ago).`);
+        // Relaxed lock: Only warn if heartbeat is extremely recent, but don't exit
+        // This allows multiple workers to start simultaneously.
+        if (diff < 5) {
+            logger.debug(`Concurrent worker detected (last heartbeat ${diff}s ago). Proceeding in multi-worker mode.`);
         }
     } catch (e) {
-        logger.warn(`Worker Lock Check Failed (Proceeding cautiously): ${e.message}`);
+        logger.warn(`Worker Check Failed (Proceeding): ${e.message}`);
     }
 
     // 2. Heartbeat (Startup)
@@ -48,11 +51,9 @@ async function run() {
     await db.resetStuckJobs();
 
     // 3. Get Settings
-    workerLimit = await db.getSetting('worker_limit', 10);
-    const logSizeMB = await db.getSetting('log_max_size', 5);
-    Logger.setMaxSize(logSizeMB * 1024 * 1024);
+    const includeBestPractices = await db.getSetting('include_best_practices', 1);
 
-    logger.info(`Worker Config: Limit=${workerLimit}, MaxLogSize=${logSizeMB}MB`);
+    logger.info(`Worker Config: Limit=${workerLimit}, MaxLogSize=${logSizeMB}MB, BestPractices=${includeBestPractices}`);
 
     // 3.5 Launch Shared Browser
     try {
@@ -145,6 +146,7 @@ async function processNextJob() {
                     cookieStrategy: page.cookie_strategy,
                     browser: sharedBrowser,
                     forcePassive: !!page.force_passive,
+                    includeBestPractices: !!includeBestPractices,
                     onCookieDetected: async (platform, selector) => {
                         logger.info(`Job [${page.id}] Detected cookie platform: ${platform}`);
                         await db.updateSiteCookieDetection(page.site_id, platform, selector);
@@ -171,6 +173,20 @@ async function processNextJob() {
                 }
                 // Remove from standard issues list
                 issues.splice(interactivityIssueIndex, 1);
+            }
+
+            // Extract Lighthouse Metrics
+            const lighthouseMetricIndex = issues.findIndex(i => i.code === 'METRIC_LIGHTHOUSE');
+            if (lighthouseMetricIndex !== -1) {
+                const metric = issues[lighthouseMetricIndex];
+                try {
+                    const data = JSON.parse(metric.message);
+                    await db.updateLighthouseScores(page.id, data);
+                    logger.info(`Job [${page.id}] Lighthouse Scores Saved: ${JSON.stringify(data)}`);
+                } catch (e) {
+                    logger.warn(`Failed to parse Lighthouse Metric for [${page.id}]: ${e.message}`);
+                }
+                issues.splice(lighthouseMetricIndex, 1);
             }
 
             logger.info(`Final Issue List for [${page.id}]: ${issues.map(i => i.code).join(', ')}`);

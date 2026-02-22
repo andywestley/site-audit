@@ -115,7 +115,7 @@ class ViolationRepository {
 
     public function getAllViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
         // Union of all three types
-        $params = [$siteId, $siteId, $siteId];
+        $params = [$siteId, $siteId, $siteId, $siteId]; // Added 4th param for Lighthouse
         $filterClause = "";
         
         if ($wcagFilter) {
@@ -129,6 +129,7 @@ class ViolationRepository {
                         $params[] = "%$tag%"; 
                         $params[] = "%$tag%";
                         $params[] = "%$tag%";
+                        $params[] = "%$tag%"; // Added for Lighthouse
                     }
                 }
                 if (!empty($clauses)) {
@@ -166,6 +167,14 @@ class ViolationRepository {
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 WHERE p.site_id = ? AND p.url LIKE 'JOURNEY:%' AND i.status IN ('active', 'needs_review')
+
+                UNION ALL
+
+                -- Insights (Lighthouse)
+                SELECT i.code, i.message, i.wcag_criteria, 'lighthouse' as source_type, i.page_id
+                FROM issues i 
+                JOIN pages p ON i.page_id = p.id 
+                WHERE p.site_id = ? AND i.source_type = 'lighthouse' AND i.status IN ('active', 'needs_review')
             ) as combined
             WHERE 1=1 $filterClause
             GROUP BY code, message
@@ -454,6 +463,13 @@ class ViolationRepository {
         ";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([$siteId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getPagesWithLighthouse($site_id) {
+        $sql = "SELECT id, url, lighthouse_perf, lighthouse_seo, lighthouse_bp FROM pages WHERE site_id = ? AND (lighthouse_perf IS NOT NULL OR lighthouse_seo IS NOT NULL OR lighthouse_bp IS NOT NULL) ORDER BY url ASC";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$site_id]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }

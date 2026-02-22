@@ -13,7 +13,12 @@ class BrowserManager {
 
         return await puppeteer.launch({
             headless: true,
-            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+            args: [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-dev-shm-usage',
+                '--remote-debugging-port=9222'
+            ]
         });
     }
 

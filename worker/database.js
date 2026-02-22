@@ -9,6 +9,11 @@ const DB_PATH = path.resolve(__dirname, '../db/database.sqlite');
 class Database {
     constructor() {
         this.db = null;
+        this.workerId = null;
+    }
+
+    setWorkerId(id) {
+        this.workerId = id;
     }
 
     connect() {
@@ -39,22 +44,49 @@ class Database {
 
     getQueuedJob() {
         return new Promise((resolve, reject) => {
-            // Priority: processing (stuck?) > new > queued
-            // JOIN with sites to get configuration
-            const sql = `
-                SELECT p.*, s.cookie_selector, s.extra_css, s.cookie_strategy 
-                FROM pages p
-                JOIN sites s ON p.site_id = s.id
-                WHERE p.status IN ('new', 'queued') 
-                ORDER BY p.priority DESC, p.last_checked ASC, p.id ASC
-                LIMIT 1
-            `;
-            this.db.get(sql, [], (err, row) => {
-                if (err) {
-                    logger.error(err.message);
-                    return reject(err);
-                }
-                resolve(row);
+            if (!this.workerId) {
+                return reject(new Error("Worker ID not set in database instance."));
+            }
+
+            this.db.serialize(() => {
+                // 1. Atomic Claim: Find first available and tag with workerId + processing
+                const claimSql = `
+                    UPDATE pages 
+                    SET status = 'processing', 
+                        worker_id = ?, 
+                        last_checked = ? 
+                    WHERE id = (
+                        SELECT p.id 
+                        FROM pages p
+                        WHERE p.status IN ('new', 'queued') 
+                        ORDER BY p.priority DESC, p.last_checked ASC, p.id ASC
+                        LIMIT 1
+                    )
+                `;
+                const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+                this.db.run(claimSql, [this.workerId, NOW], (err) => {
+                    if (err) {
+                        logger.error("Claim Error:", err.message);
+                        return resolve(null); // Return null instead of rejecting to keep worker loop alive
+                    }
+
+                    // 2. Fetch the claimed job
+                    const fetchSql = `
+                        SELECT p.*, s.cookie_selector, s.extra_css, s.cookie_strategy 
+                        FROM pages p
+                        JOIN sites s ON p.site_id = s.id
+                        WHERE p.worker_id = ? AND p.status = 'processing'
+                        LIMIT 1
+                    `;
+                    this.db.get(fetchSql, [this.workerId], (err2, row) => {
+                        if (err2) {
+                            logger.error("Fetch Claimed Job Error:", err2.message);
+                            return reject(err2);
+                        }
+                        resolve(row);
+                    });
+                });
             });
         });
     }
@@ -197,14 +229,16 @@ class Database {
     resetStuckJobs() {
         return new Promise((resolve, reject) => {
             // Only reset if it's been in 'processing' for more than 30 minutes
-            const sql = `UPDATE pages SET status = 'queued' WHERE status = 'processing' AND last_checked < datetime('now', '-30 minutes')`;
-            this.db.run(sql, [], (err) => {
-                if (err) {
-                    logger.error("Reset Stuck Jobs Error:", { error: err.message });
-                    reject(err);
-                } else {
-                    resolve();
-                }
+            this.db.serialize(() => {
+                const sql = `UPDATE pages SET status = 'queued', worker_id = NULL WHERE status = 'processing' AND last_checked < datetime('now', '-30 minutes')`;
+                this.db.run(sql, [], (err) => {
+                    if (err) {
+                        logger.error("Reset Stuck Jobs Error:", { error: err.message });
+                        reject(err);
+                    } else {
+                        resolve();
+                    }
+                });
             });
         });
     }

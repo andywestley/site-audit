@@ -8,6 +8,7 @@
     "axios": "^1.6.0",
     "html-to-docx": "^1.8.0",
     "jsdom": "^24.0.0",
+    "lighthouse": "^13.0.3",
     "puppeteer": "^24.0.0",
     "robots-parser": "^3.0.1",
     "sqlite3": "^5.1.7"

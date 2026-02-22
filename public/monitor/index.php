@@ -51,15 +51,17 @@ require_once __DIR__ . '/../includes/header.php'; ?>
             </div>
         </div>
 
-        <!-- 3. Active Worker Job -->
+        <!-- 3. Active Workers -->
         <div class="col-lg-3 col-md-6">
-            <div class="card text-white bg-success mb-3 h-100">
-                <div class="card-header">Active Worker Job</div>
-                <div class="card-body">
-                    <div id="activeJobContent">
-                        <h5 class="card-title">Idle</h5>
-                        <p class="card-text small">No job is currently being processed.</p>
-                    </div>
+            <div class="card text-white bg-dark mb-3 h-100">
+                <div class="card-header d-flex justify-content-between">
+                    <span>Active Workers</span>
+                    <span id="workerCountBadge" class="badge bg-light text-dark">-</span>
+                </div>
+                <div class="card-body p-0" style="max-height: 150px; overflow-y: auto;">
+                    <ul class="list-group list-group-flush small" id="activeWorkersList">
+                        <li class="list-group-item bg-transparent text-white border-secondary">Idle</li>
+                    </ul>
                 </div>
             </div>
         </div>
@@ -400,25 +402,33 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         }).join('');
                     }
 
-                    // Active Job
-                    const activeContainer = document.getElementById('activeJobContent');
-                    if (data.current_job) {
-                        const isJourney = data.current_job.url.startsWith('JOURNEY:');
-                        const displayUrl = data.current_job.display_url || data.current_job.url;
-                        const label = isJourney ? `<span class="badge bg-info text-dark me-1">Journey</span>${displayUrl.replace('Journey: ', '')}` : displayUrl;
+                    // Active Jobs (Workers)
+                    const workersList = document.getElementById('activeWorkersList');
+                    const workerBadge = document.getElementById('workerCountBadge');
+                    
+                    workerBadge.innerText = `${data.active_jobs.length} / ${data.worker_limit}`;
+                    
+                    if (data.active_jobs && data.active_jobs.length > 0) {
+                        workersList.innerHTML = data.active_jobs.map(job => {
+                            const isJourney = job.url.startsWith('JOURNEY:');
+                            const displayUrl = job.display_url || job.url;
+                            const label = isJourney ? `<span class="badge bg-info text-dark me-1" style="font-size: 0.7em;">J</span>${displayUrl.replace('Journey: ', '')}` : displayUrl;
+                            const workerShortId = job.worker_id ? job.worker_id.split('-').pop() : '??';
 
-                        activeContainer.innerHTML = `
-                            <h5 class="card-title blink">Processing...</h5>
-                            <p class="card-text">
-                                <strong>Site:</strong> ${data.current_job.site_name}<br>
-                                <strong>Target:</strong> <a href="${data.current_job.link_url || '#'}" class="text-white">${label}</a>
-                            </p>
-                        `;
+                            return `
+                                <li class="list-group-item bg-transparent text-white border-secondary py-1 px-2">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div class="text-truncate" style="max-width: 80%;">
+                                            <small class="d-block text-muted" style="font-size: 0.75em;">Worker #${workerShortId}</small>
+                                            <a href="${job.link_url || '#'}" class="text-white text-decoration-none" title="${job.url}">${label}</a>
+                                        </div>
+                                        <div class="spinner-grow spinner-grow-sm text-success" role="status" style="width: 0.7rem; height: 0.7rem;"></div>
+                                    </div>
+                                </li>
+                            `;
+                        }).join('');
                     } else {
-                        activeContainer.innerHTML = `
-                            <h5 class="card-title">Idle</h5>
-                            <p class="card-text">No page is currently being processed.</p>
-                        `;
+                        workersList.innerHTML = '<li class="list-group-item bg-transparent text-white border-secondary py-3 text-center opacity-50">All workers idle</li>';
                     }
 
                     // Recent Jobs

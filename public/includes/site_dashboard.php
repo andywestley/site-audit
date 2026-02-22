@@ -1,5 +1,42 @@
-<?php if ($view === 'issues' || $view === 'pages' || $view === 'journeys' || $view === 'heuristics'): ?>
-    <?php if ($view === 'heuristics'): ?>
+<?php if ($view === 'issues' || $view === 'pages' || $view === 'journeys' || $view === 'heuristics' || $view === 'insights'): ?>
+    <?php if ($view === 'insights'): ?>
+        <?php
+        $pages = $pages ?? $repo->getPagesWithLighthouse($site_id);
+        $avgPerf = !empty($pages) ? array_sum(array_column($pages, 'lighthouse_perf')) / count($pages) : 0;
+        $avgBP = !empty($pages) ? array_sum(array_column($pages, 'lighthouse_bp')) / count($pages) : 0;
+        $avgSEO = !empty($pages) ? array_sum(array_column($pages, 'lighthouse_seo')) / count($pages) : 0;
+        ?>
+        <!-- Insights Metrics Row -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card h-100 shadow-sm border-0 border-start border-4 border-success">
+                    <div class="card-body text-center d-flex flex-column justify-content-center">
+                        <h6 class="card-title text-muted text-uppercase small">Avg Performance</h6>
+                        <div class="display-4 fw-bold text-dark my-2"><?= round($avgPerf) ?></div>
+                        <small class="text-muted">Speed & Efficiency</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 shadow-sm border-0 border-start border-4 border-info">
+                    <div class="card-body text-center d-flex flex-column justify-content-center">
+                        <h6 class="card-title text-muted text-uppercase small">Avg Best Practices</h6>
+                        <div class="display-4 fw-bold text-dark my-2"><?= round($avgBP) ?></div>
+                        <small class="text-muted">Web Security & Quality</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 shadow-sm border-0 border-start border-4 border-primary">
+                    <div class="card-body text-center d-flex flex-column justify-content-center">
+                        <h6 class="card-title text-muted text-uppercase small">Avg SEO</h6>
+                        <div class="display-4 fw-bold text-dark my-2"><?= round($avgSEO) ?></div>
+                        <small class="text-muted">Search Visibility</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <?php elseif ($view === 'heuristics'): ?>
         <!-- Heuristic Metrics Row -->
         <div class="row g-3 mb-4">
             <!-- 1. PAGES AFFECTED -->
