@@ -26,47 +26,36 @@ require_once __DIR__ . '/../includes/header.php'; ?>
     <h2 class="mb-4">Background Worker Monitor</h2>
     
     <div class="row mb-4">
-        <!-- 1. Worker Status -->
-        <div class="col-lg-3 col-md-6">
-            <div class="card text-white bg-secondary mb-3 h-100">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span>Worker Status</span>
-                    <a href="/admin_logs.php?log=worker" class="btn btn-sm btn-light text-dark" style="font-size: 0.7em;">Logs</a>
-                </div>
-                <div class="card-body">
-                    <h5 class="card-title" id="workerStatus">-</h5>
-                    <p class="card-text small" id="workerLastRun">Last seen: Never</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- 2. Worker Queue -->
-        <div class="col-lg-3 col-md-6">
-            <div class="card text-white bg-primary mb-3 h-100">
-                <div class="card-header">Worker Queue</div>
-                <div class="card-body">
-                    <h1 class="card-title display-4" id="queueCount">-</h1>
-                    <p class="card-text small">Jobs waiting to be processed</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- 3. Active Workers -->
-        <div class="col-lg-3 col-md-6">
+        <!-- 1. Active Workers (Expanded) -->
+        <div class="col-lg-6">
             <div class="card text-white bg-dark mb-3 h-100">
-                <div class="card-header d-flex justify-content-between">
-                    <span>Active Workers</span>
-                    <span id="workerCountBadge" class="badge bg-light text-dark">-</span>
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Active Worker Persistent Instances</span>
+                    <div class="d-flex align-items-center gap-3">
+                        <a href="/admin_logs.php?log=worker" class="btn btn-sm btn-outline-light" style="font-size: 0.7em;">Logs</a>
+                        <span id="workerCountBadge" class="badge bg-light text-dark">- / -</span>
+                    </div>
                 </div>
-                <div class="card-body p-0" style="max-height: 150px; overflow-y: auto;">
-                    <ul class="list-group list-group-flush small" id="activeWorkersList">
-                        <li class="list-group-item bg-transparent text-white border-secondary">Idle</li>
+                <div class="card-body p-0" style="max-height: 250px; overflow-y: auto;">
+                    <ul class="list-group list-group-flush" id="activeWorkersList">
+                        <li class="list-group-item bg-transparent text-white border-secondary py-3 text-center">Loading workers...</li>
                     </ul>
                 </div>
             </div>
         </div>
 
-        <!-- 4. Discovery Crawler -->
+        <!-- 2. Worker Queue Card -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card text-white bg-primary mb-3 h-100">
+                <div class="card-header">Queue Depth</div>
+                <div class="card-body">
+                    <h1 class="card-title display-4" id="queueCount">-</h1>
+                    <p class="card-text small">Jobs waiting in database</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Discovery Crawler Card -->
         <div class="col-lg-3 col-md-6">
             <div class="card text-white bg-secondary mb-3 h-100" id="crawlerCard">
                 <div class="card-header d-flex justify-content-between align-items-center">
@@ -75,7 +64,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 </div>
                 <div class="card-body">
                     <h5 class="card-title" id="crawlerStatusBadge">Idle</h5>
-                    <p class="card-text small" id="crawlerLastActive">Last activity: Never</p>
+                    <p class="card-text small" id="crawlerLastActive">Last seen: Never</p>
                 </div>
             </div>
         </div>
@@ -338,30 +327,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
             fetch(`/api/worker_stats.php?q_page=${currentQueuePage}&q_limit=${currentQueueLimit}`)
                 .then(response => response.json())
                 .then(data => {
-                    // Worker Status
                     const now = Math.floor(Date.now() / 1000);
-                    const lastRun = data.worker_last_run ? parseInt(data.worker_last_run) : 0;
-                    const diff = now - lastRun;
-                    
-                    const statusEl = document.getElementById('workerStatus');
-                    const lastRunEl = document.getElementById('workerLastRun');
-                    
-                    if (lastRun === 0) {
-                        statusEl.innerText = 'Unknown';
-                        statusEl.parentElement.parentElement.classList.remove('bg-success', 'bg-danger', 'bg-info');
-                        statusEl.parentElement.parentElement.classList.add('bg-secondary');
-                        lastRunEl.innerText = "Run 'npm run worker' to start.";
-                    } else if (diff < 90) { // Active within last 90s
-                        statusEl.innerText = 'Online';
-                        statusEl.parentElement.parentElement.classList.remove('bg-secondary', 'bg-danger', 'bg-info');
-                        statusEl.parentElement.parentElement.classList.add('bg-success');
-                        lastRunEl.innerText = 'Last seen: ' + formatStatusTime(lastRun);
-                    } else {
-                        statusEl.innerText = 'Offline';
-                        statusEl.parentElement.parentElement.classList.remove('bg-secondary', 'bg-success', 'bg-info');
-                        statusEl.parentElement.parentElement.classList.add('bg-danger');
-                        lastRunEl.innerText = 'Last seen: ' + formatStatusTime(lastRun);
-                    }
 
                     // Queue Count
                     document.getElementById('queueCount').innerText = data.queued;
@@ -416,22 +382,28 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                             // Check if this worker is currently processing a job
                             const activeJob = data.active_jobs.find(j => j.worker_id === worker.id);
                             const statusColor = activeJob ? 'text-success' : 'text-muted';
-                            const jobLabel = activeJob ? activeJob.display_url : 'Idle';
+                            const jobLabel = activeJob ? activeJob.display_url : '<span class="opacity-50">Idle (Polling)</span>';
 
                             return `
-                                <li class="list-group-item bg-transparent text-white border-secondary py-1 px-2">
+                                <li class="list-group-item bg-transparent text-white border-secondary py-2 px-3">
                                     <div class="d-flex justify-content-between align-items-center">
                                         <div class="text-truncate" style="max-width: 85%;">
-                                            <small class="d-block text-muted" style="font-size: 0.7em;">Worker #${shortId} (${worker.hostname}:${worker.pid})</small>
-                                            <span class="${statusColor}" style="font-size: 0.85em;">${jobLabel}</span>
+                                            <div class="d-flex align-items-center gap-2 mb-1">
+                                                <small class="text-muted fw-bold" style="font-size: 0.7em; letter-spacing: 0.05em;">WORKER #${shortId}</small>
+                                                <small class="text-muted opacity-50" style="font-size: 0.7em;">${worker.hostname}:${worker.pid}</small>
+                                            </div>
+                                            <div class="${statusColor} fw-bold" style="font-size: 0.95em;">${jobLabel}</div>
                                         </div>
-                                        <div class="spinner-grow spinner-grow-sm ${activeJob ? 'text-success' : 'text-secondary'}" role="status" style="width: 0.5rem; height: 0.5rem;"></div>
+                                        <div class="d-flex flex-column align-items-end">
+                                            <div class="spinner-grow spinner-grow-sm ${activeJob ? 'text-success' : 'text-secondary'} mb-1" role="status" style="width: 0.6rem; height: 0.6rem;"></div>
+                                            <small class="text-muted" style="font-size: 0.65em;">Seen ${lastSeen}</small>
+                                        </div>
                                     </div>
                                 </li>
                             `;
                         }).join('');
                     } else {
-                        workersList.innerHTML = '<li class="list-group-item bg-transparent text-white border-secondary py-3 text-center opacity-50">No workers detected</li>';
+                        workersList.innerHTML = '<li class="list-group-item bg-transparent text-white border-secondary py-4 text-center opacity-50">No active worker processes detected</li>';
                     }
 
                     // Recent Jobs
