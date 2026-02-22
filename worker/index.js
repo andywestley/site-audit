@@ -39,6 +39,7 @@ async function run() {
     }
 
     await db.registerWorker(workerId, hostname, pid);
+    logger.setFilename(`worker-${workerId}.log`);
     logger.info(`Worker ID: ${workerId}`);
 
     try {

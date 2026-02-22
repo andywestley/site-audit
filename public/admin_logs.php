@@ -9,16 +9,24 @@ function tail($filepath, $lines = 100) {
     return array_slice($data, -$lines);
 }
 
-$workerLog = __DIR__ . '/../logs/worker.log';
-$errorLog = __DIR__ . '/../logs/php_errors.log';
-$crawlerLog = __DIR__ . '/../logs/discovery_crawler.log';
+$logDir = __DIR__ . '/../logs';
+$workerLogs = glob($logDir . '/worker*.log');
+// Sort by modification time (newest first)
+usort($workerLogs, function($a, $b) {
+    return filemtime($b) - filemtime($a);
+});
+
+$errorLog = $logDir . '/php_errors.log';
+$crawlerLog = $logDir . '/discovery_crawler.log';
 
 $logType = $_GET['log'] ?? 'worker';
+$selectedWorkerFile = $_GET['file'] ?? '';
+
 $fileToRead = match($logType) {
-    'worker' => $workerLog,
+    'worker' => !empty($selectedWorkerFile) ? $logDir . '/' . basename($selectedWorkerFile) : ($workerLogs[0] ?? ($logDir . '/worker.log')),
     'php' => $errorLog,
     'crawler' => $crawlerLog,
-    default => $workerLog
+    default => $workerLogs[0] ?? ($logDir . '/worker.log')
 };
 
 $lines = tail($fileToRead, 200);
@@ -39,6 +47,23 @@ require_once __DIR__ . '/includes/header.php'; ?>
         <a href="?log=php" class="btn btn-<?= $logType === 'php' ? 'primary' : 'outline-primary' ?>">PHP Errors</a>
     </div>
 </div>
+
+<?php if ($logType === 'worker' && count($workerLogs) > 1): ?>
+<div class="mb-3">
+    <label class="form-label small text-muted">Select Worker Log Instance:</label>
+    <div class="d-flex gap-2 flex-wrap">
+        <?php foreach ($workerLogs as $logFile): 
+            $filename = basename($logFile);
+            $isActive = (basename($fileToRead) === $filename);
+            $shortName = ($filename === 'worker.log') ? 'Global' : str_replace(['worker-', '.log'], '', $filename);
+        ?>
+            <a href="?log=worker&file=<?= urlencode($filename) ?>" class="btn btn-sm btn-<?= $isActive ? 'secondary' : 'outline-secondary' ?>">
+                <?= htmlspecialchars($shortName) ?>
+            </a>
+        <?php endforeach; ?>
+    </div>
+</div>
+<?php endif; ?>
 
 <div class="card bg-dark text-white">
     <div class="card-header d-flex justify-content-between">

@@ -27,9 +27,21 @@ class Logger {
         }
 
         this.writeCounter = 0;
-
-        // Initial check
         this.checkSize();
+    }
+
+    setFilename(filename) {
+        this.logFile = path.join(this.logDir, filename);
+        // Ensure Log File Exists (Touch)
+        if (!fs.existsSync(this.logFile)) {
+            try {
+                fs.writeFileSync(this.logFile, '');
+            } catch (e) {
+                console.error("Failed to create log file:", e);
+            }
+        }
+        this.checkSize();
+        console.log(`[INFO] Logger switched to file: ${filename}`);
     }
 
     static setMaxSize(bytes) {
