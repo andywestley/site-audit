@@ -113,7 +113,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                 <tr>
                     <td>
                         <div class="fw-bold text-dark">
-                            <a href="/site/<?= $site['id'] ?>/issues/<?= urlencode($issue['code']) ?>/index.php" class="text-decoration-none text-dark">
+                            <a href="/site/<?= $site['id'] ?>/issues/<?= urlencode($issue['code']) ?>/" class="text-decoration-none text-dark">
                                 <?= htmlspecialchars($issue['message']) ?>
                             </a>
                         </div>

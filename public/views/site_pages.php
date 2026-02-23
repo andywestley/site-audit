@@ -158,7 +158,7 @@ if (!($isAjax ?? false)): ?>
                                 </td>
                             <?php endif; ?>
                             <td>
-                                <a href="/site/<?= $site_id ?>/pages/details.php?page_id=<?= $p['id'] ?>" class="text-decoration-none fw-bold">
+                                <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/" class="text-decoration-none fw-bold">
                                     <?php if ($isJourney): ?>
                                         <i class="bi bi-diagram-3 me-1 text-info"></i>
                                     <?php endif; ?>
@@ -211,7 +211,7 @@ if (!($isAjax ?? false)): ?>
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><a class="dropdown-item queue-high-priority" href="#" data-id="<?= $p['id'] ?>"><i class="bi bi-lightning-fill text-warning me-2"></i>Queue (High Priority)</a></li>
                                         <li><hr class="dropdown-divider"></li>
-                                        <li><a class="dropdown-item" href="/site/<?= $site_id ?>/pages/details.php?page_id=<?= $p['id'] ?>">View Full Report</a></li>
+                                        <li><a class="dropdown-item" href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/">View Full Report</a></li>
                                     </ul>
                                 </div>
                             </td>
@@ -320,19 +320,14 @@ if (!($isAjax ?? false)): ?>
                 // will reset the container to the non-loading state from PHP
                 
                 // Update URL without reload to keep shareable links
-                let newUrl = window.location.pathname;
-                
-                // If we have a page number > 1, use the folder format
-                if (state.page > 1) {
-                    // Remove existing /page/N/ if present to avoid nesting
-                    newUrl = newUrl.replace(/\/page\/[0-9]+\/?$/, '');
-                    if (!newUrl.endsWith('/')) newUrl += '/';
                     newUrl += 'page/' + state.page + '/';
                 } else {
                     // Remove /page/N/ if we're on page 1
                     newUrl = newUrl.replace(/\/page\/[0-9]+\/?$/, '');
-                    if (!newUrl.endsWith('/')) newUrl += '/';
                 }
+                
+                // Ensure it ends with a slash for clean "folder" structure
+                if (!newUrl.endsWith('/')) newUrl += '/';
 
                 // Add other params as query string
                 const queryParams = new URLSearchParams({...state});

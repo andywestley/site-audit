@@ -57,7 +57,7 @@ $score = $stats['score'];
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => 'Site Catalog', 'url' => "/site/$site_id/pages/index.php"],
+    ['label' => 'Pages', 'url' => "/site/$site_id/pages/"],
     ['label' => 'Page Report']
 ];
 ?>

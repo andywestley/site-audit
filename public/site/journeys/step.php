@@ -111,8 +111,8 @@ for($k=0; $k < $currentStepIdx; $k++) {
 $stepDesc = $currentStepIdx === 0 ? "Initial Load" : ($steps[$currentStepIdx-1]['type'] . " " . ($steps[$currentStepIdx-1]['selector'] ?? ''));
 
 // Navigation Links
-$prevUrl = ($currentStepIdx > 0) ? "/site/$site_id/journeys/$journeyId/step/" . ($currentStepIdx - 1) . "/index.php" : null;
-$nextUrl = ($currentStepIdx < $stepCount) ? "/site/$site_id/journeys/$journeyId/step/" . ($currentStepIdx + 1) . "/index.php" : null;
+$prevUrl = ($currentStepIdx > 0) ? "/site/$site_id/journeys/$journeyId/step/" . ($currentStepIdx - 1) . "/" : null;
+$nextUrl = ($currentStepIdx < $stepCount) ? "/site/$site_id/journeys/$journeyId/step/" . ($currentStepIdx + 1) . "/" : null;
 
 // Screenshot
 $screenshotPath = "/data/screenshots/$journeyId/step_$currentStepIdx.webp";
@@ -122,7 +122,7 @@ $pageTitle = "Journey Step $currentStepIdx: " . htmlspecialchars($journey['name'
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => 'Site', 'url' => "/site/$site_id/"],
-    ['label' => $journey['name'], 'url' => "/site/$site_id/journeys/$journeyId/index.php"],
+    ['label' => $journey['name'], 'url' => "/site/$site_id/journeys/$journeyId/"],
     ['label' => "Step $currentStepIdx"]
 ];
 
@@ -169,7 +169,7 @@ include __DIR__ . '/../../includes/header.php';
                 <a href="<?= $prevUrl ? $prevUrl : '#' ?>" class="btn btn-outline-secondary <?= !$prevUrl ? 'disabled' : '' ?>">
                     <i class="bi bi-chevron-left"></i> Previous
                 </a>
-                <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/index.php" class="btn btn-outline-secondary">
+                <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/" class="btn btn-outline-secondary">
                     Dashboard
                 </a>
                 <a href="<?= $nextUrl ? $nextUrl : '#' ?>" class="btn btn-outline-secondary <?= !$nextUrl ? 'disabled' : '' ?>">

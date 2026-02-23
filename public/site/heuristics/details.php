@@ -62,7 +62,7 @@ if (!empty($historyData)) {
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $site['name'], 'url' => "/site/" . $site['id'] . "/"],
-    ['label' => 'Heuristics', 'url' => "/site/" . $site['id'] . "/heuristics/index.php"],
+    ['label' => 'Heuristics', 'url' => "/site/" . $site['id'] . "/heuristics/"],
     ['label' => $issueName]
 ];
 
@@ -76,7 +76,7 @@ require_once __DIR__ . '/../../includes/header.php';
                 <span class="mx-1">&bull;</span> <span class="small opacity-75"><?= htmlspecialchars(getDisplayHostname($site['base_url'])) ?></span>
         </div>
         <div class="d-flex gap-2">
-            <a href="index.php" class="btn btn-secondary">Back to Site</a>
+            <a href="/site/<?= $id ?>/heuristics/" class="btn btn-secondary">Back to Site</a>
             <div class="btn-group">
                 <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
                    Actions
@@ -197,10 +197,10 @@ require_once __DIR__ . '/../../includes/header.php';
                     <?php foreach ($pages as $p): ?>
                     <tr>
                         <td>
-                            <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/issue/<?= urlencode($code) ?>/index.php" class="text-decoration-none fw-bold">
+                            <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/issue/<?= urlencode($code) ?>/" class="text-decoration-none fw-bold">
                                 <?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?>
                             </a>
-                            <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/index.php" class="text-muted ms-2" title="View Page Report">
+                            <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/" class="text-muted ms-2" title="View Page Report">
                                 <i class="bi bi-box-arrow-up-right small"></i>
                             </a>
                         </td>

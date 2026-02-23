@@ -168,7 +168,7 @@ $pageTitle = "Journey Report: " . htmlspecialchars($journey['name']);
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => 'Site', 'url' => "/site/$site_id/"], 
-    ['label' => 'Journeys', 'url' => "/site/$site_id/journeys/index.php"],
+    ['label' => 'Journeys', 'url' => "/site/$site_id/journeys/"],
     ['label' => $journey['name']]
 ];
 
@@ -195,7 +195,7 @@ include __DIR__ . '/../../includes/header.php';
             </p>
         </div>
         <div class="d-flex gap-2">
-            <a href="/site/<?= $site_id ?>/journeys/index.php" class="btn btn-secondary">Back to Journeys</a>
+            <a href="/site/<?= $site_id ?>/journeys/" class="btn btn-secondary">Back to Journeys</a>
             
             <button type="button" class="btn btn-success btn-scan-journey" data-id="<?= $journeyId ?>">
                 Scan Now
@@ -328,10 +328,10 @@ include __DIR__ . '/../../includes/header.php';
                                 <tr>
                                     <td class="ps-4">
                                         <div class="d-flex align-items-center">
-                                            <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/step/<?= $i ?>/index.php">
+                                            <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/step/<?= $i ?>/">
                                                 <img src="<?= $thumb ?>" class="rounded border me-3" style="width: 60px; height: 40px; object-fit: cover;" onerror="this.src='https://placehold.co/60x40?text=...'">
                                             </a>
-                                            <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/step/<?= $i ?>/index.php" class="fw-bold text-dark text-decoration-none">
+                                            <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/step/<?= $i ?>/" class="fw-bold text-dark text-decoration-none">
                                                 Step <?= $i ?>
                                             </a>
                                         </div>

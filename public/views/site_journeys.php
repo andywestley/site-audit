@@ -98,7 +98,7 @@
                                 <input type="checkbox" name="journey_ids[]" value="<?= $j['id'] ?>" class="form-check-input journey-checkbox">
                             </td>
                             <td>
-                                <a href="/site/<?= $site_id ?>/journeys/<?= $j['id'] ?>/index.php" class="text-decoration-none fw-bold text-dark">
+                                <a href="/site/<?= $site_id ?>/journeys/<?= $j['id'] ?>/" class="text-decoration-none fw-bold text-dark">
                                     <?= htmlspecialchars($j['name']) ?>
                                 </a>
                                 <?php if (!empty($j['description'])): ?>
