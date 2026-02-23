@@ -3,9 +3,7 @@
 
 
         <p class="text-muted mb-0">Interactive flows allow you to script and test complex interactions (e.g. login, checkout).</p>
-        <div class="d-flex gap-2">
-            <a href="/edit_journey.php?site_id=<?= $site_id ?>" class="btn btn-outline-primary btn-sm">+ New Journey</a>
-        </div>
+
     </div>
 
     <?php if (empty($journeys)): ?>
