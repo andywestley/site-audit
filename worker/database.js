@@ -168,11 +168,10 @@ class Database {
             const sql = `UPDATE pages SET 
                 lighthouse_perf = ?, 
                 lighthouse_seo = ?, 
-                lighthouse_bp = ?,
-                lighthouse_a11y = ?
+                lighthouse_bp = ?
                 WHERE id = ?`;
 
-            this.db.run(sql, [data.performance || 0, data.seo || 0, data.bestPractices || 0, data.accessibility || 0, id], (err) => {
+            this.db.run(sql, [data.performance || 0, data.seo || 0, data.bestPractices || 0, id], (err) => {
                 if (err) {
                     logger.error(`Failed to update Lighthouse scores for page ${id}: ${err.message}`);
                     resolve();
@@ -530,6 +529,7 @@ class Database {
     registerWorker(id, hostname, pid) {
         return new Promise((resolve, reject) => {
             const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
+            // Use INSERT OR REPLACE to handle existing slot IDs
             const sql = `INSERT OR REPLACE INTO workers (id, hostname, pid, last_heartbeat, started_at) VALUES (?, ?, ?, ?, ?)`;
             this.db.run(sql, [id, hostname, pid, NOW, NOW], (err) => {
                 if (err) {
@@ -537,8 +537,45 @@ class Database {
                     reject(err);
                 } else {
                     this.workerId = id;
+                    logger.info(`Worker Registered: ${id} (PID: ${pid})`);
                     resolve();
                 }
+            });
+        });
+    }
+
+    getAvailableWorkerSlot(hostname, maxSlots) {
+        return new Promise((resolve, reject) => {
+            // Find a slot (1..maxSlots) that:
+            // 1. Doesn't exist in the workers table
+            // 2. OR Hasn't had a heartbeat in > 60 seconds
+            const sql = `SELECT id, last_heartbeat FROM workers WHERE hostname = ?`;
+            this.db.all(sql, [hostname], (err, rows) => {
+                if (err) return reject(err);
+
+                const activeSlots = new Set();
+                const now = new Date();
+
+                rows.forEach(row => {
+                    const lastHeartbeat = new Date(row.last_heartbeat + 'Z'); // Assume UTC
+                    const diffSec = (now - lastHeartbeat) / 1000;
+
+                    // Extract slot number from ID (format: hostname-slot-N)
+                    const match = row.id.match(/-slot-(\d+)$/);
+                    if (match) {
+                        const slotNum = parseInt(match[1]);
+                        if (diffSec < 60) {
+                            activeSlots.add(slotNum);
+                        }
+                    }
+                });
+
+                for (let i = 1; i <= maxSlots; i++) {
+                    if (!activeSlots.has(i)) {
+                        return resolve(i);
+                    }
+                }
+                resolve(null); // No slots available
             });
         });
     }

@@ -11,6 +11,8 @@ const logger = new Logger();
 
 const puppeteer = require('puppeteer');
 const os = require('os');
+const fs = require('fs');
+const path = require('path');
 
 let workerLimit = 10; // Default
 let jobsProcessed = 0;
@@ -25,8 +27,7 @@ async function run() {
     // 1. Connect DB
     await db.connect();
 
-    // 1b. Multi-Worker Identity & Registration
-    const workerId = `${os.hostname()}-${process.pid}`;
+    // 1b. Multi-Worker Identity & Registration (Slot-Based)
     const hostname = os.hostname();
     const pid = process.pid;
 
@@ -39,9 +40,20 @@ async function run() {
         process.exit(0);
     }
 
+    // Assign Slot
+    const slot = await db.getAvailableWorkerSlot(hostname, maxWorkers);
+    if (slot === null) {
+        logger.info("No available worker slots. Exiting.");
+        process.exit(0);
+    }
+
+    const workerId = `${hostname}-slot-${slot}`;
     await db.registerWorker(workerId, hostname, pid);
     logger.setFilename(`worker-${workerId}.log`);
-    logger.info(`Worker ID: ${workerId}`);
+    logger.info(`Worker ID: ${workerId} (Slot ${slot})`);
+
+    // Cleanup old PID-based logs
+    cleanupOldLogs();
 
     try {
         const lastRun = await db.getSetting('worker_last_run', 0);
@@ -288,6 +300,39 @@ async function processNextJob(includeBestPractices) {
         logger.error("Fatal Job Error (Continuing loop)", { error: err.message });
         // Don't kill the whole loop for a transient DB/Job error
         return true;
+    }
+}
+
+
+function cleanupOldLogs() {
+    try {
+        const logDir = path.resolve(__dirname, '../logs');
+        if (!fs.existsSync(logDir)) return;
+
+        const files = fs.readdirSync(logDir);
+        const now = Date.now();
+        const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+        files.forEach(file => {
+            // Match old style: worker-HOSTNAME-PID.log
+            // New style: worker-HOSTNAME-slot-N.log
+            const isOldStyle = /^worker-.*-\d+\.log$/.test(file) && !file.includes('-slot-');
+
+            if (isOldStyle) {
+                const filePath = path.join(logDir, file);
+                const stats = fs.statSync(filePath);
+                if (now - stats.mtimeMs > MAX_AGE_MS) {
+                    try {
+                        fs.unlinkSync(filePath);
+                        logger.info(`Cleaned up old log file: ${file}`);
+                    } catch (e) {
+                        logger.warn(`Failed to delete old log ${file}: ${e.message}`);
+                    }
+                }
+            }
+        });
+    } catch (err) {
+        logger.error(`Log cleanup failed: ${err.message}`);
     }
 }
 

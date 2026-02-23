@@ -465,7 +465,7 @@ class ViolationRepository {
     }
 
     public function getPagesWithLighthouse($site_id) {
-        $sql = "SELECT id, url, lighthouse_perf, lighthouse_seo, lighthouse_bp, lighthouse_a11y FROM pages WHERE site_id = ? AND (lighthouse_perf IS NOT NULL OR lighthouse_seo IS NOT NULL OR lighthouse_bp IS NOT NULL) ORDER BY url ASC";
+        $sql = "SELECT id, url, lighthouse_perf, lighthouse_seo, lighthouse_bp FROM pages WHERE site_id = ? AND (lighthouse_perf IS NOT NULL OR lighthouse_seo IS NOT NULL OR lighthouse_bp IS NOT NULL) ORDER BY url ASC";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([$site_id]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
