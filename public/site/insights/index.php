@@ -2,23 +2,35 @@
 require_once __DIR__ . '/../boot.php';
 
 $view = 'insights';
+$sort = $_GET['sort'] ?? 'total_count';
+$dir = $_GET['dir'] ?? 'DESC';
+
+// Fetch Insights Lens issues
+$siteIssues = $repo->getInsightsViolations($site_id, $wcagFilter, $sort, $dir);
+
+// Dashboard data
+$currentStats = $staticStats; // Fallback or maybe we need insight specific stats?
+$dashUnique = count($siteIssues);
+$dashInstances = array_sum(array_column($siteIssues, 'total_count'));
+
 $breadcrumbs[] = ['label' => 'Best Practice Insights'];
 
 require_once __DIR__ . '/../../includes/header.php';
-require_once __DIR__ . '/../../includes/site_header.php';
+require __DIR__ . '/../../includes/site_header.php';
+require __DIR__ . '/../../includes/site_dashboard.php';
 ?>
 
 <div class="row mb-4">
     <div class="col-12">
-        <div class="card border-0 shadow-sm bg-primary text-white">
+        <div class="card border-0 shadow-sm bg-dark text-white">
             <div class="card-body p-4">
                 <div class="d-flex align-items-center">
                     <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
-                        <i class="bi bi-lightbulb-fill fs-1"></i>
+                        <i class="bi bi-lightbulb fs-1"></i>
                     </div>
                     <div>
                         <h2 class="mb-1">Best Practice Insights</h2>
-                        <p class="mb-0 opacity-75">Automated quality, performance, and SEO audits powered by Google Lighthouse.</p>
+                        <p class="mb-0 opacity-75">Optimisation, SEO, and performance audits that improve overall interaction hygiene.</p>
                     </div>
                 </div>
             </div>
@@ -26,58 +38,15 @@ require_once __DIR__ . '/../../includes/site_header.php';
     </div>
 </div>
 
-<?php 
-// Dashboard logic for Insights
-require __DIR__ . '/../../includes/site_dashboard.php'; 
-?>
-
-<div class="card mb-4">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <span>Insights by Page</span>
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover mb-0 align-middle">
-                <thead>
-                    <tr>
-                        <th class="ps-3">Target Page</th>
-                        <th class="text-center">Performance</th>
-                        <th class="text-center">Best Practices</th>
-                        <th class="text-center">SEO</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php
-                    $insightPages = $repo->getPagesWithLighthouse($site_id);
-                    if (empty($insightPages)):
-                    ?>
-                        <tr>
-                            <td colspan="5" class="text-center py-4 text-muted">No insights generated yet. Run a scan to see data here.</td>
-                        </tr>
-                    <?php else: foreach ($insightPages as $p): 
-                        $perfColor = $p['lighthouse_perf'] >= 90 ? 'success' : ($p['lighthouse_perf'] >= 50 ? 'warning' : 'danger');
-                        $bpColor = $p['lighthouse_bp'] >= 90 ? 'success' : ($p['lighthouse_bp'] >= 50 ? 'warning' : 'danger');
-                        $seoColor = $p['lighthouse_seo'] >= 90 ? 'success' : ($p['lighthouse_seo'] >= 50 ? 'warning' : 'danger');
-                    ?>
-                        <tr>
-                            <td class="ps-3">
-                                <a href="/site/<?= $site_id ?>/insights/<?= $p['id'] ?>/" class="fw-bold d-block text-primary"><?= htmlspecialchars($p['url']) ?></a>
-                            </td>
-                            <td class="text-center">
-                                <span class="badge bg-<?= $perfColor ?>"><?= $p['lighthouse_perf'] ?? '-' ?></span>
-                            </td>
-                            <td class="text-center">
-                                <span class="badge bg-<?= $bpColor ?>"><?= $p['lighthouse_bp'] ?? '-' ?></span>
-                            </td>
-                            <td class="text-center">
-                                <span class="badge bg-<?= $seoColor ?>"><?= $p['lighthouse_seo'] ?? '-' ?></span>
-                            </td>
-                        </tr>
-<?php endforeach; endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
+<div class="card shadow-sm mb-4">
+    <?php require __DIR__ . '/../../views/site_issues.php'; ?>
 </div>
 
+<div class="mb-4">
+    <?php 
+    $chartTitle = 'Compliance history';
+    require __DIR__ . '/../../includes/compliance_history_chart.php'; 
+    ?>
+</div>
+<?php require __DIR__ . '/../shared_scripts.php'; ?>
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

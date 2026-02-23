@@ -123,45 +123,45 @@ if (!($isAjax ?? false)): ?>
                 <thead class="table-light">
                     <tr>
                         <?php if ($currentFilter === 'discovered'): ?>
-                            <th width="40" data-no-sort="true"></th>
+                            <th style="width: 40px;" class="text-center">
+                                <input type="checkbox" id="selectAll" class="form-check-input">
+                            </th>
                         <?php endif; ?>
-                        <th data-no-sort="true">
+                        <th data-sortable="true" style="min-width: 250px;">
                             <a href="javascript:void(0)" onclick="refreshPages({sort: 'url', dir: '<?= ($sort === 'url' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-dark">
-                                URL <?= getSortIcon('url', $sort, $dir) ?>
+                                Target URL <?= getSortIcon('url', $sort, $dir) ?>
                             </a>
                         </th>
-                        <th data-no-sort="true">
-                            <a href="javascript:void(0)" onclick="refreshPages({sort: 'distinct_issue_count', dir: '<?= ($sort === 'distinct_issue_count' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-dark">
-                                Issues <?= getSortIcon('distinct_issue_count', $sort, $dir) ?>
-                            </a>
-                        </th>
-                        <th data-no-sort="true">
-                            <a href="javascript:void(0)" onclick="refreshPages({sort: 'issue_count', dir: '<?= ($sort === 'issue_count' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-dark">
-                                Instances <?= getSortIcon('issue_count', $sort, $dir) ?>
-                            </a>
-                        </th>
-                        <th data-type="text">Issue categories</th>
-                        <th data-sortable="true">
+                        <th class="text-center border-start bg-light" colspan="2">TOTALS</th>
+                        <th class="text-center border-start" colspan="2">STATIC</th>
+                        <th class="text-center border-start" colspan="2">JOURNEY</th>
+                        <th class="text-center border-start" colspan="2">HEURISTIC</th>
+                        <th class="text-center border-start" colspan="2">INSIGHTS</th>
+                        
+                        <th data-sortable="true" class="border-start">
                             <a href="javascript:void(0)" onclick="refreshPages({sort: 'interactivity_score', dir: '<?= ($sort === 'interactivity_score' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-dark">
-                                Interactivity <?= getSortIcon('interactivity_score', $sort, $dir) ?>
+                                Score <?= getSortIcon('interactivity_score', $sort, $dir) ?>
                             </a>
                         </th>
-                        <th data-no-sort="true">
-                            <a href="javascript:void(0)" onclick="refreshPages({sort: 'last_scan_duration', dir: '<?= ($sort === 'last_scan_duration' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-dark">
-                                Time <?= getSortIcon('last_scan_duration', $sort, $dir) ?>
-                            </a>
-                        </th>
-                        <th data-no-sort="true">
-                            <a href="javascript:void(0)" onclick="refreshPages({sort: 'last_checked', dir: '<?= ($sort === 'last_checked' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-dark">
-                                Last Checked <?= getSortIcon('last_checked', $sort, $dir) ?>
-                            </a>
-                        </th>
-                        <th class="text-end" data-no-sort="true">Actions</th>
+                        <th class="text-center">Duration</th>
+                        <th class="text-center">Last Scan</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                    <tr class="table-light small">
+                        <?php if ($currentFilter === 'discovered'): ?><th></th><?php endif; ?>
+                        <th></th>
+                        <th class="text-center border-start">U</th><th class="text-center">I</th>
+                        <th class="text-center border-start">U</th><th class="text-center">I</th>
+                        <th class="text-center border-start">U</th><th class="text-center">I</th>
+                        <th class="text-center border-start">U</th><th class="text-center">I</th>
+                        <th class="text-center border-start">U</th><th class="text-center">I</th>
+                        <th colspan="4" class="border-start"></th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (count($pages) > 0): ?>
                         <?php foreach ($pages as $p): ?>
+                        <?php $isJourney = str_starts_with($p['url'], 'JOURNEY:'); ?>
                         <tr>
                             <?php if ($currentFilter === 'discovered'): ?>
                                 <td class="text-center">
@@ -169,108 +169,64 @@ if (!($isAjax ?? false)): ?>
                                 </td>
                             <?php endif; ?>
                             <td>
-                                <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/" class="text-decoration-none fw-bold">
-                                    <?= htmlspecialchars($p['display_url'] ?? $p['url']) ?>
+                                <a href="/site/<?= $site_id ?>/pages/details.php?page_id=<?= $p['id'] ?>" class="text-decoration-none fw-bold">
+                                    <?php if ($isJourney): ?>
+                                        <i class="bi bi-diagram-3 me-1 text-info"></i>
+                                    <?php endif; ?>
+                                    <span class="text-truncate d-inline-block" style="max-width: 300px;"><?= htmlspecialchars($p['display_url'] ?? $p['url']) ?></span>
                                 </a>
                             </td>
-                            <td>
-                                <span class="fw-bold"><?= $p['distinct_issue_count'] ?? 0 ?></span>
-                            </td>
-                            <td>
-                                <?php if ($p['status'] === 'scanned'): ?>
-                                    <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/" class="text-decoration-none">
-                                        <?= $p['issue_count'] ?>
-                                    </a>
-                                <?php elseif ($p['status'] === 'error'): ?>
-                                    <a href="/monitor/job_latest.php?page_id=<?= $p['id'] ?>" class="badge bg-danger text-decoration-none" title="View Error Logs">Scan Failed</a>
-                                <?php else: ?>
-                                    <span class="badge bg-light text-dark border"><?= $p['status'] ?></span>
-                                <?php endif; ?>
-                            </td>
-                            <td>
-                                <?php 
-                                if (!empty($p['all_tags'])) {
-                                    $rawTags = explode(',', $p['all_tags']);
-                                    $uniqueTags = array_unique(array_map('trim', $rawTags));
-                                    $displayBadges = [];
-
-                                    foreach ($uniqueTags as $t) {
-                                        if (empty($t)) continue;
-                                        
-                                        $label = $t;
-                                        $badgeClass = 'bg-secondary';
-                                        
-                                        // Map to readable labels
-                                        if (str_contains($t, 'wcag')) {
-                                            if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
-                                            elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
-                                            elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
-                                            else continue;
-                                        } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
-                                        elseif ($t === 'section508') { $label = 'Section 508'; }
-                                        elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
-                                        elseif (str_starts_with($t, 'cat.')) continue;
-                                        
-                                        $displayBadges[$label] = $badgeClass;
-                                    }
-
-                                    $desiredOrder = ["Level A", "Level AA", "Level AAA", "Best Practice", "Section 508", "Needs Review"];
-                                    $found = false;
-                                    foreach ($desiredOrder as $lbl) {
-                                        if (isset($displayBadges[$lbl])) {
-                                            echo "<span class=\"badge {$displayBadges[$lbl]} me-1\">" . htmlspecialchars($lbl) . "</span>";
-                                            $found = true;
-                                        }
-                                    }
-                                    
-                                    if (!$found) {
-                                         echo '<span class="text-muted small">-</span>';
-                                    }
-                                } else {
-                                    echo '<span class="text-muted small">-</span>';
-                                }
-                                ?>
-                            </td>
-                            <td>
+                            
+                            <!-- TOTALS -->
+                            <td class="text-center border-start bg-light fw-bold"><?= $p['distinct_issue_count'] ?? 0 ?></td>
+                            <td class="text-center bg-light"><?= $p['issue_count'] ?? 0 ?></td>
+                            
+                            <!-- STATIC -->
+                            <td class="text-center border-start text-muted"><?= $p['count_static_unique'] ?? 0 ?></td>
+                            <td class="text-center"><?= $p['count_static_instances'] ?? 0 ?></td>
+                            
+                            <!-- JOURNEY -->
+                            <td class="text-center border-start text-muted"><?= $p['count_journey_unique'] ?? 0 ?></td>
+                            <td class="text-center"><?= $p['count_journey_instances'] ?? 0 ?></td>
+                            
+                            <!-- HEURISTIC -->
+                            <td class="text-center border-start text-muted"><?= $p['count_heuristic_unique'] ?? 0 ?></td>
+                            <td class="text-center"><?= $p['count_heuristic_instances'] ?? 0 ?></td>
+                            
+                            <!-- INSIGHTS -->
+                            <td class="text-center border-start text-muted"><?= $p['count_insights_unique'] ?? 0 ?></td>
+                            <td class="text-center"><?= $p['count_insights_instances'] ?? 0 ?></td>
+                            
+                            <td class="text-center border-start">
                                 <?php 
                                     $iScore = $p['interactivity_score'] ?? null;
                                     if ($iScore !== null) {
                                         $badgeClass = 'bg-secondary';
                                         if ($iScore > 50) $badgeClass = 'bg-success';
                                         elseif ($iScore > 20) $badgeClass = 'bg-warning text-dark';
-                                        
-                                        $details = json_decode($p['interactivity_details'] ?? '{}', true);
-                                        $title = "Score: $iScore";
-                                        if ($details) {
-                                            $parts = [];
-                                            if (!empty($details['buttons'])) $parts[] = $details['buttons'] . " Buttons";
-                                            if (!empty($details['inputs'])) $parts[] = $details['inputs'] . " Inputs";
-                                            if (!empty($details['links'])) $parts[] = $details['links'] . " Links";
-                                            $title = implode(', ', $parts);
-                                        }
-                                        
-                                        echo "<span class='badge $badgeClass' title='" . htmlspecialchars($title) . "'>$iScore</span>";
+                                        echo "<span class='badge $badgeClass'>$iScore</span>";
                                     } else {
                                         echo '<span class="text-muted small">-</span>';
                                     }
                                 ?>
                             </td>
-                            <td data-sort="<?= $p['last_scan_duration'] ?? 0 ?>">
-                                <?php if (!empty($p['last_scan_duration'])): ?>
-                                    <span class="text-muted" title="<?= $p['last_scan_duration'] ?>ms">
-                                        <i class="bi bi-stopwatch me-1"></i><?= number_format($p['last_scan_duration'] / 1000, 2) ?>s
-                                    </span>
-                                <?php else: ?>
-                                    <span class="text-muted small">-</span>
-                                <?php endif; ?>
+                            <td class="text-center small">
+                                <?= !empty($p['last_scan_duration']) ? number_format($p['last_scan_duration'] / 1000, 1) . 's' : '-' ?>
                             </td>
-                            <td><?= $p['last_checked'] ? htmlspecialchars($p['last_checked']) : '<span class="text-muted">Never</span>' ?></td>
+                            <td class="text-center small text-muted">
+                                <?= $p['last_checked'] ? date('M j, H:i', strtotime($p['last_checked'])) : 'Never' ?>
+                            </td>
                             <td class="text-end">
-                                <?php if ($currentFilter === 'scannable'): ?>
-                                    <button type="button" class="btn btn-sm btn-outline-warning rescan-single-page" data-id="<?= $p['id'] ?>" title="Request manual scan">
-                                        <i class="bi bi-arrow-clockwise"></i>
+                                <div class="btn-group">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                                        Actions
                                     </button>
-                                <?php endif; ?>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><a class="dropdown-item queue-high-priority" href="#" data-id="<?= $p['id'] ?>"><i class="bi bi-lightning-fill text-warning me-2"></i>Queue (High Priority)</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item" href="/site/<?= $site_id ?>/pages/details.php?page_id=<?= $p['id'] ?>">View Full Report</a></li>
+                                    </ul>
+                                </div>
                             </td>
                         </tr>
                         <?php endforeach; ?>
@@ -442,9 +398,11 @@ if (!($isAjax ?? false)): ?>
 
     // Re-bind Rescan buttons
     document.addEventListener('click', function(e) {
-        const btn = e.target.closest('.rescan-single-page');
+        const btn = e.target.closest('.rescan-single-page, .queue-high-priority');
         if (btn) {
             const id = btn.getAttribute('data-id');
+            const isHighPriority = btn.classList.contains('queue-high-priority');
+            
             btn.disabled = true;
             const originalHtml = btn.innerHTML;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
@@ -452,12 +410,15 @@ if (!($isAjax ?? false)): ?>
             fetch('/api/queue_scan.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ page_id: id })
+                body: JSON.stringify({ 
+                    page_id: id,
+                    priority: isHighPriority ? 'high' : 'normal'
+                })
             })
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    alert('Page queued for re-scan.');
+                    alert(isHighPriority ? 'Page queued as HIGH PRIORITY.' : 'Page queued for re-scan.');
                     refreshPages({}); // Refresh the current view
                 } else {
                     alert('Error: ' + (data.error || 'Unknown error'));

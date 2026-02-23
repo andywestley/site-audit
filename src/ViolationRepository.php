@@ -105,12 +105,77 @@ class ViolationRepository {
         return $formatted;
     }
 
-    public function getSiteViolations(int $siteId, $wcagFilter = null): array {
-        return $this->getViolations($siteId, $wcagFilter, false);
+    public function getStaticViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->getLensViolations($siteId, 'static', $wcagFilter, $sort, $dir);
     }
-    
-    public function getJourneyViolations(int $siteId, $wcagFilter = null): array {
-        return $this->getViolations($siteId, $wcagFilter, true);
+
+    public function getJourneyViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->getLensViolations($siteId, 'journey', $wcagFilter, $sort, $dir);
+    }
+
+    public function getHeuristicViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->getLensViolations($siteId, 'heuristic', $wcagFilter, $sort, $dir);
+    }
+
+    public function getInsightsViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->getLensViolations($siteId, 'insights', $wcagFilter, $sort, $dir);
+    }
+
+    private function getLensViolations(int $siteId, string $lens, $wcagFilter, string $sort, string $dir): array {
+        $params = [$siteId];
+        $filterClause = "";
+        
+        switch ($lens) {
+            case 'static': 
+                $lensSql = "i.source_type = 'static'"; break;
+            case 'journey': 
+                $lensSql = "p.url LIKE 'JOURNEY:%'"; break;
+            case 'heuristic': 
+                $lensSql = "i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%'"; break;
+            case 'insights': 
+                $lensSql = "(i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse'))"; break;
+            default: $lensSql = "1=1";
+        }
+
+        if ($wcagFilter) {
+            if (is_string($wcagFilter)) $wcagFilter = explode(',', $wcagFilter);
+            if (is_array($wcagFilter) && !empty($wcagFilter)) {
+                $clauses = [];
+                foreach ($wcagFilter as $tag) {
+                    $tag = trim($tag);
+                    if ($tag) {
+                        $clauses[] = "i.wcag_criteria LIKE ?";
+                        $params[] = "%$tag%";
+                    }
+                }
+                if (!empty($clauses)) {
+                    $filterClause = " AND (" . implode(' OR ', $clauses) . ") ";
+                }
+            }
+        }
+
+        $allowedSorts = ['code', 'message', 'total_count', 'page_count'];
+        if (!in_array($sort, $allowedSorts)) $sort = 'total_count';
+        $dir = strtoupper($dir) === 'ASC' ? 'ASC' : 'DESC';
+
+        $sql = "
+            SELECT i.code, i.message, i.wcag_criteria, '$lens' as source_lens, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ? AND $lensSql AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
+            $filterClause
+            GROUP BY i.code, i.message
+            ORDER BY $sort $dir
+        ";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as &$row) {
+             $row['message'] = $this->enrichMessage($row['message'], $row['wcag_criteria'] ?? '', $row['code'] ?? '');
+             $row['source_lenses'] = $lens;
+        }
+        return $rows;
     }
 
     public function getAllViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
@@ -136,43 +201,42 @@ class ViolationRepository {
         }
 
         // Whitelist validation for sorting
-        $allowedSorts = ['code', 'message', 'total_count', 'page_count', 'source_types'];
+        $allowedSorts = ['code', 'message', 'total_count', 'page_count', 'source_lenses'];
         if (!in_array($sort, $allowedSorts)) $sort = 'total_count';
         $dir = strtoupper($dir) === 'ASC' ? 'ASC' : 'DESC';
         
         $sql = "
-            SELECT code, message, wcag_criteria, GROUP_CONCAT(DISTINCT source_type) as source_types, COUNT(*) as total_count, COUNT(DISTINCT page_id) as page_count 
+            SELECT code, message, wcag_criteria, GROUP_CONCAT(DISTINCT source_lens) as source_lenses, COUNT(*) as total_count, COUNT(DISTINCT page_id) as page_count 
             FROM (
-                -- Static
-                SELECT i.code, i.message, i.wcag_criteria, 'static' as source_type, i.page_id
+                -- Lens 1: Static
+                SELECT i.code, i.message, i.wcag_criteria, 'static' as source_lens, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND p.url NOT LIKE 'JOURNEY:%' AND i.source_type != 'heuristic' AND i.status IN ('active', 'needs_review')
+                WHERE p.site_id = ? AND i.source_type = 'static' AND i.status IN ('active', 'needs_review')
                 
                 UNION ALL
                 
-                -- Heuristic (Passive)
-                SELECT i.code, i.message, i.wcag_criteria, 'heuristic' as source_type, i.page_id
-                FROM issues i 
-                JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND i.source_type = 'heuristic' AND i.status IN ('active', 'needs_review')
-                
-                UNION ALL
-                
-                -- Journey
-                SELECT i.code, i.message, i.wcag_criteria, 'journey' as source_type, i.page_id
+                -- Lens 2: Journey
+                SELECT i.code, i.message, i.wcag_criteria, 'journey' as source_lens, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 WHERE p.site_id = ? AND p.url LIKE 'JOURNEY:%' AND i.status IN ('active', 'needs_review')
+                
+                UNION ALL
+                
+                -- Lens 3: Heuristic
+                SELECT i.code, i.message, i.wcag_criteria, 'heuristic' as source_lens, i.page_id
+                FROM issues i 
+                JOIN pages p ON i.page_id = p.id 
+                WHERE p.site_id = ? AND i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%' AND i.status IN ('active', 'needs_review')
 
                 UNION ALL
 
-                -- Insights (Lighthouse)
-                SELECT i.code, i.message, i.wcag_criteria, 'lighthouse' as source_type, i.page_id
+                -- Lens 4: Insights
+                SELECT i.code, i.message, i.wcag_criteria, 'insights' as source_lens, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND i.source_type = 'lighthouse' AND i.status IN ('active', 'needs_review') 
-                AND i.code NOT LIKE 'METRIC_%'
+                WHERE p.site_id = ? AND (i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse')) AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
             ) as combined
             WHERE 1=1 $filterClause
             GROUP BY code, message
@@ -189,45 +253,6 @@ class ViolationRepository {
         return $rows;
     }
 
-    public function getHeuristicViolations(int $siteId, $wcagFilter = null): array {
-        $sql = "
-            SELECT i.code, i.message, i.wcag_criteria, 'heuristic' as source_type, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count,
-                   GROUP_CONCAT(DISTINCT CASE WHEN p.url LIKE 'JOURNEY:%' THEN 'Journey' ELSE 'Static' END) as detection_source
-            FROM issues i 
-            JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND i.source_type = 'heuristic' AND i.status IN ('active', 'needs_review')
-        ";
-        
-        $params = [$siteId];
-
-        if ($wcagFilter) {
-            if (is_string($wcagFilter)) $wcagFilter = explode(',', $wcagFilter);
-            if (is_array($wcagFilter) && !empty($wcagFilter)) {
-                $clauses = [];
-                foreach ($wcagFilter as $tag) {
-                    $tag = trim($tag);
-                    if ($tag) {
-                        $clauses[] = "i.wcag_criteria LIKE ?";
-                        $params[] = "%$tag%";
-                    }
-                }
-                if (!empty($clauses)) {
-                    $sql .= " AND (" . implode(' OR ', $clauses) . ") ";
-                }
-            }
-        }
-
-        $sql .= " GROUP BY i.code, i.message ORDER BY total_count DESC ";
-
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute($params);
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        foreach ($rows as &$row) {
-             $row['message'] = $this->enrichMessage($row['message'], $row['wcag_criteria'] ?? '', $row['code'] ?? '');
-        }
-        return $rows;
-    }
 
     private function getViolations(int $siteId, $wcagFilter, bool $isJourney): array {
         $op = $isJourney ? "LIKE" : "NOT LIKE";

@@ -1,5 +1,5 @@
 {
-    "Focus Management": {
+    "Critical Failures & Traps": {
         "focus-order-visual": {
             "label": "Visual Focus Order",
             "desc": "Checks for significant upward jumps in focus movement.",
@@ -31,7 +31,7 @@
             "wcag": "wcag212,wcag21a"
         }
     },
-    "Interaction Integrity": {
+    "Interactive & State Failures": {
         "aria-integrity": {
             "label": "Interaction Integrity",
             "desc": "Compares expected ARIA states with actual visual updates.",
@@ -90,7 +90,7 @@
             "wcag": "wcag111,wcag2a"
         }
     },
-    "Timing & Motion": {
+    "User Hostile Patterns": {
         "motion-unstoppable": {
             "label": "Unstoppable Motion",
             "desc": "Detects moving content (carousels/animations) that lacks a pause/stop mechanism.",

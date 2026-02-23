@@ -84,11 +84,11 @@ require __DIR__ . '/../../includes/site_dashboard.php';
             <div class="card-body p-4">
                 <div class="d-flex align-items-center">
                     <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
-                        <i class="bi bi-file-earmark-check fs-1"></i>
+                        <i class="bi bi-collection fs-1"></i>
                     </div>
                     <div>
-                        <h2 class="mb-1">Page Accessibility</h2>
-                        <p class="mb-0 opacity-75">Detailed accessibility analysis for every page on your site.</p>
+                        <h2 class="mb-1">Site Catalog</h2>
+                        <p class="mb-0 opacity-75">A comprehensive list of all scanned pages and their multi-lens issue breakdown.</p>
                     </div>
                 </div>
             </div>

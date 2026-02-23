@@ -57,48 +57,23 @@ $score = $stats['score'];
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => $page['site_name'], 'url' => "/site/" . $page['site_id'] . "/"],
+    ['label' => 'Site Catalog', 'url' => "/site/$site_id/pages/index.php"],
     ['label' => 'Page Report']
 ];
 ?>
 
 <?php require_once __DIR__ . '/../../includes/header.php'; ?>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="mb-0 text-break h3"><?= htmlspecialchars($page['display_url'] ?? $page['url']) ?></h1>
-            <p class="text-muted mb-0">
-                Last Scanned: <?= $page['last_checked'] ? date('M j, Y H:i', strtotime($page['last_checked'])) : 'Never' ?>
-                <?php if (!empty($page['last_scan_duration'])): ?>
-                    <span class="ms-2 badge bg-light text-dark border">
-                        <i class="bi bi-stopwatch-fill text-muted"></i> <?= number_format($page['last_scan_duration'] / 1000, 2) ?>s
-                    </span>
-                <?php endif; ?>
-            </p>
-        </div>
-        <div class="d-flex flex-column align-items-end gap-2">
-            <div class="form-check form-switch mb-0">
-                <input class="form-check-input" type="checkbox" id="forcePassive" <?= ($page['force_passive'] ?? 0) ? 'checked' : '' ?>>
-                <label class="form-check-label small fw-bold" for="forcePassive">Always Force Passive Explorer</label>
-            </div>
-            <div class="d-flex gap-2">
-                <a href="/site/<?= $page['site_id'] ?>/pages/index.php" class="btn btn-secondary">Back</a>
-                <button class="btn btn-success" id="rescanPage">
-                    <i class="bi bi-arrow-clockwise me-1"></i> Scan Now
-                </button>
-            <div class="btn-group">
-                <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
-                   Actions
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li><h6 class="dropdown-header">Page Report</h6></li>
-                    <li>
-                        <a href="page_history.php?id=<?= $page['id'] ?>" class="dropdown-item">
-                           <i class="bi bi-clock-history me-1"></i> View Scan History
-                        </a>
-                    </li>
-                </ul>
-            </div>
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm bg-primary text-white">
+                <div class="card-body p-4 text-center">
+                    <div class="bg-white bg-opacity-25 rounded-circle d-inline-block p-3 mb-3">
+                        <i class="bi bi-file-earmark-medical fs-1"></i>
+                    </div>
+                    <h2 class="mb-1">Comprehensive Page Report</h2>
+                    <p class="mb-0 opacity-75">All identified issues for: <span class="fw-bold"><?= htmlspecialchars($page['display_url'] ?? $page['url']) ?></span></p>
+                </div>
             </div>
         </div>
     </div>
@@ -306,20 +281,45 @@ $breadcrumbs = [
         <div class="card-body p-0">
              <?php if (count($groupedIssues) > 0): ?>
                 <table class="table table-hover mb-0">
-                    <thead class="table-light">
+                    <thead class="table-light small text-uppercase">
                         <tr>
-                            <th data-type="text">Issue</th>
-                            <th data-type="text">Issue category</th>
-                            <th class="text-center" data-type="numeric">Count</th>
+                            <th>Issue</th>
+                            <th>Lens</th>
+                            <th>Category</th>
+                            <th class="text-center">Count</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($groupedIssues as $group): ?>
                         <tr>
                             <td>
+                                <div class="fw-bold">
+                                    <a href="/site/<?= $page['site_id'] ?>/pages/<?= $page['id'] ?>/issue/<?= urlencode($group['code']) ?>/index.php" class="text-decoration-none fw-bold text-dark">
+                                        <?= htmlspecialchars($group['message']) ?>
+                                    </a>
+                                </div>
+                                <small class="text-muted font-monospace"><?= htmlspecialchars($group['code']) ?></small>
+                            </td>
+                            <td>
+                                <?php
+                                $lens = 'static';
+                                if (str_starts_with($page['url'], 'JOURNEY:')) $lens = 'journey';
+                                elseif (str_starts_with($group['code'], 'BP.') || ($group['source_type'] ?? '') === 'insight' || ($group['source_type'] ?? '') === 'lighthouse') $lens = 'insights';
+                                elseif (($group['source_type'] ?? '') === 'heuristic') $lens = 'heuristic';
+                                
+                                $lensLabels = [
+                                    'static' => ['label' => 'Static', 'class' => 'bg-danger'],
+                                    'journey' => ['label' => 'Journey', 'class' => 'bg-info text-dark'],
+                                    'heuristic' => ['label' => 'Heuristic', 'class' => 'bg-warning text-dark'],
+                                    'insights' => ['label' => 'Insights', 'class' => 'bg-dark']
+                                ];
+                                $l = $lensLabels[$lens];
+                                echo "<span class='badge {$l['class']}'>{$l['label']}</span>";
+                                ?>
+                            </td>
+                            <td>
                                 <?php
                                 $tags = !empty($group['wcag']) ? explode(',', $group['wcag']) : [];
-                                $scNumbers = [];
                                 $displayTags = [];
                                 $seen = [];
                                 
@@ -327,22 +327,10 @@ $breadcrumbs = [
                                     $t = trim($t);
                                     if (empty($t) || in_array($t, $seen)) continue;
                                     $seen[] = $t;
-                                    if (preg_match('/^wcag(\d)(\d)(\d)$/', $t, $matches)) {
-                                        $scNumbers[] = "{$matches[1]}.{$matches[2]}.{$matches[3]}";
-                                    } else {
-                                        $displayTags[] = $t;
-                                    }
+                                    $displayTags[] = $t;
                                 }
-                                ?>
-                                <div class="fw-bold">
-                                    <a href="/site/<?= $page['site_id'] ?>/pages/<?= $page['id'] ?>/issue/<?= urlencode($group['code']) ?>/index.php" class="text-decoration-none fw-bold text-dark">
-                            <?= htmlspecialchars($group['message']) ?>
-                        </a>
-                                </div>
-                                <small class="text-muted font-monospace"><?= htmlspecialchars($group['code']) ?></small>
-                            </td>
-                            <td>
-                                <?php if (!empty($displayTags)): ?>
+
+                                if (!empty($displayTags)): ?>
                                     <?php 
                                     $displayBadges = [];
                                     foreach ($displayTags as $t): 

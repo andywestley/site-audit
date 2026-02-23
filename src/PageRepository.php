@@ -17,15 +17,32 @@ class PageRepository {
     }
 
     public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null, string $sort = 'url', string $dir = 'ASC', ?string $search = null): array {
-        // Use subqueries to strict ensure 1 row per page (prevents join duplication)
+        // Issue Lenses (Quadrinity: Static, Journey, Heuristic, Insights)
         $sql = "SELECT p.*, 
                 CASE 
                     WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
                     ELSE p.url 
                 END as display_url,
-                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id) as issue_count,
-                (SELECT COUNT(DISTINCT code) FROM issues i WHERE i.page_id = p.id) as distinct_issue_count,
-                (SELECT GROUP_CONCAT(wcag_criteria) FROM issues i WHERE i.page_id = p.id) as all_tags
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.status IN ('active', 'needs_review')) as issue_count,
+                (SELECT COUNT(DISTINCT code) FROM issues i WHERE i.page_id = p.id AND i.status IN ('active', 'needs_review')) as distinct_issue_count,
+                
+                -- LENS 1: STATIC
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'static' AND i.status IN ('active', 'needs_review')) as count_static_instances,
+                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'static' AND i.status IN ('active', 'needs_review')) as count_static_unique,
+                
+                -- LENS 2: JOURNEY
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'heuristic' AND p.url LIKE 'JOURNEY:%' AND i.status IN ('active', 'needs_review')) as count_journey_instances,
+                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'heuristic' AND p.url LIKE 'JOURNEY:%' AND i.status IN ('active', 'needs_review')) as count_journey_unique,
+                
+                -- LENS 3: HEURISTIC
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%' AND i.status IN ('active', 'needs_review')) as count_heuristic_instances,
+                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%' AND i.status IN ('active', 'needs_review')) as count_heuristic_unique,
+                
+                -- LENS 4: INSIGHTS
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND (i.code LIKE 'BP.%' OR i.source_type = 'insight') AND i.status IN ('active', 'needs_review')) as count_insights_instances,
+                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND (i.code LIKE 'BP.%' OR i.source_type = 'insight') AND i.status IN ('active', 'needs_review')) as count_insights_unique,
+
+                (SELECT GROUP_CONCAT(wcag_criteria) FROM issues i WHERE i.page_id = p.id AND i.status IN ('active', 'needs_review')) as all_tags
                 FROM pages p 
                 LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
                 WHERE p.site_id = ? ";
@@ -52,7 +69,6 @@ class PageRepository {
             }
         }
 
-        $sql .= " AND p.url NOT LIKE 'JOURNEY:%' ";
         
         // Validate sort and dir
         $allowedSort = ['url', 'issue_count', 'distinct_issue_count', 'last_scan_duration', 'last_checked', 'interactivity_score'];
@@ -155,7 +171,7 @@ class PageRepository {
     }
 
     public function getSitePageCount(int $siteId, string $filter = 'all', ?string $search = null): int {
-        $sql = "SELECT COUNT(*) FROM pages WHERE site_id = ? AND url NOT LIKE 'JOURNEY:%'";
+        $sql = "SELECT COUNT(*) FROM pages WHERE site_id = ? ";
         
         if ($filter === 'scannable') {
             $sql .= " AND status != 'excluded' AND status != 'error' AND status != 'unscannable' AND status != 'discovered'";

@@ -114,7 +114,7 @@ require __DIR__ . '/../../includes/site_dashboard.php';
 
 <div class="row mb-4">
     <div class="col-12">
-        <div class="card border-0 shadow-sm bg-primary text-white">
+        <div class="card border-0 shadow-sm bg-warning text-dark">
             <div class="card-body p-4">
                 <div class="d-flex align-items-center">
                     <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">

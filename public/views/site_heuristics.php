@@ -14,7 +14,9 @@ foreach ($siteIssues as $issue) {
 
 <!-- VIEW HEADER -->
 <div class="card-header bg-light">
-    <h6 class="mb-0 fw-bold">Observable Heuristics</h6>
+    <div class="d-flex align-items-center">
+        <h6 class="mb-0 fw-bold">Heuristic Accessibility Lens</h6>
+    </div>
 </div>
 
 <!-- HEURISTICS VIEW -->

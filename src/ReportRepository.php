@@ -37,19 +37,27 @@ class ReportRepository {
     }
 
     public function getSiteViolations(int $siteId, $wcagFilter = null): array {
-        return $this->violationRepo->getSiteViolations($siteId, $wcagFilter);
+        return $this->violationRepo->getStaticViolations($siteId, $wcagFilter);
     }
 
+    public function getStaticViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->violationRepo->getStaticViolations($siteId, $wcagFilter, $sort, $dir);
+    }
+    
     public function getAllViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
         return $this->violationRepo->getAllViolations($siteId, $wcagFilter, $sort, $dir);
     }
 
-    public function getJourneyViolations(int $siteId, $wcagFilter = null): array {
-        return $this->violationRepo->getJourneyViolations($siteId, $wcagFilter);
+    public function getJourneyViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->violationRepo->getJourneyViolations($siteId, $wcagFilter, $sort, $dir);
     }
 
-    public function getHeuristicViolations(int $siteId, $wcagFilter = null): array {
-        return $this->violationRepo->getHeuristicViolations($siteId, $wcagFilter);
+    public function getHeuristicViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->violationRepo->getHeuristicViolations($siteId, $wcagFilter, $sort, $dir);
+    }
+
+    public function getInsightsViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->violationRepo->getInsightsViolations($siteId, $wcagFilter, $sort, $dir);
     }
     
     public function getIssuesWithLocations(int $siteId): array {
