@@ -25,8 +25,8 @@ $dir = $_GET['dir'] ?? 'ASC';
 $search = $_GET['search'] ?? null;
 $offset = ($currentPage - 1) * $limit;
 
-$pages = $repo->getSitePages($site_id, $filter, $limit, $offset, $sort, $dir, $search);
-$totalFilteredPages = $repo->getSitePageCount($site_id, $filter, $search);
+$pages = $repo->getSitePages($site_id, $filter, $limit, $offset, $sort, $dir, $search, false);
+$totalFilteredPages = $repo->getSitePageCount($site_id, $filter, $search, false);
 $totalPagesCount = ceil($totalFilteredPages / $limit);
 $allStats = $repo->getSiteViolations($site_id, null);
 $siteScanHistory = $repo->getSiteScanDurationHistory((int)$site_id, 'pages');
