@@ -126,10 +126,7 @@ class ViolationRepository {
                     $tag = trim($tag);
                     if ($tag) {
                         $clauses[] = "wcag_criteria LIKE ?";
-                        $params[] = "%$tag%"; 
                         $params[] = "%$tag%";
-                        $params[] = "%$tag%";
-                        $params[] = "%$tag%"; // Added for Lighthouse
                     }
                 }
                 if (!empty($clauses)) {
