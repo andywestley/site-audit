@@ -174,7 +174,8 @@ class ViolationRepository {
                 SELECT i.code, i.message, i.wcag_criteria, 'lighthouse' as source_type, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND i.source_type = 'lighthouse' AND i.status IN ('active', 'needs_review')
+                WHERE p.site_id = ? AND i.source_type = 'lighthouse' AND i.status IN ('active', 'needs_review') 
+                AND i.code NOT LIKE 'METRIC_%'
             ) as combined
             WHERE 1=1 $filterClause
             GROUP BY code, message

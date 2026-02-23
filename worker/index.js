@@ -221,7 +221,7 @@ async function processNextJob(includeBestPractices) {
                 } catch (e) {
                     logger.warn(`Failed to parse Lighthouse Metric for [${page.id}]: ${e.message}`);
                 }
-                issues.splice(lighthouseMetricIndex, 1);
+                // Do not splice - we want this saved in the issues table for detail views
             }
 
             logger.info(`Final Issue List for [${page.id}]: ${issues.map(i => i.code).join(', ')}`);

@@ -204,10 +204,12 @@ class Database {
                 // Clear old issues
                 this.db.run(`DELETE FROM issues WHERE page_id = ?`, [pageId]);
 
-                const stmt = this.db.prepare(`INSERT INTO issues (page_id, code, message, context, selector, type, wcag_criteria, line_number, source_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+                const stmt = this.db.prepare(`INSERT INTO issues (page_id, code, message, context, selector, type, wcag_criteria, line_number, source_type, status, match_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
 
                 issues.forEach(issue => {
-                    stmt.run(pageId, issue.code, issue.message, issue.context, issue.selector, issue.type, issue.wcag, issue.lineNumber, issue.source_type || 'static');
+                    const status = issue.status || (issue.type === 'info' ? 'active' : 'active'); // Default to active
+                    const hash = issue.match_hash || "";
+                    stmt.run(pageId, issue.code, issue.message, issue.context, issue.selector, issue.type, issue.wcag, issue.lineNumber, issue.source_type || 'static', status, hash);
                 });
 
                 stmt.finalize(() => resolve());
