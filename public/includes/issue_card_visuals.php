@@ -19,6 +19,7 @@ $parts = explode('|||', $rawContext);
 // CLEAN THE SNIPPET: Remove [Step X: ...] prefix
 $htmlSnippet = preg_replace('/^\[Step \d+:.*?\]\s*/', '', $parts[0] ?? '');
 $failureDetails = $parts[1] ?? $issue['message'];
+if (($issue['source_type'] ?? '') === 'lighthouse') $htmlSnippet = '';
 
 // Parse Bounding Box & Occlusion Data
 $boundingBox = null;

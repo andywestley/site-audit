@@ -54,7 +54,8 @@ class LighthouseScanner {
                         selector: '',
                         type: audit.score < 0.5 ? 'error' : 'warning',
                         wcag: 'best-practice',
-                        source_type: 'lighthouse'
+                        source_type: 'lighthouse',
+                        match_hash: id // Unique per audit type on a page
                     });
                 }
             }

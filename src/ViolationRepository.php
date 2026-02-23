@@ -235,7 +235,7 @@ class ViolationRepository {
             SELECT i.code, i.message, i.wcag_criteria, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND p.url $op 'JOURNEY:%' AND i.status IN ('active', 'needs_review')
+            WHERE p.site_id = ? AND p.url $op 'JOURNEY:%' AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
         ";
         
         $params = [$siteId];
@@ -272,7 +272,7 @@ class ViolationRepository {
 
     public function getPageIssuesSummary(int $pageId, ?string $wcagFilter = null, bool $includeRemediated = false): array {
         $statusClause = $includeRemediated ? "" : " AND status IN ('active', 'needs_review')";
-        $sql = "SELECT * FROM issues WHERE page_id = ? $statusClause";
+        $sql = "SELECT * FROM issues WHERE page_id = ? $statusClause AND code NOT LIKE 'METRIC_%'";
         $params = [$pageId];
 
         if ($wcagFilter) {
