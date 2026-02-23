@@ -23,6 +23,21 @@ $stmt = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND sourc
 $stmt->execute([$page_id]);
 $lighthouseIssues = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+// Fetch Scan History for Trend
+$scanHistory = $repo->getPageScanHistory($page_id);
+if (!empty($scanHistory)) {
+    $compLabels = array_map(fn($h) => date('M j', strtotime($h['created_at'])), array_reverse($scanHistory));
+    $perfData = array_reverse(array_map(fn($h) => (int)($h['lighthouse_perf'] ?? 0), $scanHistory));
+    $bpData = array_reverse(array_map(fn($h) => (int)($h['lighthouse_bp'] ?? 0), $scanHistory));
+    $seoData = array_reverse(array_map(fn($h) => (int)($h['lighthouse_seo'] ?? 0), $scanHistory));
+    
+    $compDatasets = [
+        ['label' => 'Performance', 'data' => $perfData, 'borderColor' => '#0cce6b', 'tension' => 0.4, 'fill' => false],
+        ['label' => 'Best Practices', 'data' => $bpData, 'borderColor' => '#ffa400', 'tension' => 0.4, 'fill' => false],
+        ['label' => 'SEO', 'data' => $seoData, 'borderColor' => '#ff4e42', 'tension' => 0.4, 'fill' => false]
+    ];
+}
+
 // Separate the metric issue from the audit issues
 $metrics = [];
 $audits = [];
@@ -317,5 +332,19 @@ function renderGauge($score, $label) {
         </div>
     </div>
 </div>
+
+<?php if (!empty($scanHistory)): ?>
+<div class="card border-0 shadow-sm mb-5">
+    <div class="card-body">
+        <?php 
+        $chartId = 'lighthouseHistoryChart';
+        $chartTitle = 'Lighthouse Metric History';
+        $chartLabels = $compLabels;
+        $chartDatasets = $compDatasets;
+        require __DIR__ . '/../../includes/compliance_history_chart.php'; 
+        ?>
+    </div>
+</div>
+<?php endif; ?>
 
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

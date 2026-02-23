@@ -43,6 +43,22 @@ $isHeuristic = ($meta['source_type'] === 'heuristic' || $heuristicInfo !== null)
 
 $totalSiteInstances = array_sum(array_column($pages, 'instance_count'));
 
+// Issue History
+$historyData = $repo->getIssueHistory((int)$id, $code);
+$chartLabels = [];
+$dataInstances = [];
+
+foreach ($historyData as $h) {
+    $chartLabels[] = date('M d', strtotime($h['recorded_at']));
+    $dataInstances[] = (int)$h['instance_count'];
+}
+
+if (!empty($historyData)) {
+    $chartDatasets = [
+        ['label' => 'Total Instances', 'data' => $dataInstances, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'fill' => true]
+    ];
+}
+
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $site['name'], 'url' => "/site/" . $site['id'] . "/"],
@@ -196,6 +212,15 @@ require_once __DIR__ . '/../../includes/header.php';
                     <?php endforeach; ?>
                 </tbody>
             </table>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <?php 
+            $chartTitle = 'Heuristic Occurrence History';
+            require __DIR__ . '/../../includes/compliance_history_chart.php'; 
+            ?>
+        </div>
     </div>
 
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

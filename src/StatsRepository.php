@@ -10,17 +10,17 @@ class StatsRepository {
         $this->pdo = $pdo;
     }
 
-    public function getSiteHistory(int $siteId, int $limit = 30): array {
+    public function getSiteHistory(int $siteId, string $sourceType = 'static', int $limit = 30): array {
         $stmt = $this->pdo->prepare("
             SELECT * FROM (
                 SELECT * FROM site_stats_history 
-                WHERE site_id = ? 
+                WHERE site_id = ? AND source_type = ?
                 ORDER BY recorded_at DESC 
                 LIMIT ?
             ) sub
             ORDER BY recorded_at ASC
         ");
-        $stmt->execute([$siteId, $limit]);
+        $stmt->execute([$siteId, $sourceType, $limit]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
     
@@ -138,6 +138,12 @@ class StatsRepository {
             }
         }
 
+        $codeCounts = [];
+        foreach ($rowsAll as $row) {
+            $code = $row['code'];
+            $codeCounts[$code] = ($codeCounts[$code] ?? 0) + 1;
+        }
+
         return [
             'site_id' => $siteId,
             'source_type' => $sourceType,
@@ -145,6 +151,7 @@ class StatsRepository {
             'total_pages' => $total_pages,
             'issue_breakdown' => json_encode($tagCounts),
             'unique_breakdown' => json_encode($uniqueTagCounts), 
+            'code_breakdown' => json_encode($codeCounts),
             'site_wide_issues' => $site_wide_issues,
             'recorded_at' => date('Y-m-d H:i:s')
         ];
@@ -210,27 +217,37 @@ class StatsRepository {
     public function captureSiteSnapshot(int $siteId, array $snapshot): void {
         $stmt = $this->pdo->prepare("
             INSERT INTO site_stats_history 
-            (site_id, total_issues, total_pages, site_wide_issues, issue_breakdown) 
-            VALUES (?, ?, ?, ?, ?)
+            (site_id, total_issues, total_pages, site_wide_issues, issue_breakdown, unique_breakdown, source_type) 
+            VALUES (?, ?, ?, ?, ?, ?, ?)
         ");
         $stmt->execute([
             $siteId, 
             $snapshot['total_issues'], 
             $snapshot['total_pages'], 
             $snapshot['site_wide_issues'], 
-            $snapshot['issue_breakdown']
+            $snapshot['issue_breakdown'],
+            $snapshot['unique_breakdown'] ?? null,
+            $snapshot['source_type'] ?? 'static'
         ]);
+
+        // Capture specific issue counts for this site
+        $this->captureIssueStats($siteId, $snapshot);
+    }
+
+    private function captureIssueStats(int $siteId, array $snapshot): void {
+        $breakdown = json_decode($snapshot['code_breakdown'] ?? '{}', true);
+        if (empty($breakdown)) return;
+
+        $sql = "INSERT INTO issue_stats_history (site_id, issue_code, instance_count, recorded_at) VALUES (?, ?, ?, ?)";
+        $stmt = $this->pdo->prepare($sql);
+        $now = date('Y-m-d H:i:s');
+
+        foreach ($breakdown as $code => $count) {
+            $stmt->execute([$siteId, $code, $count, $now]);
+        }
     }
 
     public function captureJourneySnapshot(int $siteId): void {
-        // Logic to capture Journey snapshot history
-        // Re-implement or call getLiveJourneySnapshot?
-        // Note: ReportRepository had specific logic counting steps.
-        
-        // 1. Calculate Journey Totals (Live)
-        // Redundant with getLiveJourneySnapshot mostly, but let's re-use logic if possible.
-        // However, the original method also counted Steps.
-        
         $snapshot = $this->getLiveJourneySnapshot($siteId);
         
         // Count Total Steps (Approx from user_journeys)
@@ -245,14 +262,15 @@ class StatsRepository {
         }
 
         // Insert
-        $sql = "INSERT INTO journey_stats_history (site_id, total_issues, total_journeys, total_steps, issue_breakdown) VALUES (?, ?, ?, ?, ?)";
+        $sql = "INSERT INTO journey_stats_history (site_id, total_issues, total_journeys, total_steps, issue_breakdown, unique_breakdown) VALUES (?, ?, ?, ?, ?, ?)";
         $stmtIns = $this->pdo->prepare($sql);
         $stmtIns->execute([
             $siteId, 
             $snapshot['total_issues'], 
             $snapshot['total_pages'], // total_journeys
             $totalSteps, 
-            $snapshot['issue_breakdown']
+            $snapshot['issue_breakdown'],
+            $snapshot['unique_breakdown'] ?? null
         ]);
     }
 
@@ -288,6 +306,18 @@ class StatsRepository {
         ");
         $stmt->execute([$siteId, $limit]);
         return array_reverse($stmt->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    public function getIssueHistory(int $siteId, string $code, int $limit = 30): array {
+        $stmt = $this->pdo->prepare("
+            SELECT instance_count, recorded_at 
+            FROM issue_stats_history 
+            WHERE site_id = ? AND issue_code = ? 
+            ORDER BY recorded_at ASC 
+            LIMIT ?
+        ");
+        $stmt->execute([$siteId, $code, $limit]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }
 

@@ -54,6 +54,33 @@ if ($pageRow) {
     // Fetch Scan History and Average
     $scanHistory = $reportRepo->getPageScanHistory($pageRow['id']);
     $avgDuration = $reportRepo->getAveragePageScanDuration($pageRow['id']);
+
+    // Prepare Compliance History
+    $journeyHistory = array_filter($scanHistory, fn($h) => isset($h['success']) && $h['success'] == 1);
+    if (!empty($journeyHistory)) {
+        $compLabels = array_map(fn($h) => date('M j', strtotime($h['created_at'])), array_reverse($journeyHistory));
+        $errData = array_reverse(array_map(fn($h) => (int)($h['error_count'] ?? 0), $journeyHistory));
+        $warnData = array_reverse(array_map(fn($h) => (int)($h['warning_count'] ?? 0), $journeyHistory));
+        
+        $compDatasets = [
+            [
+                'label' => 'Errors',
+                'data' => $errData,
+                'borderColor' => '#dc3545',
+                'backgroundColor' => 'rgba(220, 53, 69, 0.1)',
+                'tension' => 0.4,
+                'fill' => true
+            ],
+            [
+                'label' => 'Warnings',
+                'data' => $warnData,
+                'borderColor' => '#ffc107',
+                'backgroundColor' => 'rgba(255, 193, 7, 0.1)',
+                'tension' => 0.4,
+                'fill' => true
+            ]
+        ];
+    }
 } else {
     // Journey never scanned
     $issues = [];
@@ -523,7 +550,7 @@ include __DIR__ . '/../../includes/header.php';
         </div>
     </div>
 
-    <div class="card shadow-sm border-0 mt-4 mb-5">
+    <div class="card shadow-sm border-0 mt-4">
         <div class="card-body">
             <h6 class="card-title text-muted text-uppercase small mb-3">Scan Duration Timeline (Seconds)</h6>
             <div style="height: 150px;">
@@ -531,6 +558,20 @@ include __DIR__ . '/../../includes/header.php';
             </div>
         </div>
     </div>
+
+    <?php if (!empty($journeyHistory)): ?>
+    <div class="card shadow-sm border-0 mt-4 mb-5">
+        <div class="card-body">
+            <?php 
+            $chartId = 'journeyComplianceChart';
+            $chartTitle = 'Compliance History';
+            $chartLabels = $compLabels;
+            $chartDatasets = $compDatasets;
+            require __DIR__ . '/../../includes/compliance_history_chart.php';
+            ?>
+        </div>
+    </div>
+    <?php endif; ?>
 
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>

@@ -43,7 +43,7 @@ $dashUnique = array_sum($ubd);
 $dashInstances = $snapshot['total_issues'];
 $countValue = $snapshot['total_pages'] ?? 0;
 $countLabel = "Total Pages";
-$historyData = $repo->getSiteHistory($site_id);
+$historyData = $repo->getSiteHistory($site_id, 'heuristic');
 
 // Chart Data (Heuristic)
 $chartLabels = []; $dataTotal = []; $dataSiteWide = []; $dataA = []; $dataAA = []; $dataAAA = [];
@@ -181,6 +181,15 @@ require_once __DIR__ . '/../../includes/header.php';
 
 <div class="card shadow-sm mb-4">
     <?php require __DIR__ . '/../../views/site_heuristics.php'; ?>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <?php 
+        $chartTitle = 'Heuristic Compliance Trend';
+        require __DIR__ . '/../../includes/compliance_history_chart.php'; 
+        ?>
+    </div>
 </div>
 
 <?php require __DIR__ . '/../shared_scripts.php'; ?>

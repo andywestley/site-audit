@@ -117,8 +117,8 @@ class ReportRepository {
         return $this->violationRepo->getIssueMessage($code);
     }
 
-    public function getSiteHistory(int $siteId, int $limit = 30): array {
-        return $this->statsRepo->getSiteHistory($siteId, $limit);
+    public function getSiteHistory(int $siteId, string $sourceType = 'static', int $limit = 30): array {
+        return $this->statsRepo->getSiteHistory($siteId, $sourceType, $limit);
     }
     
     public function getJourneyHistory(int $siteId, int $limit = 30): array {
@@ -163,6 +163,10 @@ class ReportRepository {
 
     public function getLastScanTime(int $siteId): ?string {
         return $this->statsRepo->getLastScanTime($siteId);
+    }
+
+    public function getIssueHistory(int $siteId, string $code, int $limit = 30): array {
+        return $this->statsRepo->getIssueHistory($siteId, $code, $limit);
     }
 
     public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats): array {

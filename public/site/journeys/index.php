@@ -141,5 +141,15 @@ require_once __DIR__ . '/../../includes/header.php';
 <div class="card shadow-sm mb-4">
     <?php require __DIR__ . '/../../views/site_journeys.php'; ?>
 </div>
+
+<div class="row">
+    <div class="col-12">
+        <?php 
+        $chartTitle = 'Journey Compliance Trend';
+        require __DIR__ . '/../../includes/compliance_history_chart.php'; 
+        ?>
+    </div>
+</div>
+
 <?php require __DIR__ . '/../shared_scripts.php'; ?>
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

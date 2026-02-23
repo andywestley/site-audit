@@ -127,7 +127,6 @@ require_once __DIR__ . '/../includes/header.php';
 </div>
 
 <?php require __DIR__ . '/../includes/site_header.php'; ?>
-
 <div class="card shadow-sm">
     <?php require __DIR__ . '/../views/site_overview.php'; ?>
 </div>

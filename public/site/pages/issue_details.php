@@ -20,6 +20,22 @@ if (!$page) die("Page not found");
 // Fetch Issues
 $issues = $repo->getIssueInstances($id, $code);
 
+// Issue History (Site wide for this code)
+$historyData = $repo->getIssueHistory((int)$page['site_id'], $code);
+$chartLabels = [];
+$dataInstances = [];
+
+foreach ($historyData as $h) {
+    $chartLabels[] = date('M d', strtotime($h['recorded_at']));
+    $dataInstances[] = (int)$h['instance_count'];
+}
+
+if (!empty($historyData)) {
+    $chartDatasets = [
+        ['label' => 'Total Instances (Site Wide)', 'data' => $dataInstances, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'fill' => true]
+    ];
+}
+
 if (count($issues) === 0) die("No issues found for this code.");
 
 $firstIssue = $issues[0];
@@ -253,5 +269,14 @@ require_once __DIR__ . '/../../includes/header.php';
     
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <?php 
+            $chartTitle = 'Compliance Trend: ' . htmlspecialchars($code);
+            require __DIR__ . '/../../includes/compliance_history_chart.php'; 
+            ?>
+        </div>
+    </div>
 
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>
