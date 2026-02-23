@@ -32,7 +32,6 @@ $allStats = $repo->getSiteViolations($site_id, null);
 $siteScanHistory = $repo->getSiteScanDurationHistory((int)$site_id, 'pages');
 
 // Dashboard data (Static/General)
-// Dashboard data (Static/General)
 $currentStats = $staticStats;
 $score = $staticStats['score'];
 
@@ -40,7 +39,6 @@ $score = $staticStats['score'];
 $dashUnique = count($allStats);
 $dashInstances = array_sum(array_column($allStats, 'total_count'));
 
-$countValue = $staticSnapshot['total_pages'] ?? 0; 
 $countValue = $staticSnapshot['total_pages'] ?? 0;
 $countLabel = "Static Pages";
 $historyData = $repo->getSiteHistory($site_id);

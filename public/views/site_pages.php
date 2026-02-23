@@ -134,7 +134,6 @@ if (!($isAjax ?? false)): ?>
                         </th>
                         <th class="text-center border-start bg-light" style="width: 8%">Issues <span class="small opacity-50 fw-normal">U/I</span></th>
                         <th class="text-center border-start" style="width: 8%">Static <span class="small opacity-50 fw-normal">U/I</span></th>
-                        <th class="text-center border-start text-info" style="width: 8%">Journey <span class="small opacity-50 fw-normal">U/I</span></th>
                         <th class="text-center border-start text-warning" style="width: 8%">Heuristic <span class="small opacity-50 fw-normal">U/I</span></th>
                         <th class="text-center border-start text-dark" style="width: 8%">Insights <span class="small opacity-50 fw-normal">U/I</span></th>
                         
@@ -179,11 +178,6 @@ if (!($isAjax ?? false)): ?>
                                 <span class="small text-muted">/ <?= $p['count_static_instances'] ?? 0 ?></span>
                             </td>
                             
-                            <!-- JOURNEY -->
-                            <td class="text-center border-start">
-                                <span class="fs-5 fw-bold"><?= $p['count_journey_unique'] ?? 0 ?></span>
-                                <span class="small text-muted">/ <?= $p['count_journey_instances'] ?? 0 ?></span>
-                            </td>
                             
                             <!-- HEURISTIC -->
                             <td class="text-center border-start">
@@ -200,14 +194,7 @@ if (!($isAjax ?? false)): ?>
                             <td class="text-center border-start">
                                 <?php 
                                     $iScore = $p['interactivity_score'] ?? null;
-                                    if ($iScore !== null) {
-                                        $badgeClass = 'bg-secondary';
-                                        if ($iScore > 50) $badgeClass = 'bg-success';
-                                        elseif ($iScore > 20) $badgeClass = 'bg-warning text-dark';
-                                        echo "<span class='badge $badgeClass'>$iScore</span>";
-                                    } else {
-                                        echo '<span class="text-muted small">-</span>';
-                                    }
+                                    echo ($iScore !== null) ? "<span class=\"fs-5 fw-bold\">$iScore</span>" : '<span class="text-muted small">-</span>';
                                 ?>
                             </td>
                             <td class="text-center small">
@@ -232,7 +219,7 @@ if (!($isAjax ?? false)): ?>
                         <?php endforeach; ?>
                     <?php else: ?>
                         <tr>
-                            <td colspan="<?= $currentFilter === 'discovered' ? 7 : 6 ?>" class="text-center py-4 text-muted">
+                            <td colspan="<?= $currentFilter === 'discovered' ? 10 : 9 ?>" class="text-center py-4 text-muted">
                                 <?php if ($currentFilter === 'discovered'): ?>
                                     No discovered pages waiting for approval.
                                 <?php else: ?>
