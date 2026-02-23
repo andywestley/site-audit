@@ -109,8 +109,6 @@ $breadcrumbs[] = ['label' => 'Heuristic Accessibility'];
 
 require_once __DIR__ . '/../../includes/header.php';
 ?>
-<?php require __DIR__ . '/../../includes/site_header.php'; ?>
-
 <div class="row mb-4">
     <div class="col-12">
         <div class="card border-0 shadow-sm bg-warning text-dark">
@@ -170,6 +168,8 @@ require_once __DIR__ . '/../../includes/header.php';
         </div>
     </div>
 </div>
+
+<?php require __DIR__ . '/../../includes/site_header.php'; ?>
 
 <div class="mb-4">
     <p class="lead-sm text-muted">

@@ -19,8 +19,6 @@ $breadcrumbs[] = ['label' => 'Static Accessibility'];
 
 require_once __DIR__ . '/../../includes/header.php';
 ?>
-<?php require __DIR__ . '/../../includes/site_header.php'; ?>
-
 <div class="row mb-4">
     <div class="col-12">
         <div class="card border-0 shadow-sm bg-danger text-white">
@@ -80,6 +78,8 @@ require_once __DIR__ . '/../../includes/header.php';
         </div>
     </div>
 </div>
+
+<?php require __DIR__ . '/../../includes/site_header.php'; ?>
 
 <div class="card shadow-sm mb-4">
     <?php require __DIR__ . '/../../views/site_issues.php'; ?>
