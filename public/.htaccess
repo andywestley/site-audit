@@ -6,13 +6,13 @@ ErrorDocument 404 /404.php
     RewriteEngine On
 
     # Matches /site/123/pages/ -> site/pages/index.php?id=123
-    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights)/?$ site/$2/index.php?id=$1 [QSA,L]
+    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static)/?$ site/$2/index.php?id=$1 [QSA,L]
 
     # Matches /site/123/pages/page/2/ -> site/pages/index.php?id=123&page=$3
-    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights)/page/([0-9]+)/?$ site/$2/index.php?id=$1&page=$3 [QSA,L]
+    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static)/page/([0-9]+)/?$ site/$2/index.php?id=$1&page=$3 [QSA,L]
 
     # Old rules (kept for index.php compatibility if needed, but updated for cleaner matching)
-    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights)/index\.php$ site/$2/index.php?id=$1 [QSA,L]
+    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static)/index\.php$ site/$2/index.php?id=$1 [QSA,L]
 
     # 2. Detail pages
     # /site/[SID]/pages/[PID]/issue/[CODE]/
