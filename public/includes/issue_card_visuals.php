@@ -258,6 +258,75 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 </div>
 <?php endif; endif; ?>
 
+<!-- Lighthouse Details -->
+<?php if (($issue['source_type'] ?? '') === 'lighthouse'): 
+    $lhDisplayValue = $parts[0] ?? '';
+    $lhDetails = json_decode($parts[1] ?? '{}', true);
+    $lhDescription = $parts[2] ?? '';
+?>
+<div class="card mb-3 border-start border-4 border-primary">
+    <div class="card-body p-3">
+        <h6 class="text-uppercase text-muted fw-bold small mb-2">Lighthouse Observation</h6>
+        
+        <?php if ($lhDisplayValue): ?>
+            <div class="h3 fw-bold mb-2 text-primary"><?= htmlspecialchars($lhDisplayValue) ?></div>
+        <?php endif; ?>
+
+        <p class="text-muted mb-3"><?= htmlspecialchars($lhDescription) ?></p>
+
+        <?php if (!empty($lhDetails) && isset($lhDetails['type']) && $lhDetails['type'] === 'table'): ?>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered small">
+                    <thead class="table-light">
+                        <tr>
+                            <?php foreach ($lhDetails['headings'] as $h): ?>
+                                <th><?= htmlspecialchars($h['text'] ?? $h['label'] ?? $h['key'] ?? '') ?></th>
+                            <?php endforeach; ?>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($lhDetails['items'] as $item): ?>
+                            <tr>
+                                <?php foreach ($lhDetails['headings'] as $h): 
+                                    $key = $h['key'];
+                                    $val = $item[$key] ?? '';
+                                    
+                                    // Handle Complex LH types
+                                    if (is_array($val)) {
+                                        if (isset($val['type']) && $val['type'] === 'url') {
+                                            $val = '<div class="text-truncate" style="max-width: 300px;" title="'.htmlspecialchars($val['value']).'">'.htmlspecialchars($val['value']).'</div>';
+                                        } elseif (isset($val['type']) && $val['type'] === 'ms') {
+                                            $val = number_format($val['value'], 0) . ' ms';
+                                        } elseif (isset($val['type']) && $val['type'] === 'bytes') {
+                                            $val = number_format($val['value'] / 1024, 1) . ' KiB';
+                                        } elseif (isset($val['text'])) {
+                                            $val = htmlspecialchars($val['text']);
+                                        } else {
+                                            $val = '<span class="text-muted">...</span>';
+                                        }
+                                    } else {
+                                        // Simple scalar values
+                                        if (is_numeric($val)) {
+                                            if (str_contains(strtolower($key), 'ms')) $val = number_format($val, 0) . ' ms';
+                                            elseif (str_contains(strtolower($key), 'bytes')) $val = number_format($val / 1024, 1) . ' KiB';
+                                            else $val = htmlspecialchars($val);
+                                        } else {
+                                            $val = htmlspecialchars($val);
+                                        }
+                                    }
+                                ?>
+                                    <td class="align-middle"><?= $val ?></td>
+                                <?php endforeach; ?>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>
+
 <!-- 6. ARIA Integrity (Journey) -->
 <?php if ($code === 'aria-integrity' && $ariaDetails): ?>
 <div class="card mb-3 border-start border-4 border-danger">

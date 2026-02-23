@@ -12,7 +12,8 @@ When a user requests a scan (via the dashboard, site view, or settings), the PHP
 The background worker (`worker/index.js`) runs continuously and periodically checks for new work:
 1. **Acquisition**: Every few seconds, the worker queries the database for the oldest `queued` job.
 2. **Setup**: Once a job is found, the worker updates its status to `processing` and resets the "heartbeat" timestamp (to prevent other workers from stealing it).
-3. **Browser Orchestration**: The worker typically uses a **Shared Browser Instance** (Puppeteer) to save resources, but can fall back to dedicated instances if needed.
+3. **Identification (Slots)**: Workers use stable slot-based IDs (e.g., `hostname-slot-1`) rather than PIDs. This ensures that log files are reused across restarts and are easier to track via the `debug_logs.php` API.
+4. **Browser Orchestration**: The worker typically uses a **Shared Browser Instance** (Puppeteer) to save resources, but can fall back to dedicated instances if needed.
 
 ## 3. The Scanning Phase (Orchestration)
 The core logic involves the main scanner (`worker/scanner.js`) delegating tasks to modular engines. A standard scan follows these steps:

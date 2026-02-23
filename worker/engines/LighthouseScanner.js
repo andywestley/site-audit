@@ -42,15 +42,19 @@ class LighthouseScanner {
             for (const [id, audit] of Object.entries(lhr.audits)) {
                 // Focus on failed audits that have a score
                 if (audit.score !== null && audit.score < 0.9 && audit.score !== 1) {
+                    // Normalize: Use static title for message, move dynamic values/details to context
+                    // Format: DisplayValue ||| DetailsJSON ||| Description
+                    const detailsStr = audit.details ? JSON.stringify(audit.details) : "{}";
+                    const context = (audit.displayValue || "") + "|||" + detailsStr + "|||" + (audit.description || "");
+
                     issues.push({
                         code: id,
-                        message: audit.title + (audit.displayValue ? `: ${audit.displayValue}` : ''),
-                        context: audit.description,
+                        message: audit.title, // Static Title (e.g. "Max Potential First Input Delay")
+                        context: context,
                         selector: '',
                         type: audit.score < 0.5 ? 'error' : 'warning',
                         wcag: 'best-practice',
-                        source_type: 'lighthouse',
-                        group: audit.group || '' // opportunities, diagnostics, etc.
+                        source_type: 'lighthouse'
                     });
                 }
             }
