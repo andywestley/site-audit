@@ -89,8 +89,8 @@ class ReportRepository {
         return $this->violationRepo->getAllIssuesIterator($siteId);
     }
 
-    public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null, string $sort = 'url', string $dir = 'ASC', ?string $search = null): array {
-        return $this->pageRepo->getSitePages($siteId, $filter, $limit, $offset, $sort, $dir, $search);
+    public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null, string $sort = 'url', string $dir = 'ASC', ?string $search = null, bool $includeJourneys = true): array {
+        return $this->pageRepo->getSitePages($siteId, $filter, $limit, $offset, $sort, $dir, $search, $includeJourneys);
     }
 
     public function getPage(int $pageId): ?array {
@@ -217,8 +217,8 @@ class ReportRepository {
         return $this->pageRepo->getJourneyRunStats($siteId, $journeyId);
     }
 
-    public function getSitePageCount(int $siteId, string $filter = 'all', ?string $search = null): int {
-        return $this->pageRepo->getSitePageCount($siteId, $filter, $search);
+    public function getSitePageCount(int $siteId, string $filter = 'all', ?string $search = null, bool $includeJourneys = true): int {
+        return $this->pageRepo->getSitePageCount($siteId, $filter, $search, $includeJourneys);
     }
     public function getPageScanHistory(int $pageId, int $limit = 30): array {
         return $this->statsRepo->getPageScanHistory($pageId, $limit);

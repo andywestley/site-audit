@@ -132,11 +132,11 @@ if (!($isAjax ?? false)): ?>
                                 Target URL <?= getSortIcon('url', $sort, $dir) ?>
                             </a>
                         </th>
-                        <th class="text-center border-start bg-light" colspan="2">TOTALS</th>
-                        <th class="text-center border-start" colspan="2">STATIC</th>
-                        <th class="text-center border-start" colspan="2">JOURNEY</th>
-                        <th class="text-center border-start" colspan="2">HEURISTIC</th>
-                        <th class="text-center border-start" colspan="2">INSIGHTS</th>
+                        <th class="text-center border-start bg-light" style="width: 8%">Issues <span class="small opacity-50 fw-normal">U/I</span></th>
+                        <th class="text-center border-start" style="width: 8%">Static <span class="small opacity-50 fw-normal">U/I</span></th>
+                        <th class="text-center border-start text-info" style="width: 8%">Journey <span class="small opacity-50 fw-normal">U/I</span></th>
+                        <th class="text-center border-start text-warning" style="width: 8%">Heuristic <span class="small opacity-50 fw-normal">U/I</span></th>
+                        <th class="text-center border-start text-dark" style="width: 8%">Insights <span class="small opacity-50 fw-normal">U/I</span></th>
                         
                         <th data-sortable="true" class="border-start">
                             <a href="javascript:void(0)" onclick="refreshPages({sort: 'interactivity_score', dir: '<?= ($sort === 'interactivity_score' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-dark">
@@ -146,16 +146,6 @@ if (!($isAjax ?? false)): ?>
                         <th class="text-center">Duration</th>
                         <th class="text-center">Last Scan</th>
                         <th class="text-end">Actions</th>
-                    </tr>
-                    <tr class="table-light small">
-                        <?php if ($currentFilter === 'discovered'): ?><th></th><?php endif; ?>
-                        <th></th>
-                        <th class="text-center border-start">U</th><th class="text-center">I</th>
-                        <th class="text-center border-start">U</th><th class="text-center">I</th>
-                        <th class="text-center border-start">U</th><th class="text-center">I</th>
-                        <th class="text-center border-start">U</th><th class="text-center">I</th>
-                        <th class="text-center border-start">U</th><th class="text-center">I</th>
-                        <th colspan="4" class="border-start"></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -178,24 +168,34 @@ if (!($isAjax ?? false)): ?>
                             </td>
                             
                             <!-- TOTALS -->
-                            <td class="text-center border-start bg-light fw-bold"><?= $p['distinct_issue_count'] ?? 0 ?></td>
-                            <td class="text-center bg-light"><?= $p['issue_count'] ?? 0 ?></td>
+                            <td class="text-center border-start bg-light">
+                                <span class="fs-5 fw-bold"><?= $p['distinct_issue_count'] ?? 0 ?></span>
+                                <span class="small text-muted">/ <?= $p['issue_count'] ?? 0 ?></span>
+                            </td>
                             
                             <!-- STATIC -->
-                            <td class="text-center border-start text-muted"><?= $p['count_static_unique'] ?? 0 ?></td>
-                            <td class="text-center"><?= $p['count_static_instances'] ?? 0 ?></td>
+                            <td class="text-center border-start">
+                                <span class="fs-5 fw-bold"><?= $p['count_static_unique'] ?? 0 ?></span>
+                                <span class="small text-muted">/ <?= $p['count_static_instances'] ?? 0 ?></span>
+                            </td>
                             
                             <!-- JOURNEY -->
-                            <td class="text-center border-start text-muted"><?= $p['count_journey_unique'] ?? 0 ?></td>
-                            <td class="text-center"><?= $p['count_journey_instances'] ?? 0 ?></td>
+                            <td class="text-center border-start">
+                                <span class="fs-5 fw-bold"><?= $p['count_journey_unique'] ?? 0 ?></span>
+                                <span class="small text-muted">/ <?= $p['count_journey_instances'] ?? 0 ?></span>
+                            </td>
                             
                             <!-- HEURISTIC -->
-                            <td class="text-center border-start text-muted"><?= $p['count_heuristic_unique'] ?? 0 ?></td>
-                            <td class="text-center"><?= $p['count_heuristic_instances'] ?? 0 ?></td>
+                            <td class="text-center border-start">
+                                <span class="fs-5 fw-bold"><?= $p['count_heuristic_unique'] ?? 0 ?></span>
+                                <span class="small text-muted">/ <?= $p['count_heuristic_instances'] ?? 0 ?></span>
+                            </td>
                             
                             <!-- INSIGHTS -->
-                            <td class="text-center border-start text-muted"><?= $p['count_insights_unique'] ?? 0 ?></td>
-                            <td class="text-center"><?= $p['count_insights_instances'] ?? 0 ?></td>
+                            <td class="text-center border-start">
+                                <span class="fs-5 fw-bold"><?= $p['count_insights_unique'] ?? 0 ?></span>
+                                <span class="small text-muted">/ <?= $p['count_insights_instances'] ?? 0 ?></span>
+                            </td>
                             
                             <td class="text-center border-start">
                                 <?php 
