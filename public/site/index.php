@@ -65,21 +65,63 @@ if (!empty($historyData)) {
 $breadcrumbs[] = ['label' => 'Overview'];
 
 require_once __DIR__ . '/../includes/header.php';
-require __DIR__ . '/../includes/site_header.php';
 ?>
+<?php require __DIR__ . '/../includes/site_header.php'; ?>
 
 <div class="row mb-4">
     <div class="col-12">
         <div class="card border-0 shadow-sm bg-purple text-white">
             <div class="card-body p-4">
-                <div class="d-flex align-items-center">
-                    <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
-                        <i class="bi bi-speedometer2 fs-1"></i>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-white bg-opacity-25 rounded-circle p-2 me-3">
+                            <i class="bi bi-speedometer2 fs-3"></i>
+                        </div>
+                        <div>
+                            <h1 class="h3 mb-0"><?= htmlspecialchars($site['name']) ?></h1>
+                            <span class="badge bg-white bg-opacity-25 fw-normal">
+                                Target: WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?>
+                            </span>
+                        </div>
                     </div>
-                    <div>
-                        <h2 class="mb-1">Compliance Overview</h2>
-                        <p class="mb-0 opacity-75">A high-level summary of your site's accessibility health and progress over time.</p>
+                    
+                    <div class="d-flex gap-2">
+                        <!-- Actions Dropdown -->
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown">
+                                Actions
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                <li><a class="dropdown-item" href="/site/<?= $site_id ?>/settings.php"><i class="bi bi-gear me-2"></i>Settings</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><button class="dropdown-item text-warning" id="queueScan"><i class="bi bi-arrow-clockwise me-2"></i>Request Manual Scan</button></li>
+                            </ul>
+                        </div>
+
+                        <!-- Export Dropdown -->
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-outline-light dropdown-toggle" data-bs-toggle="dropdown">
+                                Export
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                <li><h6 class="dropdown-header">Reports</h6></li>
+                                <li><a class="dropdown-item" href="/api/export_report.php?id=<?= $site_id ?>&format=html" target="_blank">Executive Summary</a></li>
+                                <li><a class="dropdown-item" href="/api/export_report.php?id=<?= $site_id ?>&format=md">Criteria Report</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><h6 class="dropdown-header">Statement</h6></li>
+                                <li><a class="dropdown-item" href="/api/export_statement.php?id=<?= $site_id ?>" target="_blank">Web Statement</a></li>
+                                <li><a class="dropdown-item" href="/api/export_statement.php?id=<?= $site_id ?>&format=pdf" target="_blank">PDF Export</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><h6 class="dropdown-header">Data</h6></li>
+                                <li><a class="dropdown-item" href="/api/export_report.php?id=<?= $site_id ?>&format=csv">Developer CSV</a></li>
+                            </ul>
+                        </div>
                     </div>
+                </div>
+                
+                <div class="mt-2">
+                    <h5 class="mb-1">Compliance Overview</h5>
+                    <p class="mb-0 opacity-75">A high-level summary of your site's accessibility health and progress over time.</p>
                 </div>
             </div>
         </div>

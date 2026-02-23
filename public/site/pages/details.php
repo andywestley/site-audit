@@ -72,7 +72,7 @@ $breadcrumbs = [
                         <i class="bi bi-file-earmark-medical fs-1"></i>
                     </div>
                     <h2 class="mb-1">Comprehensive Page Report</h2>
-                    <p class="mb-0 opacity-75">All identified issues for: <span class="fw-bold"><?= htmlspecialchars($page['display_url'] ?? $page['url']) ?></span></p>
+                    <p class="mb-0 opacity-75">All identified issues for: <span class="fw-bold text-break"><?= htmlspecialchars($page['display_url'] ?? $page['url']) ?></span></p>
                 </div>
             </div>
         </div>

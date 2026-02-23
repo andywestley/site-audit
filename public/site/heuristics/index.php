@@ -108,22 +108,63 @@ if (!empty($historyData)) {
 $breadcrumbs[] = ['label' => 'Heuristic Accessibility'];
 
 require_once __DIR__ . '/../../includes/header.php';
-require __DIR__ . '/../../includes/site_header.php';
-require __DIR__ . '/../../includes/site_dashboard.php';
 ?>
+<?php require __DIR__ . '/../../includes/site_header.php'; ?>
 
 <div class="row mb-4">
     <div class="col-12">
         <div class="card border-0 shadow-sm bg-warning text-dark">
             <div class="card-body p-4">
-                <div class="d-flex align-items-center">
-                    <div class="bg-white bg-opacity-25 rounded-circle p-3 me-3">
-                        <i class="bi bi-robot fs-1"></i>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-white bg-opacity-25 rounded-circle p-2 me-3">
+                            <i class="bi bi-robot fs-3"></i>
+                        </div>
+                        <div>
+                            <h1 class="h3 mb-0"><?= htmlspecialchars($site['name']) ?></h1>
+                            <span class="badge bg-white bg-opacity-25 fw-normal text-dark">
+                                Target: WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?>
+                            </span>
+                        </div>
                     </div>
-                    <div>
-                        <h2 class="mb-1">Heuristic Analysis</h2>
-                        <p class="mb-0 opacity-75">Advanced interaction testing that identifies user experience friction and pattern failures.</p>
+                    
+                    <div class="d-flex gap-2">
+                        <!-- Actions Dropdown -->
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown">
+                                Actions
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                <li><a class="dropdown-item" href="/site/<?= $site_id ?>/settings.php"><i class="bi bi-gear me-2"></i>Settings</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><button class="dropdown-item text-warning" id="queueScan"><i class="bi bi-arrow-clockwise me-2"></i>Request Manual Scan</button></li>
+                            </ul>
+                        </div>
+
+                        <!-- Export Dropdown -->
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-outline-dark dropdown-toggle" data-bs-toggle="dropdown">
+                                Export
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                <li><h6 class="dropdown-header">Reports</h6></li>
+                                <li><a class="dropdown-item" href="/api/export_report.php?id=<?= $site_id ?>&format=html" target="_blank">Executive Summary</a></li>
+                                <li><a class="dropdown-item" href="/api/export_report.php?id=<?= $site_id ?>&format=md">Criteria Report</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><h6 class="dropdown-header">Statement</h6></li>
+                                <li><a class="dropdown-item" href="/api/export_statement.php?id=<?= $site_id ?>" target="_blank">Web Statement</a></li>
+                                <li><a class="dropdown-item" href="/api/export_statement.php?id=<?= $site_id ?>&format=pdf" target="_blank">PDF Export</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><h6 class="dropdown-header">Data</h6></li>
+                                <li><a class="dropdown-item" href="/api/export_report.php?id=<?= $site_id ?>&format=csv">Developer CSV</a></li>
+                            </ul>
+                        </div>
                     </div>
+                </div>
+                
+                <div class="mt-2">
+                    <h5 class="mb-1">Heuristic Analysis</h5>
+                    <p class="mb-0 opacity-75">Advanced interaction testing that identifies user experience friction and pattern failures.</p>
                 </div>
             </div>
         </div>
@@ -135,19 +176,11 @@ require __DIR__ . '/../../includes/site_dashboard.php';
         <strong>Observable Heuristics</strong> measure interaction stability and follow-through. 
         Unlike static rules (e.g., "alt text exists"), heuristics look for failures in <strong>interaction flow</strong> and <strong>pattern stability</strong>. 
         They represent the "negative space" of accessibility—things that only break when a user tries to use the interface. 
-        Issues are discovered via <strong>Static Analysis</strong>, <strong>Journey Analysis</strong>, and <strong>Heuristic Analysis</strong>.
     </p>
 </div>
 
 <div class="card shadow-sm mb-4">
     <?php require __DIR__ . '/../../views/site_heuristics.php'; ?>
-</div>
-
-<div class="mb-4">
-    <?php 
-    $chartTitle = 'Compliance history';
-    require __DIR__ . '/../../includes/compliance_history_chart.php'; 
-    ?>
 </div>
 
 <?php require __DIR__ . '/../shared_scripts.php'; ?>

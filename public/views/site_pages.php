@@ -140,7 +140,7 @@ if (!($isAjax ?? false)): ?>
                         
                         <th data-sortable="true" class="border-start">
                             <a href="javascript:void(0)" onclick="refreshPages({sort: 'interactivity_score', dir: '<?= ($sort === 'interactivity_score' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-dark">
-                                Score <?= getSortIcon('interactivity_score', $sort, $dir) ?>
+                                Interactivity score <?= getSortIcon('interactivity_score', $sort, $dir) ?>
                             </a>
                         </th>
                         <th class="text-center">Duration</th>
@@ -163,7 +163,7 @@ if (!($isAjax ?? false)): ?>
                                     <?php if ($isJourney): ?>
                                         <i class="bi bi-diagram-3 me-1 text-info"></i>
                                     <?php endif; ?>
-                                    <span class="text-truncate d-inline-block" style="max-width: 300px;"><?= htmlspecialchars($p['display_url'] ?? $p['url']) ?></span>
+                                    <span class="text-break d-inline-block" style="max-width: 400px;"><?= htmlspecialchars($p['display_url'] ?? $p['url']) ?></span>
                                 </a>
                             </td>
                             

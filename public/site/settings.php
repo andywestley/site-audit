@@ -94,6 +94,33 @@ $breadcrumbs = [
 ];
 
 require_once __DIR__ . '/../includes/header.php';
-require __DIR__ . '/../includes/site_header.php';
-require __DIR__ . '/../views/site_form.php';
+?>
+<?php require __DIR__ . '/../includes/site_header.php'; ?>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm bg-secondary text-white">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center">
+                    <div class="bg-white bg-opacity-25 rounded-circle p-2 me-3">
+                        <i class="bi bi-gear fs-3"></i>
+                    </div>
+                    <div>
+                        <h1 class="h3 mb-0"><?= htmlspecialchars($site['name']) ?></h1>
+                        <span class="badge bg-white bg-opacity-25 fw-normal">
+                            Target: WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?>
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="mt-2">
+                    <h5 class="mb-1">Site Settings</h5>
+                    <p class="mb-0 opacity-75">Configure site-wide parameters, compliance targets, and scan scheduling.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<?php require __DIR__ . '/../views/site_form.php'; ?>
 require_once __DIR__ . '/../includes/footer.php';

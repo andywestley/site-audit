@@ -144,7 +144,7 @@ require_once __DIR__ . '/../../includes/header.php';
                     <?php foreach ($pages as $p): ?>
                     <tr>
                         <td>
-                            <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/issue/<?= urlencode($code) ?>/index.php" class="text-decoration-none fw-bold">
+                            <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/issue/<?= urlencode($code) ?>/index.php" class="text-decoration-none fw-bold text-break">
                                 <?= htmlspecialchars($p['url']) ?>
                             </a>
                             <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/index.php" class="text-muted ms-2" title="View Page Report">
