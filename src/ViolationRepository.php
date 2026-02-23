@@ -127,9 +127,9 @@ class ViolationRepository {
         
         switch ($lens) {
             case 'static': 
-                $lensSql = "i.source_type = 'static'"; break;
+                $lensSql = "i.source_type IN ('static', 'axe')"; break;
             case 'journey': 
-                $lensSql = "p.url LIKE 'JOURNEY:%'"; break;
+                $lensSql = "(i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%')"; break;
             case 'heuristic': 
                 $lensSql = "i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%'"; break;
             case 'insights': 
@@ -212,7 +212,7 @@ class ViolationRepository {
                 SELECT i.code, i.message, i.wcag_criteria, 'static' as source_lens, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND i.source_type = 'static' AND i.status IN ('active', 'needs_review')
+                WHERE p.site_id = ? AND i.source_type IN ('static', 'axe') AND i.status IN ('active', 'needs_review')
                 
                 UNION ALL
                 
@@ -220,7 +220,7 @@ class ViolationRepository {
                 SELECT i.code, i.message, i.wcag_criteria, 'journey' as source_lens, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND p.url LIKE 'JOURNEY:%' AND i.status IN ('active', 'needs_review')
+                WHERE p.site_id = ? AND (i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%') AND i.status IN ('active', 'needs_review')
                 
                 UNION ALL
                 
@@ -255,12 +255,12 @@ class ViolationRepository {
 
 
     private function getViolations(int $siteId, $wcagFilter, bool $isJourney): array {
-        $op = $isJourney ? "LIKE" : "NOT LIKE";
+        $lensSql = $isJourney ? "(i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%')" : "(i.source_type != 'journey' AND p.url NOT LIKE 'JOURNEY:%')";
         $sql = "
             SELECT i.code, i.message, i.wcag_criteria, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND p.url $op 'JOURNEY:%' AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
+            WHERE p.site_id = ? AND $lensSql AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
         ";
         
         $params = [$siteId];
