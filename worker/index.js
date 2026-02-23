@@ -245,7 +245,7 @@ async function processNextJob(includeBestPractices) {
             const warningCount = issues.filter(i => i.type === 'warning').length;
 
             const memoryUsage = Math.round(process.memoryUsage().rss / 1024 / 1024);
-            scanLog.push(`Done. Memory usage: ${memoryUsage}MB`);
+            scanLog.push(`Done. [Mem: ${memoryUsage} MB]`);
             const statusMsg = scanLog.join('\n');
 
             logger.info(`Job [${page.id}] Completed in ${duration}ms. Found ${issues.length} issues (${errorCount} errors, ${warningCount} warnings). Mem: ${memoryUsage}MB`);
