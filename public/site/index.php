@@ -77,7 +77,7 @@ require_once __DIR__ . '/../includes/header.php';
                         </div>
                         <div>
                             <h1 class="h3 mb-0"><?= htmlspecialchars($site['name']) ?></h1>
-                            <div class="small opacity-75 mb-1"><?= htmlspecialchars(preg_replace('/^https?:\/\//', '', rtrim($site['base_url'], '/'))) ?></div>
+                            <div class="small opacity-75 mb-1"><?= htmlspecialchars(getDisplayHostname($site['base_url'])) ?></div>
                             <span class="badge bg-white bg-opacity-25 fw-normal">
                                 Target: WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?>
                             </span>

@@ -183,7 +183,7 @@ include __DIR__ . '/../../includes/header.php';
             <h1 class="mb-0 text-break h3"><?= htmlspecialchars($journey['name']) ?></h1>
             <div class="text-muted mb-1 small">
                 Site: <a href="/site/<?= $site_id ?>/" class="text-decoration-none fw-bold"><?= htmlspecialchars($site['name']) ?></a>
-                <span class="mx-1">&bull;</span> <?= htmlspecialchars(preg_replace('/^https?:\/\//', '', rtrim($site['base_url'], '/'))) ?>
+                <span class="mx-1">&bull;</span> <?= htmlspecialchars(getDisplayHostname($site['base_url'])) ?>
             </div>
             <p class="text-muted mb-0 small">
                 Last Scanned: <?= $lastScan ?>

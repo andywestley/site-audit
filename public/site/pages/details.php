@@ -72,7 +72,7 @@ $breadcrumbs = [
                         <i class="bi bi-file-earmark-medical fs-1"></i>
                     </div>
                     <h2 class="mb-1"><?= htmlspecialchars($page['site_name']) ?></h2>
-                    <div class="small opacity-75 mb-2"><?= htmlspecialchars(preg_replace('/^https?:\/\//', '', rtrim($page['base_url'], '/'))) ?></div>
+                    <div class="small opacity-75 mb-2"><?= htmlspecialchars(getDisplayHostname($page['base_url'])) ?></div>
                     <p class="mb-0 opacity-75">Comprehensive Page Report for: <span class="fw-bold text-break"><?= htmlspecialchars(formatUrlPath($page['url'], $page['base_url'])) ?></span></p>
                 </div>
             </div>

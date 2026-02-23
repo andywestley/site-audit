@@ -58,7 +58,7 @@ require_once __DIR__ . '/../../includes/header.php';
         <div>
             <h1 class="mb-0 text-break h3"><?= htmlspecialchars($issueName) ?></h1>
                 Site: <a href="/site/<?= $id ?>/" class="text-decoration-none fw-bold"><?= htmlspecialchars($site['name']) ?></a>
-                <span class="mx-1">&bull;</span> <span class="small opacity-75"><?= htmlspecialchars(preg_replace('/^https?:\/\//', '', rtrim($site['base_url'], '/'))) ?></span>
+                <span class="mx-1">&bull;</span> <span class="small opacity-75"><?= htmlspecialchars(getDisplayHostname($site['base_url'])) ?></span>
         </div>
         <div class="d-flex gap-2">
             <a href="/site/<?= $id ?>/issues/index.php" class="btn btn-secondary">Back to Site</a>

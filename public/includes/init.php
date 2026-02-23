@@ -33,17 +33,32 @@ if (!function_exists('debugLog')) {
     }
 }
 
+if (!function_exists('getDisplayHostname')) {
+    function getDisplayHostname($url) {
+        if (empty($url)) return '';
+        // Remove protocol
+        $host = preg_replace('/^https?:\/\//', '', $url);
+        // Remove /sitemap.xml (case insensitive)
+        $host = preg_replace('/\/sitemap\.xml$/i', '', $host);
+        // Strip trailing slash
+        return rtrim($host, '/');
+    }
+}
+
 if (!function_exists('formatUrlPath')) {
     function formatUrlPath($url, $baseUrl = '') {
         if (empty($url) || str_starts_with($url, 'JOURNEY:')) return $url;
-        if (empty($baseUrl)) return $url;
         
-        // Remove protocol and trailing slash from baseUrl for a clean match
-        $cleanBase = rtrim(preg_replace('/^https?:\/\//', '', $baseUrl), '/');
-        $cleanUrl = preg_replace('/^https?:\/\//', '', $url);
+        // If we have a base URL, we want to strip the "root" part of it from the URL
+        if (!empty($baseUrl)) {
+            $root = getDisplayHostname($baseUrl);
+            $cleanUrl = preg_replace('/^https?:\/\//', '', $url);
+            
+            $path = str_replace($root, '', $cleanUrl);
+            return $path ?: '/';
+        }
         
-        $path = str_replace($cleanBase, '', $cleanUrl);
-        return $path ?: '/';
+        return $url;
     }
 }
 

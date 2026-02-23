@@ -173,7 +173,7 @@ function renderGauge($score, $label) {
     <div>
         <h1 class="mb-0 text-break h3"><?= htmlspecialchars($site['name']) ?></h1>
         <div class="text-muted mb-1 small">
-            <?= htmlspecialchars(preg_replace('/^https?:\/\//', '', rtrim($site['base_url'], '/'))) ?>
+            <?= htmlspecialchars(getDisplayHostname($site['base_url'])) ?>
         </div>
         <p class="text-muted mb-0 small">
             Lighthouse analysis of <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="text-decoration-none fw-bold text-primary"><?= htmlspecialchars(formatUrlPath($page['url'], $site['base_url'])) ?> <i class="bi bi-box-arrow-up-right small"></i></a>
