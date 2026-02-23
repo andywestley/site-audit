@@ -10,6 +10,9 @@ try {
     $site_id = $_GET['id'] ?? null;
     if (!$site_id) throw new Exception("ID required");
 
+    $site = $repo->getSite($site_id);
+    if (!$site) throw new Exception("Site not found");
+
     $view = $_GET['view'] ?? 'pages';
     $filter = $_GET['filter'] ?? 'scannable';
     $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 25;

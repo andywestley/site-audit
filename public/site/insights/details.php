@@ -171,9 +171,12 @@ function renderGauge($score, $label) {
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h1 class="mb-0 text-break h3">Lighthouse Report</h1>
-        <p class="text-muted mb-0">
-            Analysis of <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="text-decoration-none fw-bold text-primary"><?= htmlspecialchars($page['url']) ?> <i class="bi bi-box-arrow-up-right small"></i></a>
+        <h1 class="mb-0 text-break h3"><?= htmlspecialchars($site['name']) ?></h1>
+        <div class="text-muted mb-1 small">
+            <?= htmlspecialchars(preg_replace('/^https?:\/\//', '', rtrim($site['base_url'], '/'))) ?>
+        </div>
+        <p class="text-muted mb-0 small">
+            Lighthouse analysis of <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="text-decoration-none fw-bold text-primary"><?= htmlspecialchars(formatUrlPath($page['url'], $site['base_url'])) ?> <i class="bi bi-box-arrow-up-right small"></i></a>
         </p>
     </div>
     <div class="d-flex gap-2">

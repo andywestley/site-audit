@@ -57,9 +57,8 @@ require_once __DIR__ . '/../../includes/header.php';
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h1 class="mb-0 text-break h3"><?= htmlspecialchars($issueName) ?></h1>
-            <p class="text-muted mb-0">
                 Site: <a href="/site/<?= $id ?>/" class="text-decoration-none fw-bold"><?= htmlspecialchars($site['name']) ?></a>
-            </p>
+                <span class="mx-1">&bull;</span> <span class="small opacity-75"><?= htmlspecialchars(preg_replace('/^https?:\/\//', '', rtrim($site['base_url'], '/'))) ?></span>
         </div>
         <div class="d-flex gap-2">
             <a href="/site/<?= $id ?>/issues/index.php" class="btn btn-secondary">Back to Site</a>
@@ -161,7 +160,7 @@ require_once __DIR__ . '/../../includes/header.php';
                     <tr>
                         <td>
                             <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/issue/<?= urlencode($code) ?>/index.php" class="text-decoration-none fw-bold text-break">
-                                <?= htmlspecialchars($p['url']) ?>
+                                <?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?>
                             </a>
                             <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/index.php" class="text-muted ms-2" title="View Page Report">
                                 <i class="bi bi-box-arrow-up-right small"></i>

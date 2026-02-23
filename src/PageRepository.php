@@ -94,7 +94,7 @@ class PageRepository {
     }
 
     public function getPage(int $pageId): ?array {
-        $sql = "SELECT p.*, s.name as site_name, s.id as site_id,
+        $sql = "SELECT p.*, s.name as site_name, s.id as site_id, s.base_url,
                 CASE 
                     WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
                     ELSE p.url 

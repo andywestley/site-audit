@@ -24,12 +24,26 @@ ini_set('error_log', $logFile);
 // 2. Autoload Dependencies
 require_once __DIR__ . '/../../vendor/autoload.php';
 
-// 3. Debug Helper Function
+// 3. Helper Functions
 if (!function_exists('debugLog')) {
     function debugLog($msg) {
         $bt = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 1);
         $caller = isset($bt[0]['file']) ? basename($bt[0]['file']) : 'unknown';
         error_log("[$caller] " . $msg);
+    }
+}
+
+if (!function_exists('formatUrlPath')) {
+    function formatUrlPath($url, $baseUrl = '') {
+        if (empty($url) || str_starts_with($url, 'JOURNEY:')) return $url;
+        if (empty($baseUrl)) return $url;
+        
+        // Remove protocol and trailing slash from baseUrl for a clean match
+        $cleanBase = rtrim(preg_replace('/^https?:\/\//', '', $baseUrl), '/');
+        $cleanUrl = preg_replace('/^https?:\/\//', '', $url);
+        
+        $path = str_replace($cleanBase, '', $cleanUrl);
+        return $path ?: '/';
     }
 }
 

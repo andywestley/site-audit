@@ -163,7 +163,7 @@ if (!($isAjax ?? false)): ?>
                                     <?php if ($isJourney): ?>
                                         <i class="bi bi-diagram-3 me-1 text-info"></i>
                                     <?php endif; ?>
-                                    <span class="text-break d-inline-block" style="max-width: 400px;"><?= htmlspecialchars($p['display_url'] ?? $p['url']) ?></span>
+                                    <span class="text-break d-inline-block" style="max-width: 400px;"><?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?></span>
                                 </a>
                             </td>
                             

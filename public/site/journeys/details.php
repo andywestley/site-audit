@@ -28,6 +28,8 @@ if (!$journey) {
 }
 
 $site_id = $journey['site_id']; // For context/back links
+$site = $reportRepo->getSite($site_id);
+if (!$site) die("Site not found");
 
 $steps = json_decode($journey['steps'], true);
 $stepCount = is_array($steps) ? count($steps) : 0;
@@ -179,7 +181,11 @@ include __DIR__ . '/../../includes/header.php';
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h1 class="mb-0 text-break h3"><?= htmlspecialchars($journey['name']) ?></h1>
-            <p class="text-muted mb-0">
+            <div class="text-muted mb-1 small">
+                Site: <a href="/site/<?= $site_id ?>/" class="text-decoration-none fw-bold"><?= htmlspecialchars($site['name']) ?></a>
+                <span class="mx-1">&bull;</span> <?= htmlspecialchars(preg_replace('/^https?:\/\//', '', rtrim($site['base_url'], '/'))) ?>
+            </div>
+            <p class="text-muted mb-0 small">
                 Last Scanned: <?= $lastScan ?>
                 <?php if ($pageRow && !empty($pageRow['last_scan_duration'])): ?>
                     <span class="ms-2 badge bg-light text-dark border">

@@ -71,8 +71,9 @@ $breadcrumbs = [
                     <div class="bg-white bg-opacity-25 rounded-circle d-inline-block p-3 mb-3">
                         <i class="bi bi-file-earmark-medical fs-1"></i>
                     </div>
-                    <h2 class="mb-1">Comprehensive Page Report</h2>
-                    <p class="mb-0 opacity-75">All identified issues for: <span class="fw-bold text-break"><?= htmlspecialchars($page['display_url'] ?? $page['url']) ?></span></p>
+                    <h2 class="mb-1"><?= htmlspecialchars($page['site_name']) ?></h2>
+                    <div class="small opacity-75 mb-2"><?= htmlspecialchars(preg_replace('/^https?:\/\//', '', rtrim($page['base_url'], '/'))) ?></div>
+                    <p class="mb-0 opacity-75">Comprehensive Page Report for: <span class="fw-bold text-break"><?= htmlspecialchars(formatUrlPath($page['url'], $page['base_url'])) ?></span></p>
                 </div>
             </div>
         </div>
