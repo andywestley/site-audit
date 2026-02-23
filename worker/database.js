@@ -168,10 +168,11 @@ class Database {
             const sql = `UPDATE pages SET 
                 lighthouse_perf = ?, 
                 lighthouse_seo = ?, 
-                lighthouse_bp = ? 
+                lighthouse_bp = ?,
+                lighthouse_a11y = ?
                 WHERE id = ?`;
 
-            this.db.run(sql, [data.performance || 0, data.seo || 0, data.bestPractices || 0, id], (err) => {
+            this.db.run(sql, [data.performance || 0, data.seo || 0, data.bestPractices || 0, data.accessibility || 0, id], (err) => {
                 if (err) {
                     logger.error(`Failed to update Lighthouse scores for page ${id}: ${err.message}`);
                     resolve();

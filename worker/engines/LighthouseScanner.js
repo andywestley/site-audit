@@ -22,8 +22,6 @@ class LighthouseScanner {
                 extends: 'lighthouse:default',
                 settings: {
                     onlyCategories: ['performance', 'best-practices', 'seo'],
-                    // Explicitly skip accessibility to avoid duplication with Axe
-                    skipAudits: ['accessibility-score', 'aria-allowed-attr', 'aria-hidden-body', 'aria-required-attr', 'aria-required-children', 'aria-required-parent', 'aria-roles', 'aria-valid-attr-value', 'aria-valid-attr', 'audio-caption', 'button-name', 'bypass', 'color-contrast', 'definition-list', 'dlitem', 'document-title', 'duplicate-id-active', 'duplicate-id-aria', 'frame-title', 'html-has-lang', 'html-lang-valid', 'image-alt', 'input-image-alt', 'label', 'layout-table', 'link-name', 'list', 'listitem', 'meta-refresh', 'meta-viewport', 'object-alt', 'tabindex', 'td-headers-attr', 'th-has-data-cells', 'valid-lang', 'video-caption']
                 }
             };
 
@@ -51,16 +49,28 @@ class LighthouseScanner {
                         selector: '',
                         type: audit.score < 0.5 ? 'error' : 'warning',
                         wcag: 'best-practice',
-                        source_type: 'lighthouse'
+                        source_type: 'lighthouse',
+                        group: audit.group || '' // opportunities, diagnostics, etc.
                     });
                 }
             }
 
-            // 2. Scores as a Metric Issue
+            // 2. Scores and Lab Data as a Metric Issue
             const metrics = {
                 performance: Math.round((lhr.categories.performance?.score || 0) * 100),
+                bestPractices: Math.round((lhr.categories['best-practices']?.score || 0) * 100),
                 seo: Math.round((lhr.categories.seo?.score || 0) * 100),
-                bestPractices: Math.round((lhr.categories['best-practices']?.score || 0) * 100)
+                // Lab Data
+                fcp: lhr.audits['first-contentful-paint']?.displayValue,
+                lcp: lhr.audits['largest-contentful-paint']?.displayValue,
+                cls: lhr.audits['cumulative-layout-shift']?.displayValue,
+                tbt: lhr.audits['total-blocking-time']?.displayValue,
+                si: lhr.audits['speed-index']?.displayValue,
+                // Passing audit IDs for the "Passed Audits" section
+                passedAudits: Object.keys(lhr.audits).filter(id => lhr.audits[id].score === 1).map(id => ({
+                    id: id,
+                    title: lhr.audits[id].title
+                }))
             };
 
             issues.push({

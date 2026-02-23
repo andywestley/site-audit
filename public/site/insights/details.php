@@ -19,9 +19,7 @@ if (!$page) die("Page not found");
 $site = $repo->getSite($page['site_id']);
 
 // Fetch Lighthouse issues specifically
-// We use the PDO directly or extend the repo if needed. 
-// Existing getPageIssuesSummary filters by status, but we want to filter by source_type='lighthouse'
-$stmt = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'lighthouse' AND status IN ('active', 'needs_review')");
+$stmt = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'lighthouse'");
 $stmt->execute([$page_id]);
 $lighthouseIssues = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -31,7 +29,7 @@ $audits = [];
 foreach ($lighthouseIssues as $iss) {
     if ($iss['code'] === 'METRIC_LIGHTHOUSE') {
         $metrics = json_decode($iss['message'], true);
-    } else {
+    } elseif ($iss['status'] === 'active' || $iss['status'] === 'needs_review') {
         $audits[] = $iss;
     }
 }
@@ -45,6 +43,17 @@ if (empty($metrics)) {
     ];
 }
 
+// Group audits
+$opportunities = [];
+$diagnostics = [];
+foreach ($audits as $a) {
+    if (($a['group'] ?? '') === 'load-opportunity' || (strpos($a['message'], 'savings') !== false)) {
+        $opportunities[] = $a;
+    } else {
+        $diagnostics[] = $a;
+    }
+}
+
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $site['name'], 'url' => "/site/" . $site['id'] . "/"],
@@ -53,96 +62,260 @@ $breadcrumbs = [
 ];
 
 require_once __DIR__ . '/../../includes/header.php';
+
+// Helper for Gauge Color
+function getLighthouseColor($score) {
+    if ($score >= 90) return '#0cce6b'; // Green
+    if ($score >= 50) return '#ffa400'; // Orange
+    return '#ff4e42'; // Red
+}
+
+function getLighthouseClass($score) {
+    if ($score >= 90) return 'success';
+    if ($score >= 50) return 'warning';
+    return 'danger';
+}
+
+function renderGauge($score, $label) {
+    $color = getLighthouseColor($score);
+    $percent = $score;
+    $circumference = 2 * M_PI * 45;
+    $offset = $circumference - ($percent / 100) * $circumference;
+    ?>
+    <div class="text-center">
+        <div class="lh-gauge" style="position: relative; width: 120px; height: 120px; margin: 0 auto;">
+            <svg viewBox="0 0 100 100" style="transform: rotate(-90deg); width: 100%; height: 100%;">
+                <circle cx="50" cy="50" r="45" fill="none" stroke="#e9ecef" stroke-width="8" />
+                <circle cx="50" cy="50" r="45" fill="none" stroke="<?= $color ?>" stroke-width="8" 
+                    stroke-dasharray="<?= $circumference ?>" 
+                    stroke-dashoffset="<?= $offset ?>" 
+                    stroke-linecap="round"
+                    style="transition: stroke-dashoffset 1s ease-out;" />
+            </svg>
+            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 2rem; font-weight: 700; color: <?= $color ?>;">
+                <?= $score ?: '-' ?>
+            </div>
+        </div>
+        <div class="mt-2 fw-bold text-muted small text-uppercase"><?= $label ?></div>
+    </div>
+    <?php
+}
 ?>
+
+<style>
+    .metric-card {
+        border: none;
+        border-radius: 12px;
+        transition: transform 0.2s;
+    }
+    .metric-card:hover {
+        transform: translateY(-2px);
+    }
+    .lab-data-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+    }
+    .lab-item {
+        padding: 1rem;
+        border-bottom: 2px solid #f8f9fa;
+    }
+    .lab-item:last-child {
+        border-bottom: none;
+    }
+    .audit-group-header {
+        font-weight: 700;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        letter-spacing: 0.05rem;
+        color: #6c757d;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .audit-card {
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        border: 1px solid #edf2f7;
+    }
+    .audit-card-header {
+        cursor: pointer;
+        padding: 1rem;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .audit-card-content {
+        padding: 0 1rem 1rem 1rem;
+        color: #4a5568;
+        font-size: 0.9rem;
+    }
+</style>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h1 class="mb-0 text-break h3">Lighthouse Report</h1>
         <p class="text-muted mb-0">
-            For: <a href="/site/<?= $site['id'] ?>/pages/<?= $page['id'] ?>/" class="text-decoration-none fw-bold"><?= htmlspecialchars($page['url']) ?></a>
+            Analysis of <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="text-decoration-none fw-bold text-primary"><?= htmlspecialchars($page['url']) ?> <i class="bi bi-box-arrow-up-right small"></i></a>
         </p>
     </div>
     <div class="d-flex gap-2">
-        <a href="/site/<?= $site['id'] ?>/insights/" class="btn btn-secondary">Back to Insights</a>
-        <a href="/site/<?= $site['id'] ?>/pages/<?= $page['id'] ?>/" class="btn btn-outline-primary">View Page Accessibility</a>
+        <a href="/site/<?= $site['id'] ?>/insights/" class="btn btn-secondary shadow-sm">Back to Insights</a>
+        <a href="/site/<?= $site['id'] ?>/pages/<?= $page['id'] ?>/" class="btn btn-outline-primary shadow-sm">View Page Accessibility</a>
     </div>
 </div>
 
-<!-- Score Cards -->
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <?php $perf = $metrics['performance'] ?? 0; $perfColor = $perf >= 90 ? 'success' : ($perf >= 50 ? 'warning' : 'danger'); ?>
-        <div class="card h-100 shadow-sm border-0 border-top border-4 border-<?= $perfColor ?>">
-            <div class="card-body text-center d-flex flex-column justify-content-center py-4">
-                <h6 class="card-title text-muted text-uppercase small mb-2">Performance</h6>
-                <div class="display-4 fw-bold mb-0 text-<?= $perfColor ?>"><?= $perf ?: '-' ?></div>
+<!-- Category Gauges -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-5">
+        <div class="row justify-content-center g-4">
+            <div class="col-6 col-md-4">
+                <?php renderGauge($metrics['performance'] ?? 0, 'Performance'); ?>
             </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <?php $bp = $metrics['bestPractices'] ?? 0; $bpColor = $bp >= 90 ? 'success' : ($bp >= 50 ? 'warning' : 'danger'); ?>
-        <div class="card h-100 shadow-sm border-0 border-top border-4 border-<?= $bpColor ?>">
-            <div class="card-body text-center d-flex flex-column justify-content-center py-4">
-                <h6 class="card-title text-muted text-uppercase small mb-2">Best Practices</h6>
-                <div class="display-4 fw-bold mb-0 text-<?= $bpColor ?>"><?= $bp ?: '-' ?></div>
+            <div class="col-6 col-md-4">
+                <?php renderGauge($metrics['bestPractices'] ?? 0, 'Best Practices'); ?>
             </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <?php $seo = $metrics['seo'] ?? 0; $seoColor = $seo >= 90 ? 'success' : ($seo >= 50 ? 'warning' : 'danger'); ?>
-        <div class="card h-100 shadow-sm border-0 border-top border-4 border-<?= $seoColor ?>">
-            <div class="card-body text-center d-flex flex-column justify-content-center py-4">
-                <h6 class="card-title text-muted text-uppercase small mb-2">SEO</h6>
-                <div class="display-4 fw-bold mb-0 text-<?= $seoColor ?>"><?= $seo ?: '-' ?></div>
+            <div class="col-6 col-md-4">
+                <?php renderGauge($metrics['seo'] ?? 0, 'SEO'); ?>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Detailed Audits -->
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-white py-3">
-        <h5 class="mb-0">Failed Audits & Opportunities</h5>
-    </div>
-    <div class="card-body p-0">
-        <?php if (empty($audits)): ?>
-            <div class="text-center py-5">
-                <i class="bi bi-check-circle text-success display-4"></i>
-                <p class="mt-3 fs-5">All Lighthouse audits passed!</p>
+<!-- Lab Data / Core Web Vitals -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom-0 pt-4 px-4">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-speedometer2 me-2"></i>Lab Data</h5>
+                <p class="text-muted small mb-0">Real-time performance metrics captured during the scan.</p>
             </div>
-        <?php else: ?>
-            <div class="list-group list-group-flush">
-                <?php foreach ($audits as $a): ?>
-                    <div class="list-group-item p-4">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                             <div class="d-flex align-items-center gap-2">
-                                <span class="badge bg-<?= $a['type'] === 'error' ? 'danger' : 'warning text-dark' ?>">
-                                    <?= $a['type'] === 'error' ? 'High Impact' : 'Medium Impact' ?>
-                                </span>
-                                <h6 class="mb-0 fw-bold"><?= htmlspecialchars($a['message']) ?></h6>
-                             </div>
-                             <small class="text-muted font-monospace"><?= htmlspecialchars($a['code']) ?></small>
-                        </div>
-                        <p class="text-muted mb-3 small"><?= htmlspecialchars($a['context']) ?></p>
-                        
-                        <div class="d-flex gap-3">
-                            <a href="https://developer.chrome.com/docs/lighthouse/overview/" target="_blank" class="btn btn-sm btn-outline-secondary">
-                                <i class="bi bi-info-circle me-1"></i> Documentation
-                            </a>
-                            <!-- If we had specific audit URLs, we'd link them here, but for now generic is better than nothing -->
+            <div class="card-body p-4">
+                <div class="row g-4">
+                    <div class="col-md-4 col-sm-6">
+                        <div class="p-3 bg-light rounded-3 h-100">
+                            <div class="small fw-bold text-muted text-uppercase mb-1">First Contentful Paint</div>
+                            <div class="fs-3 fw-bold"><?= $metrics['fcp'] ?? '-' ?></div>
                         </div>
                     </div>
-                <?php endforeach; ?>
+                    <div class="col-md-4 col-sm-6">
+                        <div class="p-3 bg-light rounded-3 h-100">
+                            <div class="small fw-bold text-muted text-uppercase mb-1">Largest Contentful Paint</div>
+                            <div class="fs-3 fw-bold"><?= $metrics['lcp'] ?? '-' ?></div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-sm-6">
+                        <div class="p-3 bg-light rounded-3 h-100">
+                            <div class="small fw-bold text-muted text-uppercase mb-1">Speed Index</div>
+                            <div class="fs-3 fw-bold"><?= $metrics['si'] ?? '-' ?></div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-sm-6">
+                        <div class="p-3 bg-light rounded-3 h-100">
+                            <div class="small fw-bold text-muted text-uppercase mb-1">Total Blocking Time</div>
+                            <div class="fs-3 fw-bold"><?= $metrics['tbt'] ?? '-' ?></div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-sm-6">
+                        <div class="p-3 bg-light rounded-3 h-100">
+                            <div class="small fw-bold text-muted text-uppercase mb-1">Cumulative Layout Shift</div>
+                            <div class="fs-3 fw-bold"><?= $metrics['cls'] ?? '-' ?></div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-sm-6">
+                        <div class="p-3 bg-light rounded-3 h-100 d-flex flex-column justify-content-center align-items-center text-center">
+                            <i class="bi bi-info-circle text-muted fs-4 mb-1"></i>
+                            <div class="small text-muted">Metrics simulate a high-end mobile/desktop device.</div>
+                        </div>
+                    </div>
+                </div>
             </div>
-        <?php endif; ?>
+        </div>
     </div>
 </div>
 
-<div class="mt-4 mb-5 text-center">
-    <p class="text-muted small">
-        <i class="bi bi-lightning-charge-fill text-warning"></i>
-        Lighthouse data is updated every time a full site scan is performed.
-    </p>
+<div class="row">
+    <!-- Opportunities -->
+    <div class="col-lg-6 mb-4">
+        <div class="audit-group-header">
+            <i class="bi bi-lightning text-warning"></i> Opportunities
+        </div>
+        <p class="text-muted small mb-3">These suggestions can help your page load faster. They don't directly affect the Performance score.</p>
+        
+        <?php if (empty($opportunities)): ?>
+            <div class="alert alert-success border-0 shadow-sm d-flex align-items-center">
+                <i class="bi bi-check-circle-fill me-2 fs-5"></i> No major opportunities found.
+            </div>
+        <?php else: foreach ($opportunities as $a): ?>
+            <div class="audit-card shadow-sm">
+                <div class="audit-card-header" data-bs-toggle="collapse" data-bs-target="#audit-<?= $a['id'] ?>">
+                    <div class="d-flex align-items-center gap-2">
+                         <span class="text-<?= getLighthouseClass($a['score'] < 0.5 ? 0 : 50) ?>"><i class="bi bi-caret-right-fill"></i></span>
+                         <span class="fw-bold"><?= htmlspecialchars($a['message']) ?></span>
+                    </div>
+                    <span class="badge bg-light text-dark border"><?= htmlspecialchars($a['code']) ?></span>
+                </div>
+                <div id="audit-<?= $a['id'] ?>" class="collapse">
+                    <div class="audit-card-content">
+                        <?= htmlspecialchars($a['context']) ?>
+                        <div class="mt-2">
+                            <a href="https://developer.chrome.com/docs/lighthouse/performance/<?= str_replace('-', '_', $a['code']) ?>/" target="_blank" class="text-primary small text-decoration-none">Learn more</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endforeach; endif; ?>
+    </div>
+
+    <!-- Diagnostics -->
+    <div class="col-lg-6 mb-4">
+        <div class="audit-group-header">
+            <i class="bi bi-search text-info"></i> Diagnostics
+        </div>
+        <p class="text-muted small mb-3">More information about the performance of your application. These numbers don't directly affect the Performance score.</p>
+        
+        <?php if (empty($diagnostics)): ?>
+            <div class="alert alert-success border-0 shadow-sm d-flex align-items-center">
+                <i class="bi bi-check-circle-fill me-2 fs-5"></i> No diagnostic issues found.
+            </div>
+        <?php else: foreach ($diagnostics as $a): ?>
+            <div class="audit-card shadow-sm">
+                <div class="audit-card-header" data-bs-toggle="collapse" data-bs-target="#audit-<?= $a['id'] ?>">
+                    <div class="d-flex align-items-center gap-2">
+                         <span class="text-<?= getLighthouseClass($a['score'] < 0.5 ? 0 : 50) ?>"><i class="bi bi-caret-right-fill"></i></span>
+                         <span class="fw-bold"><?= htmlspecialchars($a['message']) ?></span>
+                    </div>
+                    <span class="badge bg-light text-dark border"><?= htmlspecialchars($a['code']) ?></span>
+                </div>
+                <div id="audit-<?= $a['id'] ?>" class="collapse">
+                    <div class="audit-card-content">
+                        <?= htmlspecialchars($a['context']) ?>
+                        <div class="mt-2">
+                            <a href="https://developer.chrome.com/docs/lighthouse/best-practices/" target="_blank" class="text-primary small text-decoration-none">Learn more</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endforeach; endif; ?>
+    </div>
+</div>
+
+<!-- Passed Audits -->
+<div class="card border-0 shadow-sm mb-5">
+    <div class="card-header bg-white py-3 border-0" data-bs-toggle="collapse" data-bs-target="#passed-audits" style="cursor: pointer;">
+        <h6 class="mb-0 text-success fw-bold"><i class="bi bi-check-circle-fill me-2"></i>Passed Audits (<?= count($metrics['passedAudits'] ?? []) ?>)</h6>
+    </div>
+    <div id="passed-audits" class="collapse">
+        <div class="card-body pt-0">
+            <ul class="list-unstyled mb-0 row row-cols-1 row-cols-md-2 g-2">
+                <?php foreach (($metrics['passedAudits'] ?? []) as $pa): ?>
+                    <li class="col small text-muted"><i class="bi bi-check2 text-success me-2"></i><?= htmlspecialchars($pa['title']) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    </div>
 </div>
 
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>
