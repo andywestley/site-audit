@@ -3,11 +3,17 @@ use App\Database;
 use App\Auth;
 
 // Ensure Auth is checked
-$db = new Database(__DIR__ . '/../../db/database.sqlite');
-$auth = new Auth($db);
+if (!isset($db) || !($db instanceof Database)) {
+    $db = new Database(__DIR__ . '/../../db/database.sqlite');
+}
+if (!isset($auth) || !($auth instanceof Auth)) {
+    $auth = new Auth($db);
+}
 
 if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
-    $auth->requireLogin();
+    if (method_exists($auth, 'requireLogin')) {
+        $auth->requireLogin();
+    }
 }
 ?>
 <!DOCTYPE html>

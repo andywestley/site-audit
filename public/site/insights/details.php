@@ -15,8 +15,13 @@ if (!$page_id) die("Page ID required");
 $page = $repo->getPage($page_id);
 if (!$page) die("Page not found");
 
+// DEBUG: Catch issues early
+// ini_set('display_errors', 1);
+// error_reporting(E_ALL);
+
 // Fetch the main site for breadcrumbs
 $site = $repo->getSite($page['site_id']);
+if (!$site) die("Site not found [ID: " . ($page['site_id'] ?? 'null') . "]");
 
 // Fetch Lighthouse issues specifically
 $stmt = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'lighthouse'");
