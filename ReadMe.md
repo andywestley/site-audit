@@ -14,9 +14,10 @@ The Node.js worker processing the queue features a modular, separation-of-concer
 *   **Self-Healing Worker**: Includes a real-time heartbeat to prevent pileups, auto-reset for zombie jobs, and an auto-restart **Memory Guard** if memory exceeds 800MB.
 *   **[Technical Deep Dive: Scan Lifecycle](SCAN_PATH.md)**: A detailed walkthrough of how jobs are processed from queue to completion by these engines.
 
-### Dashboard & Reporting (PHP)
-*   **Site-Wide Summary**: Prioritizes issues that affect multiple pages.
-*   **Drill-Down**: Click violations to see affected pages; click pages to see specific code.
+*   **Standardized 3-Layer Drill-Down**: Consistent navigation and branding across all analytical lenses.
+    *   **Level 1: Index**: Section-wide summary and issue inventory (e.g., `/site/1/issues/`).
+    *   **Level 2: Detail**: Cross-site violation depth (e.g., `/site/1/issues/CODE/`).
+    *   **Level 3: Occurrence**: Specific page-level instance analysis with visual evidence (e.g., `/site/1/issues/CODE/PAGE_ID/`).
 *   **Detailed Context**:
     *   Exact HTML source code and CSS selectors.
     *   **Smart Contrast Analysis**: Visualizes foreground/background color combinations with pass/fail ratios.
@@ -223,6 +224,8 @@ The backend code has been refactored into a modular service-oriented architectur
     *   `site_issues.php`: Static analysis results.
     *   `site_journeys.php`: Interactive journey results.
     *   `site_pages.php`: List of scanned pages.
+    *   `section_header.php`: Unified branding and navigation component.
+    *   `issue_occurrence_view.php`: Shared engine for high-fidelity instance reporting.
 
 This separation ensures that business logic (Scoring), data access (Repositories), and presentation (Views) are decoupled.
 

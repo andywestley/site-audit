@@ -157,27 +157,28 @@ include __DIR__ . '/../../includes/header.php';
 <div class="container mt-4">
     <!-- DEBUG HEADER REMOVED -->
     
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="h3 mb-0">Step <?= $currentStepIdx ?>: <span class="text-muted fw-normal"><?= htmlspecialchars($stepDesc) ?></span></h1>
-            <div class="text-muted small mt-1">
-                <i class="bi bi-globe me-1"></i> <a href="<?= htmlspecialchars($stepUrl) ?>" target="_blank" class="text-muted"><?= htmlspecialchars($stepUrl) ?></a>
-            </div>
-        </div>
-        <div>
-            <div class="btn-group">
-                <a href="<?= $prevUrl ? $prevUrl : '#' ?>" class="btn btn-outline-secondary <?= !$prevUrl ? 'disabled' : '' ?>">
-                    <i class="bi bi-chevron-left"></i> Previous
-                </a>
-                <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/" class="btn btn-outline-secondary">
-                    Dashboard
-                </a>
-                <a href="<?= $nextUrl ? $nextUrl : '#' ?>" class="btn btn-outline-secondary <?= !$nextUrl ? 'disabled' : '' ?>">
-                    Next <i class="bi bi-chevron-right"></i>
-                </a>
-            </div>
-        </div>
-    </div>
+<?php 
+ob_start();
+?>
+<div class="btn-group shadow-sm">
+    <a href="<?= $prevUrl ? $prevUrl : '#' ?>" class="btn btn-outline-dark <?= !$prevUrl ? 'disabled' : '' ?>">
+        <i class="bi bi-chevron-left"></i> Previous
+    </a>
+    <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/" class="btn btn-outline-dark">
+        Dashboard
+    </a>
+    <a href="<?= $nextUrl ? $nextUrl : '#' ?>" class="btn btn-outline-dark <?= !$nextUrl ? 'disabled' : '' ?>">
+        Next <i class="bi bi-chevron-right"></i>
+    </a>
+</div>
+<?php
+$bottomContent = ob_get_clean();
+
+$view = 'journeys';
+$title = "Step " . $currentStepIdx . ": " . ($currentStepIdx === 0 ? 'Initial Load' : htmlspecialchars($steps[$currentStepIdx-1]['label'] ?? 'Interaction'));
+$subtitle = "Interactive Journey Analysis & Interaction Flow";
+require __DIR__ . '/../../views/section_header.php'; 
+?>
 
     <div class="row">
         <!-- LEFT SIDEBAR -->
@@ -390,7 +391,7 @@ include __DIR__ . '/../../includes/header.php';
                              <div class="d-flex justify-content-between align-items-start">
                                 <div>
                                     <h5 class="mb-1 text-break fw-bold">
-                                        <a href="/site/<?= $site_id ?>/pages/<?= $pageRow['id'] ?>/issue/<?= urlencode($group['code']) ?>/?lens=journey" class="text-info text-decoration-none">
+                                        <a href="/site/<?= $site_id ?>/journeys/<?= $journeyId ?>/step/<?= $currentStepIdx ?>/issue/<?= urlencode($group['code']) ?>/" class="text-info text-decoration-none">
                                             <?= htmlspecialchars($displayTitle) ?> <i class="bi bi-chevron-right small"></i>
                                         </a>
                                     </h5>

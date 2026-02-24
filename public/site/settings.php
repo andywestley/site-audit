@@ -95,31 +95,10 @@ $breadcrumbs = [
 
 require_once __DIR__ . '/../includes/header.php';
 ?>
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="card border-0 shadow-sm bg-secondary text-white">
-            <div class="card-body p-4">
-                <div class="d-flex align-items-center">
-                    <div class="bg-white bg-opacity-25 rounded-circle p-2 me-3">
-                        <i class="bi bi-gear fs-3"></i>
-                    </div>
-                    <div>
-                        <h1 class="h3 mb-0"><?= htmlspecialchars($site['name']) ?></h1>
-                        <div class="small opacity-75 mb-1"><?= htmlspecialchars(getDisplayHostname($site['base_url'])) ?></div>
-                        <span class="badge bg-white bg-opacity-25 fw-normal">
-                            Target: WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?>
-                        </span>
-                    </div>
-                </div>
-                
-                <div class="mt-2">
-                    <h5 class="mb-1">Site Settings</h5>
-                    <p class="mb-0 opacity-75">Configure site-wide parameters, compliance targets, and scan scheduling.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+<?php 
+$view = 'settings';
+require __DIR__ . '/../views/section_header.php'; 
+?>
 
 <?php require __DIR__ . '/../includes/site_header.php'; ?>
 

@@ -8,6 +8,8 @@ $page = $repo->getPage($page_id);
 if (!$page) die("Page not found");
 
 $site_id = $page['site_id'];
+$site = $repo->getSite($site_id);
+if (!$site) die("Site not found");
 
 // Fetch lens counts
 $pages = $repo->getSitePages($site_id, 'all', 1, 0, 'url', 'ASC', $page['url']);
@@ -23,25 +25,22 @@ require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../includes/site_header.php';
 ?>
 
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="card border-0 shadow-sm bg-primary text-white">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h2 class="mb-1 text-break"><?= htmlspecialchars($page['display_url'] ?? $page['url']) ?></h2>
-                        <p class="mb-0 opacity-75">Page Dashboard & Lens Selection</p>
-                    </div>
-                    <div class="text-end">
-                        <button class="btn btn-light" id="rescanPage">
-                            <i class="bi bi-arrow-clockwise me-1"></i> Scan Now
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+<?php 
+$view = 'pages';
+$title = htmlspecialchars($page['display_url'] ?? $page['url']);
+$subtitle = "Page Dashboard & Lens Selection";
+
+ob_start();
+?>
+<div class="text-end">
+    <button class="btn btn-light" id="rescanPage">
+        <i class="bi bi-arrow-clockwise me-1"></i> Scan Now
+    </button>
 </div>
+<?php
+$rightContent = ob_get_clean();
+require __DIR__ . '/../../views/section_header.php'; 
+?>
 
 <div class="row g-4 mb-4">
     <!-- Metadata Card -->

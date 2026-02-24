@@ -178,50 +178,47 @@ include __DIR__ . '/../../includes/header.php';
 
 
     <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="mb-0 text-break h3"><?= htmlspecialchars($journey['name']) ?></h1>
-            <div class="text-muted mb-1 small">
-                Site: <a href="/site/<?= $site_id ?>/" class="text-decoration-none fw-bold"><?= htmlspecialchars($site['name']) ?></a>
-                <span class="mx-1">&bull;</span> <?= htmlspecialchars(getDisplayHostname($site['base_url'])) ?>
-            </div>
-            <p class="text-muted mb-0 small">
-                Last Scanned: <?= $lastScan ?>
-                <?php if ($pageRow && !empty($pageRow['last_scan_duration'])): ?>
-                    <span class="ms-2 badge bg-light text-dark border">
-                        <i class="bi bi-stopwatch-fill text-muted"></i> <?= number_format($pageRow['last_scan_duration'] / 1000, 2) ?>s
-                    </span>
-                <?php endif; ?>
-            </p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="/site/<?= $site_id ?>/journeys/" class="btn btn-secondary">Back to Journeys</a>
-            
-            <button type="button" class="btn btn-success btn-scan-journey" data-id="<?= $journeyId ?>">
-                Scan Now
-            </button>
+<?php 
+$view = 'journeys';
+$title = htmlspecialchars($journey['name']);
+$subtitle = "Last Scanned: " . $lastScan;
+if ($pageRow && !empty($pageRow['last_scan_duration'])) {
+    $subtitle .= " <span class='badge bg-white bg-opacity-25 ms-1 fw-normal'><i class='bi bi-stopwatch me-1'></i>" . number_format($pageRow['last_scan_duration'] / 1000, 2) . "s</span>";
+}
 
-            <a href="/edit_journey.php?site_id=<?= $site_id ?>&id=<?= $journeyId ?>" class="btn btn-primary">
-                <i class="bi bi-pencil"></i> Edit Journey
-            </a>
+ob_start();
+?>
+<div class="d-flex gap-2">
+    <a href="/site/<?= $site_id ?>/journeys/" class="btn btn-secondary border-0">Back</a>
+    
+    <button type="button" class="btn btn-success btn-scan-journey border-0">
+        Scan Now
+    </button>
 
-            <div class="btn-group">
-                <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
-                   Actions
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li><h6 class="dropdown-header">Export Replay Data</h6></li>
-                    <li>
-                        <a href="data:text/json;charset=utf-8,<?= rawurlencode(json_encode($chromeJson, JSON_PRETTY_PRINT)) ?>" 
-                           download="<?= htmlspecialchars($journey['name']) ?>.json" 
-                           class="dropdown-item">
-                           <i class="bi bi-filetype-json me-1"></i> JSON (Chrome Recorder)
-                        </a>
-                    </li>
-                </ul>
-            </div>
-        </div>
+    <a href="/edit_journey.php?site_id=<?= $site_id ?>&id=<?= $journeyId ?>" class="btn btn-primary border-0">
+        <i class="bi bi-pencil"></i> Edit
+    </a>
+
+    <div class="btn-group">
+        <button type="button" class="btn btn-outline-light dropdown-toggle" data-bs-toggle="dropdown">
+           Actions
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+            <li><h6 class="dropdown-header">Export Replay Data</h6></li>
+            <li>
+                <a href="data:text/json;charset=utf-8,<?= rawurlencode(json_encode($chromeJson, JSON_PRETTY_PRINT)) ?>" 
+                   download="<?= htmlspecialchars($journey['name']) ?>.json" 
+                   class="dropdown-item">
+                   <i class="bi bi-filetype-json me-1"></i> JSON (Chrome Recorder)
+                </a>
+            </li>
+        </ul>
     </div>
+</div>
+<?php
+$rightContent = ob_get_clean();
+require __DIR__ . '/../../views/section_header.php'; 
+?>
 
     <!-- Dashboard Cards (Replicating site.php style) -->
     <!-- Dashboard Cards (Refactored for Consistency) -->

@@ -174,32 +174,31 @@ require_once __DIR__ . '/../../includes/header.php';
 </style>
 
     <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="mb-0 text-break h3"><?= htmlspecialchars($site['name']) ?></h1>
-            <div class="text-muted mb-1 small">
-                Site: <a href="/site/<?= $site['id'] ?>/" class="text-decoration-none fw-bold"><?= htmlspecialchars($site['name']) ?></a>
-                <span class="mx-1">&bull;</span> <?= htmlspecialchars(getDisplayHostname($site['base_url'])) ?>
-            </div>
-            <p class="text-muted mb-0 small">
-                Page: <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="text-decoration-none fw-bold text-primary"><?= htmlspecialchars(formatUrlPath($page['url'], $page['base_url'])) ?> <i class="bi bi-box-arrow-up-right small"></i></a>
-            </p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="/site/<?= $site['id'] ?>/insights/" class="btn btn-secondary shadow-sm">Back to Insights</a>
-            <div class="btn-group">
-                <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
-                   Actions
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                    <li><a class="dropdown-item" href="/site/<?= $site['id'] ?>/pages/<?= $page['id'] ?>/"><i class="bi bi-file-earmark-medical me-2"></i>View Page Accessibility</a></li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li><h6 class="dropdown-header">External Tools</h6></li>
-                    <li><a href="https://pagespeed.web.dev/report?url=<?= urlencode($page['url']) ?>" target="_blank" class="dropdown-item"><i class="bi bi-speedometer2 me-2"></i>PageSpeed Insights</a></li>
-                </ul>
-            </div>
-        </div>
+<?php 
+$view = 'insights';
+$title = htmlspecialchars($site['name']);
+$subtitle = "Page: " . htmlspecialchars(formatUrlPath($page['url'], $page['base_url']));
+
+ob_start();
+?>
+<div class="d-flex gap-2">
+    <a href="/site/<?= $site['id'] ?>/insights/" class="btn btn-secondary shadow-sm">Back to Insights</a>
+    <div class="btn-group">
+        <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+           Actions
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+            <li><a class="dropdown-item" href="/site/<?= $site['id'] ?>/pages/<?= $page['id'] ?>/"><i class="bi bi-file-earmark-medical me-2"></i>View Page Accessibility</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><h6 class="dropdown-header">External Tools</h6></li>
+            <li><a href="https://pagespeed.web.dev/report?url=<?= urlencode($page['url']) ?>" target="_blank" class="dropdown-item"><i class="bi bi-speedometer2 me-2"></i>PageSpeed Insights</a></li>
+        </ul>
     </div>
+</div>
+<?php
+$rightContent = ob_get_clean();
+require __DIR__ . '/../../views/section_header.php'; 
+?>
 
     <!-- Dashboard Cards -->
     <div class="row g-3 mb-4">

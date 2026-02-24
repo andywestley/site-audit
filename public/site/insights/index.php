@@ -44,66 +44,10 @@ $breadcrumbs[] = ['label' => 'Best Practice Insights'];
 
 require_once __DIR__ . '/../../includes/header.php';
 ?>
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="card border-0 shadow-sm bg-dark text-white">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <div class="d-flex align-items-center">
-                        <div class="bg-white bg-opacity-25 rounded-circle p-2 me-3">
-                            <i class="bi bi-lightbulb fs-3"></i>
-                        </div>
-                        <div>
-                            <h1 class="h3 mb-0"><?= htmlspecialchars($site['name']) ?></h1>
-                            <div class="small opacity-75 mb-1"><?= htmlspecialchars(getDisplayHostname($site['base_url'])) ?></div>
-                            <span class="badge bg-white bg-opacity-25 fw-normal">
-                                Target: WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?>
-                            </span>
-                        </div>
-                    </div>
-                    
-                    <div class="d-flex gap-2">
-                        <!-- Actions Dropdown -->
-                        <div class="btn-group">
-                            <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown">
-                                Actions
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                                <li><a class="dropdown-item" href="/site/<?= $site_id ?>/settings.php"><i class="bi bi-gear me-2"></i>Settings</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><button class="dropdown-item text-warning" id="queueScan"><i class="bi bi-arrow-clockwise me-2"></i>Request Manual Scan</button></li>
-                            </ul>
-                        </div>
-
-                        <!-- Export Dropdown -->
-                        <div class="btn-group">
-                            <button type="button" class="btn btn-outline-light dropdown-toggle" data-bs-toggle="dropdown">
-                                Export
-                            </button>
-                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                                <li><h6 class="dropdown-header">Reports</h6></li>
-                                <li><a class="dropdown-item" href="/api/export_report.php?id=<?= $site_id ?>&format=html" target="_blank">Executive Summary</a></li>
-                                <li><a class="dropdown-item" href="/api/export_report.php?id=<?= $site_id ?>&format=md">Criteria Report</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><h6 class="dropdown-header">Statement</h6></li>
-                                <li><a class="dropdown-item" href="/api/export_statement.php?id=<?= $site_id ?>" target="_blank">Web Statement</a></li>
-                                <li><a class="dropdown-item" href="/api/export_statement.php?id=<?= $site_id ?>&format=pdf" target="_blank">PDF Export</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><h6 class="dropdown-header">Data</h6></li>
-                                <li><a class="dropdown-item" href="/api/export_report.php?id=<?= $site_id ?>&format=csv">Developer CSV</a></li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="mt-2">
-                    <h5 class="mb-1">Best Practice Insights</h5>
-                    <p class="mb-0 opacity-75">Optimisation, SEO, and performance audits that improve overall interaction hygiene.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+<?php 
+$view = 'insights';
+require __DIR__ . '/../../views/section_header.php'; 
+?>
 
 <?php require __DIR__ . '/../../includes/site_header.php'; ?>
 

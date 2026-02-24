@@ -59,34 +59,12 @@ $breadcrumbs = [
 require_once __DIR__ . '/../../includes/header.php';
 ?>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="mb-0 text-break h3"><?= htmlspecialchars($issueName) ?></h1>
-            <div class="text-muted mb-1 small">
-                Site: <a href="/site/<?= $site['id'] ?>/" class="text-decoration-none fw-bold"><?= htmlspecialchars($site['name']) ?></a>
-                <span class="mx-1">&bull;</span> <?= htmlspecialchars(getDisplayHostname($site['base_url'])) ?>
-            </div>
-            <p class="text-muted mb-0 small">
-                Issue Code: <span class="font-monospace fw-bold"><?= htmlspecialchars($code) ?></span>
-            </p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="/site/<?= $id ?>/<?= $lens ?>/" class="btn btn-secondary shadow-sm">Back to <?= $lensLabel ?></a>
-            <div class="btn-group">
-                <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
-                   Actions
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li><h6 class="dropdown-header">External Resources</h6></li>
-                    <li>
-                        <a href="https://dequeuniversity.com/rules/axe/4.8/<?= htmlspecialchars($code) ?>" target="_blank" class="dropdown-item">
-                           <i class="bi bi-info-circle me-1"></i> Fix Advice (Deque)
-                        </a>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </div>
+<?php 
+$view = $lens;
+$title = $issueName;
+$subtitle = "Issue Code: " . htmlspecialchars($code);
+require __DIR__ . '/../../views/section_header.php'; 
+?>
 
     <!-- Dashboard Cards -->
     <div class="row g-3 mb-4">
@@ -169,7 +147,7 @@ require_once __DIR__ . '/../../includes/header.php';
                     <?php foreach ($pages as $p): ?>
                     <tr>
                         <td>
-                            <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/issue/<?= urlencode($code) ?>/?lens=<?= urlencode($lens) ?>" class="text-decoration-none fw-bold text-break">
+                            <a href="/site/<?= $id ?>/<?= $lens ?>/<?= urlencode($code) ?>/<?= $p['id'] ?>/" class="text-decoration-none fw-bold text-break">
                                 <?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?>
                             </a>
                             <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/" class="text-muted ms-2" title="View Page Report">

@@ -15,6 +15,9 @@ $page = $repo->getPage($page_id);
 
 if (!$page) die("Page not found");
 
+$site = $repo->getSite($page['site_id']);
+if (!$site) die("Site not found");
+
 $wcagFilter = $_GET['wcag_filter'] ?? '';
 
 // Fetch Issues Summary (Grouped)
@@ -65,33 +68,32 @@ $breadcrumbs = [
 <?php require_once __DIR__ . '/../../includes/header.php'; ?>
 
     <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="mb-0 text-break h3"><?= htmlspecialchars($page['site_name']) ?></h1>
-            <div class="text-muted mb-1 small">
-                Site: <a href="/site/<?= $page['site_id'] ?>/" class="text-decoration-none fw-bold"><?= htmlspecialchars($page['site_name']) ?></a>
-                <span class="mx-1">&bull;</span> <?= htmlspecialchars(getDisplayHostname($page['base_url'])) ?>
-            </div>
-            <p class="text-muted mb-0 small">
-                Page: <span class="fw-bold text-break"><?= htmlspecialchars(formatUrlPath($page['url'], $page['base_url'])) ?></span>
-            </p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="/site/<?= $page['site_id'] ?>/pages/" class="btn btn-secondary">Back to Pages</a>
-            <div class="btn-group">
-                <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
-                   Actions
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                    <li><h6 class="dropdown-header">Page Management</h6></li>
-                    <li><a class="dropdown-item queue-high-priority" href="#" data-id="<?= $page['id'] ?>"><i class="bi bi-lightning-fill text-warning me-2"></i>Queue Re-scan</a></li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li><h6 class="dropdown-header">External Tools</h6></li>
-                    <li><a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="dropdown-item"><i class="bi bi-box-arrow-up-right me-2"></i>Open Live Page</a></li>
-                </ul>
-            </div>
-        </div>
+<?php 
+$view = 'pages';
+$title = htmlspecialchars($page['site_name']);
+$subtitle = "Page: " . htmlspecialchars(formatUrlPath($page['url'], $page['base_url']));
+
+ob_start();
+?>
+<div class="d-flex gap-2">
+    <a href="/site/<?= $page['site_id'] ?>/pages/" class="btn btn-secondary">Back to Pages</a>
+    <div class="btn-group">
+        <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+           Actions
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+            <li><h6 class="dropdown-header">Page Management</h6></li>
+            <li><a class="dropdown-item queue-high-priority" href="#" data-id="<?= $page['id'] ?>"><i class="bi bi-lightning-fill text-warning me-2"></i>Queue Re-scan</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><h6 class="dropdown-header">External Tools</h6></li>
+            <li><a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="dropdown-item"><i class="bi bi-box-arrow-up-right me-2"></i>Open Live Page</a></li>
+        </ul>
     </div>
+</div>
+<?php
+$rightContent = ob_get_clean();
+require __DIR__ . '/../../views/section_header.php'; 
+?>
 
     <!-- Dashboard Cards -->
     <div class="row g-3 mb-4">
