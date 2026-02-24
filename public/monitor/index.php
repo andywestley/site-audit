@@ -27,7 +27,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
     
     <div class="row mb-4">
         <!-- 1. Active Workers (Expanded) -->
-        <div class="col-lg-6">
+        <div class="col-12 col-lg-6 mb-3">
             <div class="card text-white bg-dark mb-3 h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span>Active Worker Persistent Instances</span>
@@ -45,7 +45,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         </div>
 
         <!-- 2. Worker Queue Card -->
-        <div class="col-lg-3 col-md-6">
+        <div class="col-6 col-md-6 col-lg-3 mb-3">
             <div class="card text-white bg-primary mb-3 h-100">
                 <div class="card-header">Queue Depth</div>
                 <div class="card-body">
@@ -56,7 +56,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         </div>
 
         <!-- 3. Discovery Crawler Card -->
-        <div class="col-lg-3 col-md-6">
+        <div class="col-6 col-md-6 col-lg-3 mb-3">
             <div class="card text-white bg-secondary mb-3 h-100" id="crawlerCard">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span>Discovery Crawler</span>
@@ -82,19 +82,19 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 </div>
                 <div class="card-body p-0">
                     <div class="row g-0 text-center">
-                        <div class="col-md-3 border-end py-3">
+                        <div class="col-6 col-md-3 border-end py-3">
                             <div class="text-muted small mb-1">Load Average</div>
                             <h4 class="mb-0" id="sysLoad">-</h4>
                         </div>
-                        <div class="col-md-3 border-end py-3">
+                        <div class="col-6 col-md-3 border-md-end py-3">
                             <div class="text-muted small mb-1">System Memory</div>
                             <h4 class="mb-0" id="sysMem">-</h4>
                         </div>
-                        <div class="col-md-3 border-end py-3">
+                        <div class="col-6 col-md-3 border-end py-3">
                             <div class="text-muted small mb-1">Node Processes</div>
                             <h4 class="mb-0" id="sysNode">0</h4>
                         </div>
-                        <div class="col-md-3 py-3" id="chromeProcCard">
+                        <div class="col-6 col-md-3 py-3" id="chromeProcCard">
                             <div class="text-muted small mb-1">Chrome Instances</div>
                             <h4 class="mb-0" id="sysChrome">0</h4>
                         </div>
@@ -175,20 +175,22 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                     <a href="/monitor/jobs.php" class="btn btn-sm btn-primary">View All Completed Jobs &raquo;</a>
                 </div>
                 <div class="card-body p-0">
-                    <table class="table table-sm table-striped table-borderless mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th class="ps-3">Site/URL</th>
-                                <th>Result</th>
-                                <th>Memory</th>
-                                <th>Duration</th>
-                                <th class="pe-3">Time</th>
-                            </tr>
-                        </thead>
-                        <tbody id="recentJobsTable">
-                            <tr><td colspan="5" class="text-center py-3">Loading...</td></tr>
-                        </tbody>
-                    </table>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped table-borderless mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3">Site/URL</th>
+                                    <th>Result</th>
+                                    <th>Memory</th>
+                                    <th>Duration</th>
+                                    <th class="pe-3">Time</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentJobsTable">
+                                <tr><td colspan="5" class="text-center py-3">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
