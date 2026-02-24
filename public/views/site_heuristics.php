@@ -26,6 +26,7 @@ foreach ($siteIssues as $issue) {
             <thead class="table-light">
                 <tr class="align-middle">
                     <th>Heuristic Definition</th>
+                    <th width="150">Category</th>
                     <th width="80" class="text-center">Status</th>
                     <th class="text-center" width="160">Pages/Journeys Affected</th>
                     <th width="140">Source</th>
@@ -34,9 +35,6 @@ foreach ($siteIssues as $issue) {
             </thead>
             <tbody>
                 <?php foreach ($heuristicMaster as $category => $heuristics): ?>
-                    <tr class="table-light">
-                        <td colspan="5" class="fw-bold small px-3 text-uppercase text-muted" style="letter-spacing: 0.05rem;"><?= htmlspecialchars($category) ?></td>
-                    </tr>
                     <?php foreach ($heuristics as $code => $info): ?>
                         <?php 
                         $issue = $issuesByCode[$code] ?? null; 
@@ -48,6 +46,9 @@ foreach ($siteIssues as $issue) {
                                     <div class="fw-bold text-primary"><?= htmlspecialchars($info['label']) ?></div>
                                 </a>
                                 <small class="text-muted"><?= htmlspecialchars($info['desc']) ?></small>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border fw-normal"><?= htmlspecialchars($category) ?></span>
                             </td>
                             <td class="text-center">
                                 <?php if ($isFail): ?>
