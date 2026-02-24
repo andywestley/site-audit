@@ -152,11 +152,18 @@ class WorkerRepository {
 
             $stats['node_procs'] = (int)shell_exec('pgrep -f node | wc -l') ?: 0;
             $totalChrome = (int)shell_exec('pgrep -f chrome | wc -l') ?: 0;
+            
+            // Exclude renderers/subs AND crashpad/auxiliary processes from "Main"
             $childChrome = (int)shell_exec('pgrep -f "chrome .*--type=" | wc -l') ?: 0;
+            $crashpad = (int)shell_exec('pgrep -f "chrome_crashpad_handler" | wc -l') ?: 0;
             
             $stats['chrome_procs'] = $totalChrome;
-            $stats['chrome_main'] = max(0, $totalChrome - $childChrome);
+            $stats['chrome_main'] = max(0, $totalChrome - $childChrome - $crashpad);
             $stats['chrome_child'] = $childChrome;
+            $stats['chrome_aux'] = $crashpad;
+            
+            // Orphans: Chrome processes whose parent is PID 1 (init/systemd)
+            $stats['chrome_orphans'] = (int)shell_exec('ps -eo ppid,comm | grep -E "1 (chrome|google-chrome)" | wc -l') ?: 0;
         } else {
             // Windows Fallbacks
             $stats['memory'] = round(memory_get_usage(true) / 1024 / 1024, 1) . "MB (PHP)";

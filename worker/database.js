@@ -49,42 +49,66 @@ class Database {
             }
 
             this.db.serialize(() => {
-                // 1. Atomic Claim: Find first available and tag with workerId + processing
-                const claimSql = `
-                    UPDATE pages 
-                    SET status = 'processing', 
-                        worker_id = ?, 
-                        last_checked = ? 
-                    WHERE id = (
-                        SELECT p.id 
-                        FROM pages p
-                        WHERE p.status IN ('new', 'queued') 
-                        ORDER BY p.priority DESC, p.last_checked ASC, p.id ASC
-                        LIMIT 1
-                    )
-                `;
-                const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
-
-                this.db.run(claimSql, [this.workerId, NOW], (err) => {
+                // Use a transaction for atomic claiming
+                this.db.run("BEGIN IMMEDIATE", (err) => {
                     if (err) {
-                        logger.error("Claim Error:", err.message);
-                        return resolve(null); // Return null instead of rejecting to keep worker loop alive
+                        logger.error("Transaction Start Error:", err.message);
+                        return resolve(null);
                     }
 
-                    // 2. Fetch the claimed job
-                    const fetchSql = `
-                        SELECT p.*, s.cookie_selector, s.extra_css, s.cookie_strategy 
-                        FROM pages p
-                        JOIN sites s ON p.site_id = s.id
-                        WHERE p.worker_id = ? AND p.status = 'processing'
-                        LIMIT 1
+                    // 1. Atomic Claim: Find first available and tag with workerId + processing
+                    const claimSql = `
+                        UPDATE pages 
+                        SET status = 'processing', 
+                            worker_id = ?, 
+                            last_checked = ? 
+                        WHERE id = (
+                            SELECT p.id 
+                            FROM pages p
+                            WHERE p.status IN ('new', 'queued') 
+                            ORDER BY p.priority DESC, p.last_checked ASC, p.id ASC
+                            LIMIT 1
+                        )
                     `;
-                    this.db.get(fetchSql, [this.workerId], (err2, row) => {
-                        if (err2) {
-                            logger.error("Fetch Claimed Job Error:", err2.message);
-                            return reject(err2);
+                    const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+                    this.db.run(claimSql, [this.workerId, NOW], (err) => {
+                        if (err) {
+                            logger.error("Claim Error:", err.message);
+                            this.db.run("ROLLBACK");
+                            return resolve(null);
                         }
-                        resolve(row);
+
+                        // 2. Fetch the claimed job
+                        const fetchSql = `
+                            SELECT p.*, s.cookie_selector, s.extra_css, s.cookie_strategy 
+                            FROM pages p
+                            JOIN sites s ON p.site_id = s.id
+                            WHERE p.worker_id = ? AND p.status = 'processing'
+                            LIMIT 1
+                        `;
+                        this.db.get(fetchSql, [this.workerId], (err2, row) => {
+                            if (err2) {
+                                logger.error("Fetch Claimed Job Error:", err2.message);
+                                this.db.run("ROLLBACK");
+                                return reject(err2);
+                            }
+
+                            if (!row) {
+                                // Nothing claimed, rollback and yield
+                                this.db.run("ROLLBACK");
+                                return resolve(null);
+                            }
+
+                            this.db.run("COMMIT", (commitErr) => {
+                                if (commitErr) {
+                                    logger.error("Commit Error:", commitErr.message);
+                                    this.db.run("ROLLBACK");
+                                    return resolve(null);
+                                }
+                                resolve(row);
+                            });
+                        });
                     });
                 });
             });

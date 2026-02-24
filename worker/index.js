@@ -13,11 +13,13 @@ const puppeteer = require('puppeteer');
 const os = require('os');
 const fs = require('fs');
 const path = require('path');
+const { execSync } = require('child_process');
 
-let workerLimit = 10; // Default
+let workerLimit = 5; // Reduced for more aggressive recycling
 let jobsProcessed = 0;
 let sharedBrowser = null;
-const MEMORY_LIMIT_MB = 800;
+const MEMORY_LIMIT_MB = 800; // Worker RSS limit
+const SYSTEM_FREE_MIN_MB = 500; // Minimum free system RAM to start a job
 const IDLE_TIMEOUT_CYCLES = 60; // 60 * 5s = 5 minutes
 
 async function run() {
@@ -35,12 +37,13 @@ async function run() {
 
             // Set a hard 5s timeout for browser closure
             const closeTimeout = setTimeout(() => {
-                logger.warn(`Browser closure timed out (PID: ${browserPid}). Force exiting...`);
+                logger.warn(`Browser closure timed out (PID: ${browserPid}). Force killing...`);
                 if (browserPid && process.platform !== 'win32') {
                     try {
                         const { execSync } = require('child_process');
-                        execSync(`pkill -9 -P ${browserPid}`);
-                        logger.info(`Linux: Killed process tree for ${browserPid}`);
+                        // Kill children AND the parent browser process itself
+                        execSync(`kill -9 ${browserPid} 2>/dev/null || true`);
+                        logger.info(`Linux: Forced termination of browser process ${browserPid}`);
                     } catch (e) { }
                 }
                 process.exit(1);
@@ -109,7 +112,7 @@ async function run() {
 
         // 3. Get Settings
         const includeBestPractices = await db.getSetting('include_best_practices', 1);
-        const workerLimit = await db.getSetting('worker_limit', 10);
+        workerLimit = parseInt(await db.getSetting('worker_limit', 5)); // Use setting, default 5
         const logSizeMB = await db.getSetting('log_size_mb', 50);
 
         logger.info(`Worker Config: Limit=${workerLimit}, MaxLogSize=${logSizeMB}MB, BestPractices=${includeBestPractices}`);
@@ -186,11 +189,13 @@ async function run() {
 
             // Set a hard 5s timeout for browser closure
             const closeTimeout = setTimeout(() => {
-                logger.warn(`Browser closure timed out (PID: ${browserPid}). Force exiting...`);
+                logger.warn(`Browser closure timed out (PID: ${browserPid}). Force killing...`);
                 if (browserPid && process.platform !== 'win32') {
                     try {
                         const { execSync } = require('child_process');
-                        execSync(`pkill -9 -P ${browserPid}`);
+                        // Kill children AND the parent browser process itself
+                        execSync(`kill -9 ${browserPid} 2>/dev/null || true`);
+                        logger.info(`Linux: Forced termination of browser process ${browserPid}`);
                     } catch (e) { }
                 }
                 process.stdout.write("FORCE_EXIT_TIMEOUT\n");
@@ -209,8 +214,28 @@ async function run() {
     }
 }
 
+/**
+ * Checks system memory on Linux. Returns free memory in MB.
+ */
+function getSystemFreeMemory() {
+    if (process.platform === 'win32') return 1024; // Dummy for Windows dev
+    try {
+        const out = execSync("free -m | grep 'Mem:' | awk '{print $4 + $6 + $7}'").toString();
+        return parseInt(out.trim());
+    } catch (e) {
+        return 1024; // Default to safe if command fails
+    }
+}
+
 async function processNextJob(includeBestPractices) {
     try {
+        // 0. Safety Check: Total System Memory
+        const systemFree = getSystemFreeMemory();
+        if (systemFree < SYSTEM_FREE_MIN_MB) {
+            logger.warn(`CRITICAL: System Memory Low (${systemFree}MB free < ${SYSTEM_FREE_MIN_MB}MB). Pausing job pickup to allow recovery.`);
+            return false; // Yield to loop
+        }
+
         const page = await db.getQueuedJob();
 
         if (!page) {

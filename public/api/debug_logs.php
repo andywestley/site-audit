@@ -110,17 +110,29 @@ if ($action === 'read') {
 
 if ($action === 'ps') {
     header('Content-Type: text/plain');
-    $stats['node_procs'] = (int)shell_exec('pgrep -f node | wc -l') ?: 0;
-    $totalChrome = (int)shell_exec('pgrep -f chrome | wc -l') ?: 0;
-    $childChrome = (int)shell_exec('pgrep -f "chrome .*--type=" | wc -l') ?: 0;
+    $allChrome = explode("\n", trim(shell_exec('pgrep -a chrome') ?? ''));
+    $nodeCount = (int)shell_exec('pgrep -f node | wc -l') ?: 0;
     
-    $stats['chrome_procs'] = $totalChrome;
-    $chromeCount = $totalChrome; // Assuming this is needed for the echo below
-    $nodeCount = $stats['node_procs']; // Assuming this is needed for the echo below
-
+    $main = [];
+    $sub = [];
+    foreach ($allChrome as $line) {
+        if (!$line) continue;
+        if (strpos($line, '--type=') !== false) {
+            $sub[] = $line;
+        } else {
+            $main[] = $line;
+        }
+    }
+    
     echo "Summary:\n";
-    echo "Chrome Processes: $chromeCount\n";
-    echo "Node Processes: $nodeCount\n";
+    echo "Total Chrome: " . count($allChrome) . "\n";
+    echo "Categorized as Main: " . count($main) . "\n";
+    echo "Categorized as Sub: " . count($sub) . "\n";
+    echo "Node Processes: $nodeCount\n\n";
+    
+    echo "List of 'Main' Chrome Processes:\n";
+    foreach ($main as $m) echo "  $m\n";
+    
     echo "\nProcess Tree:\n";
     echo shell_exec('ps auxf | grep -E "node|chrome" | grep -v grep');
     exit;

@@ -114,7 +114,10 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                             <h4 class="mb-0" id="sysNode">0</h4>
                         </div>
                         <div class="col-6 col-md-3 py-3" id="chromeProcCard">
-                            <div class="text-muted small mb-1" title="Main Browser Processes / Sub-processes (Renderers, GPU, etc)">Chrome Instances <i class="bi bi-info-circle" style="font-size: 0.8em;"></i></div>
+                            <div class="text-muted small mb-1" title="Main Browser Processes / Sub-processes (Renderers, GPU, etc)">
+                                Chrome Instances <i class="bi bi-info-circle" style="font-size: 0.8em;"></i>
+                                <span id="sysChromeOrphans"></span>
+                            </div>
                             <h4 class="mb-0" id="sysChrome">0 / 0</h4>
                         </div>
                     </div>
@@ -530,6 +533,13 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         document.getElementById('sysMem').innerText = stats.memory || 'N/A';
                         document.getElementById('sysNode').innerText = stats.node_procs;
                         document.getElementById('sysChrome').innerHTML = `${stats.chrome_main || 0} <span class="opacity-50 mx-1" style="font-size: 0.8em;">Main /</span> ${stats.chrome_child || 0} <span class="opacity-50" style="font-size: 0.8em;">Sub</span>`;
+                        
+                        const orphanEl = document.getElementById('sysChromeOrphans');
+                        if (stats.chrome_orphans > 0) {
+                            orphanEl.innerHTML = `<span class="badge bg-danger pulse-red" title="${stats.chrome_orphans} Orphaned Chrome processes detected (No parent worker)">${stats.chrome_orphans} Orphans</span>`;
+                        } else {
+                            orphanEl.innerHTML = '';
+                        }
                         
                         // Show warning colors if procs too high
                         const chromeCard = document.getElementById('chromeProcCard');
