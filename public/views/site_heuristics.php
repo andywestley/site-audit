@@ -29,7 +29,6 @@ foreach ($siteIssues as $issue) {
                     <th width="150">Category</th>
                     <th width="80" class="text-center">Status</th>
                     <th class="text-center" width="160">Pages/Journeys Affected</th>
-                    <th width="140">Source</th>
                     <th class="text-center" width="140">Total Instances</th>
                 </tr>
             </thead>
@@ -60,25 +59,6 @@ foreach ($siteIssues as $issue) {
                             <td class="text-center">
                                 <?php if ($isFail): ?>
                                     <div class="fs-5 fw-bold"><?= number_format($issue['page_count']) ?></div>
-                                <?php else: ?>
-                                    <span class="text-muted">-</span>
-                                <?php endif; ?>
-                            </td>
-                            <td>
-                                <?php if ($isFail): ?>
-                                    <div class="d-flex flex-wrap gap-1">
-                                        <?php 
-                                        $sources = explode(',', $issue['detection_source'] ?? '');
-                                        sort($sources); // Ensure consistent order
-                                        foreach ($sources as $source): 
-                                            $badgeClass = ($source === 'Journey') ? 'bg-purple text-white' : 'bg-primary';
-                                            $icon = ($source === 'Journey') ? 'bi-diagram-3' : 'bi-code-slash';
-                                        ?>
-                                            <span class="badge <?= $badgeClass ?> shadow-sm">
-                                                <i class="bi <?= $icon ?> me-1"></i> <?= htmlspecialchars($source) ?>
-                                            </span>
-                                        <?php endforeach; ?>
-                                    </div>
                                 <?php else: ?>
                                     <span class="text-muted">-</span>
                                 <?php endif; ?>

@@ -88,11 +88,13 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     <span class="badge bg-secondary rounded-pill ms-1"><?= $uniqueIssuesCount ?></span>
                 </th>
                 <th style="width: 15%">Category</th>
+                <?php if (!($hideLens ?? false)): ?>
                 <th style="width: 10%">
                     <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'source_lenses', $sort, $dir) ?>" class="text-decoration-none text-dark">
                         Lens <?= getSortIcon('source_lenses', $sort, $dir) ?>
                     </a>
                 </th>
+                <?php endif; ?>
                 <th class="text-center" style="width: 15%">
                     <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'page_count', $sort, $dir) ?>" class="text-decoration-none text-dark">
                         Impact / Pages <?= getSortIcon('page_count', $sort, $dir) ?>
@@ -162,6 +164,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         }
                         ?>
                     </td>
+                    <?php if (!($hideLens ?? false)): ?>
                     <td>
                         <?php
                         $lenses = explode(',', $issue['source_lenses'] ?? '');
@@ -183,6 +186,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         }
                         ?>
                     </td>
+                    <?php endif; ?>
                     <td class="text-center">
                         <div class="fs-5 fw-bold"><?= number_format($issue['page_count']) ?></div>
                         <div class="small text-muted">avg</div>

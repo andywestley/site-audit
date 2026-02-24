@@ -113,7 +113,10 @@ require_once __DIR__ . '/../../includes/header.php';
 <?php require __DIR__ . '/../../includes/site_header.php'; ?>
 
 <div class="card shadow-sm mb-4">
-    <?php require __DIR__ . '/../../views/site_issues.php'; ?>
+    <?php 
+    $hideLens = true;
+    require __DIR__ . '/../../views/site_issues.php'; 
+    ?>
 </div>
 
 <div class="row">
