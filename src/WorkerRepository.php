@@ -160,9 +160,8 @@ class WorkerRepository {
             // Crashpad and other auxiliary processes
             $auxChrome = (int)shell_exec('pgrep -f "chrome_crashpad_handler|--type=zygote|--type=gpu-process" | wc -l') ?: 0;
             
-            $stats['chrome_procs'] = $totalChrome;
-            // Main are those that are NOT children/aux (or just count those WITHOUT --type=)
-            $stats['chrome_main'] = (int)shell_exec('pgrep -f chrome | grep -v "\-\-type=" | grep -v "crashpad" | wc -l') ?: 0;
+            // Main processes: chrome processes WITHOUT --type= (Using ps to reliably inspect full args)
+            $stats['chrome_main'] = (int)shell_exec('ps -eo args | grep chrome | grep -v "\-\-type=" | grep -v "grep" | grep -v "crashpad" | wc -l') ?: 0;
             $stats['chrome_child'] = $childChrome;
             $stats['chrome_aux'] = $auxChrome;
             
