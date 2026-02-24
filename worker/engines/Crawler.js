@@ -42,6 +42,7 @@ class Crawler {
             const page = await browser.newPage();
             await page.setUserAgent('AccessibilityAnalyser/3.0 (Crawler)');
 
+            let pagesCrawled = 0;
             while (queue.length > 0 && discoveredUrls.size < maxPages) {
                 const url = queue.shift();
                 if (discoveredUrls.has(url)) continue;
@@ -50,6 +51,19 @@ class Crawler {
                 if (robots && !robots.isAllowed(url, 'AccessibilityAnalyser/3.0 (Crawler)')) {
                     logger.info(`Skipping blocked URL (robots.txt): ${url}`);
                     continue;
+                }
+
+                // Page Recycling Logic
+                pagesCrawled++;
+                if (pagesCrawled % 20 === 0) {
+                    logger.info(`Crawler: Recycling page after ${pagesCrawled} URLs to maintain memory efficiency...`);
+                    try {
+                        await page.close();
+                        page = await browser.newPage();
+                        await page.setUserAgent('AccessibilityAnalyser/3.0 (Crawler)');
+                    } catch (pErr) {
+                        logger.warn(`Failed to recycle page: ${pErr.message}. Attempting to continue with existing state.`);
+                    }
                 }
 
                 logger.info(`Crawling: ${url}`);

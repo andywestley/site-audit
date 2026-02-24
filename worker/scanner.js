@@ -28,7 +28,12 @@ class Scanner {
             logger.info(startMsg);
             if (options.scanLog) options.scanLog.push(startMsg);
 
-            return await this.scanWithPuppeteer(url, options);
+            const scanPromise = this.scanWithPuppeteer(url, options);
+            const timeoutPromise = new Promise((_, reject) => {
+                setTimeout(() => reject(new Error('Global Scan Timeout (120s)')), 120000);
+            });
+
+            return await Promise.race([scanPromise, timeoutPromise]);
         } catch (error) {
             // 1. Pass through custom errors immediately (e.g. 404, Blocked, Binary)
             if (error.custom) throw error;

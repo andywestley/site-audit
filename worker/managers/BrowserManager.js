@@ -84,7 +84,10 @@ class BrowserManager {
     static async close(browser, page, options = {}) {
         try {
             if (page) await page.close();
-            if (browser && !options.browser) await browser.close();
+            // Only keep it open if it IS the shared browser instance we were passed
+            if (browser && browser !== options.browser) {
+                await browser.close();
+            }
         } catch (e) {
             // Safe ignore of cleanup errors
         }

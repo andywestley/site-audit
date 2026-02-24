@@ -19,47 +19,37 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         <a href="/monitor/index.php" class="btn btn-outline-secondary">&laquo; Back to Monitor</a>
     </div>
     
-    <!-- Summary Cards -->
     <div class="row mb-4">
-        <!-- 1. Worker Status -->
-        <div class="col-lg-3 col-md-6">
-            <div class="card text-white bg-secondary mb-3 h-100">
+        <!-- 1. Active Workers (Expanded) -->
+        <div class="col-lg-6">
+            <div class="card text-white bg-dark mb-3 h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <span>Worker Status</span>
-                    <a href="/admin_logs.php?log=worker" class="btn btn-sm btn-light text-dark" style="font-size: 0.7em;">Logs</a>
-                </div>
-                <div class="card-body">
-                    <h5 class="card-title" id="workerStatus">-</h5>
-                    <p class="card-text small" id="workerLastRun">Last seen: Never</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- 2. Worker Queue -->
-        <div class="col-lg-3 col-md-6">
-            <div class="card text-white bg-primary mb-3 h-100">
-                <div class="card-header">Worker Queue</div>
-                <div class="card-body">
-                    <h1 class="card-title display-4" id="queueCount">-</h1>
-                    <p class="card-text small">Jobs waiting to be processed</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- 3. Active Worker Job -->
-        <div class="col-lg-3 col-md-6">
-            <div class="card text-white bg-success mb-3 h-100">
-                <div class="card-header">Active Worker Job</div>
-                <div class="card-body">
-                    <div id="activeJobContent">
-                        <h5 class="card-title">Idle</h5>
-                        <p class="card-text small">No job is currently being processed.</p>
+                    <span>Active Worker Persistent Instances</span>
+                    <div class="d-flex align-items-center gap-3">
+                        <a href="/admin_logs.php?log=worker" class="btn btn-sm btn-outline-light" style="font-size: 0.7em;">Logs</a>
+                        <span id="workerCountBadge" class="badge bg-light text-dark">- / -</span>
                     </div>
                 </div>
+                <div class="card-body p-0" style="max-height: 250px; overflow-y: auto;">
+                    <ul class="list-group list-group-flush" id="activeWorkersList">
+                        <li class="list-group-item bg-transparent text-white border-secondary py-3 text-center">Loading workers...</li>
+                    </ul>
+                </div>
             </div>
         </div>
 
-        <!-- 4. Discovery Crawler -->
+        <!-- 2. Worker Queue Card -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card text-white bg-primary mb-3 h-100">
+                <div class="card-header">Queue Depth</div>
+                <div class="card-body">
+                    <h1 class="card-title display-4" id="queueCount">-</h1>
+                    <p class="card-text small">Jobs waiting in database</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Discovery Crawler Card -->
         <div class="col-lg-3 col-md-6">
             <div class="card text-white bg-secondary mb-3 h-100" id="crawlerCard">
                 <div class="card-header d-flex justify-content-between align-items-center">
@@ -68,7 +58,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 </div>
                 <div class="card-body">
                     <h5 class="card-title" id="crawlerStatusBadge">Idle</h5>
-                    <p class="card-text small" id="crawlerLastActive">Last activity: Never</p>
+                    <p class="card-text small" id="crawlerLastActive">Last seen: Never</p>
                 </div>
             </div>
         </div>
@@ -81,6 +71,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 <div class="card-header py-2 d-flex justify-content-between align-items-center">
                     <strong>System Resources</strong>
                     <div>
+                        <button class="btn btn-outline-danger btn-sm me-2" onclick="pruneChrome()" id="pruneBtn">Prune Chrome</button>
                         <span class="badge bg-secondary" id="sysOs"><?php echo PHP_OS; ?></span>
                     </div>
                 </div>
@@ -203,8 +194,6 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         </div>
     </div>
 
-    <!-- Status Stats Shared Polling Script -->
-    <script>
         // Shared logic from index.php
         function formatStatusTime(timestamp) {
             if (!timestamp || timestamp == 0) return 'Never';
@@ -219,74 +208,119 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                    date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
         }
 
+        function pruneChrome() {
+            if (!confirm("This will kill ALL Chrome/Chromium processes on the server. If a scan is currently running, it will fail. Proceed?")) return;
+            
+            const btn = document.getElementById('pruneBtn');
+            btn.disabled = true;
+            btn.innerText = 'Pruning...';
+
+            fetch('/api/system_cleanup.php', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Cleanup complete: ' + data.message);
+                        updateSharedStats(); // Refresh
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(err => alert('Failed: ' + err))
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.innerText = 'Prune Chrome';
+                });
+        }
+
         function updateSharedStats() {
             fetch(`/api/worker_stats.php`)
                 .then(response => response.json())
                 .then(data => {
                     const now = Math.floor(Date.now() / 1000);
-                    const lastRun = data.worker_last_run ? parseInt(data.worker_last_run) : 0;
-                    const diff = now - lastRun;
-                    const statusEl = document.getElementById('workerStatus');
-                    const lastRunEl = document.getElementById('workerLastRun');
-                    
-                    if (lastRun === 0) {
-                        statusEl.innerText = 'Unknown';
-                        statusEl.parentElement.parentElement.classList.replace('bg-success', 'bg-secondary');
-                    } else if (diff < 90) { 
-                        statusEl.innerText = 'Online';
-                        statusEl.parentElement.parentElement.classList.replace('bg-secondary', 'bg-success');
-                        lastRunEl.innerText = 'Last seen: ' + formatStatusTime(lastRun);
-                    } else {
-                        statusEl.innerText = 'Offline';
-                        statusEl.parentElement.parentElement.classList.replace('bg-success', 'bg-danger');
-                        lastRunEl.innerText = 'Last seen: ' + formatStatusTime(lastRun);
-                    }
 
+                    // Queue Count
                     document.getElementById('queueCount').innerText = data.queued;
 
-                    const activeContainer = document.getElementById('activeJobContent');
-                    if (data.current_job) {
-                        const isJourney = data.current_job.url.startsWith('JOURNEY:');
-                        const displayUrl = data.current_job.display_url || data.current_job.url;
-                        const label = isJourney ? `<span class="badge bg-info text-dark me-1">Journey</span>${displayUrl.replace('Journey: ', '')}` : displayUrl;
-                        activeContainer.innerHTML = `
-                            <h5 class="card-title blink">Processing...</h5>
-                            <p class="card-text">
-                                <strong>Site:</strong> ${data.current_job.site_name}<br>
-                                <strong>Target:</strong> <a href="${data.current_job.link_url || '#'}" class="text-white">${label}</a>
-                            </p>
-                        `;
+                    // Active Workers (Persistent Instances)
+                    const workersList = document.getElementById('activeWorkersList');
+                    const workerBadge = document.getElementById('workerCountBadge');
+                    
+                    workerBadge.innerText = `${data.active_workers.length} / ${data.max_workers}`;
+                    
+                    if (data.active_workers && data.active_workers.length > 0) {
+                        workersList.innerHTML = data.active_workers.map(worker => {
+                            const shortId = worker.id.split('-').pop();
+                            const lastSeen = formatStatusTime(new Date(worker.last_heartbeat).getTime() / 1000);
+                            
+                            // Check if this worker is currently processing a job
+                            const activeJob = data.active_jobs.find(j => j.worker_id === worker.id);
+                            const statusColor = activeJob ? 'text-success' : 'text-white-50';
+                            const jobLabel = activeJob ? activeJob.display_url : '<span class="opacity-50">Idle (Polling)</span>';
+
+                            return `
+                                <li class="list-group-item bg-transparent text-white border-secondary py-2 px-3">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div class="text-truncate" style="max-width: 85%;">
+                                            <div class="d-flex align-items-center gap-2 mb-1">
+                                                <small class="text-info fw-bold" style="font-size: 0.75em; letter-spacing: 0.05em;">WORKER #${shortId}</small>
+                                                <small class="text-white-50" style="font-size: 0.7em;">${worker.hostname}:${worker.pid}</small>
+                                            </div>
+                                            <div class="${statusColor} fw-bold" style="font-size: 1.0em;">${jobLabel}</div>
+                                        </div>
+                                        <div class="d-flex flex-column align-items-end">
+                                            <div class="spinner-grow spinner-grow-sm ${activeJob ? 'text-success' : 'text-secondary'} mb-1" role="status" style="width: 0.6rem; height: 0.6rem;"></div>
+                                            <small class="text-light opacity-75" style="font-size: 0.7em;">Seen ${lastSeen}</small>
+                                        </div>
+                                    </div>
+                                </li>
+                            `;
+                        }).join('');
                     } else {
-                        activeContainer.innerHTML = `<h5 class="card-title">Idle</h5><p class="card-text">No page is currently being processed.</p>`;
+                        workersList.innerHTML = '<li class="list-group-item bg-transparent text-white border-secondary py-4 text-center opacity-50">No active worker processes detected</li>';
                     }
 
+                    // --- CRAWLER STATUS ---
                     if (data.crawler_status) {
                         const cCardEl = document.getElementById('crawlerCard');
                         const cStatusEl = document.getElementById('crawlerStatusBadge');
                         const cLastEl = document.getElementById('crawlerLastActive');
+                        
                         const lastActive = data.crawler_status.last_active ? parseInt(data.crawler_status.last_active) : 0;
-                        const isRecentlyActive = (now - lastActive) < 300; 
+                        const isRecentlyActive = (now - lastActive) < 300; // 5 mins
+
+                        // Status Badge - only show Running if recently active log or process found
                         if (data.crawler_status.running && isRecentlyActive) {
                             cStatusEl.innerText = 'Running';
-                            cCardEl.classList.replace('bg-secondary', 'bg-success');
+                            cCardEl.classList.remove('bg-secondary');
+                            cCardEl.classList.add('bg-success');
                         } else {
                             cStatusEl.innerText = 'Idle';
-                            cCardEl.classList.replace('bg-success', 'bg-secondary');
+                            cCardEl.classList.remove('bg-success');
+                            cCardEl.classList.add('bg-secondary');
                         }
-                        cLastEl.innerText = 'Last activity: ' + formatStatusTime(lastActive);
+
+                        // Last Activity
+                        cLastEl.innerText = 'Last seen: ' + formatStatusTime(lastActive);
                     } 
 
+                    // --- SYSTEM STATS ---
                     if (data.system_stats) {
                         const stats = data.system_stats;
                         document.getElementById('sysLoad').innerText = stats.load || 'N/A';
                         document.getElementById('sysMem').innerText = stats.memory || 'N/A';
                         document.getElementById('sysNode').innerText = stats.node_procs;
                         document.getElementById('sysChrome').innerText = stats.chrome_procs;
+                        
+                        // Show warning colors if procs too high
                         const chromeCard = document.getElementById('chromeProcCard');
                         chromeCard.classList.remove('bg-info', 'bg-danger', 'bg-secondary');
-                        if (stats.chrome_procs > 20) chromeCard.classList.add('bg-danger');
-                        else if (stats.chrome_procs > 5) chromeCard.classList.add('bg-info');
-                        else chromeCard.classList.add('bg-secondary');
+                        if (stats.chrome_procs > 20) {
+                            chromeCard.classList.add('bg-danger');
+                        } else if (stats.chrome_procs > 5) {
+                            chromeCard.classList.add('bg-info');
+                        } else {
+                            chromeCard.classList.add('bg-secondary');
+                        }
                     }
                 })
                 .catch(err => console.error('Failed to poll shared status', err));
