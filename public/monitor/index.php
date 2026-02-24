@@ -92,7 +92,8 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 <div class="card-header py-2 d-flex justify-content-between align-items-center">
                     <strong>System Resources</strong>
                     <div>
-                        <button class="btn btn-outline-danger btn-sm me-2" onclick="pruneChrome()" id="pruneBtn">Prune Chrome</button>
+                        <button class="btn btn-outline-danger btn-sm me-2" onclick="killWorkers()" id="killBtn">Kill All Workers</button>
+                        <button class="btn btn-outline-warning btn-sm me-2" onclick="pruneChrome()" id="pruneBtn">Prune Chrome</button>
                         <span class="badge bg-secondary" id="sysOs"><?php echo PHP_OS; ?></span>
                     </div>
                 </div>
@@ -298,6 +299,30 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 }
             })
             .catch(err => alert('Failed: ' + err));
+        }
+
+        function killWorkers() {
+            if (!confirm("CRITICAL: This will kill ALL active worker processes (Node.exe) and reset the worker table. Any running scans will be interrupted. Proceed?")) return;
+            
+            const btn = document.getElementById('killBtn');
+            btn.disabled = true;
+            btn.innerText = 'Killing...';
+
+            fetch('/api/system_worker_kill.php', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Cleanup complete: ' + data.message);
+                        updateStats();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(err => alert('Failed: ' + err))
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.innerText = 'Kill All Workers';
+                });
         }
 
         function pruneChrome() {

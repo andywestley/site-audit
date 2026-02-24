@@ -544,40 +544,63 @@ class Database {
         });
     }
 
-    getAvailableWorkerSlot(hostname, maxSlots) {
+    claimWorkerSlot(hostname, maxSlots) {
         return new Promise((resolve, reject) => {
-            // Find a slot (1..maxSlots) that:
-            // 1. Doesn't exist in the workers table
-            // 2. OR Hasn't had a heartbeat in > 60 seconds
-            const sql = `SELECT id, last_heartbeat FROM workers WHERE hostname = ?`;
-            this.db.all(sql, [hostname], (err, rows) => {
-                if (err) return reject(err);
+            this.db.serialize(() => {
+                // 1. Get truly active workers (within last 30s)
+                const sql = `SELECT id, last_heartbeat FROM workers WHERE hostname = ? AND last_heartbeat > datetime('now', '-30 seconds')`;
 
-                const activeSlots = new Set();
-                const now = new Date();
+                this.db.all(sql, [hostname], (err, rows) => {
+                    if (err) return reject(err);
 
-                rows.forEach(row => {
-                    const lastHeartbeat = new Date(row.last_heartbeat + 'Z'); // Assume UTC
-                    const diffSec = (now - lastHeartbeat) / 1000;
+                    if (rows.length >= maxSlots) {
+                        logger.info(`Worker limit reached [Claim]: ${rows.length}/${maxSlots}.`);
+                        return resolve(null);
+                    }
 
-                    // Extract slot number from ID (format: hostname-slot-N)
-                    const match = row.id.match(/-slot-(\d+)$/);
-                    if (match) {
-                        const slotNum = parseInt(match[1]);
-                        if (diffSec < 60) {
-                            activeSlots.add(slotNum);
+                    // 2. Find first free slot
+                    const activeSlots = new Set();
+                    rows.forEach(row => {
+                        const match = row.id.match(/-slot-(\d+)$/);
+                        if (match) activeSlots.add(parseInt(match[1]));
+                    });
+
+                    let slot = null;
+                    for (let i = 1; i <= maxSlots; i++) {
+                        if (!activeSlots.has(i)) {
+                            slot = i;
+                            break;
                         }
                     }
-                });
 
-                for (let i = 1; i <= maxSlots; i++) {
-                    if (!activeSlots.has(i)) {
-                        return resolve(i);
+                    if (slot === null) {
+                        logger.info("No free slots found despite count check.");
+                        return resolve(null);
                     }
-                }
-                resolve(null); // No slots available
+
+                    const workerId = `${hostname}-slot-${slot}`;
+                    const pid = process.pid;
+                    const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+                    // 3. Register immediately
+                    const insertSql = `INSERT OR REPLACE INTO workers (id, hostname, pid, last_heartbeat, started_at) VALUES (?, ?, ?, ?, ?)`;
+                    this.db.run(insertSql, [workerId, hostname, pid, NOW, NOW], (insErr) => {
+                        if (insErr) {
+                            logger.error("Atomic Claim Error:", insErr.message);
+                            return reject(insErr);
+                        }
+                        this.workerId = workerId;
+                        logger.info(`Worker Claimed Slot: ${workerId} (PID: ${pid})`);
+                        resolve({ id: workerId, slot: slot });
+                    });
+                });
             });
         });
+    }
+
+    getAvailableWorkerSlot(hostname, maxSlots) {
+        // Deprecated in favor of claimWorkerSlot, but keeping for compatibility if needed
+        return this.claimWorkerSlot(hostname, maxSlots).then(res => res ? res.slot : null);
     }
 
     getActiveWorkerCount() {

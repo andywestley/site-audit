@@ -27,117 +27,138 @@ async function run() {
     // 1. Connect DB
     await db.connect();
 
-    // 1b. Multi-Worker Identity & Registration (Slot-Based)
-    const hostname = os.hostname();
-    const pid = process.pid;
-
-    // Check Concurrency Limit
-    const activeWorkers = await db.getActiveWorkerCount();
-    const maxWorkers = parseInt(await db.getSetting('max_workers', 3));
-
-    if (activeWorkers >= maxWorkers) {
-        logger.info(`Worker limit reached (${activeWorkers}/${maxWorkers}). Exiting.`);
-        process.exit(0);
-    }
-
-    // Assign Slot
-    const slot = await db.getAvailableWorkerSlot(hostname, maxWorkers);
-    if (slot === null) {
-        logger.info("No available worker slots. Exiting.");
-        process.exit(0);
-    }
-
-    const workerId = `${hostname}-slot-${slot}`;
-    await db.registerWorker(workerId, hostname, pid);
-    logger.setFilename(`worker-${workerId}.log`);
-    logger.info(`Worker ID: ${workerId} (Slot ${slot})`);
-
-    // Cleanup old PID-based logs
-    cleanupOldLogs();
-
-    try {
-        const lastRun = await db.getSetting('worker_last_run', 0);
-        const nowSec = Math.floor(Date.now() / 1000);
-        const diff = nowSec - lastRun;
-
-        // Relaxed lock: Only warn if heartbeat is extremely recent, but don't exit
-        // This allows multiple workers to start simultaneously.
-        if (diff < 5 && activeWorkers === 0) {
-            logger.debug(`Concurrent worker detected (last heartbeat ${diff}s ago). Proceeding in multi-worker mode.`);
-        }
-    } catch (e) {
-        logger.warn(`Worker Check Failed (Proceeding): ${e.message}`);
-    }
-
-    // 2. Heartbeat (Startup)
-    db.updateHeartbeat();
-
-    // 2.5 Reset Stuck Jobs
-    // If we are starting up, any job marked 'processing' is actually a zombie from a previous run.
-    await db.resetStuckJobs();
-
-    // 3. Get Settings
-    const includeBestPractices = await db.getSetting('include_best_practices', 1);
-    const workerLimit = await db.getSetting('worker_limit', 10);
-    const logSizeMB = await db.getSetting('log_size_mb', 50);
-
-    logger.info(`Worker Config: Limit=${workerLimit}, MaxLogSize=${logSizeMB}MB, BestPractices=${includeBestPractices}`);
-
-    // 3.5 Launch Shared Browser
-    try {
-        logger.info("Launching Shared Browser Instance...");
-        sharedBrowser = await puppeteer.launch({
-            headless: true,
-            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=0']
-        });
-    } catch (bErr) {
-        logger.error(`Failed to launch shared browser: ${bErr.message}. Worker will fall back to per-job launch (Not Recommended).`);
-    }
-
-    // 4. Scheduler (First Check)
-    await scheduler.check();
-
-    // 5. Job Loop
-    let idleCycles = 0;
-    while (jobsProcessed < workerLimit) {
-        // Active Memory Guard
-        const used = process.memoryUsage().rss / 1024 / 1024;
-        if (used > MEMORY_LIMIT_MB) {
-            logger.warn(`Worker Reached Memory Limit (${Math.round(used)}MB > ${MEMORY_LIMIT_MB}MB). Exiting gracefully to free resources.`);
-            break;
-        }
-
-        const hasMore = await processNextJob(includeBestPractices);
-        if (!hasMore) {
-            idleCycles++;
-            // Update Heartbeat while idle
-            await db.updateHeartbeat();
-
-            // Periodically check scheduler (approx every 60s: 12 cycles * 5s)
-            if (idleCycles % 12 === 0) {
-                logger.debug("Idle Poll: Checking scheduler...");
-                await scheduler.check();
+    async function gracefulShutdown(signal) {
+        if (signal) logger.info(`Received ${signal}. Shutting down...`);
+        if (sharedBrowser) {
+            logger.info("Closing Shared Browser Instance (Graceful Shutdown)...");
+            try {
+                await sharedBrowser.close();
+            } catch (e) {
+                logger.error(`Error closing browser during shutdown: ${e.message}`);
             }
+        }
+        logger.info(`Worker finished. Processed ${jobsProcessed} jobs.`);
+        process.exit(0);
+    }
 
-            if (idleCycles >= IDLE_TIMEOUT_CYCLES) {
-                logger.info(`Worker has been idle for ${Math.round(IDLE_TIMEOUT_CYCLES * 5 / 60)} minutes. Exiting gracefully.`);
+    // Signal Handlers
+    process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+    process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+    process.on('SIGHUP', () => gracefulShutdown('SIGHUP'));
+
+    try {
+
+        // 1b. Multi-Worker Identity & Registration (Slot-Based)
+        const hostname = os.hostname();
+        const pid = process.pid;
+
+        // Check Concurrency Limit & Assign Slot (Atomic)
+        const maxWorkers = parseInt(await db.getSetting('max_workers', 3));
+        const claimRes = await db.claimWorkerSlot(hostname, maxWorkers);
+
+        if (!claimRes) {
+            logger.info(`No available worker slots or limit reached (${maxWorkers}). Exiting.`);
+            process.exit(0);
+        }
+
+        const workerId = claimRes.id;
+        const slot = claimRes.slot;
+        logger.setFilename(`worker-${workerId}.log`);
+        logger.info(`Worker ID: ${workerId} (Slot ${slot})`);
+
+        // Cleanup old PID-based logs
+        cleanupOldLogs();
+
+        try {
+            const lastRun = await db.getSetting('worker_last_run', 0);
+            const nowSec = Math.floor(Date.now() / 1000);
+            const diff = nowSec - lastRun;
+
+            // Relaxed lock: Only warn if heartbeat is extremely recent, but don't exit
+            // This allows multiple workers to start simultaneously.
+            if (diff < 5 && activeWorkers === 0) {
+                logger.debug(`Concurrent worker detected (last heartbeat ${diff}s ago). Proceeding in multi-worker mode.`);
+            }
+        } catch (e) {
+            logger.warn(`Worker Check Failed (Proceeding): ${e.message}`);
+        }
+
+        // 2. Heartbeat (Startup)
+        db.updateHeartbeat();
+
+        // 2.5 Reset Stuck Jobs
+        // If we are starting up, any job marked 'processing' is actually a zombie from a previous run.
+        await db.resetStuckJobs();
+
+        // 3. Get Settings
+        const includeBestPractices = await db.getSetting('include_best_practices', 1);
+        const workerLimit = await db.getSetting('worker_limit', 10);
+        const logSizeMB = await db.getSetting('log_size_mb', 50);
+
+        logger.info(`Worker Config: Limit=${workerLimit}, MaxLogSize=${logSizeMB}MB, BestPractices=${includeBestPractices}`);
+
+        // 3.5 Launch Shared Browser
+        try {
+            logger.info("Launching Shared Browser Instance...");
+            sharedBrowser = await puppeteer.launch({
+                headless: true,
+                args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=0']
+            });
+        } catch (bErr) {
+            logger.error(`Failed to launch shared browser: ${bErr.message}. Worker will fall back to per-job launch (Not Recommended).`);
+        }
+
+        // 4. Scheduler (First Check)
+        await scheduler.check();
+
+        // 5. Job Loop
+        let idleCycles = 0;
+        while (jobsProcessed < workerLimit) {
+            // Active Memory Guard
+            const used = process.memoryUsage().rss / 1024 / 1024;
+            if (used > MEMORY_LIMIT_MB) {
+                logger.warn(`Worker Reached Memory Limit (${Math.round(used)}MB > ${MEMORY_LIMIT_MB}MB). Exiting gracefully to free resources.`);
                 break;
             }
 
-            // Sleep 5 seconds
-            await new Promise(r => setTimeout(r, 5000));
-            continue;
+            const hasMore = await processNextJob(includeBestPractices);
+            if (!hasMore) {
+                idleCycles++;
+                // Update Heartbeat while idle
+                await db.updateHeartbeat();
+
+                // Periodically check scheduler (approx every 60s: 12 cycles * 5s)
+                if (idleCycles % 12 === 0) {
+                    logger.debug("Idle Poll: Checking scheduler...");
+                    await scheduler.check();
+                }
+
+                if (idleCycles >= IDLE_TIMEOUT_CYCLES) {
+                    logger.info(`Worker has been idle for ${Math.round(IDLE_TIMEOUT_CYCLES * 5 / 60)} minutes. Exiting gracefully.`);
+                    break;
+                }
+
+                // Sleep 5 seconds
+                await new Promise(r => setTimeout(r, 5000));
+                continue;
+            }
+
+            idleCycles = 0; // Reset idle tracker
         }
-
-        idleCycles = 0; // Reset idle tracker
+    } catch (err) {
+        logger.error(`Fatal Worker Error: ${err.message}`);
+        console.error(err);
+    } finally {
+        if (sharedBrowser) {
+            logger.info("Closing Shared Browser Instance (Cleaning Up)...");
+            try {
+                await sharedBrowser.close();
+            } catch (e) {
+                // Silently ignore if already closed
+            }
+        }
+        logger.info(`Worker finished. Processed ${jobsProcessed} jobs.`);
     }
-
-    if (sharedBrowser) {
-        logger.info("Closing Shared Browser Instance (Worker Finished)...");
-        await sharedBrowser.close();
-    }
-    logger.info(`Worker finished. Processed ${jobsProcessed} jobs.`);
-    process.exit(0);
 }
 
 async function processNextJob(includeBestPractices) {
