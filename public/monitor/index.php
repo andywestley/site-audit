@@ -23,7 +23,23 @@ $breadcrumbs = [
 
 require_once __DIR__ . '/../includes/header.php'; ?>
 
-    <h2 class="mb-4">Background Worker Monitor</h2>
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm bg-dark text-white">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-white bg-opacity-25 rounded-circle p-2 me-3">
+                            <i class="bi bi-speedometer2 fs-3"></i>
+                        </div>
+                        <div>
+                            <h2 class="h3 mb-0">Background Worker Monitor</h2>
+                            <p class="mb-0 opacity-75">Real-time system performance and job queue tracking.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
     
     <div class="row mb-4">
         <!-- 1. Active Workers (Expanded) -->

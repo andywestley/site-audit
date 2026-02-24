@@ -14,9 +14,27 @@ $breadcrumbs = [
 
 require_once __DIR__ . '/../includes/header.php'; ?>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Completed Jobs</h2>
-        <a href="/monitor/index.php" class="btn btn-outline-secondary">&laquo; Back to Monitor</a>
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm bg-dark text-white">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                        <div class="d-flex align-items-center">
+                            <div class="bg-white bg-opacity-25 rounded-circle p-2 me-3">
+                                <i class="bi bi-clock-history fs-3"></i>
+                            </div>
+                            <div>
+                                <h2 class="h3 mb-0">Completed Jobs History</h2>
+                                <p class="mb-0 opacity-75">Historical log of all processed scans and their outcomes.</p>
+                            </div>
+                        </div>
+                        <a href="/monitor/index.php" class="btn btn-outline-light btn-sm ms-auto ms-md-0">
+                            <i class="bi bi-arrow-left me-1"></i> Back to Monitor
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
     
     <div class="row mb-4">
@@ -194,6 +212,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         </div>
     </div>
 
+    <script>
         // Shared logic from index.php
         function formatStatusTime(timestamp) {
             if (!timestamp || timestamp == 0) return 'Never';

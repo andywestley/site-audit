@@ -28,12 +28,7 @@ class Scanner {
             logger.info(startMsg);
             if (options.scanLog) options.scanLog.push(startMsg);
 
-            const scanPromise = this.scanWithPuppeteer(url, options);
-            const timeoutPromise = new Promise((_, reject) => {
-                setTimeout(() => reject(new Error('Global Scan Timeout (120s)')), 120000);
-            });
-
-            return await Promise.race([scanPromise, timeoutPromise]);
+            return await this.scanWithPuppeteer(url, options);
         } catch (error) {
             // 1. Pass through custom errors immediately (e.g. 404, Blocked, Binary)
             if (error.custom) throw error;
@@ -72,75 +67,86 @@ class Scanner {
 
         let browser;
         let page;
+        let timeoutHandle;
 
         try {
-            log("Phase 1: Launching/Acquiring Browser...");
-            browser = await BrowserManager.launch(options);
-            log("Phase 2: Creating New Page...");
-            page = await BrowserManager.createPage(browser, options);
-            log("Phase 3: Page Created Successfully.");
+            // Set a hard 120s timeout for this entire block
+            const timeoutPromise = new Promise((_, reject) => {
+                timeoutHandle = setTimeout(() => reject(new Error('Global Scan Timeout (120s)')), 120000);
+            });
 
-            // --- NAVIGATION ---
-            log("Phase 4: Navigating to target URL...");
-            const response = await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
+            const workPromise = (async () => {
+                log("Phase 1: Launching/Acquiring Browser...");
+                browser = await BrowserManager.launch(options);
+                log("Phase 2: Creating New Page...");
+                page = await BrowserManager.createPage(browser, options);
+                log("Phase 3: Page Created Successfully.");
 
-            if (!response) {
-                if (options.scanLog) options.scanLog.push(`ERROR: No Response from Page`);
-                throw { custom: true, status: 'error', reason: 'No Response from Page' };
-            }
+                // --- NAVIGATION ---
+                log("Phase 4: Navigating to target URL...");
+                // Note: the individual goto already has its own 30s timeout
+                const response = await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
 
-            const status = response.status();
-            const headers = response.headers();
-            const contentType = headers['content-type'] || '';
+                if (!response) {
+                    if (options.scanLog) options.scanLog.push(`ERROR: No Response from Page`);
+                    throw { custom: true, status: 'error', reason: 'No Response from Page' };
+                }
 
-            logger.info(`Page loaded. Status: ${status}, Type: ${contentType}`);
+                const status = response.status();
+                const headers = response.headers();
+                const contentType = headers['content-type'] || '';
 
-            // 1. Check Status Code
-            if (status >= 400) {
-                throw { custom: true, status: 'error', code: status, reason: `HTTP Error ${status}` };
-            }
+                logger.info(`Page loaded. Status: ${status}, Type: ${contentType}`);
 
-            // 2. Check Content Type (Binary Filter)
-            const isHtml = contentType.includes('text/html') || contentType.includes('application/xhtml');
-            if (!isHtml) {
-                logger.warn(`Skipping non-HTML content: ${contentType}`);
-                throw { custom: true, status: 'excluded', reason: `Non-HTML Content (${contentType})` };
-            }
+                // 1. Check Status Code
+                if (status >= 400) {
+                    throw { custom: true, status: 'error', code: status, reason: `HTTP Error ${status}` };
+                }
 
-            // --- COOKIE & MODAL HANDLING ---
-            await ConsentManager.setupPage(page, options);
+                // 2. Check Content Type (Binary Filter)
+                const isHtml = contentType.includes('text/html') || contentType.includes('application/xhtml');
+                if (!isHtml) {
+                    logger.warn(`Skipping non-HTML content: ${contentType}`);
+                    throw { custom: true, status: 'excluded', reason: `Non-HTML Content (${contentType})` };
+                }
 
-            // --- INTERACTIVITY CHECK (Passive) ---
-            const interactionLogs = [];
-            if (!options.forcePassive) {
-                if (options.scanLog) options.scanLog.push(`Injecting interaction observers...`);
-                await HeuristicsScanner.setupInteractionObserver(page, interactionLogs);
-            }
+                // --- COOKIE & MODAL HANDLING ---
+                await ConsentManager.setupPage(page, options);
 
-            // --- AXE SCAN ---
-            const axeIssues = await StaticScanner.run(page, options);
+                // --- INTERACTIVITY CHECK (Passive) ---
+                const interactionLogs = [];
+                if (!options.forcePassive) {
+                    if (options.scanLog) options.scanLog.push(`Injecting interaction observers...`);
+                    await HeuristicsScanner.setupInteractionObserver(page, interactionLogs);
+                }
 
-            // --- HEURISTIC ANALYSIS (AI-Lite) ---
-            const heuristicIssues = await HeuristicsScanner.run(page, interactionLogs, options);
+                // --- AXE SCAN ---
+                const axeIssues = await StaticScanner.run(page, options);
 
-            // --- VISUAL CAPTURE ---
-            if (options.pageId) {
-                await this.captureVisuals(page, options.pageId, options);
-            }
+                // --- HEURISTIC ANALYSIS (AI-Lite) ---
+                const heuristicIssues = await HeuristicsScanner.run(page, interactionLogs, options);
 
-            // --- LIGHTHOUSE SCAN (Insights) ---
-            let lighthouseIssues = [];
-            if (options.includeBestPractices) {
-                if (options.scanLog) options.scanLog.push("Running Lighthouse (Insights) lens...");
-                lighthouseIssues = await LighthouseScanner.run(page, options);
-            }
+                // --- VISUAL CAPTURE ---
+                if (options.pageId) {
+                    await this.captureVisuals(page, options.pageId, options);
+                }
 
-            // --- MERGE RESULTS ---
-            if (options.scanLog) options.scanLog.push(`Merging results... Scan Complete.`);
-            const finalIssues = [...axeIssues, ...heuristicIssues, ...lighthouseIssues];
+                // --- LIGHTHOUSE SCAN (Insights) ---
+                let lighthouseIssues = [];
+                if (options.includeBestPractices) {
+                    if (options.scanLog) options.scanLog.push("Running Lighthouse (Insights) lens...");
+                    lighthouseIssues = await LighthouseScanner.run(page, options);
+                }
+
+                // --- MERGE RESULTS ---
+                if (options.scanLog) options.scanLog.push(`Merging results... Scan Complete.`);
+                return [...axeIssues, ...heuristicIssues, ...lighthouseIssues];
+            })();
+
+            const finalIssues = await Promise.race([workPromise, timeoutPromise]);
+            clearTimeout(timeoutHandle);
 
             await BrowserManager.close(browser, page, options);
-
             return finalIssues;
 
         } catch (error) {

@@ -28,7 +28,14 @@ class LighthouseScanner {
             const result = await lighthouse(url, {
                 port: port,
                 disableStorageReset: true,
-                output: 'json'
+                output: 'json',
+                throttlingMethod: 'simulate',
+                throttling: {
+                    cpuSlowdownMultiplier: 2,
+                    requestLatencyMs: 150,
+                    downloadThroughputKbps: 1600,
+                    uploadThroughputKbps: 750,
+                }
             }, config);
 
             if (!result || !result.lhr) {
