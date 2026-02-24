@@ -12,6 +12,7 @@ $success = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['action'])) {
     $limit = (int) ($_POST['worker_limit'] ?? 10);
+    $concurrency = (int) ($_POST['max_workers'] ?? 3);
     $delay = (int) ($_POST['scan_delay'] ?? 1);
     $wcagLevel = $_POST['wcag_level'] ?? 'AA';
     $bestPractices = (int) ($_POST['include_best_practices'] ?? 0);
@@ -34,6 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['action'])) {
     $exclusionString = implode(',', array_unique($exclusions));
 
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_limit', ?)")->execute([$limit]);
+    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('max_workers', ?)")->execute([$concurrency]);
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('scan_delay', ?)")->execute([$delay]);
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('wcag_level', ?)")->execute([$wcagLevel]);
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('include_best_practices', ?)")->execute([$bestPractices]);
@@ -239,7 +241,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 // Fetch current
 $settings = [];
 $rows = $pdo->query("SELECT * FROM settings")->fetchAll(PDO::FETCH_KEY_PAIR);
-$settings = array_merge(['worker_limit' => 10, 'scan_delay' => 1, 'wcag_level' => 'AA', 'include_best_practices' => 1, 'log_max_size' => 5], $rows);
+$settings = array_merge(['worker_limit' => 10, 'max_workers' => 3, 'scan_delay' => 1, 'wcag_level' => 'AA', 'include_best_practices' => 1, 'log_max_size' => 5], $rows);
 
 // Fetch Users
 $users = $pdo->query("SELECT username, created_at FROM users ORDER BY created_at DESC")->fetchAll(PDO::FETCH_ASSOC);
@@ -366,6 +368,11 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                         <label class="form-label">Batch Limit (per worker run)</label>
                                         <input type="number" name="worker_limit" class="form-control" value="<?= $settings['worker_limit'] ?>" min="1" max="100">
                                         <div class="form-text">Pages processed per worker instance.</div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Concurrency Limit (Max Workers)</label>
+                                        <input type="number" name="max_workers" class="form-control" value="<?= $settings['max_workers'] ?>" min="1" max="10">
+                                        <div class="form-text">Max concurrent node processes.</div>
                                     </div>
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label">Scan Delay (sec)</label>
