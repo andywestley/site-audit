@@ -130,13 +130,33 @@ require_once __DIR__ . '/../includes/header.php'; ?>
     <div class="row mb-4">
         <div class="col-12">
             <div class="card bg-dark text-white border-0 shadow-sm">
-                <div class="card-header border-secondary py-2 d-flex justify-content-between align-items-center">
+                <div class="card-header border-secondary py-2 d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#throughputCollapse">
                     <strong>Worker Throughput (Last 7 Days)</strong>
-                    <span class="badge bg-secondary">Hourly Avg (Jobs/min)</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-secondary">Hourly Avg (Jobs/min)</span>
+                        <i class="bi bi-chevron-down"></i>
+                    </div>
                 </div>
-                <div class="card-body p-0">
-                    <div id="performanceChart" class="p-3" style="height: 120px; display: flex; align-items: flex-end; gap: 2px;">
-                        <div class="text-white-50 small w-100 text-center py-4">Waiting for performance data...</div>
+                <div id="throughputCollapse" class="collapse show">
+                    <div class="card-body p-0 position-relative">
+                        <!-- Y-Axis Scale -->
+                        <div id="performanceScale" class="position-absolute start-0 top-0 bottom-0 d-flex flex-column justify-content-between p-2 text-white-50 small opacity-50" style="z-index: 10; pointer-events: none;">
+                            <div id="scaleMax">0.5</div>
+                            <div id="scaleMid">0.25</div>
+                            <div id="scaleZero">0</div>
+                        </div>
+                        
+                        <!-- Chart Area -->
+                        <div class="p-3" style="padding-left: 45px !important;">
+                            <div id="performanceChart" style="height: 120px; display: flex; align-items: flex-end; gap: 2px;">
+                                <div class="text-white-50 small w-100 text-center py-4">Waiting for performance data...</div>
+                            </div>
+                            <!-- X-Axis Labels -->
+                            <div id="performanceLabels" class="d-flex justify-content-between mt-2 pt-2 border-top border-secondary border-opacity-25 text-white-50" style="font-size: 0.65em;">
+                                <span>Earlier</span>
+                                <span>Recent</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -575,28 +595,40 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                     // --- PERFORMANCE STATS ---
                     if (data.performance_stats && data.performance_stats.length > 0) {
                         const chartEl = document.getElementById('performanceChart');
+                        const labelsEl = document.getElementById('performanceLabels');
                         const stats = data.performance_stats;
                         
                         // Find max for scaling
                         const maxJpm = Math.max(...stats.map(s => parseFloat(s.jobs_per_min || 0)), 0.1);
                         
+                        // Update scale labels
+                        document.getElementById('scaleMax').innerText = maxJpm.toFixed(1);
+                        document.getElementById('scaleMid').innerText = (maxJpm / 2).toFixed(2);
+
                         chartEl.innerHTML = stats.map(s => {
                             const jpm = parseFloat(s.jobs_per_min || 0);
-                            const height = Math.max((jpm / maxJpm) * 100, 5); // Min 5% height for visibility
+                            const height = Math.max((jpm / maxJpm) * 100, 2); // Min 2% height
                             const time = s.hour_time.split(' ')[1].substring(0, 5);
                             const date = s.hour_time.split(' ')[0].substring(5); // MM-DD
                             
                             let color = 'bg-primary';
-                            if (jpm > 1.0) color = 'bg-success';
-                            if (jpm < 0.1 && jpm > 0) color = 'bg-warning';
+                            if (jpm > (maxJpm * 0.75)) color = 'bg-success';
+                            if (jpm < 0.05 && jpm > 0) color = 'bg-warning';
 
                             return `
-                                <div class="flex-grow-1 ${color} opacity-75" 
+                                <div class="flex-grow-1 ${color} opacity-75 chart-bar" 
                                      style="height: ${height}%; min-width: 4px; transition: height 0.3s;" 
                                      title="${date} ${time}: ${jpm.toFixed(2)} jobs/min (${s.job_count} total)">
                                 </div>
                             `;
                         }).join('');
+
+                        // Update X-Axis labels (start, mid, end)
+                        if (stats.length >= 2) {
+                            const first = stats[0].hour_time.split(' ')[0].substring(5);
+                            const last = stats[stats.length - 1].hour_time.split(' ')[0].substring(5);
+                            labelsEl.innerHTML = `<span>${first}</span><span>${last} (Current)</span>`;
+                        }
                     } else if (data.performance_stats) {
                         document.getElementById('performanceChart').innerHTML = '<div class="text-white-50 small w-100 text-center py-4">No performance history recorded yet.</div>';
                     }
