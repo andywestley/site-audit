@@ -49,7 +49,7 @@ foreach ($lighthouseIssues as $iss) {
     }
 }
 
-// Fallback to page columns if metric record is missing (shouldn't happen with new scans)
+// Fallback to page columns if metric record is missing
 if (empty($metrics)) {
     $metrics = [
         'performance' => $page['lighthouse_perf'],
@@ -58,14 +58,38 @@ if (empty($metrics)) {
     ];
 }
 
-// Group audits
-$opportunities = [];
-$diagnostics = [];
+// Group audits by Category and then by Level
+$categories = [
+    'Performance' => ['page' => [], 'element' => []],
+    'Best Practices' => ['page' => [], 'element' => []],
+    'SEO' => ['page' => [], 'element' => []]
+];
+
 foreach ($audits as $a) {
-    if (($a['group'] ?? '') === 'load-opportunity' || (strpos($a['message'], 'savings') !== false)) {
-        $opportunities[] = $a;
-    } else {
-        $diagnostics[] = $a;
+    $tagStr = $a['wcag_criteria'] ?? '';
+    
+    // Determine Level
+    $level = 'page';
+    if (strpos($tagStr, 'level-element') !== false) $level = 'element';
+    
+    // Determine Category
+    $foundCat = false;
+    foreach (array_keys($categories) as $catName) {
+        if (strpos($tagStr, $catName) !== false) {
+            $categories[$catName][$level][] = $a;
+            $foundCat = true;
+            break;
+        }
+    }
+    
+    // Fallback if no specific category found in tags (shouldn't happen with new scans)
+    if (!$foundCat) {
+        // Simple heuristic for legacy data
+        if (($a['group'] ?? '') === 'load-opportunity' || (strpos($a['message'], 'savings') !== false)) {
+            $categories['Performance'][$level][] = $a;
+        } else {
+            $categories['Best Practices'][$level][] = $a;
+        }
     }
 }
 
@@ -255,69 +279,108 @@ function renderGauge($score, $label) {
 </div>
 
 <div class="row">
-    <!-- Opportunities -->
-    <div class="col-lg-6 mb-4">
-        <div class="audit-group-header">
-            <i class="bi bi-lightning text-warning"></i> Opportunities
+    <?php foreach ($categories as $catName => $levels): 
+        $totalIssues = count($levels['page']) + count($levels['element']);
+        $metricsKey = lcfirst(str_replace(' ', '', $catName));
+        if ($totalIssues === 0 && ($metrics[$metricsKey] ?? 0) >= 90) continue;
+    ?>
+    <div class="col-12 mb-5">
+        <div class="d-flex align-items-center gap-3 mb-3 border-bottom pb-2">
+            <h4 class="mb-0 fw-bold"><?= $catName ?></h4>
+            <span class="badge bg-<?= getLighthouseClass($metrics[$metricsKey] ?? 0) ?> rounded-pill fs-6 px-3">
+                Score: <?= $metrics[$metricsKey] ?? 0 ?>
+            </span>
         </div>
-        <p class="text-muted small mb-3">These suggestions can help your page load faster. They don't directly affect the Performance score.</p>
-        
-        <?php if (empty($opportunities)): ?>
-            <div class="alert alert-success border-0 shadow-sm d-flex align-items-center">
-                <i class="bi bi-check-circle-fill me-2 fs-5"></i> No major opportunities found.
-            </div>
-        <?php else: foreach ($opportunities as $a): ?>
-            <div class="audit-card shadow-sm">
-                <div class="audit-card-header" data-bs-toggle="collapse" data-bs-target="#audit-<?= $a['id'] ?>">
-                    <div class="d-flex align-items-center gap-2">
-                         <span class="text-<?= getLighthouseClass($a['score'] < 0.5 ? 0 : 50) ?>"><i class="bi bi-caret-right-fill"></i></span>
-                         <span class="fw-bold"><?= htmlspecialchars($a['message']) ?></span>
-                    </div>
-                    <span class="badge bg-light text-dark border"><?= htmlspecialchars($a['code']) ?></span>
-                </div>
-                <div id="audit-<?= $a['id'] ?>" class="collapse">
-                    <div class="audit-card-content">
-                        <?= htmlspecialchars($a['context']) ?>
-                        <div class="mt-2">
-                            <a href="https://developer.chrome.com/docs/lighthouse/performance/<?= str_replace('-', '_', $a['code']) ?>/" target="_blank" class="text-primary small text-decoration-none">Learn more</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        <?php endforeach; endif; ?>
-    </div>
 
-    <!-- Diagnostics -->
-    <div class="col-lg-6 mb-4">
-        <div class="audit-group-header">
-            <i class="bi bi-search text-info"></i> Diagnostics
-        </div>
-        <p class="text-muted small mb-3">More information about the performance of your application. These numbers don't directly affect the Performance score.</p>
-        
-        <?php if (empty($diagnostics)): ?>
-            <div class="alert alert-success border-0 shadow-sm d-flex align-items-center">
-                <i class="bi bi-check-circle-fill me-2 fs-5"></i> No diagnostic issues found.
-            </div>
-        <?php else: foreach ($diagnostics as $a): ?>
-            <div class="audit-card shadow-sm">
-                <div class="audit-card-header" data-bs-toggle="collapse" data-bs-target="#audit-<?= $a['id'] ?>">
-                    <div class="d-flex align-items-center gap-2">
-                         <span class="text-<?= getLighthouseClass($a['score'] < 0.5 ? 0 : 50) ?>"><i class="bi bi-caret-right-fill"></i></span>
-                         <span class="fw-bold"><?= htmlspecialchars($a['message']) ?></span>
-                    </div>
-                    <span class="badge bg-light text-dark border"><?= htmlspecialchars($a['code']) ?></span>
+        <div class="row">
+            <!-- Page-level Issues -->
+            <div class="col-lg-6 mb-4">
+                <div class="audit-group-header">
+                    <i class="bi bi-file-earmark-text text-primary"></i> Page-level Insights
                 </div>
-                <div id="audit-<?= $a['id'] ?>" class="collapse">
-                    <div class="audit-card-content">
-                        <?= htmlspecialchars($a['context']) ?>
-                        <div class="mt-2">
-                            <a href="https://developer.chrome.com/docs/lighthouse/best-practices/" target="_blank" class="text-primary small text-decoration-none">Learn more</a>
+                <?php if (empty($levels['page'])): ?>
+                    <div class="text-muted small p-3 bg-light rounded-3 border-dashed">No page-level issues found in this category.</div>
+                <?php else: foreach ($levels['page'] as $a): ?>
+                    <div class="audit-card shadow-sm border-start border-4 border-<?= getLighthouseClass($a['score'] < 0.5 ? 0 : 50) ?>">
+                        <div class="audit-card-header" data-bs-toggle="collapse" data-bs-target="#audit-<?= $a['id'] ?>">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fw-bold"><?= htmlspecialchars($a['message'] ?? $a['code']) ?></span>
+                            </div>
+                            <span class="badge bg-light text-dark border small"><?= htmlspecialchars($a['code']) ?></span>
+                        </div>
+                        <div id="audit-<?= $a['id'] ?>" class="collapse">
+                            <div class="audit-card-content">
+                                <?php 
+                                    $parts = explode('|||', $a['context'] ?? '');
+                                    echo htmlspecialchars($parts[2] ?? ($parts[0] ?? ''));
+                                ?>
+                                <div class="mt-2">
+                                    <a href="https://developer.chrome.com/docs/lighthouse/<?= strtolower(str_replace(' ', '-', $catName)) ?>/<?= str_replace('-', '_', $a['code']) ?>/" target="_blank" class="text-primary small text-decoration-none">Learn more <i class="bi bi-box-arrow-up-right"></i></a>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
+                <?php endforeach; endif; ?>
             </div>
-        <?php endforeach; endif; ?>
+
+            <!-- Element-level Issues -->
+            <div class="col-lg-6 mb-4">
+                <div class="audit-group-header">
+                    <i class="bi bi-layers text-info"></i> Element-level Instances
+                </div>
+                <?php 
+                if (empty($levels['element'])): ?>
+                    <div class="text-muted small p-3 bg-light rounded-3 border-dashed">No specific element failures found in this category.</div>
+                <?php else: 
+                    // Group instances by code
+                    $groupedElement = [];
+                    foreach ($levels['element'] as $a) {
+                        $groupedElement[$a['code']][] = $a;
+                    }
+                    foreach ($groupedElement as $code => $instances): 
+                        $first = $instances[0];
+                ?>
+                    <div class="audit-card shadow-sm border-start border-4 border-<?= getLighthouseClass($first['score'] < 0.5 ? 0 : 50) ?>">
+                        <div class="audit-card-header" data-bs-toggle="collapse" data-bs-target="#audit-<?= $first['id'] ?>">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fw-bold"><?= htmlspecialchars($first['message'] ?? $first['code']) ?></span>
+                                <span class="badge rounded-pill bg-info bg-opacity-10 text-info fw-normal small px-2"><?= count($instances) ?> instances</span>
+                            </div>
+                            <span class="badge bg-light text-dark border small"><?= htmlspecialchars($first['code']) ?></span>
+                        </div>
+                        <div id="audit-<?= $first['id'] ?>" class="collapse">
+                            <div class="audit-card-content">
+                                <p class="small text-muted mb-3">
+                                    <?php 
+                                        $parts = explode('|||', $first['context'] ?? '');
+                                        echo htmlspecialchars($parts[2] ?? '');
+                                    ?>
+                                </p>
+                                <div class="list-group list-group-flush border rounded-3 overflow-hidden">
+                                    <?php foreach ($instances as $idx => $inst): 
+                                        $iParts = explode('|||', $inst['context'] ?? '');
+                                    ?>
+                                        <div class="list-group-item p-2">
+                                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                                <code class="text-danger small"><?= htmlspecialchars($inst['selector']) ?></code>
+                                            </div>
+                                            <?php if (!empty($iParts[0])): ?>
+                                                <pre class="mb-0 mt-1 p-2 bg-dark text-white rounded small overflow-auto" style="max-height: 100px;"><code><?= htmlspecialchars($iParts[0]) ?></code></pre>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                                <div class="mt-3">
+                                    <a href="https://developer.chrome.com/docs/lighthouse/<?= strtolower(str_replace(' ', '-', $catName)) ?>/<?= str_replace('-', '_', $code) ?>/" target="_blank" class="text-primary small text-decoration-none">Learn more <i class="bi bi-box-arrow-up-right"></i></a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <?php endforeach; endif; ?>
+            </div>
+        </div>
     </div>
+    <?php endforeach; ?>
 </div>
 
 <!-- Passed Audits -->

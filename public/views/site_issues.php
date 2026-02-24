@@ -140,6 +140,11 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                             elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
                             else continue;
                         } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
+                        elseif ($t === 'Performance') { $label = 'Performance'; $badgeClass = 'bg-info text-dark'; }
+                        elseif ($t === 'Best Practices') { $label = 'Best Practices'; $badgeClass = 'bg-success'; }
+                        elseif ($t === 'SEO') { $label = 'SEO'; $badgeClass = 'bg-primary'; }
+                        elseif ($t === 'level-page') { $label = 'Page-level'; $badgeClass = 'bg-light text-dark border'; }
+                        elseif ($t === 'level-element') { $label = 'Element-level'; $badgeClass = 'bg-light text-dark border'; }
                         elseif ($t === 'section508') { $label = 'Section 508'; }
                         elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
                         elseif ($t === 'visual-stability') { $label = 'Visual Stability'; $badgeClass = 'bg-info text-dark'; }
@@ -150,7 +155,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         $displayBadges[$label] = $badgeClass;
                     }
 
-                    $desiredOrder = ["Level A", "Level AA", "Level AAA", "Best Practice", "Section 508", "Needs Review", "Visual Stability", "Interaction Problem", "Journey Error"];
+                    $desiredOrder = ["Performance", "Best Practices", "SEO", "Level A", "Level AA", "Level AAA", "Best Practice", "Page-level", "Element-level", "Section 508", "Needs Review", "Visual Stability", "Interaction Problem", "Journey Error"];
                     $found = false;
                     foreach ($desiredOrder as $lbl) {
                             if (isset($displayBadges[$lbl])) {
