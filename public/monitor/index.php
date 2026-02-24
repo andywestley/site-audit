@@ -363,6 +363,19 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                    date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
         }
 
+        function formatDisplayUrl(url) {
+            if (!url) return '-';
+            if (url.startsWith('JOURNEY:')) {
+                return `<span class="badge bg-info text-dark me-1">Journey</span>${url.replace('JOURNEY: ', '')}`;
+            }
+            try {
+                const urlObj = new URL(url);
+                return urlObj.pathname + urlObj.search + urlObj.hash;
+            } catch (e) {
+                return url; // Fallback for things that aren't full URLs
+            }
+        }
+
         function updateStats() {
             // Pause updates if user is selecting items to prevent UI jumping
             if (isSelectionActive) return;
@@ -394,17 +407,15 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                             queuedTableBody.innerHTML = '<tr><td colspan="3" class="text-center">Queue empty.</td></tr>';
                     } else {
                         queuedTableBody.innerHTML = data.queued_list.map(job => {
-                            const isJourney = job.url.startsWith('JOURNEY:');
-                            const displayUrl = job.display_url || job.url;
-                            const label = isJourney ? `<span class="badge bg-info text-dark me-1">Journey</span>${displayUrl.replace('Journey: ', '')}` : displayUrl;
+                            const label = formatDisplayUrl(job.display_url || job.url);
                             
                             return `
                                 <tr>
                                     <td><input type="checkbox" class="queue-item-check" value="${job.id}" onclick="toggleItem('${job.id}')"></td>
                                     <td><small>${job.site_name}</small></td>
-                                    <td>
+                                    <td class="text-wrap">
                                         ${job.priority > 0 ? '<span class="badge bg-warning text-dark me-1" title="Prioritized">Priority</span>' : ''}
-                                        <a href="${job.link_url || '#'}" title="${job.url}">${label}</a>
+                                        <a href="${job.link_url || '#'}" title="${job.url}" class="text-break">${label}</a>
                                     </td>
                                 </tr>
                             `;
@@ -425,19 +436,19 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                             // Check if this worker is currently processing a job
                             const activeJob = data.active_jobs.find(j => j.worker_id === worker.id);
                             const statusColor = activeJob ? 'text-success' : 'text-white-50';
-                            const jobLabel = activeJob ? activeJob.display_url : '<span class="opacity-50">Idle (Polling)</span>';
+                            const jobLabel = activeJob ? formatDisplayUrl(activeJob.display_url || activeJob.url) : '<span class="opacity-50">Idle (Polling)</span>';
 
                             return `
                                 <li class="list-group-item bg-transparent text-white border-secondary py-2 px-3">
                                     <div class="d-flex justify-content-between align-items-center">
-                                        <div class="text-truncate" style="max-width: 85%;">
+                                        <div class="text-wrap" style="max-width: 85%;">
                                             <div class="d-flex align-items-center gap-2 mb-1">
                                                 <small class="text-info fw-bold" style="font-size: 0.75em; letter-spacing: 0.05em;">WORKER #${shortId}</small>
                                                 <small class="text-white-50" style="font-size: 0.7em;">${worker.hostname}:${worker.pid}</small>
                                             </div>
-                                            <div class="${statusColor} fw-bold" style="font-size: 1.0em;">${jobLabel}</div>
+                                            <div class="${statusColor} fw-bold text-break" style="font-size: 1.0em;">${jobLabel}</div>
                                         </div>
-                                        <div class="d-flex flex-column align-items-end">
+                                        <div class="d-flex flex-column align-items-end flex-shrink-0">
                                             <div class="spinner-grow spinner-grow-sm ${activeJob ? 'text-success' : 'text-secondary'} mb-1" role="status" style="width: 0.6rem; height: 0.6rem;"></div>
                                             <small class="text-light opacity-75" style="font-size: 0.7em;">Seen ${lastSeen}</small>
                                         </div>
@@ -458,15 +469,13 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         tableBody.innerHTML = '<tr><td colspan="5" class="text-center py-3">No recent activity.</td></tr>';
                     } else {
                         tableBody.innerHTML = displayJobs.map(job => {
-                            const isJourney = job.url.startsWith('JOURNEY:');
-                            const displayUrl = job.display_url || job.url;
-                            const label = isJourney ? `<span class="badge bg-info text-dark me-1">Journey</span>${displayUrl.replace('Journey: ', '')}` : displayUrl;
+                            const label = formatDisplayUrl(job.display_url || job.url);
 
                             return `
                                 <tr>
-                                    <td class="ps-3">
+                                    <td class="ps-3 text-wrap">
                                         <small class="d-block text-muted">${job.site_name}</small>
-                                        <a href="${job.link_url || '#'}" class="text-truncate d-block fw-bold">${label}</a>
+                                        <a href="${job.link_url || '#'}" class="d-block fw-bold text-break">${label}</a>
                                     </td>
                                     <td class="align-middle">
                                         ${job.success == 1 ? 

@@ -102,7 +102,17 @@ async function run() {
             logger.info("Launching Shared Browser Instance...");
             sharedBrowser = await puppeteer.launch({
                 headless: true,
-                args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=0']
+                args: [
+                    '--no-sandbox',
+                    '--disable-setuid-sandbox',
+                    '--disable-dev-shm-usage',
+                    '--remote-debugging-port=0',
+                    '--disable-gpu',
+                    '--disable-software-rasterizer',
+                    '--disable-extensions',
+                    '--disable-component-update',
+                    '--disable-features=Translate,PasswordImport'
+                ]
             });
         } catch (bErr) {
             logger.error(`Failed to launch shared browser: ${bErr.message}. Worker will fall back to per-job launch (Not Recommended).`);
