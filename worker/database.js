@@ -611,24 +611,36 @@ class Database {
     claimWorkerSlot(hostname, maxSlots) {
         return new Promise((resolve, reject) => {
             this.db.serialize(() => {
-                // 1. Get truly active workers (within last 30s)
-                const sql = `SELECT id, last_heartbeat FROM workers WHERE hostname = ? AND last_heartbeat > datetime('now', '-30 seconds')`;
+                // 1. Get potentially active workers
+                const sql = `SELECT id, pid, last_heartbeat FROM workers WHERE hostname = ?`;
 
                 this.db.all(sql, [hostname], (err, rows) => {
                     if (err) return reject(err);
 
-                    if (rows.length >= maxSlots) {
-                        logger.info(`Worker limit reached [Claim]: ${rows.length}/${maxSlots}.`);
+                    // 2. Filter for TRULY active workers (Heartbeat < 30s OR PID is still alive)
+                    const activeSlots = new Set();
+                    const now = Date.now();
+
+                    rows.forEach(row => {
+                        const lastHb = new Date(row.last_heartbeat + 'Z').getTime(); // Assume UTC
+                        const isHeartbeating = (now - lastHb) < 30000;
+                        const isAlive = this.isPidAlive(row.pid);
+
+                        if (isHeartbeating || isAlive) {
+                            const match = row.id.match(/-slot-(\d+)$/);
+                            if (match) activeSlots.add(parseInt(match[1]));
+                        } else {
+                            // Genuinely dead - can be ignored/overwritten
+                            logger.info(`Cleaning up dead worker slot: ${row.id} (PID ${row.pid} not found)`);
+                        }
+                    });
+
+                    if (activeSlots.size >= maxSlots) {
+                        logger.info(`Worker limit reached [Claim]: ${activeSlots.size}/${maxSlots}.`);
                         return resolve(null);
                     }
 
-                    // 2. Find first free slot
-                    const activeSlots = new Set();
-                    rows.forEach(row => {
-                        const match = row.id.match(/-slot-(\d+)$/);
-                        if (match) activeSlots.add(parseInt(match[1]));
-                    });
-
+                    // 3. Find first free slot
                     let slot = null;
                     for (let i = 1; i <= maxSlots; i++) {
                         if (!activeSlots.has(i)) {
@@ -646,7 +658,7 @@ class Database {
                     const pid = process.pid;
                     const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
-                    // 3. Register immediately
+                    // 4. Register immediately
                     const insertSql = `INSERT OR REPLACE INTO workers (id, hostname, pid, last_heartbeat, started_at) VALUES (?, ?, ?, ?, ?)`;
                     this.db.run(insertSql, [workerId, hostname, pid, NOW, NOW], (insErr) => {
                         if (insErr) {
@@ -658,6 +670,50 @@ class Database {
                         resolve({ id: workerId, slot: slot });
                     });
                 });
+            });
+        });
+    }
+
+    isPidAlive(pid) {
+        if (!pid) return false;
+        try {
+            process.kill(pid, 0);
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    clearDeadWorkers() {
+        return new Promise((resolve) => {
+            const sql = `SELECT id, pid, hostname FROM workers`;
+            this.db.all(sql, [], (err, rows) => {
+                if (err || !rows) return resolve();
+
+                const currentHost = require('os').hostname();
+                const toDelete = [];
+
+                rows.forEach(row => {
+                    // Only check PIDs on the same host
+                    if (row.hostname === currentHost) {
+                        if (!this.isPidAlive(row.pid)) {
+                            toDelete.push(row.id);
+                        }
+                    } else {
+                        // For other hosts, rely on heartbeat (e.g. > 5 mins)
+                        const lastHb = new Date(row.last_heartbeat + 'Z').getTime();
+                        if ((Date.now() - lastHb) > 300000) {
+                            toDelete.push(row.id);
+                        }
+                    }
+                });
+
+                if (toDelete.length > 0) {
+                    const deleteSql = `DELETE FROM workers WHERE id IN (${toDelete.map(() => '?').join(',')})`;
+                    this.db.run(deleteSql, toDelete, () => resolve());
+                } else {
+                    resolve();
+                }
             });
         });
     }

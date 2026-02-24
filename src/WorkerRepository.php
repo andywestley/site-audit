@@ -150,20 +150,25 @@ class WorkerRepository {
                 }
             }
 
-            $stats['node_procs'] = (int)shell_exec('pgrep -f node | wc -l') ?: 0;
+            // Narrow Node count to actual worker script to avoid counting transient wrappers
+            $stats['node_procs'] = (int)shell_exec('pgrep -f "node .*worker/index.js" | wc -l') ?: 0;
+            
             $totalChrome = (int)shell_exec('pgrep -f chrome | wc -l') ?: 0;
             
-            // Exclude renderers/subs AND crashpad/auxiliary processes from "Main"
+            // Sub-processes have --type=...
             $childChrome = (int)shell_exec('pgrep -f "chrome .*--type=" | wc -l') ?: 0;
-            $crashpad = (int)shell_exec('pgrep -f "chrome_crashpad_handler" | wc -l') ?: 0;
+            // Crashpad and other auxiliary processes
+            $auxChrome = (int)shell_exec('pgrep -f "chrome_crashpad_handler|--type=zygote|--type=gpu-process" | wc -l') ?: 0;
             
             $stats['chrome_procs'] = $totalChrome;
-            $stats['chrome_main'] = max(0, $totalChrome - $childChrome - $crashpad);
+            // Main are those that are NOT children/aux (or just count those WITHOUT --type=)
+            $stats['chrome_main'] = (int)shell_exec('pgrep -f chrome | grep -v "\-\-type=" | grep -v "crashpad" | wc -l') ?: 0;
             $stats['chrome_child'] = $childChrome;
-            $stats['chrome_aux'] = $crashpad;
+            $stats['chrome_aux'] = $auxChrome;
             
             // Orphans: Chrome processes whose parent is PID 1 (init/systemd)
-            $stats['chrome_orphans'] = (int)shell_exec('ps -eo ppid,comm | grep -E "1 (chrome|google-chrome)" | wc -l') ?: 0;
+            // This detects leaked browsers after a worker crash.
+            $stats['chrome_orphans'] = (int)shell_exec('ps -eo ppid,args | grep -E "^\\s*1\\s+.*chrome" | grep -v grep | wc -l') ?: 0;
         } else {
             // Windows Fallbacks
             $stats['memory'] = round(memory_get_usage(true) / 1024 / 1024, 1) . "MB (PHP)";

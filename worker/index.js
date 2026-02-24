@@ -29,6 +29,8 @@ async function run() {
     // 1. Connect DB
     await db.connect();
 
+    let hbInterval;
+
     async function gracefulShutdown(signal) {
         if (signal) logger.info(`Received ${signal}. Shutting down...`);
         if (sharedBrowser) {
@@ -57,6 +59,7 @@ async function run() {
                 process.exit(1);
             }
         }
+        if (hbInterval) clearInterval(hbInterval);
         logger.info(`Worker finished. Processed ${jobsProcessed} jobs.`);
         process.exit(0);
     }
@@ -96,15 +99,34 @@ async function run() {
 
             // Relaxed lock: Only warn if heartbeat is extremely recent, but don't exit
             // This allows multiple workers to start simultaneously.
-            if (diff < 5 && activeWorkers === 0) {
+            if (diff < 5) {
                 logger.debug(`Concurrent worker detected (last heartbeat ${diff}s ago). Proceeding in multi-worker mode.`);
             }
         } catch (e) {
             logger.warn(`Worker Check Failed (Proceeding): ${e.message}`);
         }
 
-        // 2. Heartbeat (Startup)
+        // 2. Heartbeat (Startup) & Cleanup
+        await db.clearDeadWorkers(); // New: Clear PIDs that aren't on this host or are dead
         db.updateHeartbeat();
+
+        // 2.1 Background Heartbeat & Ghost Detection
+        hbInterval = setInterval(async () => {
+            try {
+                await db.updateHeartbeat();
+
+                // Ghost Detection: Check if I still own my slot
+                const workers = await db.getWorkers();
+                const me = workers.find(w => w.id === db.workerId);
+                if (!me || me.pid !== process.pid) {
+                    logger.warn(`GHOST DETECTED: Slot ${db.workerId} has been reassigned to PID ${me ? me.pid : 'Unknown'} (My PID: ${process.pid}). Exiting to avoid duplication.`);
+                    clearInterval(hbInterval);
+                    process.exit(0);
+                }
+            } catch (e) {
+                logger.error(`Heartbeat/Ghost check failed: ${e.message}`);
+            }
+        }, 10000); // Pulse every 10 seconds
 
         // 2.5 Reset Stuck Jobs
         // If we are starting up, any job marked 'processing' is actually a zombie from a previous run.
@@ -209,6 +231,7 @@ async function run() {
                 // Silently ignore if already closed
             }
         }
+        if (typeof hbInterval !== 'undefined') clearInterval(hbInterval); // Clean up heartbeat
         logger.info(`Worker finished. Processed ${jobsProcessed} jobs.`);
         process.exit(0);
     }
