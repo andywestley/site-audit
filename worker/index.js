@@ -31,10 +31,19 @@ async function run() {
         if (signal) logger.info(`Received ${signal}. Shutting down...`);
         if (sharedBrowser) {
             logger.info("Closing Shared Browser Instance (Graceful Shutdown)...");
+
+            // Set a hard 5s timeout for browser closure
+            const closeTimeout = setTimeout(() => {
+                logger.warn("Browser closure timed out. Force exiting...");
+                process.exit(1);
+            }, 5000);
+
             try {
                 await sharedBrowser.close();
+                clearTimeout(closeTimeout);
             } catch (e) {
                 logger.error(`Error closing browser during shutdown: ${e.message}`);
+                process.exit(1);
             }
         }
         logger.info(`Worker finished. Processed ${jobsProcessed} jobs.`);
@@ -119,7 +128,7 @@ async function run() {
         }
 
         // 4. Scheduler (First Check)
-        await scheduler.check();
+        await scheduler.check(sharedBrowser);
 
         // 5. Job Loop
         let idleCycles = 0;
@@ -140,7 +149,7 @@ async function run() {
                 // Periodically check scheduler (approx every 60s: 12 cycles * 5s)
                 if (idleCycles % 12 === 0) {
                     logger.debug("Idle Poll: Checking scheduler...");
-                    await scheduler.check();
+                    await scheduler.check(sharedBrowser);
                 }
 
                 if (idleCycles >= IDLE_TIMEOUT_CYCLES) {
@@ -161,13 +170,23 @@ async function run() {
     } finally {
         if (sharedBrowser) {
             logger.info("Closing Shared Browser Instance (Cleaning Up)...");
+
+            // Set a hard 5s timeout for browser closure
+            const closeTimeout = setTimeout(() => {
+                logger.warn("Browser closure timed out. Force exiting...");
+                process.stdout.write("FORCE_EXIT_TIMEOUT\n");
+                process.exit(0);
+            }, 5000);
+
             try {
                 await sharedBrowser.close();
+                clearTimeout(closeTimeout);
             } catch (e) {
                 // Silently ignore if already closed
             }
         }
         logger.info(`Worker finished. Processed ${jobsProcessed} jobs.`);
+        process.exit(0);
     }
 }
 

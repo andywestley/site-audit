@@ -5,20 +5,20 @@ const logger = new Logger();
 const db = require('./database');
 
 class Scheduler {
-    async check() {
+    async check(browser = null) {
         try {
             const sites = await db.getSites();
             logger.debug(`Scheduler: Checking ${sites.length} sites...`);
 
             for (const site of sites) {
-                await this.checkSite(site);
+                await this.checkSite(site, browser);
             }
         } catch (error) {
             logger.error("Scheduler Check Failed", { error: error.message });
         }
     }
 
-    async checkSite(site) {
+    async checkSite(site, browser = null) {
         let shouldScan = false;
 
         // Parse Dates
@@ -95,6 +95,7 @@ class Scheduler {
                     const discoveredUrls = await scanner.crawl(site.base_url, {
                         maxPages: maxPages,
                         throttle: throttle,
+                        browser: browser,
                         heartbeatCallback: () => db.updateHeartbeat()
                     });
 

@@ -34,12 +34,29 @@ class Crawler {
         }
 
         let browser = null;
+        let isSharedBrowser = false;
+
         try {
-            browser = await puppeteer.launch({
-                headless: true,
-                args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
-            });
-            const page = await browser.newPage();
+            if (options.browser) {
+                browser = options.browser;
+                isSharedBrowser = true;
+                logger.info("Crawler: Reusing shared browser instance.");
+            } else {
+                logger.info("Crawler: Launching dedicated browser instance...");
+                browser = await puppeteer.launch({
+                    headless: true,
+                    args: [
+                        '--no-sandbox',
+                        '--disable-setuid-sandbox',
+                        '--disable-dev-shm-usage',
+                        '--disable-gpu',
+                        '--disable-software-rasterizer',
+                        '--disable-extensions'
+                    ]
+                });
+            }
+
+            let page = await browser.newPage();
             await page.setUserAgent('AccessibilityAnalyser/3.0 (Crawler)');
 
             let pagesCrawled = 0;
@@ -107,7 +124,15 @@ class Crawler {
             logger.error(`Crawler Error: ${error.message}`);
             throw error;
         } finally {
-            if (browser) await browser.close();
+            if (page) {
+                try {
+                    await page.close();
+                } catch (e) { }
+            }
+            if (browser && !isSharedBrowser) {
+                logger.info("Crawler: Closing dedicated browser instance.");
+                await browser.close();
+            }
         }
 
         return Array.from(discoveredUrls);
