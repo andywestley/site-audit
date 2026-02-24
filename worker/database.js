@@ -234,6 +234,46 @@ class Database {
         });
     }
 
+    claimSiteSchedulingLock(siteId) {
+        return new Promise((resolve, reject) => {
+            const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
+            // Claim if: 
+            // 1. scheduling_lock_at is NULL OR
+            // 2. last_scan_date is older than scheduling_lock_at (safety) OR
+            // 3. scheduling_lock_at is older than 10 minutes (safety timeout)
+            const sql = `
+                UPDATE sites 
+                SET scheduling_lock_at = ? 
+                WHERE id = ? AND (
+                    scheduling_lock_at IS NULL OR 
+                    scheduling_lock_at < datetime('now', '-10 minutes')
+                )
+            `;
+            this.db.run(sql, [NOW, siteId], function (err) {
+                if (err) {
+                    logger.error("Claim Site Lock Error:", err.message);
+                    return reject(err);
+                }
+                // this.changes is the number of rows updated
+                resolve(this.changes > 0);
+            });
+        });
+    }
+
+    releaseSiteSchedulingLock(siteId) {
+        return new Promise((resolve, reject) => {
+            // Effectively release by setting lock to NULL
+            const sql = `UPDATE sites SET scheduling_lock_at = NULL WHERE id = ?`;
+            this.db.run(sql, [siteId], (err) => {
+                if (err) {
+                    logger.error("Release Site Lock Error:", err.message);
+                    return reject(err);
+                }
+                resolve();
+            });
+        });
+    }
+
     // --- Scheduler Methods ---
 
     getSites() {

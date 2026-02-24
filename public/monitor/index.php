@@ -42,9 +42,9 @@ require_once __DIR__ . '/../includes/header.php'; ?>
     </div>
     
     <div class="row mb-4">
-        <!-- 1. Active Workers (Expanded) -->
-        <div class="col-12 col-lg-6 mb-3">
-            <div class="card text-white bg-dark mb-3 h-100">
+        <!-- 1. Active Workers (Full Width) -->
+        <div class="col-12 mb-3">
+            <div class="card text-white bg-dark mb-3">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span>Active Worker Persistent Instances</span>
                     <div class="d-flex align-items-center gap-3">
@@ -52,19 +52,21 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         <span id="workerCountBadge" class="badge bg-light text-dark">- / -</span>
                     </div>
                 </div>
-                <div class="card-body p-0" style="max-height: 250px; overflow-y: auto;">
+                <div class="card-body p-0" style="max-height: 400px; overflow-y: auto;">
                     <ul class="list-group list-group-flush" id="activeWorkersList">
                         <li class="list-group-item bg-transparent text-white border-secondary py-3 text-center">Loading workers...</li>
                     </ul>
                 </div>
             </div>
         </div>
+    </div>
 
+    <div class="row mb-4">
         <!-- 2. Worker Queue Card -->
-        <div class="col-6 col-md-6 col-lg-3 mb-3">
+        <div class="col-12 col-md-6 mb-3">
             <div class="card text-white bg-primary mb-3 h-100">
-                <div class="card-header">Queue Depth</div>
-                <div class="card-body">
+                <div class="card-header text-center">Queue Depth</div>
+                <div class="card-body text-center">
                     <h1 class="card-title display-4" id="queueCount">-</h1>
                     <p class="card-text small">Jobs waiting in database</p>
                 </div>
@@ -72,14 +74,14 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         </div>
 
         <!-- 3. Discovery Crawler Card -->
-        <div class="col-6 col-md-6 col-lg-3 mb-3">
+        <div class="col-12 col-md-6 mb-3">
             <div class="card text-white bg-secondary mb-3 h-100" id="crawlerCard">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span>Discovery Crawler</span>
                     <a href="/admin_logs.php?log=crawler" class="btn btn-sm btn-light text-dark" style="font-size: 0.7em;">Logs</a>
                 </div>
-                <div class="card-body">
-                    <h5 class="card-title" id="crawlerStatusBadge">Idle</h5>
+                <div class="card-body text-center">
+                    <h1 class="card-title display-4" id="crawlerStatusBadge">Idle</h1>
                     <p class="card-text small" id="crawlerLastActive">Last seen: Never</p>
                 </div>
             </div>
@@ -112,8 +114,8 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                             <h4 class="mb-0" id="sysNode">0</h4>
                         </div>
                         <div class="col-6 col-md-3 py-3" id="chromeProcCard">
-                            <div class="text-muted small mb-1">Chrome Instances</div>
-                            <h4 class="mb-0" id="sysChrome">0</h4>
+                            <div class="text-muted small mb-1" title="Main Browser Processes / Sub-processes (Renderers, GPU, etc)">Chrome Instances <i class="bi bi-info-circle" style="font-size: 0.8em;"></i></div>
+                            <h4 class="mb-0" id="sysChrome">0 / 0</h4>
                         </div>
                     </div>
                 </div>
@@ -445,6 +447,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                             <div class="d-flex align-items-center gap-2 mb-1">
                                                 <small class="text-info fw-bold" style="font-size: 0.75em; letter-spacing: 0.05em;">WORKER #${shortId}</small>
                                                 <small class="text-white-50" style="font-size: 0.7em;">${worker.hostname}:${worker.pid}</small>
+                                                <small class="badge bg-dark border border-secondary text-white-50 ms-1" style="font-size: 0.65em;" title="Chrome Main / Sub-processes">Chrome: ${worker.chrome_main || 0}/${worker.chrome_child || 0}</small>
                                             </div>
                                             <div class="${statusColor} fw-bold text-break" style="font-size: 1.0em;">${jobLabel}</div>
                                         </div>
@@ -526,7 +529,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         document.getElementById('sysLoad').innerText = stats.load || 'N/A';
                         document.getElementById('sysMem').innerText = stats.memory || 'N/A';
                         document.getElementById('sysNode').innerText = stats.node_procs;
-                        document.getElementById('sysChrome').innerText = stats.chrome_procs;
+                        document.getElementById('sysChrome').innerHTML = `${stats.chrome_main || 0} <span class="opacity-50 mx-1" style="font-size: 0.8em;">Main /</span> ${stats.chrome_child || 0} <span class="opacity-50" style="font-size: 0.8em;">Sub</span>`;
                         
                         // Show warning colors if procs too high
                         const chromeCard = document.getElementById('chromeProcCard');

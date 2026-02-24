@@ -150,8 +150,13 @@ class WorkerRepository {
                 }
             }
 
-            $stats['node_procs'] = (int)shell_exec('pgrep -c node') ?: 0;
-            $stats['chrome_procs'] = (int)shell_exec('pgrep -c chrome') ?: 0;
+            $stats['node_procs'] = (int)shell_exec('pgrep -f node | wc -l') ?: 0;
+            $totalChrome = (int)shell_exec('pgrep -f chrome | wc -l') ?: 0;
+            $childChrome = (int)shell_exec('pgrep -f "chrome .*--type=" | wc -l') ?: 0;
+            
+            $stats['chrome_procs'] = $totalChrome;
+            $stats['chrome_main'] = max(0, $totalChrome - $childChrome);
+            $stats['chrome_child'] = $childChrome;
         } else {
             // Windows Fallbacks
             $stats['memory'] = round(memory_get_usage(true) / 1024 / 1024, 1) . "MB (PHP)";
@@ -249,6 +254,30 @@ class WorkerRepository {
 
     public function getActiveWorkers(): array {
         $stmt = $this->pdo->query("SELECT * FROM workers WHERE last_heartbeat > datetime('now', '-30 seconds') ORDER BY last_heartbeat DESC");
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $workers = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
+            foreach ($workers as &$w) {
+                $pid = $w['pid'];
+                $w['chrome_main'] = 0;
+                $w['chrome_child'] = 0;
+
+                if ($pid) {
+                    // Find direct children of the node process (usually one chrome main)
+                    $subPids = explode("\n", trim(shell_exec("pgrep -P $pid") ?? ''));
+                    foreach ($subPids as $sPid) {
+                        if (!$sPid) continue;
+                        $cmd = shell_exec("ps -p $sPid -o args= 2>/dev/null");
+                        if ($cmd && strpos($cmd, 'chrome') !== false) {
+                            $w['chrome_main']++;
+                            // Count all descendants that are chrome sub-processes
+                            $w['chrome_child'] += (int)shell_exec("pgrep -f \"--type=\" --parent $sPid | wc -l") ?: 0;
+                        }
+                    }
+                }
+            }
+        }
+        
+        return $workers;
     }
 }

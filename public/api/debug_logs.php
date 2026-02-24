@@ -110,14 +110,70 @@ if ($action === 'read') {
 
 if ($action === 'ps') {
     header('Content-Type: text/plain');
-    $chromeCount = (int)shell_exec('pgrep -c chrome') ?: 0;
-    $nodeCount = (int)shell_exec('pgrep -c node') ?: 0;
+    $stats['node_procs'] = (int)shell_exec('pgrep -f node | wc -l') ?: 0;
+    $totalChrome = (int)shell_exec('pgrep -f chrome | wc -l') ?: 0;
+    $childChrome = (int)shell_exec('pgrep -f "chrome .*--type=" | wc -l') ?: 0;
     
+    $stats['chrome_procs'] = $totalChrome;
+    $chromeCount = $totalChrome; // Assuming this is needed for the echo below
+    $nodeCount = $stats['node_procs']; // Assuming this is needed for the echo below
+
     echo "Summary:\n";
     echo "Chrome Processes: $chromeCount\n";
     echo "Node Processes: $nodeCount\n";
     echo "\nProcess Tree:\n";
     echo shell_exec('ps auxf | grep -E "node|chrome" | grep -v grep');
+    exit;
+}
+
+if ($action === 'db') {
+    header('Content-Type: text/plain');
+    $dbPath = __DIR__ . '/../../db/database.sqlite';
+    if (!file_exists($dbPath)) {
+        echo "Database NOT found at $dbPath\n";
+        exit;
+    }
+    
+    try {
+        $pdo = new PDO("sqlite:$dbPath");
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        
+        echo "Database Stats:\n";
+        
+        // Status counts
+        echo "\nPage Status Counts:\n";
+        $stmt = $pdo->query("SELECT status, COUNT(*) as c FROM pages GROUP BY status");
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            echo "{$row['status']}: {$row['c']}\n";
+        }
+        
+        // Duplicates
+        echo "\nDuplicate URLs (per site):\n";
+        $stmt = $pdo->query("SELECT site_id, url, COUNT(*) as c FROM pages GROUP BY site_id, url HAVING c > 1 LIMIT 20");
+        $dupes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (empty($dupes)) {
+            echo "None found.\n";
+        } else {
+            foreach ($dupes as $d) {
+                echo "Site {$d['site_id']}: {$d['url']} ({$d['c']} copies)\n";
+            }
+        }
+        
+        // Settings
+        echo "\nActive Sites Frequency:\n";
+        $stmt = $pdo->query("SELECT name, frequency FROM sites WHERE enabled = 1");
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            echo "{$row['name']}: {$row['frequency']}\n";
+        }
+
+        // Schema for unique constraint
+        echo "\nSchema Check (pages table):\n";
+        $stmt = $pdo->query("SELECT sql FROM sqlite_master WHERE type='table' AND name='pages'");
+        echo $stmt->fetchColumn() . "\n";
+        
+    } catch (Exception $e) {
+        echo "DB Error: " . $e->getMessage();
+    }
     exit;
 }
 
