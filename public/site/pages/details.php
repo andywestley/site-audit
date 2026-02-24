@@ -64,17 +64,31 @@ $breadcrumbs = [
 
 <?php require_once __DIR__ . '/../../includes/header.php'; ?>
 
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card border-0 shadow-sm bg-primary text-white">
-                <div class="card-body p-4 text-center">
-                    <div class="bg-white bg-opacity-25 rounded-circle d-inline-block p-3 mb-3">
-                        <i class="bi bi-file-earmark-medical fs-1"></i>
-                    </div>
-                    <h2 class="mb-1"><?= htmlspecialchars($page['site_name']) ?></h2>
-                    <div class="small opacity-75 mb-2"><?= htmlspecialchars(getDisplayHostname($page['base_url'])) ?></div>
-                    <p class="mb-0 opacity-75">Comprehensive Page Report for: <span class="fw-bold text-break"><?= htmlspecialchars(formatUrlPath($page['url'], $page['base_url'])) ?></span></p>
-                </div>
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-0 text-break h3"><?= htmlspecialchars($page['site_name']) ?></h1>
+            <div class="text-muted mb-1 small">
+                Site: <a href="/site/<?= $page['site_id'] ?>/" class="text-decoration-none fw-bold"><?= htmlspecialchars($page['site_name']) ?></a>
+                <span class="mx-1">&bull;</span> <?= htmlspecialchars(getDisplayHostname($page['base_url'])) ?>
+            </div>
+            <p class="text-muted mb-0 small">
+                Page: <span class="fw-bold text-break"><?= htmlspecialchars(formatUrlPath($page['url'], $page['base_url'])) ?></span>
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="/site/<?= $page['site_id'] ?>/pages/" class="btn btn-secondary">Back to Pages</a>
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                   Actions
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                    <li><h6 class="dropdown-header">Page Management</h6></li>
+                    <li><a class="dropdown-item queue-high-priority" href="#" data-id="<?= $page['id'] ?>"><i class="bi bi-lightning-fill text-warning me-2"></i>Queue Re-scan</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><h6 class="dropdown-header">External Tools</h6></li>
+                    <li><a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="dropdown-item"><i class="bi bi-box-arrow-up-right me-2"></i>Open Live Page</a></li>
+                </ul>
             </div>
         </div>
     </div>
@@ -123,6 +137,18 @@ $breadcrumbs = [
             </div>
         </div>
 
+        <!-- 4. SCAN PERFORMANCE -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-info">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Scan Duration</h6>
+                    <div class="display-4 fw-bold text-dark my-2"><?= !empty($page['last_scan_duration']) ? number_format($page['last_scan_duration'] / 1000, 1) . 's' : '-' ?></div>
+                    <small class="text-muted">Last check performance</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row g-3 mb-4">
         <!-- 4. INTERACTIVITY -->
         <div class="col-md-3">
             <div class="card h-100 shadow-sm <?= ($page['interactivity_score'] ?? 0) > 20 ? 'border-primary border-2' : 'border-0' ?>">

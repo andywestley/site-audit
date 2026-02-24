@@ -103,42 +103,17 @@ $breadcrumbs = [
 require_once __DIR__ . '/../../includes/header.php';
 
 // Helper for Gauge Color
-function getLighthouseColor($score) {
-    if ($score >= 90) return '#0cce6b'; // Green
-    if ($score >= 50) return '#ffa400'; // Orange
-    return '#ff4e42'; // Red
-}
+    function getScoreColor($score) {
+        if ($score >= 90) return 'text-success';
+        if ($score >= 50) return 'text-warning';
+        return 'text-danger';
+    }
 
-function getLighthouseClass($score) {
-    if ($score >= 90) return 'success';
-    if ($score >= 50) return 'warning';
-    return 'danger';
-}
-
-function renderGauge($score, $label) {
-    $color = getLighthouseColor($score);
-    $percent = $score;
-    $circumference = 2 * M_PI * 45;
-    $offset = $circumference - ($percent / 100) * $circumference;
-    ?>
-    <div class="text-center">
-        <div class="lh-gauge" style="position: relative; width: 120px; height: 120px; margin: 0 auto;">
-            <svg viewBox="0 0 100 100" style="transform: rotate(-90deg); width: 100%; height: 100%;">
-                <circle cx="50" cy="50" r="45" fill="none" stroke="#e9ecef" stroke-width="8" />
-                <circle cx="50" cy="50" r="45" fill="none" stroke="<?= $color ?>" stroke-width="8" 
-                    stroke-dasharray="<?= $circumference ?>" 
-                    stroke-dashoffset="<?= $offset ?>" 
-                    stroke-linecap="round"
-                    style="transition: stroke-dashoffset 1s ease-out;" />
-            </svg>
-            <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 2rem; font-weight: 700; color: <?= $color ?>;">
-                <?= $score ?: '-' ?>
-            </div>
-        </div>
-        <div class="mt-2 fw-bold text-muted small text-uppercase"><?= $label ?></div>
-    </div>
-    <?php
-}
+    function getScoreBackground($score) {
+        if ($score >= 90) return 'bg-success';
+        if ($score >= 50) return 'bg-warning text-dark';
+        return 'bg-danger';
+    }
 ?>
 
 <style>
@@ -193,38 +168,69 @@ function renderGauge($score, $label) {
     }
 </style>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="mb-0 text-break h3"><?= htmlspecialchars($site['name']) ?></h1>
-        <div class="text-muted mb-1 small">
-            <?= htmlspecialchars(getDisplayHostname($site['base_url'])) ?>
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="mb-0 text-break h3"><?= htmlspecialchars($site['name']) ?></h1>
+            <div class="text-muted mb-1 small">
+                Site: <a href="/site/<?= $site['id'] ?>/" class="text-decoration-none fw-bold"><?= htmlspecialchars($site['name']) ?></a>
+                <span class="mx-1">&bull;</span> <?= htmlspecialchars(getDisplayHostname($site['base_url'])) ?>
+            </div>
+            <p class="text-muted mb-0 small">
+                Page: <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="text-decoration-none fw-bold text-primary"><?= htmlspecialchars(formatUrlPath($page['url'], $page['base_url'])) ?> <i class="bi bi-box-arrow-up-right small"></i></a>
+            </p>
         </div>
-        <p class="text-muted mb-0 small">
-            Lighthouse analysis of <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="text-decoration-none fw-bold text-primary"><?= htmlspecialchars(formatUrlPath($page['url'], $site['base_url'])) ?> <i class="bi bi-box-arrow-up-right small"></i></a>
-        </p>
+        <div class="d-flex gap-2">
+            <a href="/site/<?= $site['id'] ?>/insights/" class="btn btn-secondary shadow-sm">Back to Insights</a>
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                   Actions
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                    <li><a class="dropdown-item" href="/site/<?= $site['id'] ?>/pages/<?= $page['id'] ?>/"><i class="bi bi-file-earmark-medical me-2"></i>View Page Accessibility</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><h6 class="dropdown-header">External Tools</h6></li>
+                    <li><a href="https://pagespeed.web.dev/report?url=<?= urlencode($page['url']) ?>" target="_blank" class="dropdown-item"><i class="bi bi-speedometer2 me-2"></i>PageSpeed Insights</a></li>
+                </ul>
+            </div>
+        </div>
     </div>
-    <div class="d-flex gap-2">
-        <a href="/site/<?= $site['id'] ?>/insights/" class="btn btn-secondary shadow-sm">Back to Insights</a>
-        <a href="/site/<?= $site['id'] ?>/pages/<?= $page['id'] ?>/" class="btn btn-outline-primary shadow-sm">View Page Accessibility</a>
-    </div>
-</div>
 
-<!-- Category Gauges -->
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-body py-5">
-        <div class="row justify-content-center g-4">
-            <div class="col-6 col-md-4">
-                <?php renderGauge($metrics['performance'] ?? 0, 'Performance'); ?>
+    <!-- Dashboard Cards -->
+    <div class="row g-3 mb-4">
+        <?php 
+        $dashboardItems = [
+            ['label' => 'Performance', 'score' => (int)($metrics['performance']['score'] ?? 0)],
+            ['label' => 'Best Practices', 'score' => (int)($metrics['bestPractices']['score'] ?? 0)],
+            ['label' => 'SEO', 'score' => (int)($metrics['seo']['score'] ?? 0)]
+        ];
+        foreach ($dashboardItems as $item): 
+            $s = $item['score'];
+        ?>
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small"><?= $item['label'] ?></h6>
+                    <div class="display-4 fw-bold my-2 <?= getScoreColor($s) ?>"><?= $s ?></div>
+                    <div>
+                        <span class="badge <?= getScoreBackground($s) ?>"><?= $s >= 90 ? 'High' : ($s >= 50 ? 'Average' : 'Poor') ?></span>
+                    </div>
+                </div>
             </div>
-            <div class="col-6 col-md-4">
-                <?php renderGauge($metrics['bestPractices'] ?? 0, 'Best Practices'); ?>
-            </div>
-            <div class="col-6 col-md-4">
-                <?php renderGauge($metrics['seo'] ?? 0, 'SEO'); ?>
+        </div>
+        <?php endforeach; ?>
+
+        <!-- 4th Card: Lab Metrics Summary -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-info">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">LCP Metric</h6>
+                    <div class="fs-2 fw-bold text-dark my-1"><?= htmlspecialchars($metrics['performance']['metrics']['largest-contentful-paint']['displayValue'] ?? '-') ?></div>
+                    <small class="text-muted">Largest Contentful Paint</small>
+                </div>
             </div>
         </div>
     </div>
-</div>
 
 <!-- Lab Data / Core Web Vitals -->
 <div class="row mb-4">
@@ -287,7 +293,7 @@ function renderGauge($score, $label) {
     <div class="col-12 mb-5">
         <div class="d-flex align-items-center gap-3 mb-3 border-bottom pb-2">
             <h4 class="mb-0 fw-bold"><?= $catName ?></h4>
-            <span class="badge bg-<?= getLighthouseClass($metrics[$metricsKey] ?? 0) ?> rounded-pill fs-6 px-3">
+            <span class="badge <?= getScoreBackground($metrics[$metricsKey] ?? 0) ?> rounded-pill fs-6 px-3">
                 Score: <?= $metrics[$metricsKey] ?? 0 ?>
             </span>
         </div>

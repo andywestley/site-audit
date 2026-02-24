@@ -28,3 +28,7 @@ These rules are permanent. Always check this file before proposing any terminal 
 
 ### 5. Local Development Helpers
 - **DEBUG SCRIPTS**: Create any temporary or local-only debug scripts in the `local_scripts/` directory. This directory is git-ignored to keep the repository clean.
+
+### 6. Application Structure & Terminology
+- **The Quadrinity (4 Lenses)**: Static, Journey, Heuristic, Insight. These are the primary analytical lenses of the application.
+- **Site Sections**: The Quadrinity lenses plus "Pages" and "Issues". These constitute the main navigation areas for site-specific data.
