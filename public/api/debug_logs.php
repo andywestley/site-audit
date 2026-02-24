@@ -108,4 +108,25 @@ if ($action === 'read') {
     exit;
 }
 
+if ($action === 'ps') {
+    header('Content-Type: text/plain');
+    echo "--- Active Node & Chrome Processes ---\n";
+    // Using auxf to see tree structure, filtering for relevance
+    $output = shell_exec('ps auxf | grep -E "node|chrome" | grep -v grep');
+    echo $output ?: "No matching processes found.";
+    exit;
+}
+
+if ($action === 'clear') {
+    // Optional: Wipes all logs to start fresh
+    $scanned = scandir($logDir);
+    foreach ($scanned as $f) {
+        if (strpos($f, '.log') !== false) {
+            file_put_contents("$logDir/$f", "");
+        }
+    }
+    echo json_encode(['success' => true, 'message' => 'Logs cleared']);
+    exit;
+}
+
 echo json_encode(['error' => 'Invalid action']);

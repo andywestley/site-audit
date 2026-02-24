@@ -31,10 +31,18 @@ async function run() {
         if (signal) logger.info(`Received ${signal}. Shutting down...`);
         if (sharedBrowser) {
             logger.info("Closing Shared Browser Instance (Graceful Shutdown)...");
+            const browserPid = sharedBrowser.process() ? sharedBrowser.process().pid : null;
 
             // Set a hard 5s timeout for browser closure
             const closeTimeout = setTimeout(() => {
-                logger.warn("Browser closure timed out. Force exiting...");
+                logger.warn(`Browser closure timed out (PID: ${browserPid}). Force exiting...`);
+                if (browserPid && process.platform !== 'win32') {
+                    try {
+                        const { execSync } = require('child_process');
+                        execSync(`pkill -9 -P ${browserPid}`);
+                        logger.info(`Linux: Killed process tree for ${browserPid}`);
+                    } catch (e) { }
+                }
                 process.exit(1);
             }, 5000);
 
@@ -174,10 +182,17 @@ async function run() {
     } finally {
         if (sharedBrowser) {
             logger.info("Closing Shared Browser Instance (Cleaning Up)...");
+            const browserPid = sharedBrowser.process() ? sharedBrowser.process().pid : null;
 
             // Set a hard 5s timeout for browser closure
             const closeTimeout = setTimeout(() => {
-                logger.warn("Browser closure timed out. Force exiting...");
+                logger.warn(`Browser closure timed out (PID: ${browserPid}). Force exiting...`);
+                if (browserPid && process.platform !== 'win32') {
+                    try {
+                        const { execSync } = require('child_process');
+                        execSync(`pkill -9 -P ${browserPid}`);
+                    } catch (e) { }
+                }
                 process.stdout.write("FORCE_EXIT_TIMEOUT\n");
                 process.exit(0);
             }, 5000);
