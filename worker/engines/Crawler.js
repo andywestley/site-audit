@@ -54,6 +54,10 @@ class Crawler {
                         '--disable-extensions'
                     ]
                 });
+                try {
+                    const pid = browser.process() ? browser.process().pid : 'Unknown';
+                    logger.info(`Crawler Launched Dedicated Browser (PID: ${pid})`);
+                } catch (pErr) { }
             }
 
             let page = await browser.newPage();

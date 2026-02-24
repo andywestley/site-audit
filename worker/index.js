@@ -123,6 +123,10 @@ async function run() {
                     '--disable-features=Translate,PasswordImport'
                 ]
             });
+            try {
+                const pid = sharedBrowser.process() ? sharedBrowser.process().pid : 'Unknown';
+                logger.info(`Shared Browser Launched (PID: ${pid})`);
+            } catch (pErr) { }
         } catch (bErr) {
             logger.error(`Failed to launch shared browser: ${bErr.message}. Worker will fall back to per-job launch (Not Recommended).`);
         }

@@ -34,7 +34,7 @@ class BrowserManager {
         }
 
         log("Launching Puppeteer (headless: true)...");
-        return await puppeteer.launch({
+        const browser = await puppeteer.launch({
             headless: true,
             args: [
                 '--no-sandbox',
@@ -46,6 +46,13 @@ class BrowserManager {
                 '--disable-extensions'
             ]
         });
+
+        try {
+            const pid = browser.process() ? browser.process().pid : 'Unknown';
+            log(`Puppeteer Browser Launched (PID: ${pid})`);
+        } catch (e) { }
+
+        return browser;
     }
 
     /**
