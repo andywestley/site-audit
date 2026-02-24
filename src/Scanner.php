@@ -63,15 +63,15 @@ class Scanner {
             $this->db->getPdo()->prepare("DELETE FROM issues WHERE page_id = ?")->execute([$pageId]);
 
             // Tag Sophisticated Static Checks as 'heuristic' for Interaction Stability score
-            foreach ($p1hoIssues['errors'] as &$e) $e['source_type'] = 'heuristic';
-            foreach ($p1hoIssues['warnings'] as &$w) $w['source_type'] = 'heuristic';
+            foreach ($results['errors'] as &$e) $e['source_type'] = 'heuristic';
+            foreach ($results['warnings'] as &$w) $w['source_type'] = 'heuristic';
             foreach ($bpIssues as &$bp) $bp['source_type'] = 'heuristic';
 
             // Save results
             $this->saveResults($pageId, $allErrors, 'error', 'static');
             $this->saveResults($pageId, $allWarnings, 'warning', 'static');
-            $this->saveResults($pageId, $p1hoIssues['errors'], 'error', 'heuristic');
-            $this->saveResults($pageId, $p1hoIssues['warnings'], 'warning', 'heuristic');
+            $this->saveResults($pageId, $results['errors'], 'error', 'heuristic');
+            $this->saveResults($pageId, $results['warnings'], 'warning', 'heuristic');
             $this->saveResults($pageId, $bpIssues, 'warning', 'heuristic');
             
             $errorCount = count($allErrors);

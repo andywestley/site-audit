@@ -320,6 +320,7 @@ class ViolationRepository {
                     'wcag' => $i['wcag_criteria'],
                     'status' => $i['status'],
                     'match_hash' => $i['match_hash'],
+                    'source_type' => $i['source_type'] ?? 'static',
                     'count' => 0
                 ];
             }

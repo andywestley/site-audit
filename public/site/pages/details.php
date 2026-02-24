@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../../../vendor/autoload.php';
+require_once __DIR__ . '/../../includes/init.php';
 use App\Database;
 use App\ReportRepository;
 
@@ -257,7 +257,7 @@ $breadcrumbs = [
                             <div class="dropdown-divider"></div>
                             <div class="d-grid gap-2">
                                 <button type="submit" class="btn btn-sm btn-primary">Apply Filters</button>
-                                <a href="index.php?id=<?= $page['id'] ?>" class="btn btn-sm btn-light">Reset</a>
+                                <a href="?" class="btn btn-sm btn-light">Reset</a>
                             </div>
                         </div>
                     </div>
