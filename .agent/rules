@@ -32,3 +32,11 @@ These rules are permanent. Always check this file before proposing any terminal 
 ### 6. Application Structure & Terminology
 - **The Quadrinity (4 Lenses)**: Static, Journey, Heuristic, Insight. These are the primary analytical lenses of the application.
 - **Site Sections**: The Quadrinity lenses plus "Pages" and "Issues". These constitute the main navigation areas for site-specific data.
+
+### 7. Frontend Standardisation (3-Layer Drill-Down)
+- **UNIFIED ARCHITECTURE**: Always maintain the 3-layer drill-down pattern: Index (`/section/`) -> Detail (`/section/CODE/`) -> Occurrence (`/section/CODE/PID/`).
+- **LENS WRAPPERS**: Use specific wrapper pages for Level 3 (e.g. `public/site/[lens]/occurrence.php`) to handle context-specific fetching and breadcrumbs.
+- **SHARED UI COMPONENTS**: 
+    - Use `public/views/section_header.php` for all section-level branding to ensure consistent colored headers and icons.
+    - Use `public/views/issue_occurrence_view.php` for the core HTML structure and visual evidence logic of Level 3 reports.
+- **CLEAN ROUTING**: Prefer clean, folder-style URLs managed via `.htaccess`. Avoid exposing internal `.php` filenames or raw query parameters (like `?lens=`) for primary navigation.
