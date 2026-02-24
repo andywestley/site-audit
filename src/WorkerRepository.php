@@ -167,7 +167,8 @@ class WorkerRepository {
             
             // Orphans: Chrome processes whose parent is PID 1 (init/systemd)
             // This detects leaked browsers after a worker crash.
-            $stats['chrome_orphans'] = (int)shell_exec('ps -eo ppid,args | grep -E "^\\s*1\\s+.*chrome" | grep -v grep | wc -l') ?: 0;
+            // Exclude crashpad_handler as it naturally has PPID 1.
+            $stats['chrome_orphans'] = (int)shell_exec('ps -eo ppid,args | grep -E "^\\s*1\\s+.*chrome" | grep -v "crashpad" | grep -v grep | wc -l') ?: 0;
         } else {
             // Windows Fallbacks
             $stats['memory'] = round(memory_get_usage(true) / 1024 / 1024, 1) . "MB (PHP)";
