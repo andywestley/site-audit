@@ -81,13 +81,14 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
     <table class="table table-hover mb-0">
         <thead class="table-light">
             <tr>
-                <th style="width: 40%">
+                <th style="width: 35%">
                     <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'message', $sort, $dir) ?>" class="text-decoration-none text-dark">
                         Issue Description <?= getSortIcon('message', $sort, $dir) ?>
                     </a>
                     <span class="badge bg-secondary rounded-pill ms-1"><?= $uniqueIssuesCount ?></span>
                 </th>
                 <th style="width: 15%">Category</th>
+                <th style="width: 10%">Level</th>
                 <?php if (!($hideLens ?? false)): ?>
                 <th style="width: 10%">
                     <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'source_lenses', $sort, $dir) ?>" class="text-decoration-none text-dark">
@@ -95,9 +96,9 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     </a>
                 </th>
                 <?php endif; ?>
-                <th class="text-center" style="width: 15%">
+                <th class="text-center" style="width: 10%">
                     <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'page_count', $sort, $dir) ?>" class="text-decoration-none text-dark">
-                        Impact / Pages <?= getSortIcon('page_count', $sort, $dir) ?>
+                        Pages <?= getSortIcon('page_count', $sort, $dir) ?>
                     </a>
                 </th>
                 <th class="text-center" style="width: 10%">
@@ -126,6 +127,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         $rawTags = explode(',', $issue['wcag_criteria']);
                         $uniqueTags = array_unique(array_map('trim', $rawTags));
                         $displayBadges = [];
+                        $levels = [];
 
                         foreach ($uniqueTags as $t) {
                             if (empty($t)) continue;
@@ -139,12 +141,15 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                             elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
                             elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
                             else continue;
-                        } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
+                        } elseif ($t === 'best-practice') { 
+                            // Hide generic "Best Practice" label as requested
+                            continue; 
+                        }
                         elseif ($t === 'Performance') { $label = 'Performance'; $badgeClass = 'bg-info text-dark'; }
                         elseif ($t === 'Best Practices') { $label = 'Best Practices'; $badgeClass = 'bg-success'; }
                         elseif ($t === 'SEO') { $label = 'SEO'; $badgeClass = 'bg-primary'; }
-                        elseif ($t === 'level-page') { $label = 'Page-level'; $badgeClass = 'bg-light text-dark border'; }
-                        elseif ($t === 'level-element') { $label = 'Element-level'; $badgeClass = 'bg-light text-dark border'; }
+                        elseif ($t === 'level-page') { $levels[] = '<span class="badge bg-light text-dark border small">Page</span>'; continue; }
+                        elseif ($t === 'level-element') { $levels[] = '<span class="badge bg-light text-dark border small">Element</span>'; continue; }
                         elseif ($t === 'section508') { $label = 'Section 508'; }
                         elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
                         elseif ($t === 'visual-stability') { $label = 'Visual Stability'; $badgeClass = 'bg-info text-dark'; }
@@ -155,7 +160,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         $displayBadges[$label] = $badgeClass;
                     }
 
-                    $desiredOrder = ["Performance", "Best Practices", "SEO", "Level A", "Level AA", "Level AAA", "Best Practice", "Page-level", "Element-level", "Section 508", "Needs Review", "Visual Stability", "Interaction Problem", "Journey Error"];
+                    $desiredOrder = ["Performance", "Best Practices", "SEO", "Level A", "Level AA", "Level AAA", "Section 508", "Needs Review", "Visual Stability", "Interaction Problem", "Journey Error"];
                     $found = false;
                     foreach ($desiredOrder as $lbl) {
                             if (isset($displayBadges[$lbl])) {
@@ -166,6 +171,15 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         
                         if (!$found) {
                              echo '<span class="text-muted small">-</span>';
+                        }
+                        ?>
+                    </td>
+                    <td>
+                        <?php 
+                        if (empty($levels)) {
+                            echo '<span class="text-muted small">-</span>';
+                        } else {
+                            echo implode(' ', $levels);
                         }
                         ?>
                     </td>
