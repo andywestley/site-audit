@@ -110,10 +110,14 @@ if ($action === 'read') {
 
 if ($action === 'ps') {
     header('Content-Type: text/plain');
-    echo "--- Active Node & Chrome Processes ---\n";
-    // Using auxf to see tree structure, filtering for relevance
-    $output = shell_exec('ps auxf | grep -E "node|chrome" | grep -v grep');
-    echo $output ?: "No matching processes found.";
+    $chromeCount = (int)shell_exec('pgrep -c chrome') ?: 0;
+    $nodeCount = (int)shell_exec('pgrep -c node') ?: 0;
+    
+    echo "Summary:\n";
+    echo "Chrome Processes: $chromeCount\n";
+    echo "Node Processes: $nodeCount\n";
+    echo "\nProcess Tree:\n";
+    echo shell_exec('ps auxf | grep -E "node|chrome" | grep -v grep');
     exit;
 }
 
