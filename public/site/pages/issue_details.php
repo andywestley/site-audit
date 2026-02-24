@@ -9,6 +9,7 @@ $repo = new ReportRepository($db);
 $id = $_GET['page_id'] ?? $_GET['id'] ?? null;
 $code = $_GET['code'] ?? null;
 $site_id = $_GET['site_id'] ?? null;
+$lens = $_GET['lens'] ?? 'pages'; // Default to pages if not coming from a specific lens
 
 if (!$id || !$code) die("ID and Issue Code required");
 
@@ -39,10 +40,37 @@ if (!empty($historyData)) {
 if (count($issues) === 0) die("No issues found for this code.");
 
 $firstIssue = $issues[0];
+
+// Determine if this is a journey page
+$isJourney = str_starts_with($page['url'], 'JOURNEY:');
+$journeyId = $isJourney ? str_replace('JOURNEY:', '', $page['url']) : null;
+
+$lensLabel = 'Page Report';
+$backUrl = "/site/" . $page['site_id'] . "/pages/" . $page['id'] . "/";
+
+if ($lens === 'issues') {
+    $lensLabel = 'Issues';
+    $backUrl = "/site/" . $page['site_id'] . "/issues/" . urlencode($code) . "/";
+} elseif ($lens === 'heuristics') {
+    $lensLabel = 'Heuristics';
+    $backUrl = "/site/" . $page['site_id'] . "/heuristics/" . urlencode($code) . "/";
+} elseif ($lens === 'insights') {
+    $lensLabel = 'Insights';
+    $backUrl = "/site/" . $page['site_id'] . "/issues/" . urlencode($code) . "/?lens=insights";
+} elseif ($lens === 'journey' && $isJourney) {
+    // We try to find Which step this issue belongs to from context
+    $stepIdx = 0;
+    if (preg_match('/^\[Step (\d+)[:\]]/', $firstIssue['context'], $m)) {
+        $stepIdx = (int)$m[1];
+    }
+    $lensLabel = 'Journey Step';
+    $backUrl = "/site/" . $page['site_id'] . "/journeys/" . $journeyId . "/step/" . $stepIdx . "/";
+}
+
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $page['site_name'], 'url' => "/site/" . $page['site_id'] . "/"],
-    ['label' => 'Page Report', 'url' => "/site/" . $page['site_id'] . "/pages/" . $page['id'] . "/index.php"],
+    ['label' => $lensLabel, 'url' => $backUrl],
     ['label' => 'Issue Details']
 ];
 
@@ -114,7 +142,7 @@ require_once __DIR__ . '/../../includes/header.php';
             </p>
         </div>
         <div class="d-flex gap-2">
-            <a href="/site/<?= $page['site_id'] ?>/pages/<?= $page['id'] ?>/index.php" class="btn btn-secondary">Back to Page Report</a>
+            <a href="<?= $backUrl ?>" class="btn btn-secondary shadow-sm">Back to <?= $lensLabel ?></a>
             <div class="btn-group">
                 <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
                    Actions
@@ -243,24 +271,43 @@ require_once __DIR__ . '/../../includes/header.php';
 
                     <?php 
                     // Prepare Variables for Partial
-                    // Reflow Paths
-                    $mobilePath = "/data/screenshots/pages/{$page['id']}/mobile.webp";
-                    if (!file_exists(__DIR__ . '/../../../public/data/screenshots/pages/' . $page['id'] . '/mobile.webp')) $mobilePath = null;
-                    
-                    // Spacing Paths
-                    $spacingPath = "/data/screenshots/pages/{$page['id']}/spacing.webp";
-                    $desktopPath = "/data/screenshots/pages/{$page['id']}/desktop.webp";
-                    if (!file_exists(__DIR__ . '/../../../public/data/screenshots/pages/' . $page['id'] . '/spacing.webp')) $spacingPath = null;
-                    if (!file_exists(__DIR__ . '/../../../public/data/screenshots/pages/' . $page['id'] . '/desktop.webp')) $desktopPath = null;
+                    if ($isJourney) {
+                        // Journey Logic: Extract step from context
+                        $stepIdx = 0;
+                        if (preg_match('/^\[Step (\d+)[:\]]/', $issue['context'], $m)) {
+                            $stepIdx = (int)$m[1];
+                        }
+                        
+                        $stepScreenshot = "/data/screenshots/{$journeyId}/step_{$stepIdx}.webp";
+                        $fullSystemPath = __DIR__ . '/../../../public' . $stepScreenshot;
+                        
+                        if (!file_exists($fullSystemPath)) {
+                            $stepScreenshot = null;
+                        }
 
-                    // Render Partial
-                    $url = $page['url'];
-                    $screenshotPath = $desktopPath; // Default for bounding box
-                    $extraScreenshots = [
-                        'mobile' => $mobilePath,
-                        'spacing' => $spacingPath,
-                        'desktop' => $desktopPath
-                    ];
+                        $url = $page['url']; // Placeholder
+                        $screenshotPath = $stepScreenshot;
+                        $extraScreenshots = [
+                            'desktop' => $stepScreenshot
+                        ];
+                    } else {
+                        // Standard Page Logic
+                        $mobilePath = "/data/screenshots/pages/{$page['id']}/mobile.webp";
+                        if (!file_exists(__DIR__ . '/../../../public/data/screenshots/pages/' . $page['id'] . '/mobile.webp')) $mobilePath = null;
+                        
+                        $spacingPath = "/data/screenshots/pages/{$page['id']}/spacing.webp";
+                        $desktopPath = "/data/screenshots/pages/{$page['id']}/desktop.webp";
+                        if (!file_exists(__DIR__ . '/../../../public/data/screenshots/pages/' . $page['id'] . '/spacing.webp')) $spacingPath = null;
+                        if (!file_exists(__DIR__ . '/../../../public/data/screenshots/pages/' . $page['id'] . '/desktop.webp')) $desktopPath = null;
+
+                        $url = $page['url'];
+                        $screenshotPath = $desktopPath;
+                        $extraScreenshots = [
+                            'mobile' => $mobilePath,
+                            'spacing' => $spacingPath,
+                            'desktop' => $desktopPath
+                        ];
+                    }
                     $uniqueId = $index;
 
                     require __DIR__ . '/../../includes/issue_card_visuals.php';

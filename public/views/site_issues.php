@@ -116,7 +116,14 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                 <tr>
                     <td>
                         <div class="fw-bold text-dark">
-                            <a href="/site/<?= $site['id'] ?>/issues/<?= urlencode($issue['code']) ?>/" class="text-decoration-none text-dark">
+                            <?php 
+                                $baseUrl = "/site/{$site['id']}";
+                                $detailUrl = "{$baseUrl}/issues/" . urlencode($issue['code']) . "/";
+                                if (isset($view) && $view !== 'issues') {
+                                    $detailUrl = "{$baseUrl}/{$view}/" . urlencode($issue['code']) . "/";
+                                }
+                            ?>
+                            <a href="<?= $detailUrl ?>" class="text-decoration-none text-dark">
                                 <?= htmlspecialchars($issue['message']) ?>
                             </a>
                         </div>

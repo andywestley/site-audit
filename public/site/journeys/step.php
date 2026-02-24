@@ -389,8 +389,10 @@ include __DIR__ . '/../../includes/header.php';
                         <div class="card-header bg-white border-bottom py-3">
                              <div class="d-flex justify-content-between align-items-start">
                                 <div>
-                                    <h5 class="mb-1 text-break fw-bold text-dark">
-                                        <?= htmlspecialchars($displayTitle) ?>
+                                    <h5 class="mb-1 text-break fw-bold">
+                                        <a href="/site/<?= $site_id ?>/pages/<?= $pageRow['id'] ?>/issue/<?= urlencode($group['code']) ?>/?lens=journey" class="text-info text-decoration-none">
+                                            <?= htmlspecialchars($displayTitle) ?> <i class="bi bi-chevron-right small"></i>
+                                        </a>
                                     </h5>
                                     <div class="d-flex align-items-center gap-2">
                                         <span class="badge <?= $badgeClass ?>"><?= count($group['instances']) ?> instances</span>

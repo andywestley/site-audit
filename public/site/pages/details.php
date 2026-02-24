@@ -321,7 +321,7 @@ $breadcrumbs = [
                         <tr>
                             <td>
                                 <div class="fw-bold">
-                                    <a href="/site/<?= $page['site_id'] ?>/pages/<?= $page['id'] ?>/issue/<?= urlencode($group['code']) ?>/index.php" class="text-decoration-none fw-bold text-dark">
+                                    <a href="/site/<?= $page['site_id'] ?>/pages/<?= $page['id'] ?>/issue/<?= urlencode($group['code']) ?>/index.php?lens=pages" class="text-decoration-none fw-bold text-dark">
                                         <?= htmlspecialchars($group['message']) ?>
                                     </a>
                                 </div>

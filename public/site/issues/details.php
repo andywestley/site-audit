@@ -8,6 +8,7 @@ $repo = new ReportRepository($db);
 
 $id = $_GET['site_id'] ?? $_GET['id'] ?? null;
 $code = $_GET['code'] ?? null;
+$lens = $_GET['lens'] ?? 'issues';
 
 if (!$id || !$code) die("ID and Issue Code required");
 
@@ -44,10 +45,14 @@ if (!empty($historyData)) {
     ];
 }
 
+$lensLabel = 'Issues';
+if ($lens === 'insights') $lensLabel = 'Best Practice Insights';
+elseif ($lens === 'heuristics') $lensLabel = 'Heuristics';
+
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $site['name'], 'url' => "/site/" . $site['id'] . "/"],
-    ['label' => 'Issues', 'url' => "/site/" . $site['id'] . "/issues/"],
+    ['label' => $lensLabel, 'url' => "/site/" . $site['id'] . "/" . $lens . "/"],
     ['label' => 'Issue Detail']
 ];
 
@@ -66,7 +71,7 @@ require_once __DIR__ . '/../../includes/header.php';
             </p>
         </div>
         <div class="d-flex gap-2">
-            <a href="/site/<?= $id ?>/issues/index.php" class="btn btn-secondary">Back to Site</a>
+            <a href="/site/<?= $id ?>/<?= $lens ?>/" class="btn btn-secondary shadow-sm">Back to <?= $lensLabel ?></a>
             <div class="btn-group">
                 <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
                    Actions
@@ -164,7 +169,7 @@ require_once __DIR__ . '/../../includes/header.php';
                     <?php foreach ($pages as $p): ?>
                     <tr>
                         <td>
-                            <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/issue/<?= urlencode($code) ?>/" class="text-decoration-none fw-bold text-break">
+                            <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/issue/<?= urlencode($code) ?>/?lens=<?= urlencode($lens) ?>" class="text-decoration-none fw-bold text-break">
                                 <?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?>
                             </a>
                             <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/" class="text-muted ms-2" title="View Page Report">
