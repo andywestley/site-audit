@@ -39,6 +39,9 @@ $crawlerStatus = $repo->getCrawlerStatus();
 // 6. System Stats
 $systemStats = $repo->getSystemStats();
 
+// 7. Performance Stats (Last 7 Days)
+$performanceStats = $repo->getPerformanceStats(7);
+
 echo json_encode([
     'queued' => $queued,
     'processing_count' => $processing,
@@ -48,6 +51,7 @@ echo json_encode([
     'worker_limit' => (int)$workerLimit,
     'max_workers' => (int)($pdo->query("SELECT value FROM settings WHERE key = 'max_workers'")->fetchColumn() ?: 3),
     'active_workers' => $repo->getActiveWorkers(),
+    'performance_stats' => $performanceStats,
     'queued_list' => $queuedList,
     'queued_pagination' => [
         'current_page' => $qPage,

@@ -126,6 +126,23 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         </div>
     </div>
 
+    <!-- 4. Worker Throughput (Hourly / 7 Days) -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-dark text-white border-0 shadow-sm">
+                <div class="card-header border-secondary py-2 d-flex justify-content-between align-items-center">
+                    <strong>Worker Throughput (Last 7 Days)</strong>
+                    <span class="badge bg-secondary">Hourly Avg (Jobs/min)</span>
+                </div>
+                <div class="card-body p-0">
+                    <div id="performanceChart" class="p-3" style="height: 120px; display: flex; align-items: flex-end; gap: 2px;">
+                        <div class="text-white-50 small w-100 text-center py-4">Waiting for performance data...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
 
 
             <div class="card mb-4">
@@ -553,6 +570,35 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                             chromeCard.classList.remove('bg-info', 'bg-danger');
                             chromeCard.classList.add('bg-secondary');
                         }
+                    }
+
+                    // --- PERFORMANCE STATS ---
+                    if (data.performance_stats && data.performance_stats.length > 0) {
+                        const chartEl = document.getElementById('performanceChart');
+                        const stats = data.performance_stats;
+                        
+                        // Find max for scaling
+                        const maxJpm = Math.max(...stats.map(s => parseFloat(s.jobs_per_min || 0)), 0.1);
+                        
+                        chartEl.innerHTML = stats.map(s => {
+                            const jpm = parseFloat(s.jobs_per_min || 0);
+                            const height = Math.max((jpm / maxJpm) * 100, 5); // Min 5% height for visibility
+                            const time = s.hour_time.split(' ')[1].substring(0, 5);
+                            const date = s.hour_time.split(' ')[0].substring(5); // MM-DD
+                            
+                            let color = 'bg-primary';
+                            if (jpm > 1.0) color = 'bg-success';
+                            if (jpm < 0.1 && jpm > 0) color = 'bg-warning';
+
+                            return `
+                                <div class="flex-grow-1 ${color} opacity-75" 
+                                     style="height: ${height}%; min-width: 4px; transition: height 0.3s;" 
+                                     title="${date} ${time}: ${jpm.toFixed(2)} jobs/min (${s.job_count} total)">
+                                </div>
+                            `;
+                        }).join('');
+                    } else if (data.performance_stats) {
+                        document.getElementById('performanceChart').innerHTML = '<div class="text-white-50 small w-100 text-center py-4">No performance history recorded yet.</div>';
                     }
                 })
                 .catch(err => {

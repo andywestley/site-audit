@@ -292,4 +292,19 @@ class WorkerRepository {
         
         return $workers;
     }
+
+    public function getPerformanceStats(int $days = 7): array {
+        $sql = "
+            SELECT 
+                hour_time,
+                job_count,
+                avg_duration_ms,
+                error_count,
+                (job_count / 60.0) as jobs_per_min
+            FROM worker_performance_stats
+            WHERE hour_time >= datetime('now', '-$days days')
+            ORDER BY hour_time ASC
+        ";
+        return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    }
 }

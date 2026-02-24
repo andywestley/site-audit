@@ -30,6 +30,7 @@ async function run() {
     await db.connect();
 
     let hbInterval;
+    let performanceInterval;
 
     async function gracefulShutdown(signal) {
         if (signal) logger.info(`Received ${signal}. Shutting down...`);
@@ -60,6 +61,7 @@ async function run() {
             }
         }
         if (hbInterval) clearInterval(hbInterval);
+        if (performanceInterval) clearInterval(performanceInterval);
         logger.info(`Worker finished. Processed ${jobsProcessed} jobs.`);
         process.exit(0);
     }
@@ -127,6 +129,12 @@ async function run() {
                 logger.error(`Heartbeat/Ghost check failed: ${e.message}`);
             }
         }, 10000); // Pulse every 10 seconds
+
+        // 2.2 Performance Recording (Hourly)
+        db.recordHourlyPerformance(); // Initial catch-up
+        performanceInterval = setInterval(() => {
+            db.recordHourlyPerformance();
+        }, 3600000); // Once per hour
 
         // 2.5 Reset Stuck Jobs
         // If we are starting up, any job marked 'processing' is actually a zombie from a previous run.
@@ -231,7 +239,8 @@ async function run() {
                 // Silently ignore if already closed
             }
         }
-        if (typeof hbInterval !== 'undefined') clearInterval(hbInterval); // Clean up heartbeat
+        if (hbInterval) clearInterval(hbInterval);
+        if (performanceInterval) clearInterval(performanceInterval); // Clean up performance tracker
         logger.info(`Worker finished. Processed ${jobsProcessed} jobs.`);
         process.exit(0);
     }

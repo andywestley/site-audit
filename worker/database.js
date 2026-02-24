@@ -843,6 +843,38 @@ class Database {
             });
         });
     }
+
+    recordHourlyPerformance() {
+        return new Promise((resolve, reject) => {
+            this.db.serialize(() => {
+                // Determine the previous hour
+                const prevHourStr = new Date(Date.now() - 3600000).toISOString().slice(0, 13) + ':00:00';
+
+                logger.debug(`Recording hourly performance for: ${prevHourStr}`);
+
+                const sql = `
+                    INSERT OR REPLACE INTO worker_performance_stats (hour_time, job_count, avg_duration_ms, error_count)
+                    SELECT 
+                        strftime('%Y-%m-%d %H:00:00', created_at) as hour,
+                        COUNT(*) as cnt,
+                        AVG(duration_ms) as avg_dur,
+                        SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) as err_cnt
+                    FROM scan_history
+                    WHERE created_at >= datetime('now', '-2 hours')
+                    GROUP BY hour
+                `;
+
+                this.db.run(sql, [], (err) => {
+                    if (err) {
+                        logger.error(`Failed to record hourly performance: ${err.message}`);
+                        reject(err);
+                    } else {
+                        resolve();
+                    }
+                });
+            });
+        });
+    }
 }
 
 module.exports = new Database();
