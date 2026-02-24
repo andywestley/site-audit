@@ -36,42 +36,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
             </div>
         </div>
     </div>
-    
     <div class="row mb-4">
-        <!-- System Stats Row -->
-        <div class="col-12">
-            <div class="card bg-dark text-white border-secondary mb-3">
-                <div class="card-header py-2 border-secondary d-flex justify-content-between align-items-center">
-                    <div class="small fw-bold text-uppercase opacity-75">
-                        <i class="bi bi-cpu me-1"></i> System Resources
-                    </div>
-                </div>
-                <div class="card-body p-0">
-                    <div class="row g-0 text-center">
-                        <div class="col-6 col-md-3 border-end py-3">
-                            <div class="text-muted small mb-1">Load Average</div>
-                            <h4 class="mb-0" id="sysLoad">-</h4>
-                        </div>
-                        <div class="col-6 col-md-3 border-md-end py-3">
-                            <div class="text-muted small mb-1">System Memory</div>
-                            <h4 class="mb-0" id="sysMem">-</h4>
-                        </div>
-                        <div class="col-6 col-md-3 border-end py-3">
-                            <div class="text-muted small mb-1">Node Processes</div>
-                            <h4 class="mb-0" id="sysNode">0</h4>
-                        </div>
-                        <div class="col-6 col-md-3 py-3" id="chromeProcCard">
-                            <div class="text-muted small mb-1" title="Main Browser Processes / Sub-processes (Renderers, GPU, etc)">
-                                Chrome Instances <i class="bi bi-info-circle" style="font-size: 0.8em;"></i>
-                                <span id="sysChromeOrphans"></span>
-                            </div>
-                            <h4 class="mb-0" id="sysChrome">0 / 0</h4>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
         <!-- 1. Active Workers (Full Width) -->
         <div class="col-12 mb-3">
             <div class="card text-white bg-dark mb-3">
@@ -117,7 +82,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
             </div>
         </div>
     </div>
-    
+
     <!-- System Resources -->
     <div class="row mb-4">
         <div class="col-12">
@@ -145,7 +110,10 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                             <h4 class="mb-0" id="sysNode">0</h4>
                         </div>
                         <div class="col-6 col-md-3 py-3" id="chromeProcCard">
-                            <div class="text-muted small mb-1" title="Main Browser Processes / Sub-processes (Renderers, GPU, etc)">Chrome Instances <i class="bi bi-info-circle" style="font-size: 0.8em;"></i></div>
+                            <div class="text-muted small mb-1" title="Main Browser Processes / Sub-processes (Renderers, GPU, etc)">
+                                Chrome Instances <i class="bi bi-info-circle" style="font-size: 0.8em;"></i>
+                                <span id="sysChromeOrphans"></span>
+                            </div>
                             <h4 class="mb-0" id="sysChrome">0 / 0</h4>
                         </div>
                     </div>
