@@ -15,7 +15,7 @@ foreach ($siteIssues as $issue) {
 <!-- VIEW HEADER -->
 <div class="card-header bg-light">
     <div class="d-flex align-items-center">
-        <h6 class="mb-0 fw-bold">Heuristic Accessibility Lens</h6>
+        <h6 class="mb-0 fw-bold">Heuristic Accessibility Engine</h6>
     </div>
 </div>
 
@@ -41,7 +41,7 @@ foreach ($siteIssues as $issue) {
                         ?>
                         <tr class="align-middle">
                             <td>
-                                <a href="/site/<?= $site_id ?>/heuristics/<?= htmlspecialchars($code) ?>/<?= isset($view) ? '?lens=' . urlencode($view) : '' ?>" class="text-decoration-none">
+                                <a href="/site/<?= $site_id ?>/heuristics/<?= htmlspecialchars($code) ?>/<?= isset($view) ? '?engine=' . urlencode($view) : '' ?>" class="text-decoration-none">
                                     <div class="fw-bold text-primary"><?= htmlspecialchars($info['label']) ?></div>
                                 </a>
                                 <small class="text-muted"><?= htmlspecialchars($info['desc']) ?></small>

@@ -134,7 +134,7 @@ class Scanner {
                 // --- LIGHTHOUSE SCAN (Insights) ---
                 let lighthouseIssues = [];
                 if (options.includeBestPractices) {
-                    if (options.scanLog) options.scanLog.push("Running Lighthouse (Insights) lens...");
+                    if (options.scanLog) options.scanLog.push("Running Lighthouse (Insights) engine...");
                     lighthouseIssues = await LighthouseScanner.run(page, options);
                 }
 

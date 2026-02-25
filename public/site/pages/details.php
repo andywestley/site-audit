@@ -313,7 +313,7 @@ require __DIR__ . '/../../views/section_header.php';
                     <thead class="table-light small text-uppercase">
                         <tr>
                             <th>Issue</th>
-                            <th>Lens</th>
+                            <th>Engine</th>
                             <th>Category</th>
                             <th class="text-center">Count</th>
                         </tr>
@@ -323,7 +323,7 @@ require __DIR__ . '/../../views/section_header.php';
                         <tr>
                             <td>
                                 <div class="fw-bold">
-                                    <a href="/site/<?= $page['site_id'] ?>/pages/<?= $page['id'] ?>/issue/<?= urlencode($group['code']) ?>/index.php?lens=pages" class="text-decoration-none fw-bold text-dark">
+                                    <a href="/site/<?= $page['site_id'] ?>/pages/<?= $page['id'] ?>/issue/<?= urlencode($group['code']) ?>/index.php?engine=pages" class="text-decoration-none fw-bold text-dark">
                                         <?= htmlspecialchars($group['message']) ?>
                                     </a>
                                 </div>
@@ -331,18 +331,18 @@ require __DIR__ . '/../../views/section_header.php';
                             </td>
                             <td>
                                 <?php
-                                $lens = 'static';
-                                if (str_starts_with($page['url'], 'JOURNEY:')) $lens = 'journey';
-                                elseif (str_starts_with($group['code'], 'BP.') || ($group['source_type'] ?? '') === 'insight' || ($group['source_type'] ?? '') === 'lighthouse') $lens = 'insights';
-                                elseif (($group['source_type'] ?? '') === 'heuristic') $lens = 'heuristic';
+                                $engine = 'static';
+                                if (str_starts_with($page['url'], 'JOURNEY:')) $engine = 'journey';
+                                elseif (str_starts_with($group['code'], 'BP.') || ($group['source_type'] ?? '') === 'insight' || ($group['source_type'] ?? '') === 'lighthouse') $engine = 'insights';
+                                elseif (($group['source_type'] ?? '') === 'heuristic') $engine = 'heuristic';
                                 
-                                $lensLabels = [
+                                $engineLabels = [
                                     'static' => ['label' => 'Static', 'class' => 'bg-danger'],
                                     'journey' => ['label' => 'Journey', 'class' => 'bg-info text-dark'],
                                     'heuristic' => ['label' => 'Heuristic', 'class' => 'bg-warning text-dark'],
                                     'insights' => ['label' => 'Insights', 'class' => 'bg-dark']
                                 ];
-                                $l = $lensLabels[$lens];
+                                $l = $engineLabels[$engine];
                                 echo "<span class='badge {$l['class']}'>{$l['label']}</span>";
                                 ?>
                             </td>

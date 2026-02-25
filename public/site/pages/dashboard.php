@@ -11,7 +11,7 @@ $site_id = $page['site_id'];
 $site = $repo->getSite($site_id);
 if (!$site) die("Site not found");
 
-// Fetch lens counts
+// Fetch engine counts
 $pages = $repo->getSitePages($site_id, 'all', 1, 0, 'url', 'ASC', $page['url']);
 $pageData = $pages[0] ?? $page; // Use enriched data if found
 
@@ -28,7 +28,7 @@ require __DIR__ . '/../../includes/site_header.php';
 <?php 
 $view = 'pages';
 $title = htmlspecialchars($page['display_url'] ?? $page['url']);
-$subtitle = "Page Dashboard & Lens Selection";
+$subtitle = "Page Dashboard & Engine Selection";
 
 ob_start();
 ?>
@@ -76,18 +76,18 @@ require __DIR__ . '/../../views/section_header.php';
     <div class="col-md-8">
         <div class="card h-100 border-0 shadow-sm">
             <div class="card-header bg-white fw-bold">
-                <i class="bi bi-grid-3x3-gap me-2"></i>Issue Lenses
+                <i class="bi bi-grid-3x3-gap me-2"></i>Issue Engines
             </div>
             <div class="card-body">
                 <div class="row g-3">
                     <?php 
-                    $lenses = [
+                    $engines = [
                         ['id' => 'static', 'label' => 'Static Accessibility', 'count' => $pageData['count_static'] ?? 0, 'icon' => 'bi-file-earmark-code', 'color' => 'danger', 'desc' => 'Core WCAG compliance (Axe results).', 'url' => "details.php?page_id=$page_id"],
                         ['id' => 'journey', 'label' => 'Journey Accessibility', 'count' => $pageData['count_journey'] ?? 0, 'icon' => 'bi-diagram-3', 'color' => 'info', 'desc' => 'Issues found during interactive record/replay.', 'url' => "../journeys/index.php"],
                         ['id' => 'heuristic', 'label' => 'Heuristic Accessibility', 'count' => $pageData['count_heuristic'] ?? 0, 'icon' => 'bi-fingerprint', 'color' => 'warning', 'desc' => 'Behavioral patterns and interaction hygiene.', 'url' => "../heuristics/index.php"],
                         ['id' => 'insights', 'label' => 'Best Practice Insights', 'count' => $pageData['count_insights'] ?? 0, 'icon' => 'bi-lightbulb', 'color' => 'dark', 'desc' => 'Lighthouse scores and best practice audits.', 'url' => "../insights/index.php"],
                     ];
-                    foreach ($lenses as $l): ?>
+                    foreach ($engines as $l): ?>
                         <div class="col-md-6">
                             <a href="<?= $l['url'] ?>" class="card h-100 text-decoration-none shadow-sm-hover border border-<?= $l['color'] ?> border-opacity-10">
                                 <div class="card-body p-3">

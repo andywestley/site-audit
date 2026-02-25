@@ -1,4 +1,6 @@
-# Accessibility Analyser
+# FourCore
+
+**Comprehensive accessibility, powered by four distinct engines.**
 
 A hybrid PHP/Node.js self-hosted tool to monitor website accessibility compliance. It uses **Axe-core** (industry standard) for high-accuracy auditing and a lightweight PHP frontend for reporting and management.
 
@@ -14,7 +16,7 @@ The Node.js worker processing the queue features a modular, separation-of-concer
 *   **Self-Healing Worker**: Includes a real-time heartbeat to prevent pileups, auto-reset for zombie jobs, and an auto-restart **Memory Guard** if memory exceeds 800MB.
 *   **[Technical Deep Dive: Scan Lifecycle](SCAN_PATH.md)**: A detailed walkthrough of how jobs are processed from queue to completion by these engines.
 
-*   **Standardized 3-Layer Drill-Down**: Consistent navigation and branding across all analytical lenses.
+*   **Standardized 3-Layer Drill-Down**: Consistent navigation and branding across all analytical engines.
     *   **Level 1: Index**: Section-wide summary and issue inventory (e.g., `/site/1/issues/`).
     *   **Level 2: Detail**: Cross-site violation depth (e.g., `/site/1/issues/CODE/`).
     *   **Level 3: Occurrence**: Specific page-level instance analysis with visual evidence (e.g., `/site/1/issues/CODE/PAGE_ID/`).
@@ -74,7 +76,7 @@ The system is designed to audit against specific legal mandates while simultaneo
 
 ### Issue Categories Glossary
 
-Accessibility Analyser classifies discovered issues into several core categories. These categories reflect both established standards (like WCAG) and our own custom interaction and journey heuristics.
+FourCore classifies discovered issues into several core categories. These categories reflect both established standards (like WCAG) and our own custom interaction and journey heuristics.
 
 | Category | Source | Description |
 | :--- | :--- | :--- |
@@ -120,9 +122,9 @@ To prevent "alert fatigue" during user journeys, the scanner employs sophisticat
 *   **Signature Awareness**: If a user action (like a click) doesn't change the page structure (e.g., a tab switch), repeating issues are automatically suppressed.
 *   **Global vs Page Scope**: Systemic issues (like header errors) are identified and can be addressed site-wide.
 
-### The "Trinity" Analysis Model
+### The FourCore Analysis Model
 
-The tool employs a three-pillared approach ("The Trinity") to ensure comprehensive coverage, combining static code analysis with dynamic behavioral testing and exploratory discovery.
+The tool employs a four-pillared approach ("FourCore") to ensure comprehensive coverage, combining static code analysis with dynamic behavioral testing and exploratory discovery.
 
 #### 1. Static Page Compliance (Breadth)
 *   **Method**: Crawls public pages and parses the DOM state.

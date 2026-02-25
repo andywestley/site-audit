@@ -41,7 +41,7 @@ class ScoringService {
         }
         
         $composite = $weightedSum / $totalWeight;
-        $label = 'Trinity analysis';
+        $label = 'FourCore analysis';
         
         // --- SAFETY VALVES ---
         
@@ -57,7 +57,7 @@ class ScoringService {
         // Heuristics are broader than journeys but less "business critical" than a broken flow.
         if ($hasHeuristic && $hScore < 50) {
             $composite = min($composite, 75);
-            if ($label === 'Trinity Composite') $label = 'Capped (Heuristic Fail)';
+            if ($label === 'FourCore Composite') $label = 'Capped (Heuristic Fail)';
         }
         
         // 3. Static Excellence Floor

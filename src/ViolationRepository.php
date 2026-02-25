@@ -106,35 +106,35 @@ class ViolationRepository {
     }
 
     public function getStaticViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
-        return $this->getLensViolations($siteId, 'static', $wcagFilter, $sort, $dir);
+        return $this->getEngineViolations($siteId, 'static', $wcagFilter, $sort, $dir);
     }
 
     public function getJourneyViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
-        return $this->getLensViolations($siteId, 'journey', $wcagFilter, $sort, $dir);
+        return $this->getEngineViolations($siteId, 'journey', $wcagFilter, $sort, $dir);
     }
 
     public function getHeuristicViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
-        return $this->getLensViolations($siteId, 'heuristic', $wcagFilter, $sort, $dir);
+        return $this->getEngineViolations($siteId, 'heuristic', $wcagFilter, $sort, $dir);
     }
 
     public function getInsightsViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
-        return $this->getLensViolations($siteId, 'insights', $wcagFilter, $sort, $dir);
+        return $this->getEngineViolations($siteId, 'insights', $wcagFilter, $sort, $dir);
     }
 
-    private function getLensViolations(int $siteId, string $lens, $wcagFilter, string $sort, string $dir): array {
+    private function getEngineViolations(int $siteId, string $engine, $wcagFilter, string $sort, string $dir): array {
         $params = [$siteId];
         $filterClause = "";
         
-        switch ($lens) {
+        switch ($engine) {
             case 'static': 
-                $lensSql = "i.source_type IN ('static', 'axe')"; break;
+                $engineSql = "i.source_type IN ('static', 'axe')"; break;
             case 'journey': 
-                $lensSql = "(i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%')"; break;
+                $engineSql = "(i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%')"; break;
             case 'heuristic': 
-                $lensSql = "i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%'"; break;
+                $engineSql = "i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%'"; break;
             case 'insights': 
-                $lensSql = "(i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse'))"; break;
-            default: $lensSql = "1=1";
+                $engineSql = "(i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse'))"; break;
+            default: $engineSql = "1=1";
         }
 
         if ($wcagFilter) {
@@ -159,12 +159,12 @@ class ViolationRepository {
         $dir = strtoupper($dir) === 'ASC' ? 'ASC' : 'DESC';
 
         $sql = "
-            SELECT i.code, i.message, i.wcag_criteria, '$lens' as source_lens, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
+            SELECT i.code, i.message, i.wcag_criteria, '$engine' as source_engine, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND $lensSql AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
+            WHERE p.site_id = ? AND $engineSql AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
             $filterClause
-            GROUP BY i.code, i.message
+            GROUP BY i.code, i.message, i.wcag_criteria
             ORDER BY $sort $dir
         ";
 
@@ -173,14 +173,14 @@ class ViolationRepository {
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         foreach ($rows as &$row) {
              $row['message'] = $this->enrichMessage($row['message'], $row['wcag_criteria'] ?? '', $row['code'] ?? '');
-             $row['source_lenses'] = $lens;
+             $row['source_engines'] = $engine;
         }
         return $rows;
     }
 
     public function getAllViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
-        // Union of all three types
-        $params = [$siteId, $siteId, $siteId, $siteId]; // Added 4th param for Lighthouse
+        // Union of all four engines
+        $params = [$siteId, $siteId, $siteId, $siteId];
         $filterClause = "";
         
         if ($wcagFilter) {
@@ -201,45 +201,45 @@ class ViolationRepository {
         }
 
         // Whitelist validation for sorting
-        $allowedSorts = ['code', 'message', 'total_count', 'page_count', 'source_lenses'];
+        $allowedSorts = ['code', 'message', 'total_count', 'page_count', 'source_engines'];
         if (!in_array($sort, $allowedSorts)) $sort = 'total_count';
         $dir = strtoupper($dir) === 'ASC' ? 'ASC' : 'DESC';
         
         $sql = "
-            SELECT code, message, wcag_criteria, GROUP_CONCAT(DISTINCT source_lens) as source_lenses, COUNT(*) as total_count, COUNT(DISTINCT page_id) as page_count 
+            SELECT code, message, wcag_criteria, GROUP_CONCAT(DISTINCT source_engine) as source_engines, COUNT(*) as total_count, COUNT(DISTINCT page_id) as page_count 
             FROM (
-                -- Lens 1: Static
-                SELECT i.code, i.message, i.wcag_criteria, 'static' as source_lens, i.page_id
+                -- Engine 1: Static
+                SELECT i.code, i.message, i.wcag_criteria, 'static' as source_engine, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND i.source_type IN ('static', 'axe') AND i.status IN ('active', 'needs_review')
+                WHERE p.site_id = ? AND i.source_type IN ('static', 'axe') AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
                 
                 UNION ALL
                 
-                -- Lens 2: Journey
-                SELECT i.code, i.message, i.wcag_criteria, 'journey' as source_lens, i.page_id
+                -- Engine 2: Journey
+                SELECT i.code, i.message, i.wcag_criteria, 'journey' as source_engine, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND (i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%') AND i.status IN ('active', 'needs_review')
+                WHERE p.site_id = ? AND (i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%') AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
                 
                 UNION ALL
                 
-                -- Lens 3: Heuristic
-                SELECT i.code, i.message, i.wcag_criteria, 'heuristic' as source_lens, i.page_id
+                -- Engine 3: Heuristic
+                SELECT i.code, i.message, i.wcag_criteria, 'heuristic' as source_engine, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%' AND i.status IN ('active', 'needs_review')
+                WHERE p.site_id = ? AND i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%' AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
 
                 UNION ALL
 
-                -- Lens 4: Insights
-                SELECT i.code, i.message, i.wcag_criteria, 'insights' as source_lens, i.page_id
+                -- Engine 4: Insights
+                SELECT i.code, i.message, i.wcag_criteria, 'insights' as source_engine, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 WHERE p.site_id = ? AND (i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse')) AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
             ) as combined
             WHERE 1=1 $filterClause
-            GROUP BY code, message
+            GROUP BY code, message, wcag_criteria
             ORDER BY $sort $dir
         ";
 
@@ -249,18 +249,18 @@ class ViolationRepository {
 
         foreach ($rows as &$row) {
              $row['message'] = $this->enrichMessage($row['message'], $row['wcag_criteria'] ?? '', $row['code'] ?? '');
+             $row['source_engines'] = $row['source_engines'] ?? '';
         }
         return $rows;
     }
 
-
     private function getViolations(int $siteId, $wcagFilter, bool $isJourney): array {
-        $lensSql = $isJourney ? "(i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%')" : "(i.source_type != 'journey' AND p.url NOT LIKE 'JOURNEY:%')";
+        $engineSql = $isJourney ? "(i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%')" : "(i.source_type != 'journey' AND p.url NOT LIKE 'JOURNEY:%')";
         $sql = "
             SELECT i.code, i.message, i.wcag_criteria, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND $lensSql AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
+            WHERE p.site_id = ? AND $engineSql AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
         ";
         
         $params = [$siteId];
@@ -288,7 +288,6 @@ class ViolationRepository {
         $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // System-wide Fix: Prepend Criteria to Message
         foreach ($rows as &$row) {
              $row['message'] = $this->enrichMessage($row['message'], $row['wcag_criteria'] ?? '', $row['code'] ?? '');
         }
@@ -364,8 +363,6 @@ class ViolationRepository {
     }
 
     public function getIssuesWithLocations(int $siteId): array {
-        // Aggregates issues but includes a sample location or list of URLs
-        // Note: SQLite GROUP_CONCAT is useful here.
         $sql = "
             SELECT 
                 i.code, 
@@ -387,9 +384,6 @@ class ViolationRepository {
         foreach ($rows as &$row) {
             $row['urls'] = !empty($row['url_list']) ? explode(',', $row['url_list']) : [];
             unset($row['url_list']);
-            
-            // Apply prefix logic for consistency
-            // Apply prefix logic for consistency
             $row['message'] = $this->enrichMessage($row['message'], $row['criterion'] ?? '', $row['code'] ?? '');
         }
         return $rows;
@@ -414,13 +408,10 @@ class ViolationRepository {
     }
 
     public function enrichMessage(string $message, string $criteriaStr, string $code = ''): string {
-        // Fallback for missing tags
         if (($code === 'focus-occlusion') && (empty($criteriaStr) || strpos($criteriaStr, 'wcag2411') === false)) {
             $criteriaStr = ($criteriaStr ? $criteriaStr . ',' : '') . 'wcag2411';
         }
         
-        // Clean up message - Remove Deque URLs
-        // Handles: "Message (https://dequeuniversity.com...)" and "Learn more: https://deque..."
         $patterns = [
             '/\s*\(\s*https?:\/\/.*?(?:dequeuniversity\.com|deque\.com).*?\)\s*$/i',
             '/Learn more:.*?dequeuniversity\.com.*?$/i'
@@ -441,8 +432,6 @@ class ViolationRepository {
     }
 
     public function addRemediationRule(array $data): bool {
-        // scope: instance, page, site
-        // match_hash, site_id, new_status, justification, page_url, issue_code
         $sql = "
             INSERT INTO remediation_rules (site_id, scope, match_hash, page_url, issue_code, new_status, justification, user_id)
             VALUES (:site_id, :scope, :match_hash, :page_url, :issue_code, :new_status, :justification, :user_id)
@@ -460,7 +449,6 @@ class ViolationRepository {
         ]);
 
         if ($success) {
-            // Apply rule immediately to existing issues
             $updateSql = "UPDATE issues SET status = ? WHERE match_hash = ?";
             $updateParams = [$data['new_status'], $data['match_hash']];
 

@@ -2,7 +2,7 @@
     <footer class="bg-white border-top mt-5 py-3">
         <div class="container text-center text-muted">
             <small>
-                Accessibility Analyser &copy; <?= date('Y') ?> &bull; 
+                FourCore &copy; <?= date('Y') ?> &bull; 
                 <a href="#" data-bs-toggle="modal" data-bs-target="#categoriesModal" class="text-decoration-none text-muted hover-primary">Categories Glossary</a>
             </small>
         </div>

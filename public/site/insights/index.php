@@ -5,7 +5,7 @@ $view = 'insights';
 $sort = $_GET['sort'] ?? 'total_count';
 $dir = $_GET['dir'] ?? 'DESC';
 
-// Fetch Insights Lens issues
+// Fetch Insights Engine issues
 $siteIssues = $repo->getInsightsViolations($site_id, $wcagFilter, $sort, $dir);
 
 // Dashboard data
@@ -53,7 +53,7 @@ require __DIR__ . '/../../views/section_header.php';
 
 <div class="card shadow-sm mb-4">
     <?php 
-    $hideLens = true;
+    $hideEngine = true;
     require __DIR__ . '/../../views/site_issues.php'; 
     ?>
 </div>

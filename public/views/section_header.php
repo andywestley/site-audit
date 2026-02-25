@@ -11,7 +11,7 @@
  * @var string|null $bottomContent (HTML for the bottom right section)
  */
 
-$lensBranding = [
+$engineBranding = [
     'overview' => [
         'bg' => 'bg-purple',
         'text' => 'text-white',
@@ -24,7 +24,7 @@ $lensBranding = [
         'text' => 'text-white',
         'icon' => 'bi-collection',
         'label' => 'Site Catalog',
-        'desc' => 'A comprehensive list of all scanned pages and their multi-lens issue breakdown.'
+        'desc' => 'A comprehensive list of all scanned pages and their multi-engine issue breakdown.'
     ],
     'issues' => [
         'bg' => 'bg-danger',
@@ -63,7 +63,7 @@ $lensBranding = [
     ]
 ];
 
-$b = $lensBranding[$view] ?? $lensBranding['overview'];
+$b = $engineBranding[$view] ?? $engineBranding['overview'];
 $headerTitle = $title ?? $b['label'];
 $headerDesc = $subtitle ?? $b['desc'];
 $headerBtnStyle = $btnStyle ?? ($b['text'] === 'text-white' ? 'light' : 'dark');

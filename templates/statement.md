@@ -55,4 +55,4 @@ We plan to fix these issues by [Date].
 
 This statement was prepared on {{date_prepared}}. It was last reviewed on {{date_reviewed}}.
 
-This website was last tested on {{date_tested}}. The test was carried out by [Organisation Name] using the Accessibility Analyser tool.
+This website was last tested on {{date_tested}}. The test was carried out by [Organisation Name] using the FourCore tool.

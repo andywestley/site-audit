@@ -7,7 +7,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <p class="text-muted">Accessibility Analyser classifies discovered issues into several core categories. These categories reflect both established standards (like WCAG) and our own custom interaction and journey heuristics.</p>
+        <p class="text-muted">FourCore classifies discovered issues into several core categories. These categories reflect both established standards (like WCAG) and our own custom interaction and journey heuristics.</p>
         
         <div class="list-group list-group-flush mb-4">
             <div class="list-group-item">

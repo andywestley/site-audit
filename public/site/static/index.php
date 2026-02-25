@@ -5,7 +5,7 @@ $view = 'static';
 $sort = $_GET['sort'] ?? 'total_count';
 $dir = $_GET['dir'] ?? 'DESC';
 
-// Fetch Static Lens issues
+// Fetch Static Engine issues
 // We need a method in ViolationRepository for this.
 // For now, let's use getAllViolations with a filter or a new method.
 $siteIssues = $repo->getStaticViolations($site_id, $wcagFilter, $sort, $dir);
@@ -58,7 +58,7 @@ require __DIR__ . '/../../views/section_header.php';
 
 <div class="card shadow-sm mb-4">
     <?php 
-    $hideLens = true;
+    $hideEngine = true;
     require __DIR__ . '/../../views/site_issues.php'; 
     ?>
 </div>

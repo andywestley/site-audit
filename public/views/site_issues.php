@@ -91,8 +91,8 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                 <th style="width: 10%">Level</th>
                 <?php if (!($hideLens ?? false)): ?>
                 <th style="width: 10%">
-                    <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'source_lenses', $sort, $dir) ?>" class="text-decoration-none text-dark">
-                        Lens <?= getSortIcon('source_lenses', $sort, $dir) ?>
+                    <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'source_engines', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                        Engine <?= getSortIcon('source_engines', $sort, $dir) ?>
                     </a>
                 </th>
                 <?php endif; ?>
@@ -190,15 +190,15 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         }
                         ?>
                     </td>
-                    <?php if (!($hideLens ?? false)): ?>
+                    <?php if (!($hideEngine ?? false)): ?>
                     <td>
                         <?php
-                        $lenses = explode(',', $issue['source_lenses'] ?? '');
-                        sort($lenses);
+                        $engines = explode(',', $issue['source_engines'] ?? '');
+                        sort($engines);
                         
-                        foreach ($lenses as $lens) {
-                            $lens = trim($lens);
-                            if (!$lens) continue;
+                        foreach ($engines as $engine) {
+                            $engine = trim($engine);
+                            if (!$engine) continue;
                             
                             $lensLabels = [
                                 'static' => ['label' => 'Static', 'class' => 'bg-danger'],
@@ -207,7 +207,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                                 'insights' => ['label' => 'Insights', 'class' => 'bg-dark']
                             ];
                             
-                            $l = $lensLabels[$lens] ?? ['label' => ucfirst($lens), 'class' => 'bg-secondary'];
+                            $l = $lensLabels[$engine] ?? ['label' => ucfirst($engine), 'class' => 'bg-secondary'];
                             echo "<span class='badge {$l['class']} me-1'>{$l['label']}</span>";
                         }
                         ?>

@@ -8,7 +8,7 @@ $repo = new ReportRepository($db);
 
 $id = $_GET['site_id'] ?? $_GET['id'] ?? null;
 $code = $_GET['code'] ?? null;
-$lens = $_GET['lens'] ?? 'heuristics';
+$engine = $_GET['engine'] ?? 'heuristics';
 
 if (!$id || !$code) die("ID and Issue Code required");
 
@@ -61,13 +61,13 @@ if (!empty($historyData)) {
 }
 
 $lensLabel = 'Heuristics';
-if ($lens === 'insights') $lensLabel = 'Best Practice Insights';
-elseif ($lens === 'issues') $lensLabel = 'Issues';
+if ($engine === 'insights') $engineLabel = 'Best Practice Insights';
+elseif ($engine === 'issues') $engineLabel = 'Issues';
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $site['name'], 'url' => "/site/" . $site['id'] . "/"],
-    ['label' => $lensLabel, 'url' => "/site/" . $site['id'] . "/" . $lens . "/"],
+    ['label' => $engineLabel, 'url' => "/site/" . $site['id'] . "/" . $engine . "/"],
     ['label' => $issueName]
 ];
 
@@ -75,7 +75,7 @@ require_once __DIR__ . '/../../includes/header.php';
 ?>
 
 <?php 
-$view = $lens;
+$view = $engine;
 $title = $issueName;
 $subtitle = "Heuristic Code: " . htmlspecialchars($code);
 require __DIR__ . '/../../views/section_header.php'; 
@@ -177,7 +177,7 @@ require __DIR__ . '/../../views/section_header.php';
                     <?php foreach ($pages as $p): ?>
                     <tr>
                         <td>
-                            <a href="/site/<?= $id ?>/<?= $lens ?>/<?= urlencode($code) ?>/<?= $p['id'] ?>/" class="text-decoration-none fw-bold">
+                            <a href="/site/<?= $id ?>/<?= $engine ?>/<?= urlencode($code) ?>/<?= $p['id'] ?>/" class="text-decoration-none fw-bold">
                                 <?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?>
                             </a>
                             <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/" class="text-muted ms-2" title="View Page Report">

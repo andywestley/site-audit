@@ -50,7 +50,7 @@ if (isset($GLOBALS['last_exception_message'])) {
                         </div>
                     </div>
                     <div class="card-footer text-muted small">
-                        Accessibility Analyser
+                        FourCore
                     </div>
                 </div>
             </div>
