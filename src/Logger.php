@@ -1,10 +1,31 @@
 <?php
+/**
+ * @file Logger.php
+ * @description Application logging service with automatic rotation management.
+ * 
+ * @package FourCore\Core
+ * @author  FourCore
+ */
+
 namespace App;
 
+/**
+ * Logging Service
+ */
 class Logger {
-    private $maxSize = 5242880; // Default 5MB
+    /** @var int Maximum log file size in bytes (default 5MB). */
+    private $maxSize = 5242880;
+    /** @var int Counter to throttle file size checks. */
     private $writeCounter = 0;
+    /** @var string Full path to the log file. */
+    private $logFile;
 
+    /**
+     * Logger constructor.
+     * 
+     * @param string $filename Name of the log file.
+     * @param Database|null $db Optional database instance to fetch configuration.
+     */
     public function __construct($filename = 'app.log', ?Database $db = null) {
         $logDir = __DIR__ . '/../logs';
         if (!file_exists($logDir)) {
@@ -29,6 +50,11 @@ class Logger {
         $this->checkSize();
     }
 
+    /**
+     * Check the log file size and trigger rotation if necessary.
+     * 
+     * @return void
+     */
     private function checkSize() {
         // Fast check: clear stat cache to get specific file info
         clearstatcache(true, $this->logFile);
@@ -37,6 +63,11 @@ class Logger {
         }
     }
 
+    /**
+     * Rotate the current log file to a .bak backup.
+     * 
+     * @return void
+     */
     private function rotate() {
         $backup = $this->logFile . '.bak';
         // Simple rotation: overwrite one backup file
@@ -48,6 +79,14 @@ class Logger {
         rename($this->logFile, $backup);
     }
 
+    /**
+     * Write a log entry.
+     * 
+     * @param string $level Log level (INFO, ERROR, DEBUG).
+     * @param string $message The message to log.
+     * @param array $context Additional data to include.
+     * @return void
+     */
     public function log($level, $message, $context = []) {
         // Sample check every 50 writes to avoid syscall spam
         if (++$this->writeCounter % 50 === 0) {
@@ -60,14 +99,35 @@ class Logger {
         file_put_contents($this->logFile, $entry, FILE_APPEND);
     }
 
+    /**
+     * Log an informational message.
+     * 
+     * @param string $message
+     * @param array $context
+     * @return void
+     */
     public function info($message, $context = []) {
         $this->log('INFO', $message, $context);
     }
 
+    /**
+     * Log an error message.
+     * 
+     * @param string $message
+     * @param array $context
+     * @return void
+     */
     public function error($message, $context = []) {
         $this->log('ERROR', $message, $context);
     }
 
+    /**
+     * Log a debug message.
+     * 
+     * @param string $message
+     * @param array $context
+     * @return void
+     */
     public function debug($message, $context = []) {
         $this->log('DEBUG', $message, $context);
     }

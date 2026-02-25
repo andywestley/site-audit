@@ -1,12 +1,24 @@
 <?php
+/**
+ * @file SitemapParser.php
+ * @description Fetches and parses XML sitemaps for page discovery.
+ * 
+ * @package FourCore\Core
+ * @author  FourCore
+ */
 
 namespace App;
 
 use SimpleXMLElement;
 use Exception;
 
+/**
+ * XML Sitemap Parser
+ */
 class SitemapParser {
+    /** @var Database|null */
     private $db;
+    /** @var array List of excluded extensions from settings. */
     private $exclusions = [];
 
     public function __construct($db = null) {
@@ -27,6 +39,13 @@ class SitemapParser {
             // value might not exist yet
         }
     }
+    /**
+     * Fetch and parse a sitemap URL.
+     * 
+     * @param string $url
+     * @return array List of discovered absolute URLs.
+     * @throws Exception If fetch fails.
+     */
     public function parse($url) {
         $options = [
              "http" => [

@@ -1,12 +1,30 @@
 <?php
+/**
+ * @file PageRepository.php
+ * @description Manages database operations for individual pages and user journeys.
+ * 
+ * @package FourCore\Repositories
+ * @author  FourCore
+ */
+
 namespace App;
 
 use PDO;
 
+/**
+ * Page and Journey Repository
+ */
 class PageRepository {
+    /** @var \PDO The database connection. */
     private $pdo;
+    /** @var ScoringService The scoring logic service. */
     private $scoringService;
 
+    /**
+     * PageRepository constructor.
+     * 
+     * @param \PDO $pdo
+     */
     public function __construct(PDO $pdo) {
         $this->pdo = $pdo;
         // Ideally dependency injection here, but for simplicity we instantitate or use Facade later.
@@ -16,6 +34,19 @@ class PageRepository {
         $this->scoringService = new ScoringService();
     }
 
+    /**
+     * Get a list of pages for a specific site with issue counts and filtering.
+     * 
+     * @param int $siteId
+     * @param string $filter 'scannable', 'discovered', or 'all'.
+     * @param int|null $limit
+     * @param int|null $offset
+     * @param string $sort Field to sort by.
+     * @param string $dir Sort direction ('ASC' or 'DESC').
+     * @param string|null $search Search term (supports /regex/).
+     * @param bool $includeJourneys Whether to include journeys in the list.
+     * @return array List of pages with aggregated issue metrics.
+     */
     public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null, string $sort = 'url', string $dir = 'ASC', ?string $search = null, bool $includeJourneys = true): array {
         // Issue Engines (FourCore: Static, Journey, Heuristic, Insights)
         $sql = "SELECT p.*, 
@@ -93,6 +124,12 @@ class PageRepository {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Get details for a single page.
+     * 
+     * @param int $pageId
+     * @return array|null Page data or null if not found.
+     */
     public function getPage(int $pageId): ?array {
         $sql = "SELECT p.*, s.name as site_name, s.id as site_id, s.base_url,
                 CASE 
@@ -109,6 +146,13 @@ class PageRepository {
         return $page ?: null;
     }
 
+    /**
+     * Get run statistics for a specific user journey.
+     * 
+     * @param int $siteId
+     * @param int $journeyId
+     * @return array|null Journey stats or null if page record missing.
+     */
     public function getJourneyRunStats(int $siteId, int $journeyId): ?array {
         $url = "JOURNEY:" . $journeyId;
         
@@ -162,6 +206,13 @@ class PageRepository {
         return $data;
     }
 
+    /**
+     * Queue a user journey for scanning.
+     * 
+     * @param int $siteId
+     * @param int $journeyId
+     * @return void
+     */
     public function queueJourneyScan(int $siteId, int $journeyId): void {
         $jUrl = "JOURNEY:" . $journeyId;
         
@@ -174,6 +225,15 @@ class PageRepository {
         $stmtUpd->execute([$jUrl, $siteId]);
     }
 
+    /**
+     * Get the total count of pages for a site based on filters.
+     * 
+     * @param int $siteId
+     * @param string $filter
+     * @param string|null $search
+     * @param bool $includeJourneys
+     * @return int
+     */
     public function getSitePageCount(int $siteId, string $filter = 'all', ?string $search = null, bool $includeJourneys = true): int {
         $sql = "SELECT COUNT(*) FROM pages WHERE site_id = ? ";
 

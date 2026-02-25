@@ -1,3 +1,9 @@
+/**
+ * @file scanner.js
+ * @description Orchestrates the multi-engine scanning process (Puppeteer, Axe, JSDOM).
+ * @author FourCore
+ */
+
 const fs = require('fs');
 const path = require('path');
 const Logger = require('../Logger');
@@ -17,10 +23,21 @@ const JsDomScanner = require('./engines/JsDomScanner');
 
 const VERSION = '3.1.2-DEBUG';
 
+/**
+ * Scanning Orchestration Engine
+ */
 class Scanner {
     constructor() {
     }
 
+    /**
+     * High-level scan method. Routes to Puppeteer with JSDOM fallback.
+     * 
+     * @async
+     * @param {string} url - Target URL.
+     * @param {Object} options - Scan configuration and hooks.
+     * @returns {Promise<Array>} List of found issues.
+     */
     async scan(url, options = {}) {
         try {
             const browserMode = options.browser ? 'Shared Browser' : 'Dedicated Browser';
@@ -59,6 +76,14 @@ class Scanner {
         return await Crawler.crawl(startUrl, options);
     }
 
+    /**
+     * Inner Puppeteer scan logic. Handles browser lifecycle and engine execution.
+     * 
+     * @async
+     * @param {string} url
+     * @param {Object} options
+     * @returns {Promise<Array>}
+     */
     async scanWithPuppeteer(url, options = {}) {
         const log = (msg) => {
             logger.info(`[v${VERSION}] [PuppeteerSetup] ${msg}`);
@@ -155,6 +180,14 @@ class Scanner {
         }
     }
 
+    /**
+     * Capture desktop, mobile, and accessibility-specific (spacing) screenshots.
+     * 
+     * @async
+     * @param {Page} page - Puppeteer page instance.
+     * @param {number|string} pageId - Database ID of the page.
+     * @param {Object} options
+     */
     async captureVisuals(page, pageId, options = {}) {
         try {
             const dir = path.join(__dirname, '..', 'public', 'data', 'screenshots', 'pages', pageId.toString());

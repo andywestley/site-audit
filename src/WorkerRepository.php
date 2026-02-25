@@ -1,15 +1,32 @@
 <?php
+/**
+ * @file WorkerRepository.php
+ * @description Manages worker processes, job queues, and system performance monitoring.
+ * 
+ * @package FourCore\Repositories
+ * @author  FourCore
+ */
+
 namespace App;
 
 use PDO;
 
+/**
+ * Worker and Queue Management Repository
+ */
 class WorkerRepository {
+    /** @var \PDO The database connection. */
     private $pdo;
 
     public function __construct(PDO $pdo) {
         $this->pdo = $pdo;
     }
 
+    /**
+     * Get statistics for the current scan queue.
+     * 
+     * @return array
+     */
     public function getQueueStats(): array {
         $stmt = $this->pdo->query("SELECT status, COUNT(*) as count FROM pages GROUP BY status");
         $stats = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -20,6 +37,11 @@ class WorkerRepository {
         ];
     }
 
+    /**
+     * Get currently processing jobs.
+     * 
+     * @return array
+     */
     public function getActiveJobs(): array {
         $stmt = $this->pdo->query("
             SELECT p.id, p.url, p.worker_id, s.name as site_name, s.id as site_id,
@@ -47,6 +69,13 @@ class WorkerRepository {
         return $stmt->fetchColumn();
     }
 
+    /**
+     * Get jobs waiting in the queue.
+     * 
+     * @param int $limit
+     * @param int $offset
+     * @return array
+     */
     public function getQueuedJobs(int $limit = 50, int $offset = 0): array {
         $stmt = $this->pdo->prepare("
             SELECT p.id, p.url, p.priority, s.name as site_name, s.id as site_id,
@@ -121,6 +150,11 @@ class WorkerRepository {
         ];
     }
 
+    /**
+     * Get system-level performance stats (RAM, CPU Load, Browser Processes).
+     * 
+     * @return array
+     */
     public function getSystemStats(): array {
         $stats = [
             'memory' => 'N/A',
@@ -264,6 +298,11 @@ class WorkerRepository {
         return $stmt->rowCount();
     }
 
+    /**
+     * Get list of workers that have sent a heartbeat recently.
+     * 
+     * @return array
+     */
     public function getActiveWorkers(): array {
         $stmt = $this->pdo->query("SELECT * FROM workers WHERE last_heartbeat > datetime('now', '-30 seconds') ORDER BY last_heartbeat DESC");
         $workers = $stmt->fetchAll(PDO::FETCH_ASSOC);

@@ -1,12 +1,27 @@
 <?php
+/**
+ * @file Database.php
+ * @description SQLite database wrapper with foreign key and regex support.
+ * 
+ * @package FourCore\Core
+ * @author  FourCore
+ */
 
 namespace App;
 
 use PDO;
 
+/**
+ * Database Management Class
+ */
 class Database {
-    private $pdo;
+    /** @var \PDO The underlying PDO connection. */
 
+    /**
+     * Database constructor.
+     * 
+     * @param string $dbPath Absolute path to the SQLite database file.
+     */
     public function __construct($dbPath) {
         $this->pdo = new PDO('sqlite:' . $dbPath);
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -19,10 +34,22 @@ class Database {
         }, 2);
     }
 
+    /**
+     * Get the raw PDO instance.
+     * 
+     * @return \PDO
+     */
     public function getPdo() {
         return $this->pdo;
     }
 
+    /**
+     * Execute a SQL query.
+     * 
+     * @param string $sql The SQL statement to prepare.
+     * @param array $params Optional parameters to bind.
+     * @return \PDOStatement
+     */
     public function query($sql, $params = []) {
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);

@@ -1,4 +1,12 @@
 <?php
+/**
+ * @file cli_import.php
+ * @description CLI controller for automated sitemap imports and crawler triggers.
+ * 
+ * @package FourCore\API
+ * @author  FourCore
+ */
+
 if (php_sapi_name() !== 'cli') {
     die("CLI only");
 }

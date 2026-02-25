@@ -1,9 +1,21 @@
 <?php
+/**
+ * @file JourneyRepository.php
+ * @description Manages user journey definitions and their associated "Zombie" pages.
+ * 
+ * @package FourCore\Repositories
+ * @author  FourCore
+ */
+
 namespace App;
 
 use PDO;
 
+/**
+ * User Journey Repository
+ */
 class JourneyRepository {
+    /** @var \PDO The database connection. */
     private $pdo;
 
     public function __construct(PDO $pdo) {

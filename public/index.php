@@ -1,4 +1,12 @@
 <?php
+/**
+ * @file index.php
+ * @description Application dashboard. Displays a summary of all monitored sites and their accessibility scores.
+ * 
+ * @package FourCore\UI
+ * @author  FourCore
+ */
+
 require_once __DIR__ . '/includes/init.php';
 use App\Database;
 

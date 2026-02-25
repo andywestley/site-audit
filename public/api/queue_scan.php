@@ -1,4 +1,12 @@
 <?php
+/**
+ * @file queue_scan.php
+ * @description API endpoint to queue scans for sites, individual pages, or user journeys.
+ * 
+ * @package FourCore\API
+ * @author  FourCore
+ */
+
 header('Content-Type: application/json');
 ini_set('display_errors', 0); 
 error_reporting(E_ALL); 

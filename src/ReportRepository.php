@@ -1,19 +1,37 @@
 <?php
+/**
+ * @file ReportRepository.php
+ * @description Facade Repository that delegates to domain-specific Repositories/Services.
+ * Keeps consumers (site.php, etc) working without change.
+ * 
+ * @package FourCore\Repositories
+ * @author  FourCore
+ */
+
 namespace App;
 
 use PDO;
 
 /**
- * Facade Repository that delegates to domain-specific Repositories/Services.
- * Keeps consumers (site.php, etc) working without change.
+ * Main Report Repository (Facade)
  */
 class ReportRepository {
+    /** @var \PDO The database connection. */
     private $pdo;
+    /** @var StatsRepository */
     private $statsRepo;
+    /** @var ViolationRepository */
     private $violationRepo;
+    /** @var PageRepository */
     private $pageRepo;
+    /** @var ScoringService */
     public $scoringService;
 
+    /**
+     * ReportRepository constructor.
+     * 
+     * @param Database $db
+     */
     public function __construct(Database $db) {
         $this->pdo = $db->getPdo();
         
@@ -25,6 +43,12 @@ class ReportRepository {
     
     // --- Delegation Methods ---
 
+    /**
+     * Get site details by ID.
+     * 
+     * @param int $siteId
+     * @return array|null
+     */
     public function getSite(int $siteId): ?array {
         $stmt = $this->pdo->prepare("SELECT * FROM sites WHERE id = ?");
         $stmt->execute([$siteId]);
@@ -36,6 +60,13 @@ class ReportRepository {
         return $this->violationRepo->getUniqueWcagTags($siteId);
     }
 
+    /**
+     * Get static violations for a site.
+     * 
+     * @param int $siteId
+     * @param string|null $wcagFilter
+     * @return array
+     */
     public function getSiteViolations(int $siteId, $wcagFilter = null): array {
         return $this->violationRepo->getStaticViolations($siteId, $wcagFilter);
     }
@@ -60,6 +91,12 @@ class ReportRepository {
         return $this->violationRepo->getInsightsViolations($siteId, $wcagFilter, $sort, $dir);
     }
     
+    /**
+     * Get all issues with their geographic locations (if available).
+     * 
+     * @param int $siteId
+     * @return array
+     */
     public function getIssuesWithLocations(int $siteId): array {
         return $this->violationRepo->getIssuesWithLocations($siteId);
     }
@@ -97,6 +134,13 @@ class ReportRepository {
         return $this->pageRepo->getPage($pageId);
     }
 
+    /**
+     * Get a summary of issues for a specific page.
+     * 
+     * @param int $pageId
+     * @param string|null $wcagFilter
+     * @return array
+     */
     public function getPageIssuesSummary(int $pageId, ?string $wcagFilter = null): array {
         return $this->violationRepo->getPageIssuesSummary($pageId, $wcagFilter);
     }
@@ -145,6 +189,12 @@ class ReportRepository {
         return $this->statsRepo->getLiveJourneySnapshot($siteId);
     }
 
+    /**
+     * Capture a point-in-time snapshot of site metrics.
+     * 
+     * @param int $siteId
+     * @return void
+     */
     public function captureSiteSnapshot(int $siteId): void {
         // Need to pass data from live to capture? 
         // StatsRepo::captureSiteSnapshot expects data relative to how it was designed.
@@ -173,6 +223,12 @@ class ReportRepository {
         return $this->scoringService->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats);
     }
 
+    /**
+     * Calculate score for a snapshot based on site target settings.
+     * 
+     * @param array $snapshot
+     * @return array
+     */
     public function calculateScore(array $snapshot): array {
         $siteId = $snapshot['site_id'] ?? null;
         $targetVersion = '2.2';

@@ -1,12 +1,28 @@
 <?php
+/**
+ * @file BestPracticeEvaluator.php
+ * @description Custom engine for auditing accessibility best practices beyond WCAG.
+ * 
+ * @package FourCore\Analytics
+ * @author  FourCore
+ */
 
 namespace App;
 
 use DOMDocument;
 use DOMXPath;
 
+/**
+ * Accessibility Best Practice Evaluator
+ */
 class BestPracticeEvaluator {
     
+    /**
+     * Evaluate an HTML string for best practice violations.
+     * 
+     * @param string $html
+     * @return array List of issues found.
+     */
     public function evaluate($html) {
         $issues = [];
         $dom = new DOMDocument();

@@ -1,4 +1,12 @@
 <?php
+/**
+ * @file settings.php
+ * @description Controller for managing site-specific settings, including scan frequency, discovery modes, and reporting metadata.
+ * 
+ * @package FourCore\UI
+ * @author  FourCore
+ */
+
 require_once __DIR__ . '/boot.php';
 
 $isNew = false;

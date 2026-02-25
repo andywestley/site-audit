@@ -1,3 +1,9 @@
+/**
+ * @file index.js
+ * @description Main entry point for the Node.js scan worker. Handles job orchestration and life-cycle management.
+ * @author FourCore
+ */
+
 console.log("DEBUG: Starting Worker Load...");
 const db = require('./database');
 console.log("DEBUG: Loaded Database");
@@ -22,6 +28,12 @@ const MEMORY_LIMIT_MB = 800; // Worker RSS limit
 const SYSTEM_FREE_MIN_MB = 500; // Minimum free system RAM to start a job
 const IDLE_TIMEOUT_CYCLES = 60; // 60 * 5s = 5 minutes
 
+/**
+ * Main execution loop for the worker.
+ * 
+ * @async
+ * @returns {Promise<void>}
+ */
 async function run() {
     console.log("DEBUG: Entering run()");
     logger.info("Worker started (Modular)...");
@@ -32,6 +44,12 @@ async function run() {
     let hbInterval;
     let performanceInterval;
 
+    /**
+     * Handle graceful shutdown for various system signals.
+     * 
+     * @async
+     * @param {string} signal - The signal received (e.g. 'SIGTERM').
+     */
     async function gracefulShutdown(signal) {
         if (signal) logger.info(`Received ${signal}. Shutting down...`);
         if (sharedBrowser) {
@@ -249,6 +267,11 @@ async function run() {
 /**
  * Checks system memory on Linux. Returns free memory in MB.
  */
+/**
+ * Checks system memory on Linux. 
+ * 
+ * @returns {number} Free memory in MB.
+ */
 function getSystemFreeMemory() {
     if (process.platform === 'win32') return 1024; // Dummy for Windows dev
     try {
@@ -259,6 +282,13 @@ function getSystemFreeMemory() {
     }
 }
 
+/**
+ * Fetches and processes the next job from the database queue.
+ * 
+ * @async
+ * @param {boolean} includeBestPractices - Whether to run Lighthouse/Insights.
+ * @returns {Promise<boolean>} True if a job was processed or if loop should continue; false if idle.
+ */
 async function processNextJob(includeBestPractices) {
     try {
         // 0. Safety Check: Total System Memory

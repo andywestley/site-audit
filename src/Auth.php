@@ -1,9 +1,25 @@
 <?php
+/**
+ * @file Auth.php
+ * @description Handles user authentication, session management, and user account operations.
+ * 
+ * @package FourCore\Auth
+ * @author  FourCore
+ */
+
 namespace App;
 
+/**
+ * Authentication Service
+ */
 class Auth {
-    private $pdo;
+    /** @var \PDO The database connection instance. */
 
+    /**
+     * Auth constructor.
+     * 
+     * @param Database $db The database wrapper instance.
+     */
     public function __construct(Database $db) {
         $this->pdo = $db->getPdo();
         if (session_status() === PHP_SESSION_NONE) {
@@ -11,6 +27,14 @@ class Auth {
         }
     }
 
+    /**
+     * Attempt to authenticate a user.
+     * 
+     * @param string $username The username to check.
+     * @param string $password The plain-text password.
+     * @param bool $remember Whether to extend the session via cookie.
+     * @return bool True if authentication succeeded, false otherwise.
+     */
     public function login(string $username, string $password, bool $remember = false): bool {
         $stmt = $this->pdo->prepare("SELECT * FROM users WHERE username = ?");
         $stmt->execute([$username]);
@@ -40,15 +64,31 @@ class Auth {
         return false;
     }
 
+    /**
+     * Log out the current user and destroy the session.
+     * 
+     * @return void
+     */
     public function logout(): void {
         $_SESSION = [];
         session_destroy();
     }
 
+    /**
+     * Check if a user is currently logged in.
+     * 
+     * @return bool True if logged in.
+     */
     public function isLoggedIn(): bool {
         return isset($_SESSION['user_id']);
     }
 
+    /**
+     * Enforce authentication, redirecting to login if not authenticated.
+     * Supports a debug bypass via User-Agent.
+     * 
+     * @return void
+     */
     public function requireLogin(): void {
         // Temporary Debug Bypass
         if (isset($_SERVER['HTTP_USER_AGENT']) && $_SERVER['HTTP_USER_AGENT'] === 'Antigravity-Debug-Agent') {
@@ -68,6 +108,13 @@ class Auth {
     }
 
     // Helper to create a user (for initial setup)
+    /**
+     * Create a new user account (primarily for setup/admin).
+     * 
+     * @param string $username
+     * @param string $password
+     * @return void
+     */
     public function createUser(string $username, string $password): void {
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $stmt = $this->pdo->prepare("INSERT INTO users (username, password) VALUES (?, ?)");
@@ -78,12 +125,25 @@ class Auth {
         }
     }
 
+    /**
+     * Update a user's password.
+     * 
+     * @param string $username
+     * @param string $newPassword
+     * @return bool Success status.
+     */
     public function changePassword(string $username, string $newPassword): bool {
         $hash = password_hash($newPassword, PASSWORD_DEFAULT);
         $stmt = $this->pdo->prepare("UPDATE users SET password = ? WHERE username = ?");
         return $stmt->execute([$hash, $username]);
     }
 
+    /**
+     * Delete a user account.
+     * 
+     * @param string $username
+     * @return bool Success status.
+     */
     public function deleteUser(string $username): bool {
         // Prevent deleting self? Logic should be in UI controller
         $stmt = $this->pdo->prepare("DELETE FROM users WHERE username = ?");

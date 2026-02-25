@@ -1,8 +1,27 @@
 <?php
+/**
+ * @file ScoringService.php
+ * @description Core engine for calculating accessibility scores and classifying WCAG tags.
+ * 
+ * @package FourCore\Analytics
+ * @author  FourCore
+ */
+
 namespace App;
 
+/**
+ * Accessibility Scoring Engine
+ */
 class ScoringService {
     
+    /**
+     * Calculate a unified score by combining static, heuristic, and journey results.
+     * 
+     * @param array $staticStats Stats from static scans.
+     * @param array $heuristicStats Stats from heuristic analysis.
+     * @param array $journeyStats Stats from user journeys.
+     * @return array Unified score results including label and sub-scores.
+     */
     public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats): array {
         $sScore = $staticStats['score'] ?? 0;
         $hScore = $heuristicStats['score'] ?? null;
@@ -73,6 +92,14 @@ class ScoringService {
         ];
     }
 
+    /**
+     * Calculate a composite score for a specific scan snapshot.
+     * 
+     * @param array $snapshot Scan data including issue breakdowns.
+     * @param string $targetVersion WCAG version (e.g. '2.2').
+     * @param string $targetLevel WCAG level (e.g. 'AA').
+     * @return array Score breakdown and issue counts.
+     */
     public function calculateScore(array $snapshot, string $targetVersion = '2.2', string $targetLevel = 'AA'): array {
         if (!$snapshot || ($snapshot['total_pages'] ?? 0) <= 0) {
             return [
@@ -182,6 +209,14 @@ class ScoringService {
         ];
     }
 
+    /**
+     * Classify a WCAG tag as IN_SCOPE or BEYOND based on target version and level.
+     * 
+     * @param string $tag The violation tag (e.g. 'wcag21aa').
+     * @param string $targetVersion Target WCAG version.
+     * @param string $targetLevel Target WCAG level.
+     * @return string 'IN_SCOPE' or 'BEYOND'.
+     */
     public function classifyTag(string $tag, string $targetVersion, string $targetLevel): string {
         if ($tag === 'section508') return 'BEYOND'; // Treat as extra-compliance beyond WCAG
         if (!str_contains($tag, 'wcag')) return 'BEYOND'; // Best practice, act rules etc
@@ -208,6 +243,12 @@ class ScoringService {
         return 'BEYOND';
     }
 
+    /**
+     * Get the penalty weight for a specific tag.
+     * 
+     * @param string $tag
+     * @return float Weight value (higher means more impact on score).
+     */
     private function getTagWeight(string $tag): float {
         if (str_contains($tag, 'wcag')) {
             if (str_ends_with($tag, 'aaa')) return 1.0;

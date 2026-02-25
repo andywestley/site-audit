@@ -1,3 +1,9 @@
+/**
+ * @file export_pdf.js
+ * @description CLI utility for generating PDF reports using Puppeteer.
+ * @author FourCore
+ */
+
 const puppeteer = require('puppeteer');
 const fs = require('fs');
 const path = require('path');

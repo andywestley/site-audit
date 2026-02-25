@@ -1,3 +1,9 @@
+/**
+ * @file database.js
+ * @description SQLite abstraction layer for the Node.js worker. Handles atomic job claiming and result persistence.
+ * @author FourCore
+ */
+
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const Logger = require('../Logger');
@@ -6,6 +12,9 @@ const logger = new Logger();
 // Configuration
 const DB_PATH = path.resolve(__dirname, '../db/database.sqlite');
 
+/**
+ * Worker Database Manager
+ */
 class Database {
     constructor() {
         this.db = null;
@@ -16,6 +25,11 @@ class Database {
         this.workerId = id;
     }
 
+    /**
+     * Initialize connection to the SQLite database with WAL mode and busy timeouts.
+     * 
+     * @returns {Promise<void>}
+     */
     connect() {
         return new Promise((resolve, reject) => {
             this.db = new sqlite3.Database(DB_PATH, (err) => {
@@ -42,6 +56,11 @@ class Database {
         });
     }
 
+    /**
+     * Atomically claim the next available job (new/queued) for this worker.
+     * 
+     * @returns {Promise<Object|null>} The claimed page record or null if none available.
+     */
     getQueuedJob() {
         return new Promise((resolve, reject) => {
             if (!this.workerId) {
@@ -141,6 +160,14 @@ class Database {
         });
     }
 
+    /**
+     * Update the scan status and duration for a specific page.
+     * 
+     * @param {number|string} id - Page ID.
+     * @param {string} status - New status (e.g. 'scanned', 'processing').
+     * @param {number} [duration=null] - Duration in ms.
+     * @returns {Promise<void>}
+     */
     updatePageStatus(id, status, duration = null) {
         return new Promise((resolve, reject) => {
             const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
@@ -221,6 +248,13 @@ class Database {
         });
     }
 
+    /**
+     * Batch save accessibility issues found on a page.
+     * 
+     * @param {number|string} pageId
+     * @param {Array} issues - List of issue objects.
+     * @returns {Promise<void>}
+     */
     saveIssues(pageId, issues) {
         return new Promise((resolve, reject) => {
             this.db.serialize(() => {

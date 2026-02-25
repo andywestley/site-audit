@@ -1,4 +1,12 @@
 <?php
+/**
+ * @file scan.php
+ * @description Ad-hoc utility for manual sitemap parsing and page discovery.
+ * 
+ * @package FourCore\UI
+ * @author  FourCore
+ */
+
 require_once __DIR__ . '/../vendor/autoload.php';
 use App\Database;
 use App\SitemapParser;

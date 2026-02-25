@@ -1,15 +1,40 @@
 <?php
+/**
+ * @file StatsRepository.php
+ * @description Manages historical data, snapshots, and statistical aggregation for sites and pages.
+ * 
+ * @package FourCore\Repositories
+ * @author  FourCore
+ */
+
 namespace App;
 
 use PDO;
 
+/**
+ * Statistics and History Repository
+ */
 class StatsRepository {
+    /** @var \PDO The database connection. */
     private $pdo;
 
+    /**
+     * StatsRepository constructor.
+     * 
+     * @param \PDO $pdo
+     */
     public function __construct(PDO $pdo) {
         $this->pdo = $pdo;
     }
 
+    /**
+     * Get historical snapshot data for a site.
+     * 
+     * @param int $siteId
+     * @param string $sourceType 'static' or 'heuristic'.
+     * @param int $limit
+     * @return array
+     */
     public function getSiteHistory(int $siteId, string $sourceType = 'static', int $limit = 30): array {
         $stmt = $this->pdo->prepare("
             SELECT * FROM (
@@ -38,6 +63,12 @@ class StatsRepository {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Get the most recent site snapshot.
+     * 
+     * @param int $siteId
+     * @return array|null
+     */
     public function getLatestSnapshot(int $siteId): ?array {
         $stmt = $this->pdo->prepare("
             SELECT * FROM site_stats_history 
@@ -66,6 +97,13 @@ class StatsRepository {
     }
 
     // Live Snapshot for real-time score
+    /**
+     * Generate a live snapshot of current site metrics for real-time scoring.
+     * 
+     * @param int $siteId
+     * @param string $sourceType
+     * @return array Calculated metrics and issue breakdowns.
+     */
     public function getLiveSnapshot(int $siteId, string $sourceType = 'static'): array {
         // 1. Calculate Totals
         // Get Total Issues filtered by source_type (Allowing heuristic to include Journey pages)
@@ -214,6 +252,13 @@ class StatsRepository {
         ];
     }
 
+    /**
+     * Persist a site snapshot to history.
+     * 
+     * @param int $siteId
+     * @param array $snapshot
+     * @return void
+     */
     public function captureSiteSnapshot(int $siteId, array $snapshot): void {
         $stmt = $this->pdo->prepare("
             INSERT INTO site_stats_history 

@@ -1,3 +1,9 @@
+/**
+ * @file cli_detect_cookies.js
+ * @description CLI utility for detecting cookie consent platforms on a given URL.
+ * @author FourCore
+ */
+
 const puppeteer = require('puppeteer');
 const CookieDetector = require('./heuristics/CookieDetector');
 

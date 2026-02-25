@@ -1,10 +1,25 @@
+/**
+ * @file scheduler.js
+ * @description Background service that manages scan persistence, frequency, and site discovery.
+ * @author FourCore
+ */
+
 const { exec } = require('child_process');
 const path = require('path');
 const Logger = require('../Logger');
 const logger = new Logger();
 const db = require('./database');
 
+/**
+ * Scan Scheduler Service
+ */
 class Scheduler {
+    /**
+     * Entry point for a scheduling cycle. Checks all enabled sites.
+     * 
+     * @async
+     * @param {Browser} [browser=null] - Optional shared browser instance for discovery.
+     */
     async check(browser = null) {
         try {
             const sites = await db.getSites();
@@ -18,6 +33,13 @@ class Scheduler {
         }
     }
 
+    /**
+     * Checks a single site to determine if a scan core needs to be scheduled.
+     * 
+     * @async
+     * @param {Object} site - Site database record.
+     * @param {Browser} [browser=null]
+     */
     async checkSite(site, browser = null) {
         // Attempt to claim the scheduling lock for this site
         const locked = await db.claimSiteSchedulingLock(site.id);

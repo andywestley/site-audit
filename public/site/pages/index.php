@@ -1,4 +1,12 @@
 <?php
+/**
+ * @file index.php (Site Pages)
+ * @description Controller for the site-specific page list. Handles page filtering, sorting, and bulk actions.
+ * 
+ * @package FourCore\UI
+ * @author  FourCore
+ */
+
 require_once __DIR__ . '/../boot.php';
 
 // POST Actions for Pages

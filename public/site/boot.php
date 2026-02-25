@@ -1,4 +1,12 @@
 <?php
+/**
+ * @file boot.php
+ * @description Context bootstrap for site-specific views. Initializes repositories and fetches live snapshots.
+ * 
+ * @package FourCore\UI
+ * @author  FourCore
+ */
+
 require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 use App\ReportRepository;

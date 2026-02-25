@@ -1,16 +1,39 @@
 <?php
+/**
+ * @file ViolationRepository.php
+ * @description Manages checking, filtering, mapping, and remediation of accessibility violations.
+ * 
+ * @package FourCore\Repositories
+ * @author  FourCore
+ */
+
 namespace App;
 
 use PDO;
 
+/**
+ * Accessibility Violation Repository
+ */
 class ViolationRepository {
+    /** @var \PDO The database connection. */
     private $pdo;
+    /** @var array|null Cached WCAG success criteria definitions. */
     private $wcagDefinitions = null;
 
+    /**
+     * ViolationRepository constructor.
+     * 
+     * @param \PDO $pdo
+     */
     public function __construct(PDO $pdo) {
         $this->pdo = $pdo;
     }
 
+    /**
+     * Fetch all WCAG definitions from the database.
+     * 
+     * @return array
+     */
     public function getWcagDefinitions(): array {
         if ($this->wcagDefinitions !== null) return $this->wcagDefinitions;
         
@@ -24,6 +47,12 @@ class ViolationRepository {
         return $this->wcagDefinitions;
     }
 
+    /**
+     * Map a raw WCAG criteria string to readable identifiers (e.g. '1.1.1').
+     * 
+     * @param string $wcagCriteriaString Comma-separated tags.
+     * @return array Unique criteria labels.
+     */
     public function mapIssueToCriteria(string $wcagCriteriaString): array {
         $tags = explode(',', $wcagCriteriaString);
         $found = [];
@@ -43,6 +72,12 @@ class ViolationRepository {
         return array_unique($found);
     }
 
+    /**
+     * Get unique WCAG tags found across a site for filtering.
+     * 
+     * @param int $siteId
+     * @return array List of tags with formatted labels.
+     */
     public function getUniqueWcagTags(int $siteId): array {
         $sql = "
             SELECT DISTINCT i.wcag_criteria 
@@ -178,6 +213,15 @@ class ViolationRepository {
         return $rows;
     }
 
+    /**
+     * Get aggregated violations across all four analysis engines.
+     * 
+     * @param int $siteId
+     * @param string|array|null $wcagFilter
+     * @param string $sort
+     * @param string $dir
+     * @return array
+     */
     public function getAllViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
         // Union of all four engines
         $params = [$siteId, $siteId, $siteId, $siteId];
@@ -407,6 +451,14 @@ class ViolationRepository {
         return $stmt;
     }
 
+    /**
+     * Enrich a violation message with WCAG prefixes and clean up third-party noise.
+     * 
+     * @param string $message
+     * @param string $criteriaStr
+     * @param string $code
+     * @return string
+     */
     public function enrichMessage(string $message, string $criteriaStr, string $code = ''): string {
         if (($code === 'focus-occlusion') && (empty($criteriaStr) || strpos($criteriaStr, 'wcag2411') === false)) {
             $criteriaStr = ($criteriaStr ? $criteriaStr . ',' : '') . 'wcag2411';
@@ -431,6 +483,12 @@ class ViolationRepository {
         return $message;
     }
 
+    /**
+     * Add a remediation rule (flagging an issue as False Positive, Won't Fix, etc).
+     * 
+     * @param array $data Rule definition.
+     * @return bool Success status.
+     */
     public function addRemediationRule(array $data): bool {
         $sql = "
             INSERT INTO remediation_rules (site_id, scope, match_hash, page_url, issue_code, new_status, justification, user_id)

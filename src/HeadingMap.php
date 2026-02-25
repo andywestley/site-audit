@@ -1,10 +1,20 @@
 <?php
+/**
+ * @file HeadingMap.php
+ * @description Extracts and visualizes the heading hierarchy for accessibility auditing.
+ * 
+ * @package FourCore\Analytics
+ * @author  FourCore
+ */
 
 namespace App;
 
 use DOMDocument;
 use DOMXPath;
 
+/**
+ * Heading Hierarchy Visualizer
+ */
 class HeadingMap
 {
     /**

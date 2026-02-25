@@ -1,14 +1,38 @@
 <?php
+/**
+ * @file TemplateRenderer.php
+ * @description Lightweight template engine supporting loops, conditionals, and variables.
+ * 
+ * @package FourCore\Core
+ * @author  FourCore
+ */
 
 namespace App;
 
+/**
+ * Basic Template Engine
+ */
 class TemplateRenderer {
+    /** @var string Base directory for templates. */
     private $templatePath;
 
+    /**
+     * Renderer constructor.
+     * 
+     * @param string $templatePath Root directory for template files.
+     */
     public function __construct($templatePath) {
         $this->templatePath = $templatePath;
     }
 
+    /**
+     * Render a template file with provided data.
+     * 
+     * @param string $filename Template filename relative to root.
+     * @param array $data Associative array of variables for the template.
+     * @return string Final rendered content.
+     * @throws \Exception If template file is missing.
+     */
     public function render($filename, $data = []) {
         $path = $this->templatePath . '/' . $filename;
         if (!file_exists($path)) {

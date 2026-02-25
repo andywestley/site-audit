@@ -1,15 +1,28 @@
 <?php
+/**
+ * @file Scanner.php
+ * @description Core scanning engine for standard static analysis.
+ * 
+ * @package FourCore\Core
+ * @author  FourCore
+ */
 
 namespace App;
 
 use GuzzleHttp\Client;
 use App\Logger;
 
-
+/**
+ * Static Analysis Scanner
+ */
 class Scanner {
+    /** @var Database */
     private $db;
+    /** @var mixed Placeholder for checker logic. */
     private $checker;
+    /** @var \GuzzleHttp\Client */
     private $client;
+    /** @var Logger */
     private $logger;
 
     public function __construct(Database $db, Logger $logger) {
@@ -18,6 +31,13 @@ class Scanner {
         $this->client = new Client(['timeout' => 10, 'verify' => false]);
     }
 
+    /**
+     * Perform a static scan on a single page.
+     * 
+     * @param int $pageId
+     * @param string $url
+     * @return void
+     */
     public function scanPage($pageId, $url) {
         $startTime = microtime(true);
         $statusCode = 0;
@@ -159,6 +179,15 @@ class Scanner {
         $stmt->execute([$pageId, $statusCode, $success ? 1 : 0, $message, $duration, $errorCount, $warningCount]);
     }
 
+    /**
+     * Save scan results to the database.
+     * 
+     * @param int $pageId
+     * @param array $issues
+     * @param string $type Violation type (error/warning).
+     * @param string $sourceType Analysis engine source.
+     * @return void
+     */
     private function saveResults($pageId, $issues, $type, $sourceType = 'static') {
         $pdo = $this->db->getPdo();
 

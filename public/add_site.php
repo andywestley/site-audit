@@ -1,4 +1,12 @@
 <?php
+/**
+ * @file add_site.php
+ * @description Controller for adding new sites to the monitoring system. Handles form submission and initial scan triggers.
+ * 
+ * @package FourCore\UI
+ * @author  FourCore
+ */
+
 require_once __DIR__ . '/includes/init.php';
 use App\Database;
 
