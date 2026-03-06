@@ -16,6 +16,7 @@ use PDO;
  */
 class Database {
     /** @var \PDO The underlying PDO connection. */
+    protected $pdo;
 
     /**
      * Database constructor.

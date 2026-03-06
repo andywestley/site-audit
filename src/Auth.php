@@ -14,6 +14,7 @@ namespace App;
  */
 class Auth {
     /** @var \PDO The database connection instance. */
+    protected $pdo;
 
     /**
      * Auth constructor.
