@@ -364,162 +364,104 @@ class Database {
     }
 
     async captureSnapshot(siteId) {
+        return new Promise(async (resolve, reject) => {
+            try {
+                // We capture TWO snapshots now: 'static' and 'heuristic'
+                await this.captureTypedSnapshot(siteId, 'static');
+                await this.captureTypedSnapshot(siteId, 'heuristic');
+                resolve();
+            } catch (err) {
+                reject(err);
+            }
+        });
+    }
+
+    async captureTypedSnapshot(siteId, sourceType) {
         return new Promise((resolve, reject) => {
             const that = this;
+            const sql = `
+                SELECT i.wcag_criteria, i.code
+                FROM pages p 
+                JOIN issues i ON p.id = i.page_id 
+                WHERE p.site_id = ? AND p.status = 'scanned' AND i.source_type = ?
+            `;
 
-            // TASK 1: MAIN SITE STATS (Excluding Journeys)
-            function captureSiteStats() {
-                return new Promise((res, rej) => {
-                    logger.debug(`[DEBUG] captureSiteStats: Starting for Site ${siteId}`);
-                    const sql = `
-                        SELECT i.wcag_criteria 
-                        FROM pages p 
-                        JOIN issues i ON p.id = i.page_id 
-                        WHERE p.site_id = ? AND p.status = 'scanned' AND p.url NOT LIKE 'JOURNEY:%'
+            this.db.all(sql, [siteId, sourceType], (err, rows) => {
+                if (err) return reject(err);
+
+                let totalIssues = rows.length;
+                let tagCounts = {};
+                let uniqueTagCounts = {};
+                let codeCounts = {};
+                let uniqueTracker = {}; // [tag][code] = true
+
+                rows.forEach(row => {
+                    const code = row.code;
+                    codeCounts[code] = (codeCounts[code] || 0) + 1;
+
+                    if (row.wcag_criteria) {
+                        const tags = row.wcag_criteria.split(',');
+                        // For heuristics, we also treat the code as a tag for unique breakdown
+                        if (sourceType === 'heuristic') tags.push(code);
+
+                        tags.forEach(tag => {
+                            const t = tag.trim();
+                            if (!t) return;
+                            tagCounts[t] = (tagCounts[t] || 0) + 1;
+
+                            if (!uniqueTracker[t]) uniqueTracker[t] = new Set();
+                            if (!uniqueTracker[t].has(code)) {
+                                uniqueTracker[t].add(code);
+                                uniqueTagCounts[t] = (uniqueTagCounts[t] || 0) + 1;
+                            }
+                        });
+                    }
+                });
+
+                this.db.get("SELECT COUNT(DISTINCT id) as cnt FROM pages WHERE site_id = ? AND status = 'scanned'", [siteId], (err, row) => {
+                    if (err) return reject(err);
+                    const totalPages = row ? row.cnt : 0;
+
+                    const breakdownJson = JSON.stringify(tagCounts);
+                    const uniqueJson = JSON.stringify(uniqueTagCounts);
+
+                    const insertSql = `
+                        INSERT INTO site_stats_history 
+                        (site_id, total_issues, total_pages, issue_breakdown, unique_breakdown, source_type, site_wide_issues) 
+                        VALUES (?, ?, ?, ?, ?, ?, 0)
                     `;
 
-                    that.db.all(sql, [siteId], (err, rows) => {
+                    this.db.run(insertSql, [siteId, totalIssues, totalPages, breakdownJson, uniqueJson, sourceType], function (err) {
                         if (err) {
-                            logger.error(`[DEBUG] captureSiteStats Query Error: ${err.message}`);
-                            return rej(err);
+                            logger.error(`Snapshot Insert Failed (${sourceType}): ${err.message}`);
+                            return reject(err);
                         }
 
-                        logger.debug(`[DEBUG] captureSiteStats: Found ${rows.length} issues in raw query`);
-
-                        let totalIssues = 0;
-                        let tagCounts = {};
-
-                        rows.forEach(row => {
-                            totalIssues++;
-                            if (row.wcag_criteria) {
-                                const tags = row.wcag_criteria.split(',');
-                                tags.forEach(tag => {
-                                    const t = tag.trim();
-                                    if (t) {
-                                        tagCounts[t] = (tagCounts[t] || 0) + 1;
-                                    }
-                                });
-                            }
-                        });
-
-                        that.db.get("SELECT COUNT(DISTINCT id) as cnt FROM pages WHERE site_id = ? AND status = 'scanned' AND url NOT LIKE 'JOURNEY:%'", [siteId], (err, row) => {
-                            if (err) return rej(err);
-                            const totalPages = row ? row.cnt : 0;
-
-                            logger.debug(`[DEBUG] captureSiteStats: Total Pages: ${totalPages}, Total Issues: ${totalIssues}`);
-
-                            // Check for site-wide (simplified logic for worker: simple count approximation or skip)
-                            // We'll skip site-wide calc for now or set to 0 to keep it fast, or replicate complex logic if needed.
-                            // The PHP side does complex logic. Let's stick to basics here.
-
-
-                            const breakdownJson = JSON.stringify(tagCounts);
-                            // Attempt insert with site_wide_issues (v18+)
-                            const insertSql = `INSERT INTO site_stats_history (site_id, total_issues, total_pages, issue_breakdown, site_wide_issues) VALUES (?, ?, ?, ?, 0)`;
-
-                            that.db.run(insertSql, [siteId, totalIssues, totalPages, breakdownJson], function (err) { // Use function() to get this.changes?
-                                if (err) {
-                                    logger.warn(`[DEBUG] captureSiteStats Primary Insert Failed: ${err.message}`);
-
-                                    // Fallback for v17- schema (missing site_wide_issues column)
-                                    // Use looser check just in case message format varies
-                                    if (err.message && (err.message.includes('no such column') || err.message.includes('has no column'))) {
-                                        logger.warn(`[DEBUG] Schema mismatch: 'site_wide_issues' missing. Falling back to legacy insert.`);
-                                        const fallbackSql = `INSERT INTO site_stats_history (site_id, total_issues, total_pages, issue_breakdown) VALUES (?, ?, ?, ?)`;
-                                        that.db.run(fallbackSql, [siteId, totalIssues, totalPages, breakdownJson], (err2) => {
-                                            if (err2) {
-                                                logger.error(`[DEBUG] captureSiteStats Fallback Failed: ${err2.message}`);
-                                                rej(err2);
-                                            } else {
-                                                logger.info(`[DEBUG] captureSiteStats Fallback Success`);
-                                                res();
-                                            }
-                                        });
-                                    } else {
-                                        rej(err);
-                                    }
-                                }
-                                else {
-                                    logger.info(`[DEBUG] captureSiteStats Primary Insert Success`);
-                                    res();
-                                }
-                            });
+                        // Capture issue stats for trend lines
+                        that.captureIssueStats(siteId, codeCounts).then(() => resolve()).catch(e => {
+                            logger.warn(`Issue stats capture failed: ${e.message}`);
+                            resolve(); // Don't fail the whole snapshot
                         });
                     });
                 });
-            }
+            });
+        });
+    }
 
-            // TASK 2: JOURNEY STATS
-            function captureJourneyStats() {
-                return new Promise((res, rej) => {
-                    // Fetch journey pages
-                    const sql = `
-                        SELECT i.wcag_criteria, p.url 
-                        FROM pages p 
-                        JOIN issues i ON p.id = i.page_id 
-                        WHERE p.site_id = ? AND p.status = 'scanned' AND p.url LIKE 'JOURNEY:%'
-                    `;
+    async captureIssueStats(siteId, codeCounts) {
+        return new Promise((resolve, reject) => {
+            const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
+            const stmt = this.db.prepare("INSERT INTO issue_stats_history (site_id, issue_code, instance_count, recorded_at) VALUES (?, ?, ?, ?)");
 
-                    that.db.all(sql, [siteId], (err, rows) => {
-                        if (err) return rej(err);
-
-                        let totalIssues = 0;
-                        let tagCounts = {};
-
-                        rows.forEach(row => {
-                            totalIssues++;
-                            if (row.wcag_criteria) {
-                                const tags = row.wcag_criteria.split(',');
-                                tags.forEach(tag => {
-                                    const t = tag.trim();
-                                    if (t) tagCounts[t] = (tagCounts[t] || 0) + 1;
-                                });
-                            }
-                        });
-
-                        // Count Journeys
-                        that.db.get("SELECT COUNT(DISTINCT id) as cnt FROM pages WHERE site_id = ? AND status = 'scanned' AND url LIKE 'JOURNEY:%'", [siteId], (err, row) => {
-                            if (err) return rej(err);
-                            const totalJourneys = row ? row.cnt : 0;
-
-                            // Estimate total steps? We need to look up the journey definition or count "phantom" pages if we stored steps as pages?
-                            // Currently steps are just interactions within one "Page" record (the Journey record).
-                            // So we need to sum up step counts from UserJourneys table for these IDs? 
-                            // OR we just store 0 for now if complex.
-                            // Let's try to get total steps by joining.
-
-                            // We need real step counts. 
-                            // Map Page URL JOURNEY:ID to user_journeys.id
-                            // This is getting complex for a single query.
-                            // Let's do a separate query.
-
-                            that.db.all("SELECT steps FROM user_journeys WHERE site_id = ?", [siteId], (err, jRows) => {
-                                if (err) return rej(err);
-                                let totalSteps = 0;
-                                jRows.forEach(j => {
-                                    try {
-                                        const s = JSON.parse(j.steps);
-                                        if (Array.isArray(s)) totalSteps += s.length;
-                                    } catch (e) { }
-                                });
-
-                                const breakdownJson = JSON.stringify(tagCounts);
-                                const insertSql = `INSERT INTO journey_stats_history (site_id, total_issues, total_journeys, total_steps, issue_breakdown) VALUES (?, ?, ?, ?, ?)`;
-
-                                that.db.run(insertSql, [siteId, totalIssues, totalJourneys, totalSteps, breakdownJson], (err) => {
-                                    if (err) rej(err);
-                                    else res();
-                                });
-                            });
-                        });
-                    });
+            this.db.serialize(() => {
+                for (const [code, count] of Object.entries(codeCounts)) {
+                    stmt.run(siteId, code, count, NOW);
+                }
+                stmt.finalize((err) => {
+                    if (err) reject(err);
+                    else resolve();
                 });
-            }
-
-            // Run both
-            Promise.all([captureSiteStats(), captureJourneyStats()])
-                .then(() => resolve())
-                .catch(err => reject(err));
+            });
         });
     }
 
