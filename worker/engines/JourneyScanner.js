@@ -51,6 +51,9 @@ class JourneyScanner {
             }
         }
 
+        const interactionLogs = [];
+        await HeuristicsScanner.setupInteractionObserver(page, interactionLogs);
+
         // 2. Execute Steps
         for (let i = 0; i < steps.length; i++) {
             const step = steps[i];
@@ -97,14 +100,19 @@ class JourneyScanner {
                 else if (action === 'scan') {
                     // Explicit scan requested at this state
                     logger.info(`Journey Step ${i + 1}: Running Snapshot Scan...`);
-                    if (options.scanLog) options.scanLog.push(`Journey Step ${i + 1}: Running Snapshot Scan...`);
+                    if (options.scanLog) options.scanLog.push(`Journey Step ${i + 1}: Running Snapshot Scan (Static & Heuristic)...`);
 
+                    // 1. Axe Scan
                     await page.evaluate(axeCore.source);
                     let cfg = StaticScanner.AXE_CONFIG;
-                    const results = await page.evaluate(async (cfg) => await axe.run(document, cfg), cfg);
-                    const issues = StaticScanner.processResults(results);
+                    const axeResults = await page.evaluate(async (cfg) => await axe.run(document, cfg), cfg);
+                    const axeIssues = StaticScanner.processResults(axeResults);
 
-                    // Tag issues with Step ID
+                    // 2. Heuristic Scan
+                    const heuristicIssues = await HeuristicsScanner.run(page, interactionLogs, options);
+
+                    // Merge and tag issues with Step ID
+                    const issues = [...axeIssues, ...heuristicIssues];
                     issues.forEach(issue => issue.context = `[Step ${i + 1}] ${issue.context}`);
                     aggregatedIssues.push(...issues);
                 }
@@ -131,12 +139,18 @@ class JourneyScanner {
         // Implicit Final Scan if no explicit scans occurred?
         if (aggregatedIssues.length === 0) {
             logger.info("Journey: No explicit scan steps. Running final state scan.");
-            if (options.scanLog) options.scanLog.push(`No explicit scan steps. Running final state scan.`);
+            if (options.scanLog) options.scanLog.push(`No explicit scan steps. Running final state scan (Static & Heuristic).`);
 
+            // 1. Axe Scan
             await page.evaluate(axeCore.source);
             let cfg = StaticScanner.AXE_CONFIG;
-            const results = await page.evaluate(async (cfg) => await axe.run(document, cfg), cfg);
-            aggregatedIssues.push(...StaticScanner.processResults(results));
+            const axeResults = await page.evaluate(async (cfg) => await axe.run(document, cfg), cfg);
+            const axeIssues = StaticScanner.processResults(axeResults);
+
+            // 2. Heuristic Scan
+            const heuristicIssues = await HeuristicsScanner.run(page, interactionLogs, options);
+
+            aggregatedIssues.push(...axeIssues, ...heuristicIssues);
         }
 
         // Dedup Aggregated Issues

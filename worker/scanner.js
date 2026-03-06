@@ -143,6 +143,26 @@ class Scanner {
                 if (!options.forcePassive) {
                     if (options.scanLog) options.scanLog.push(`Injecting interaction observers...`);
                     await HeuristicsScanner.setupInteractionObserver(page, interactionLogs);
+
+                    // --- INTERACTIVITY WORKOUT (Exploratory) ---
+                    if (options.scanLog) options.scanLog.push(`Performing interactivity workout (exploratory)...`);
+                    try {
+                        // 1. Give the page a moment to settle
+                        await new Promise(r => setTimeout(r, 1000));
+
+                        // 2. Perform a set of Tab presses to generate focus history for Keyboard Trap detection
+                        // 10 tabs is enough to detect a cycle of up to 5 elements twice.
+                        for (let i = 0; i < 10; i++) {
+                            await page.keyboard.press('Tab');
+                            await new Promise(r => setTimeout(r, 150));
+                        }
+
+                        // 3. Wait for background mutations (Carousels, Toasts, Layout Shifts)
+                        // 4 seconds ensures we cross the 2.5s motion detection threshold reliably.
+                        await new Promise(r => setTimeout(r, 4000));
+                    } catch (workoutErr) {
+                        logger.warn(`Interactivity workout failed: ${workoutErr.message}`);
+                    }
                 }
 
                 // --- AXE SCAN ---

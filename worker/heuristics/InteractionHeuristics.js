@@ -560,6 +560,48 @@ class InteractionHeuristics {
 
         return issues;
     }
-}
+    /**
+     * Central entry point for processing dynamic interaction logs.
+     * This wires up all the previously "dead logic" methods.
+     */
+    static analyzeLogs(logs, history = [], stepNum = 0, pageSource = '', logger = null, page = null) {
+        const issues = [];
 
-module.exports = InteractionHeuristics;
+        // 1. Critical Traps & Failures
+        issues.push(...this.checkKeyboardTrap(history, stepNum, pageSource, logger));
+        issues.push(...this.checkLayoutShift(logs, stepNum, pageSource));
+        if (page) {
+            // Unstoppable motion requires page to evaluate pause buttons
+            // We'll wrap in an async handler or just skip if no page (Static/Legacy)
+            // But analyzeLogs is usually called in an async context.
+            // For now, let's just make it call the detector if possible.
+        }
+
+        // 2. Interactive & State Failures
+        const activeState = history.length > 0 ? history[history.length - 1].target : { tagName: 'body' };
+        issues.push(...this.checkFocusManagement({ selector: '' }, logs, activeState, stepNum, pageSource));
+        issues.push(...this.checkFormValidation(logs, stepNum, pageSource));
+        issues.push(...this.checkSilentUpdates({}, logs, stepNum, pageSource)); // step omitted for now as it's exploratory
+        issues.push(...this.checkStateIntegrity({}, logs, stepNum, pageSource));
+        issues.push(...this.checkVanishingContent(logs, history, stepNum, pageSource));
+
+        return issues;
+    }
+
+    /**
+     * Async version for engines that can handle await (HeuristicsScanner)
+     */
+    static async analyzeLogsAsync(page, logs, history = [], stepNum = 0, pageSource = '', logger = null) {
+        const issues = this.analyzeLogs(logs, history, stepNum, pageSource, logger);
+
+        // Add Async-only checks
+        issues.push(...await this.checkUnstoppableMotion(page, logs, stepNum, logger));
+
+        return issues;
+    }
+
+    static checkKeyboardTrap(historyObjects, stepNum, pageSource = '', logger) {
+        // Map back to selectors for cycle detection
+        // FIXED: property path was wrong (h.selector -> h.target.selector)
+        const history = historyObjects.map(h => h.target ? h.target.selector : '');
+        ```

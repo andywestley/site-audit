@@ -30,6 +30,7 @@
     }
 
     function logEvent(type, target, extraData) {
+        const rect = target.getBoundingClientRect ? target.getBoundingClientRect() : { x: 0, y: 0, width: 0, height: 0 };
         const eventData = {
             timestamp: Date.now(),
             type: type,
@@ -48,12 +49,20 @@
                 ariaPressed: target.getAttribute('aria-pressed'),
                 ariaSelected: target.getAttribute('aria-selected'),
                 ariaHidden: target.getAttribute('aria-hidden'),
+                tabindex: target.getAttribute('tabindex'), // Capture tabindex for focus order
+                rect: { x: rect.left, y: rect.top, width: rect.width, height: rect.height }, // NEW: Capture position
                 visible: isVisible(target), // Capture visibility state
                 outerHTML: target.outerHTML // Capture source for line number lookup
             },
             details: extraData || {}
         };
         window.__interactionLogs.push(eventData);
+
+        // SYNC: Call Puppeteer-exposed function if available
+        if (typeof window.logInteraction === 'function') {
+            window.logInteraction(eventData);
+        }
+
         console.log(`[Observer] Logged ${type} on ${target.tagName}`); // Debug log
     }
 

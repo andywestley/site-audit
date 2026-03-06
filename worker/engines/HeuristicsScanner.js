@@ -16,19 +16,43 @@ class HeuristicsScanner {
         if (options.scanLog) options.scanLog.push(`Running Heuristic Analysis (Page & Interactions)...`);
         logger.info("Running Heuristic Analysis...");
 
+        // SYNC: Fetch any buffered logs from the client-side just in case some were missed by the async bridge
+        try {
+            const bufferedLogs = await page.evaluate(() => window.__interactionLogs || []);
+            // Dedup or just merge safely
+            bufferedLogs.forEach(blog => {
+                if (!interactionLogs.some(l => l.timestamp === blog.timestamp && l.type === blog.type)) {
+                    interactionLogs.push(blog);
+                }
+            });
+        } catch (e) {
+            logger.warn("Failed to fetch buffered interaction logs from page.");
+        }
+
+        // Extract Focus History from logs for multi-step analysis
+        const history = interactionLogs.filter(l => l.type === 'focus');
+        const pageSource = await page.content();
+
         // 1. Page-Level Heuristics (Visual, Structure)
-        const pageHeuristics = await PageHeuristics.analyze(page);
+        const pageHeuristics = await PageHeuristics.analyze(page, history, 0, pageSource);
 
         // 2. Static Interaction Heuristics (e.g. counting unlabeled interactive elements)
         const interactionIssues = await InteractionHeuristics.analyzeStatic(page);
 
         // 3. Process Dynamic Interaction Logs (collected via injectPassiveObservers trigger)
         await new Promise(r => setTimeout(r, 1000)); // small buffer for delayed hydration/mutations
-        const dynamicIssues = InteractionHeuristics.analyzeLogs ? InteractionHeuristics.analyzeLogs(interactionLogs) : [];
+
+        // WIRE UP: Call the new async analyzeLogs method
+        // history is calculated from focus events
+        const dynamicIssues = InteractionHeuristics.analyzeLogsAsync ?
+            await InteractionHeuristics.analyzeLogsAsync(page, interactionLogs, history, 0, pageSource, logger) : [];
 
         // Format and Merge
         const heuristics = [...pageHeuristics, ...interactionIssues, ...dynamicIssues];
         const issues = [];
+
+        logger.info(`Heuristic engine results: Page=${pageHeuristics.length}, Static=${interactionIssues.length}, Dynamic=${dynamicIssues.length}`);
+        if (options.scanLog) options.scanLog.push(`Heuristic counts: Page=${pageHeuristics.length}, Static=${interactionIssues.length}, Dynamic=${dynamicIssues.length}`);
 
         heuristics.forEach(h => {
             issues.push({

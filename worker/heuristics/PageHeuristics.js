@@ -8,7 +8,7 @@ const HeuristicUtils = require('./HeuristicUtils');
 
 class PageHeuristics {
 
-    static async analyze(page, stepNum = 0, pageSource = '') {
+    static async analyze(page, history = [], stepNum = 0, pageSource = '') {
         const issues = [];
         try {
             issues.push(...await this.checkFocusOcclusion(page, null, stepNum, pageSource));
@@ -19,17 +19,22 @@ class PageHeuristics {
             issues.push(...await this.checkMotionActuation(page, stepNum));
             issues.push(...await this.checkTimedSession(page, stepNum));
             issues.push(...await this.checkVisualCaptcha(page, stepNum));
+
+            // NEW: Multi-step focus order analysis
+            if (history && history.length > 0) {
+                issues.push(...this.checkFocusOrder(history, stepNum, pageSource));
+            }
         } catch (e) {
             console.error('[PageHeuristics] Error during analyze:', e);
         }
         return issues;
     }
 
-    static checkFocusOrder(history, stepNum, pageSource = '') {
-        if (history.length < 2) return [];
+    static checkFocusOrder(historyObjects, stepNum, pageSource = '') {
+        if (historyObjects.length < 2) return [];
 
-        const current = history[history.length - 1];
-        const prev = history[history.length - 2];
+        const current = historyObjects[historyObjects.length - 1].target;
+        const prev = historyObjects[historyObjects.length - 2].target;
         const issues = [];
 
         let currentLineNumber = 0;
