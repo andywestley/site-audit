@@ -18,18 +18,29 @@ class HeuristicsScanner {
 
         // SYNC: Fetch any buffered logs from the client-side just in case some were missed by the async bridge
         try {
-            const bufferedLogs = await page.evaluate(() => window.__interactionLogs || []);
-            // Dedup or just merge safely
-            bufferedLogs.forEach(blog => {
-                if (!interactionLogs.some(l => l.timestamp === blog.timestamp && l.type === blog.type)) {
-                    interactionLogs.push(blog);
-                }
+            const bufferedLogs = await page.evaluate(() => {
+                const logs = window.__interactionLogs || [];
+                // Clear the logs on the client-side to prevent double-counting if run is called again
+                window.__interactionLogs = [];
+                return logs;
             });
+
+            if (bufferedLogs.length > 0) {
+                logger.info(`Fetched ${bufferedLogs.length} buffered logs from client-side.`);
+                bufferedLogs.forEach(blog => {
+                    // Dedup based on timestamp and type
+                    if (!interactionLogs.some(l => l.timestamp === blog.timestamp && l.type === blog.type)) {
+                        interactionLogs.push(blog);
+                    }
+                });
+            }
         } catch (e) {
-            logger.warn("Failed to fetch buffered interaction logs from page.");
+            logger.warn(`Failed to fetch buffered interaction logs: ${e.message}`);
         }
 
-        // Extract Focus History from logs for multi-step analysis
+        logger.info(`Final interaction log count for analysis: ${interactionLogs.length}`);
+
+        // Extract Focus History from logs for multi-step analysis (e.g. Keyboard Trap)
         const history = interactionLogs.filter(l => l.type === 'focus');
         const pageSource = await page.content();
 
@@ -39,20 +50,18 @@ class HeuristicsScanner {
         // 2. Static Interaction Heuristics (e.g. counting unlabeled interactive elements)
         const interactionIssues = await InteractionHeuristics.analyzeStatic(page);
 
-        // 3. Process Dynamic Interaction Logs (collected via injectPassiveObservers trigger)
-        await new Promise(r => setTimeout(r, 1000)); // small buffer for delayed hydration/mutations
-
         // WIRE UP: Call the new async analyzeLogs method
-        // history is calculated from focus events
-        const dynamicIssues = InteractionHeuristics.analyzeLogsAsync ?
-            await InteractionHeuristics.analyzeLogsAsync(page, interactionLogs, history, 0, pageSource, logger) : [];
+        const dynamicIssues = await InteractionHeuristics.analyzeLogsAsync(page, interactionLogs, history, 0, pageSource, logger);
 
         // Format and Merge
         const heuristics = [...pageHeuristics, ...interactionIssues, ...dynamicIssues];
         const issues = [];
 
         logger.info(`Heuristic engine results: Page=${pageHeuristics.length}, Static=${interactionIssues.length}, Dynamic=${dynamicIssues.length}`);
-        if (options.scanLog) options.scanLog.push(`Heuristic counts: Page=${pageHeuristics.length}, Static=${interactionIssues.length}, Dynamic=${dynamicIssues.length}`);
+        if (options.scanLog) {
+            options.scanLog.push(`Heuristic counts: Page=${pageHeuristics.length}, Static=${interactionIssues.length}, Dynamic=${dynamicIssues.length}`);
+            options.scanLog.push(`Interaction logs analyzed: ${interactionLogs.length} (${history.length} focus events)`);
+        }
 
         heuristics.forEach(h => {
             issues.push({

@@ -192,6 +192,12 @@
             attributeFilter: ['class', 'style', 'hidden', 'aria-expanded', 'aria-pressed', 'aria-selected', 'aria-checked']
         });
         console.log("Observer started on " + targetNode.tagName);
+
+        // INITIAL FOCUS CAPTURE
+        // Log current active element if it's already focused (e.g. auto-focus fields)
+        if (document.activeElement && document.activeElement !== document.body) {
+            logEvent('focus', document.activeElement);
+        }
     } else {
         console.error("Observer failed: No target node (body/html) found.");
     }
