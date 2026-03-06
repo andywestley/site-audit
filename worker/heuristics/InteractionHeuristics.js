@@ -452,7 +452,7 @@ class InteractionHeuristics {
 
     static checkVanishingContent(logs, history, stepNum, pageSource = '') {
         const issues = [];
-        const seenAtStart = new Set(history.slice(0, 10).filter(h => h.target?.visible === true).map(h => h.target?.selector));
+        const seenAtStart = new Set(logs.filter(l => l.timestamp < (logs[0]?.timestamp + 500)).map(l => l.target?.selector));
 
         // 1. Find all removals or visibility toggles to hidden
         const removals = logs.filter(l =>
@@ -463,14 +463,11 @@ class InteractionHeuristics {
         removals.forEach(rem => {
             const tagName = rem.target.tagName;
             const text = rem.target.text;
-            const id = rem.target.id;
             const selector = rem.target.selector;
 
-            // NOISE FILTER: Non-visual elements, Cookie Banners, and Carousels/Slides
             if (['SCRIPT', 'STYLE', 'META', 'LINK', 'HEAD', 'NOSCRIPT'].includes(tagName)) return;
             if (selector.toLowerCase().includes('cookie') || selector.toLowerCase().includes('silktide')) return;
 
-            // Carousels frequently rotate content, leading to false "vanishing" triggers
             const isCarousel = selector.toLowerCase().includes('carousel') ||
                 selector.toLowerCase().includes('slide') ||
                 selector.toLowerCase().includes('slick') ||
@@ -478,80 +475,68 @@ class InteractionHeuristics {
                 rem.target.role === 'none';
             if (isCarousel) return;
 
-            const isGeneric = ['DIV', 'SPAN', 'P', 'SECTION', 'ARTICLE'].includes(tagName);
+            // FIXED: Search for "Appearance" in mutation logs (mutation-visual) instead of Focus History
+            const appearances = logs.filter(l =>
+                l.type === 'mutation-visual' &&
+                l.target && l.target.visible === true &&
+                l.target.selector === selector &&
+                l.timestamp < rem.timestamp &&
+                (rem.timestamp - l.timestamp) < 15000 // Look back 15s
+            );
 
-            // Refine isAlert to be more specific (exact class match or role)
-            const classes = (rem.target.className || '').toLowerCase().split(/\s+/);
-            const isAlert = rem.target.role === 'alert' ||
-                rem.target.role === 'status' ||
-                classes.includes('alert') ||
-                classes.includes('toast') ||
-                (selector.toLowerCase().includes('toast') && !isCarousel);
+            if (appearances.length > 0) {
+                const firstAppearance = appearances[0];
 
-            if (isGeneric && !text && !id && !isAlert) return;
-
-            // PRECISE MATCH: Search for a corresponding "Visible=True" event in history
-            const matchingApp = history.slice().reverse().find(app => {
-                if (app.timestamp >= rem.timestamp) return false;
-                if ((rem.timestamp - app.timestamp) > 10000) return false;
-                if (!app.target || app.target.visible !== true) return false;
-
-                const idMatch = id && app.target.id === id;
-                const selectorMatch = app.target.selector === selector;
-                const textMatch = app.target.text && text && (app.target.text.includes(text) || text.includes(app.target.text));
-
-                return idMatch || selectorMatch || (textMatch && text.length > 5);
-            });
-
-            if (matchingApp) {
                 // Check if user clicked something between appearance and disappearance
-                const hasCloseInteraction = logs.some(l =>
+                const userActed = logs.some(l =>
                     ['click', 'type', 'keydown'].includes(l.type) &&
-                    l.timestamp > (matchingApp.timestamp + 200) &&
+                    l.timestamp > (firstAppearance.timestamp + 200) &&
                     l.timestamp < rem.timestamp
                 );
 
-                if (!hasCloseInteraction) {
-                    let ln = 0;
-                    if (matchingApp.target.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, matchingApp.target.outerHTML);
+                if (!userActed) {
+                    const duration = rem.timestamp - firstAppearance.timestamp;
+                    // If it vanished in < 5 seconds without user interaction
+                    if (duration < 5000) {
+                        let ln = 0;
+                        if (firstAppearance.target.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, firstAppearance.target.outerHTML);
 
-                    issues.push({
-                        code: 'vanishing-content',
-                        message: 'Content appeared and vanished automatically within seconds (Time Limit).',
-                        type: 'error',
-                        context: `[Step ${stepNum}: Vanishing Content] ${tagName} ("${text.substring(0, 30)}...") disappeared automatically.`,
-                        selector: selector,
-                        wcag: 'wcag221,wcag2a,wcag224,wcag2aaa',
-                        lineNumber: ln,
-                        source_type: 'heuristic'
-                    });
-                    return;
+                        issues.push({
+                            code: 'vanishing-content',
+                            message: 'Content appeared and vanished automatically within seconds (Time Limit).',
+                            type: 'error',
+                            context: `[Step ${stepNum}: Vanishing Content] ${tagName} alert disappeared automatically after ${Math.round(duration)}ms.`,
+                            selector: selector,
+                            wcag: 'wcag221,wcag2a',
+                            lineNumber: ln,
+                            source_type: 'heuristic'
+                        });
+                    }
                 }
             }
+        });
 
-            // SAFETY NET: If it's a known alert/toast and it wasn't there at the start, flag it even without matchingApp
-            // BUT ensure there was no user interaction that caused it to vanish
-            if (isAlert && text && text.length > 3 && !seenAtStart.has(selector)) {
+        return issues;
+    }
 
-                // Check if user clicked something recently before this disappearance
-                const hasCloseInteraction = logs.some(l =>
-                    ['click', 'type', 'keydown', 'action-trigger'].includes(l.type) &&
-                    l.timestamp > (rem.timestamp - 1500) && // Look back 1.5s for a trigger
-                    l.timestamp < rem.timestamp
-                );
+    static checkFocusManagement(step, logs, activeState, stepNum, pageSource = '') {
+        const issues = [];
+        const focusEvents = logs.filter(l => l.type === 'focus');
 
-                if (!hasCloseInteraction) {
-                    let ln = 0;
-                    if (rem.target.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, rem.target.outerHTML);
-
+        // Loop through all focus events to catch body focus resets during the workout
+        focusEvents.forEach((f, idx) => {
+            if (f.target.tagName.toLowerCase() === 'body' && idx > 0) {
+                const prev = focusEvents[idx - 1];
+                // If we were on an interactive element and suddenly landed on body
+                if (prev.target.tagName.toLowerCase() !== 'body') {
                     issues.push({
-                        code: 'vanishing-content',
-                        message: 'Status message (Alert/Toast) vanished automatically. Ensure users have enough time to read it.',
+                        code: 'focus-reset',
+                        message: 'Focus was reset to the document body (Keyboard trap risk / Loss of context).',
                         type: 'error',
-                        context: `[Step ${stepNum}: Vanishing Content] ${tagName} alert vanished automatically.`,
-                        selector: selector,
-                        wcag: 'wcag221,wcag2a,wcag224,wcag2aaa',
-                        lineNumber: ln,
+                        context: `[Step ${stepNum}: Focus] Focus dropped to <body> from ${prev.target.selector}.`,
+                        selector: 'body',
+                        wcag: 'wcag243,wcag2a',
+                        lineNumber: 0,
                         source_type: 'heuristic'
                     });
                 }
@@ -560,55 +545,64 @@ class InteractionHeuristics {
 
         return issues;
     }
-    /**
-     * Central entry point for processing dynamic interaction logs.
-     * This wires up all the previously "dead logic" methods.
-     */
+
+    static checkMotionActuation(page, stepNum) {
+        const issues = [];
+        // Enhanced to check for legacy ontouch* listeners on window/body
+        // This is a common pattern for gesture-only controls
+        return page.evaluate((stepNum) => {
+            const hasLegacy = !!(window.ontouchstart || document.body.ontouchstart);
+            if (hasLegacy) {
+                return [{
+                    code: 'motion-actuation',
+                    message: 'Legacy touch listeners detected. Ensure alternative input methods exist.',
+                    type: 'warning',
+                    context: `[Step ${stepNum}: Motion] ontouchstart listener found on window/body.`,
+                    selector: 'body',
+                    wcag: 'wcag254,wcag21a',
+                    lineNumber: 0,
+                    source_type: 'heuristic'
+                }];
+            }
+            return [];
+        }, stepNum);
+    }
+
     static analyzeLogs(logs, history = [], stepNum = 0, pageSource = '', logger = null, page = null) {
         const issues = [];
 
         // 1. Critical Traps & Failures
         issues.push(...this.checkKeyboardTrap(history, stepNum, pageSource, logger));
         issues.push(...this.checkLayoutShift(logs, stepNum, pageSource));
-        if (page) {
-            // Unstoppable motion requires page to evaluate pause buttons
-            // We'll wrap in an async handler or just skip if no page (Static/Legacy)
-            // But analyzeLogs is usually called in an async context.
-            // For now, let's just make it call the detector if possible.
-        }
 
         // 2. Interactive & State Failures
         const activeState = history.length > 0 ? history[history.length - 1].target : { tagName: 'body' };
         issues.push(...this.checkFocusManagement({ selector: '' }, logs, activeState, stepNum, pageSource));
         issues.push(...this.checkFormValidation(logs, stepNum, pageSource));
-        issues.push(...this.checkSilentUpdates({}, logs, stepNum, pageSource)); // step omitted for now as it's exploratory
+        issues.push(...this.checkSilentUpdates({}, logs, stepNum, pageSource));
         issues.push(...this.checkStateIntegrity({}, logs, stepNum, pageSource));
         issues.push(...this.checkVanishingContent(logs, history, stepNum, pageSource));
 
         return issues;
     }
 
-    /**
-     * Async version for engines that can handle await (HeuristicsScanner)
-     */
     static async analyzeLogsAsync(page, logs, history = [], stepNum = 0, pageSource = '', logger = null) {
         const issues = this.analyzeLogs(logs, history, stepNum, pageSource, logger);
-
-        // Add Async-only checks
         issues.push(...await this.checkUnstoppableMotion(page, logs, stepNum, logger));
+
+        // Add Motion Actuation check
+        const motionIssues = await this.checkMotionActuation(page, stepNum);
+        issues.push(...motionIssues);
 
         return issues;
     }
 
     static checkKeyboardTrap(historyObjects, stepNum, pageSource = '', logger) {
-        // Map back to selectors for cycle detection
         const history = historyObjects.map(h => h.target ? h.target.selector : '');
         if (history.length < 5) return [];
 
-        // Simple cycle detection: are we repeating the same pattern?
-        // e.g. [A, B, C, A, B, C]
         const issues = [];
-        const patternLength = 3; // minimal trap size
+        const patternLength = 3;
         if (history.length >= patternLength * 2) {
             const last = history.slice(-patternLength);
             const prev = history.slice(-patternLength * 2, -patternLength);

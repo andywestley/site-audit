@@ -144,22 +144,46 @@ class Scanner {
                     if (options.scanLog) options.scanLog.push(`Injecting interaction observers...`);
                     await HeuristicsScanner.setupInteractionObserver(page, interactionLogs);
 
-                    // --- INTERACTIVITY WORKOUT (Exploratory) ---
-                    if (options.scanLog) options.scanLog.push(`Performing interactivity workout (exploratory)...`);
+                    // --- ACTIVE INTERACTIVITY WORKOUT (Exploratory) ---
+                    if (options.scanLog) options.scanLog.push(`Performing active interactivity workout (exploratory)...`);
                     try {
-                        // 1. Give the page a moment to settle
                         await new Promise(r => setTimeout(r, 1000));
 
-                        // 2. Perform a set of Tab presses to generate focus history for Keyboard Trap detection
-                        // 10 tabs is enough to detect a cycle of up to 5 elements twice.
+                        // 1. Tabbing Phase (Keyboard Traps)
                         for (let i = 0; i < 10; i++) {
                             await page.keyboard.press('Tab');
                             await new Promise(r => setTimeout(r, 150));
                         }
 
-                        // 3. Wait for background mutations (Carousels, Toasts, Layout Shifts)
-                        // 4 seconds ensures we cross the 2.5s motion detection threshold reliably.
-                        await new Promise(r => setTimeout(r, 4000));
+                        // 2. Interaction Phase (Silent Updates, State Mismatches)
+                        // Find elements that look like interactive controls but aren't navigation links
+                        const interactors = await page.evaluate(() => {
+                            const btns = Array.from(document.querySelectorAll('button, [role="button"], .btn, .button')).slice(0, 3);
+                            const inputs = Array.from(document.querySelectorAll('input:not([type="hidden"]), select, textarea')).slice(0, 2);
+
+                            const getSel = (el) => (el.id ? '#' + el.id : (el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase()));
+
+                            return [
+                                ...btns.map(b => ({ selector: getSel(b), type: 'click' })),
+                                ...inputs.map(i => ({ selector: getSel(i), type: 'type' }))
+                            ];
+                        });
+
+                        for (const inter of interactors) {
+                            try {
+                                if (inter.type === 'click') {
+                                    await page.click(inter.selector);
+                                } else {
+                                    await page.type(inter.selector, 'Exploratory Test');
+                                }
+                                await new Promise(r => setTimeout(r, 800)); // wait for response
+                            } catch (e) { /* skip individual failed interactions */ }
+                        }
+
+                        // 3. Settling Phase (Motion, Vanishing Content)
+                        // 4.5 seconds to ensure we catch 2.5s motion and 4s vanishing toasts
+                        await new Promise(r => setTimeout(r, 4500));
+
                     } catch (workoutErr) {
                         logger.warn(`Interactivity workout failed: ${workoutErr.message}`);
                     }

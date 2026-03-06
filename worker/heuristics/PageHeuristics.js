@@ -43,21 +43,17 @@ class PageHeuristics {
         }
 
         // 1. Visual Order Check (Significant Upward Jump)
-        // Ignoring small jumps (flex-wrap/grid rows) -> Threshold 50px?
+        // Ignoring small unintentional shifts (line-height/border variations) -> Threshold 40px.
         if (current.rect && prev.rect) {
             // If we jumped UP significantly (y decreases)
-            if (current.rect.y < (prev.rect.y - 50)) {
-                // Ensure it's not just a column wrap (x also changed significantly?)
-                // Actually, strict top-to-bottom usually implies you don't jump UP.
-                // Exception: Multi-column layouts where you finish col 1 and go to top of col 2.
-                // We'll treat this as a warning for review.
+            if (current.rect.y < (prev.rect.y - 40)) {
                 issues.push({
                     code: 'focus-order-visual',
-                    message: 'Focus jumped significantly upwards (visual discontinuity). Check reading order.',
+                    message: 'Visual Reading Order Discontinuity: Focus jumped significantly upwards.',
                     type: 'warning',
-                    context: `[Step ${stepNum}: Focus Order] Focus moved UP from Y=${Math.round(prev.rect.y)} to Y=${Math.round(current.rect.y)} (gap > 50px).`,
+                    context: `[Step ${stepNum}: Focus Order] Focus moved UP from Y=${Math.round(prev.rect.y)} to Y=${Math.round(current.rect.y)} (gap > 40px).`,
                     selector: current.selector,
-                    wcag: 'wcag132,wcag2a', // Meaningful Sequence
+                    wcag: 'wcag132,wcag21a',
                     lineNumber: currentLineNumber,
                     source_type: 'heuristic'
                 });
@@ -65,32 +61,26 @@ class PageHeuristics {
         }
 
         // 2. Tabindex Check
-        // If previous had specific positive tabindex, and current differs wildly?
-        // Or if current has positive tabindex and it's NOT 0.
-        // Simple check: Mixed usage.
         const curIdx = parseInt(current.tabindex || '0', 10);
         const prevIdx = parseInt(prev.tabindex || '0', 10);
 
         if (curIdx > 0 || prevIdx > 0) {
-            // If we moved from positive to 0 (default), it usually means we fell off the explicitly ordered list checks
-            // back to the start of the DOM?
             if (curIdx === 0 && prevIdx > 0) {
                 issues.push({
                     code: 'focus-order-tabindex',
-                    message: 'Focus dropped from positive tabindex to natural order (0). This often resets navigation to the top of the page.',
+                    message: 'Tabindex Reset: Focus dropped from positive index to natural order (0).',
                     type: 'error',
-                    context: `[Step ${stepNum}: Focus Order] Tabindex changed from ${prevIdx} to 0.`,
+                    context: `[Step ${stepNum}: Focus Order] Tabindex changed from ${prevIdx} to 0, resetting exploration loop.`,
                     selector: current.selector,
                     wcag: 'wcag243,wcag2a',
                     lineNumber: currentLineNumber,
                     source_type: 'heuristic'
                 });
             }
-            // If we moved backwards in tabindex?
             if (curIdx > 0 && curIdx < prevIdx) {
                 issues.push({
                     code: 'focus-order-tabindex',
-                    message: 'Focus moved to a lower positive tabindex (Illogical Order).',
+                    message: 'Illogical Tabindex Order: Focus moved to a lower positive index.',
                     type: 'error',
                     context: `[Step ${stepNum}: Focus Order] Tabindex decreased from ${prevIdx} to ${curIdx}.`,
                     selector: current.selector,
