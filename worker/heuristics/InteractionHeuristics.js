@@ -602,6 +602,30 @@ class InteractionHeuristics {
 
     static checkKeyboardTrap(historyObjects, stepNum, pageSource = '', logger) {
         // Map back to selectors for cycle detection
-        // FIXED: property path was wrong (h.selector -> h.target.selector)
         const history = historyObjects.map(h => h.target ? h.target.selector : '');
-        ```
+        if (history.length < 5) return [];
+
+        // Simple cycle detection: are we repeating the same pattern?
+        // e.g. [A, B, C, A, B, C]
+        const issues = [];
+        const patternLength = 3; // minimal trap size
+        if (history.length >= patternLength * 2) {
+            const last = history.slice(-patternLength);
+            const prev = history.slice(-patternLength * 2, -patternLength);
+            if (JSON.stringify(last) === JSON.stringify(prev) && last[0] !== '') {
+                issues.push({
+                    code: 'keyboard-trap',
+                    message: 'Keyboard Trap detected: User is stuck in a focus loop.',
+                    type: 'error',
+                    context: `[Step ${stepNum}: Focus Trap] Cycle detected: ${last.join(' -> ')}`,
+                    selector: last[0],
+                    wcag: 'wcag212,wcag21a',
+                    source_type: 'heuristic'
+                });
+            }
+        }
+        return issues;
+    }
+}
+
+module.exports = InteractionHeuristics;
