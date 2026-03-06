@@ -1,4 +1,13 @@
 <?php
+/**
+ * Page Overview Dashboard.
+ *
+ * Summary dashboard for a specific page, showing score distribution 
+ * and key findings from all analysis engines.
+ * 
+ * @package FourCore\UI\Site
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../boot.php';
 
 $page_id = $_GET['page_id'] ?? null;

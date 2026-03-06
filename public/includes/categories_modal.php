@@ -1,3 +1,12 @@
+<?php
+/**
+ * @file categories_modal.php
+ * @description Modal explaining the Trinity scoring categories and weights.
+ * 
+ * @package FourCore\UI\Partials
+ * @author  FourCore
+ */
+?>
 <!-- Categories Documentation Modal -->
 <div class="modal fade" id="categoriesModal" tabindex="-1" aria-labelledby="categoriesModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-scrollable">

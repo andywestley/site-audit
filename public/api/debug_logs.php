@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file debug_logs.php
+ * @description API for retrieving and tailing application and worker log files.
+ * 
+ * @package FourCore\API\Debug
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../includes/init.php';
 
 // Auth check same as debug_data.php

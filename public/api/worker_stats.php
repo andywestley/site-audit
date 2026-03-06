@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file worker_stats.php
+ * @description API for retrieving real-time health and performance metrics for background workers.
+ * 
+ * @package FourCore\API\Jobs
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
 use App\WorkerRepository;

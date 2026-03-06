@@ -1,3 +1,9 @@
+/**
+ * @file interaction-observer.js
+ * @description Client-side script injected into Puppyeteer pages to observe and log DOM mutations, focus changes, and user interactions.
+ * @author FourCore
+ * @addtogroup Worker_Heuristics
+ */
 (function () {
     if (window.__interactionObserverInstalled) return;
     window.__interactionObserverInstalled = true;

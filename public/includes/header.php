@@ -1,4 +1,13 @@
 <?php
+/**
+ * Shared UI Header.
+ *
+ * Standard HTML header including authentication checks, breadcrumbs, 
+ * meta tags, and critical CSS/JS resource links.
+ * 
+ * @package FourCore\UI
+ * @author  FourCore
+ */
 use App\Database;
 use App\Auth;
 

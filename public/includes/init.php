@@ -1,5 +1,14 @@
 <?php
 /**
+ * Global Initialization.
+ *
+ * Shared initialization script that sets up error logging, 
+ * the Composer autoloader, and project-wide utility functions.
+ * 
+ * @package FourCore\Core
+ * @author  FourCore
+ */
+/**
  * Global Initialization Script
  * - Sets up error logging to central file
  * - Includes Composer autoloader

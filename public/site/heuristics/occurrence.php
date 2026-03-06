@@ -1,4 +1,13 @@
 <?php
+/**
+ * Heuristic Occurrence Detailed View.
+ *
+ * View for a specific instance of a heuristic violation, providing 
+ * detailed technical context and remediation guidance.
+ * 
+ * @package FourCore\UI\Site
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../boot.php';
 
 $page_id = $_GET['page_id'] ?? null;

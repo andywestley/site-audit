@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file server_check.php
+ * @description API for diagnostic checks of the server environment, including PHP extensions and write permissions.
+ * 
+ * @package FourCore\API\Admin
+ * @author  FourCore
+ */
 header('Content-Type: text/plain');
 
 echo "Server Capability Check: API MODE\n";

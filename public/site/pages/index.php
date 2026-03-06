@@ -1,9 +1,11 @@
 <?php
 /**
- * @file index.php (Site Pages)
- * @description Controller for the site-specific page list. Handles page filtering, sorting, and bulk actions.
+ * Site Pages Catalog.
+ *
+ * Controller for the site-specific pages searchable catalog. Supports 
+ * searching, sorting, and filtering based on scan status.
  * 
- * @package FourCore\UI
+ * @package FourCore\UI\Site
  * @author  FourCore
  */
 

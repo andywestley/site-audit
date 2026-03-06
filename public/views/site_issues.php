@@ -1,4 +1,12 @@
 <?php
+/**
+ * @file site_issues.php
+ * @description Primary view for the site-wide issue list, categorized by WCAG criteria and severity.
+ * 
+ * @package FourCore\UI\Views
+ * @author  FourCore
+ */
+
 $sort = $_GET['sort'] ?? 'total_count';
 $dir = $_GET['dir'] ?? 'DESC';
 

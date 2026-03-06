@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file debug_data.php
+ * @description Debug utility API for database inspection, schema retrieval, and raw query execution. Primarily used for remote diagnostics.
+ * 
+ * @package FourCore\API\Debug
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../includes/init.php';
 
 use App\Database;

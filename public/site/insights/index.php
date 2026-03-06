@@ -1,4 +1,13 @@
 <?php
+/**
+ * Insights Dashboard.
+ *
+ * Controller for the Insights Engine view. Lists all automated 
+ * insights and suggestions for the site.
+ * 
+ * @package FourCore\UI\Site
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../boot.php';
 
 $view = 'insights';

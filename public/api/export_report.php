@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file export_report.php
+ * @description API for exporting detailed accessibility audit reports in various formats (HTML, Markdown, CSV).
+ * 
+ * @package FourCore\API\Export
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
 use App\TemplateRenderer;

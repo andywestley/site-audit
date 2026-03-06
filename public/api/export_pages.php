@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file export_pages.php
+ * @description API for exporting the full list of discovered/scanned pages for a site as a CSV file.
+ * 
+ * @package FourCore\API\Export
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
 use App\ReportRepository;

@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file detect_cookies.php
+ * @description API endpoint for ad-hoc cookie consent platform detection. Orchestrates the worker/cli_detect_cookies.js script.
+ * 
+ * @package FourCore\API
+ * @author  FourCore
+ */
 // API: Ad-hoc Cookie Detection
 // Wrapper for worker/cli_detect_cookies.js
 

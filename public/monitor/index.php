@@ -1,4 +1,13 @@
 <?php
+/**
+ * System Monitoring Dashboard.
+ *
+ * Background worker monitor dashboard. Tracks queue depth, 
+ * worker heartbeats, and system resource usage.
+ * 
+ * @package FourCore\UI\Monitor
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../vendor/autoload.php';
 
 // Enable error reporting for debugging

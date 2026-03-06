@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file site_pages_render.php
+ * @description AJAX endpoint for rendering the site pages table dynamically with new filters or sorting.
+ * 
+ * @package FourCore\UI\Partials
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 use App\ReportRepository;

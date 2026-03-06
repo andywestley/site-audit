@@ -1,9 +1,11 @@
 <?php
 /**
- * @file settings.php
- * @description Controller for managing site-specific settings, including scan frequency, discovery modes, and reporting metadata.
+ * Site Settings Controller.
+ *
+ * UI for managing site-specific configuration, scan targets, 
+ * and compliance mandates.
  * 
- * @package FourCore\UI
+ * @package FourCore\UI\Site
  * @author  FourCore
  */
 

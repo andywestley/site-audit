@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file debug_screenshots.php
+ * @description API for listing and serving screenshots stored in the temporary assets directory.
+ * 
+ * @package FourCore\API\Debug
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../includes/init.php';
 
 use App\Database;

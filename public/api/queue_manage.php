@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file queue_manage.php
+ * @description API for managing the page scan queue, including bulk prioritization and removal.
+ * 
+ * @package FourCore\API\Queue
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
 

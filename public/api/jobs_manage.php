@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file jobs_manage.php
+ * @description API for administrative actions on background jobs, such as pausing, resuming, or clearing worker slots.
+ * 
+ * @package FourCore\API\Jobs
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
 use App\WorkerRepository;

@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file update_schedule.php
+ * @description API for modifying or creating scan schedules for specific sites.
+ * 
+ * @package FourCore\API\Schedules
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 

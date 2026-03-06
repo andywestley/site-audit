@@ -2,9 +2,10 @@
 /**
  * @file StatsRepository.php
  * @description Manages historical data, snapshots, and statistical aggregation for sites and pages.
- * 
+ * Supports real-time scoring via live snapshot generation.
  * @package FourCore\Repositories
  * @author  FourCore
+ * @addtogroup App_Core
  */
 
 namespace App;

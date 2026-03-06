@@ -2,10 +2,11 @@
 /**
  * @file ReportRepository.php
  * @description Facade Repository that delegates to domain-specific Repositories/Services.
- * Keeps consumers (site.php, etc) working without change.
+ * Part of the modular 3-layer architecture: Repositories (Data) -> Controllers (Logic) -> Views (UI).
  * 
  * @package FourCore\Repositories
  * @author  FourCore
+ * @addtogroup App_Core
  */
 
 namespace App;

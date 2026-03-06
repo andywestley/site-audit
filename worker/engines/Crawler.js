@@ -1,3 +1,9 @@
+/**
+ * @file Crawler.js
+ * @description Web crawler engine for automated site discovery. Follows robots.txt and sitemap structures.
+ * @author FourCore
+ * @addtogroup Worker_Engines
+ */
 const puppeteer = require('puppeteer');
 const axios = require('axios');
 const robotsParser = require('robots-parser');

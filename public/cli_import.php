@@ -1,9 +1,10 @@
 <?php
 /**
- * @file cli_import.php
- * @description CLI controller for automated sitemap imports and crawler triggers.
+ * CLI Discovery Controller.
+ *
+ * CLI controller for automated sitemap imports and crawler triggers.
  * 
- * @package FourCore\API
+ * @package FourCore\Core
  * @author  FourCore
  */
 

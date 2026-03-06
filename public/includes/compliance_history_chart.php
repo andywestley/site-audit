@@ -1,5 +1,12 @@
 <?php
 /**
+ * @file compliance_history_chart.php
+ * @description Reusable chart component for displaying accessibility compliance trends over time.
+ * 
+ * @package FourCore\UI\Charts
+ * @author  FourCore
+ */
+/**
  * Modular Compliance History Chart Component
  * @param string $chartId Unique ID for the canvas
  * @param array $labels Labels for the X-axis (strings)

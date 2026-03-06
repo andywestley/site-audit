@@ -1,4 +1,13 @@
 <?php
+/**
+ * Interactive Journey Builder.
+ *
+ * Visual builder for user journeys. Supports manual step creation 
+ * and Chrome DevTools Recorder JSON imports.
+ * 
+ * @package FourCore\UI
+ * @author  FourCore
+ */
 require_once 'includes/init.php';
 
 use App\JourneyRepository;

@@ -1,4 +1,13 @@
 <?php
+/**
+ * Insight Occurrence Detailed View.
+ *
+ * View for a specific instance of an insight, providing contextual 
+ * examples and technical details.
+ * 
+ * @package FourCore\UI\Site
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../boot.php';
 
 $page_id = $_GET['page_id'] ?? null;

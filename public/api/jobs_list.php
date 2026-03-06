@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file jobs_list.php
+ * @description API for retrieving a paginated list of background worker jobs and their current statuses.
+ * 
+ * @package FourCore\API\Jobs
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
 use App\WorkerRepository;

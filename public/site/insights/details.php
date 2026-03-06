@@ -1,4 +1,13 @@
 <?php
+/**
+ * Insights Detail Page.
+ *
+ * Detailed view for a specific insight, including rationale 
+ * and suggested remediations.
+ * 
+ * @package FourCore\UI\Site
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../includes/init.php';
 use App\Database;
 use App\ReportRepository;

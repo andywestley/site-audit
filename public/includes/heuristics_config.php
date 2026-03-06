@@ -1,6 +1,10 @@
 <?php
 /**
- * Shared Heuristic Definitions (JSON Wrapper)
+ * @file heuristics_config.php
+ * @description Centralized configuration loader for heuristic definitions.
+ * 
+ * @package FourCore\Core
+ * @author  FourCore
  */
 $jsonPath = __DIR__ . '/../../config/heuristics.json';
 if (!file_exists($jsonPath)) {

@@ -1,4 +1,13 @@
 <?php
+/**
+ * Journey Step Detail View.
+ *
+ * Detailed analyst view for a single step within a user journey, 
+ * providing interaction logs and speech announcements.
+ * 
+ * @package FourCore\UI\Site
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../includes/init.php';
 
 use App\JourneyRepository;

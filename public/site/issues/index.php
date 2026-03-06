@@ -1,4 +1,13 @@
 <?php
+/**
+ * Issues Dashboard.
+ *
+ * Controller for the site-wide issues list. Supports filtering, 
+ * sorting, and pagination of discovered violations.
+ * 
+ * @package FourCore\UI\Site
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../boot.php';
 
 $view = 'issues';

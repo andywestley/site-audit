@@ -1,3 +1,14 @@
+<?php
+/**
+ * Site Overview Component.
+ *
+ * Dashboard view providing a high-level summary of a site's 
+ * accessibility health using the Trinity scoring model.
+ * 
+ * @package FourCore\UI\Views
+ * @author  FourCore
+ */
+?>
 <div class="card-header bg-white">
     <h5 class="mb-0">Accessibility Health Overview</h5>
 </div>

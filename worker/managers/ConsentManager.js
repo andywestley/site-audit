@@ -1,3 +1,8 @@
+/**
+ * @file ConsentManager.js
+ * @description Handles cookie consent banner detection and suppression during scans.
+ * @author FourCore
+ */
 const Logger = require('../../Logger');
 const logger = new Logger();
 const CookieDetector = require('../heuristics/CookieDetector');

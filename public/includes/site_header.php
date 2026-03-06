@@ -1,3 +1,12 @@
+<?php
+/**
+ * @file site_header.php
+ * @description Context-specific site header with navigation between overview, issues, pages, journeys, heuristics, and insights.
+ * 
+ * @package FourCore\UI\Partials
+ * @author  FourCore
+ */
+?>
 <!-- Navigation -->
 <ul class="nav nav-pills mb-4">
     <li class="nav-item">

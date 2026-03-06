@@ -1,3 +1,14 @@
+<?php
+/**
+ * Shared UI Footer.
+ *
+ * Contains closing HTML tags, copyright information, and 
+ * script inclusions for project-wide JS resources.
+ * 
+ * @package FourCore\UI
+ * @author  FourCore
+ */
+?>
     </main>
     <footer class="bg-white border-top mt-5 py-3">
         <div class="container text-center text-muted">

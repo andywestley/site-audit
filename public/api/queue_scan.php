@@ -1,9 +1,9 @@
 <?php
 /**
  * @file queue_scan.php
- * @description API endpoint to queue scans for sites, individual pages, or user journeys.
+ * @description Primary API for triggering new site scans, handling crawl depth and engine selection.
  * 
- * @package FourCore\API
+ * @package FourCore\API\Queue
  * @author  FourCore
  */
 

@@ -1,4 +1,12 @@
-<?php if ($view === 'issues' || $view === 'pages' || $view === 'journeys' || $view === 'heuristics' || $view === 'insights'): ?>
+<?php
+/**
+ * @file site_dashboard.php
+ * @description Dynamic dashboard rendering logic. Aggregates and displays metrics for issues, pages, journeys, and heuristics based on the active view.
+ * 
+ * @package FourCore\UI\Partials
+ * @author  FourCore
+ */
+if ($view === 'issues' || $view === 'pages' || $view === 'journeys' || $view === 'heuristics' || $view === 'insights'): ?>
     <?php if ($view === 'insights'): ?>
         <?php
         $pages = $pages ?? $repo->getPagesWithLighthouse($site_id);

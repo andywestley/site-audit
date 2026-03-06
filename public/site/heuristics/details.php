@@ -1,4 +1,13 @@
 <?php
+/**
+ * Heuristics Detail Page.
+ *
+ * Detailed view for a specific heuristic violation, including 
+ * historical context and impact analysis.
+ * 
+ * @package FourCore\UI\Site
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../includes/init.php';
 use App\Database;
 use App\ReportRepository;

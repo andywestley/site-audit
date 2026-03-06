@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file occurrence.php
+ * @description View for a specific instance of an accessibility issue on a page, including visual overlays and remediation code.
+ * 
+ * @package FourCore\Site\Issues
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../boot.php';
 
 $page_id = $_GET['page_id'] ?? null;

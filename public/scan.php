@@ -1,7 +1,8 @@
 <?php
 /**
- * @file scan.php
- * @description Ad-hoc utility for manual sitemap parsing and page discovery.
+ * Manual Page Discovery.
+ *
+ * Ad-hoc utility for manual sitemap parsing and page discovery.
  * 
  * @package FourCore\UI
  * @author  FourCore

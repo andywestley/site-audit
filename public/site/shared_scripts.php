@@ -1,3 +1,12 @@
+<?php
+/**
+ * @file shared_scripts.php
+ * @description Shared JavaScript components and UI logic for site views, including score breakdown modals and chart initializations.
+ * 
+ * @package FourCore\Site
+ * @author  FourCore
+ */
+?>
 <!-- Global JS Dependencies -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 

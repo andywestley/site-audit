@@ -1,3 +1,8 @@
+/**
+ * @file LighthouseScanner.js
+ * @description Performance, SEO, and Best Practice engine using Google Lighthouse. Translates LH audits into system-compatible issues.
+ * @author FourCore
+ */
 const lighthouse = require('lighthouse').default || require('lighthouse');
 const crypto = require('crypto');
 const Logger = require('../../Logger');

@@ -1,4 +1,13 @@
 <?php
+/**
+ * Issues Detail Page.
+ *
+ * Detailed view for a specific accessibility violation, showing 
+ * affected pages and historical trends.
+ * 
+ * @package FourCore\UI\Site
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../includes/init.php';
 use App\Database;
 use App\ReportRepository;

@@ -1,15 +1,16 @@
 <?php
 /**
- * REUSABLE PARTIAL: Issue Visualization Card
- * Example Usage:
- * require 'includes/issue_card_visuals.php';
+ * @file issue_card_visuals.php
+ * @description REUSABLE PARTIAL: Issue Visualization Card. Handles overlays for screenshots, contrast previews, and heading maps.
  * 
- * Expected Variables:
- * $issue (array) - The issue data
- * $screenshotPath (string|null) - Main screenshot for overlays
- * $extraScreenshots (array) - Optional ['mobile' => path, 'spacing' => path, 'desktop' => path]
- * $url (string) - Context URL
- * $uniqueId (string) - ID suffix for tabs/modals
+ * @package FourCore\UI\Partials
+ * @author  FourCore
+ * 
+ * @var array  $issue           The issue data
+ * @var string $screenshotPath  Main screenshot for overlays
+ * @var array  $extraScreenshots Optional ['mobile' => path, 'spacing' => path, 'desktop' => path]
+ * @var string $url             Context URL
+ * @var string $uniqueId        ID suffix for tabs/modals
  */
 
 // 1. PARSE CONTEXT & DETAILS

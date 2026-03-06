@@ -2,9 +2,10 @@
 /**
  * @file PageRepository.php
  * @description Manages database operations for individual pages and user journeys.
- * 
+ * Part of the modular 3-layer architecture: Repositories (Data) -> Controllers (Logic) -> Views (UI).
  * @package FourCore\Repositories
  * @author  FourCore
+ * @addtogroup App_Core
  */
 
 namespace App;

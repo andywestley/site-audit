@@ -1,14 +1,19 @@
 <?php
 /**
- * Reusable Section Header Branding
- * Variables:
- * @var string $view (overview, issues, pages, journeys, heuristics, insights)
- * @var array $site
- * @var string|null $title (optional override)
- * @var string|null $subtitle (optional override)
- * @var string|null $btnStyle (light/dark)
- * @var string|null $rightContent (HTML for the top right section next to branding)
- * @var string|null $bottomContent (HTML for the bottom right section)
+ * Section Header Component.
+ *
+ * Standardized header branding and navigation for all site sections, 
+ * including contextual colors and action buttons.
+ * 
+ * @package FourCore\UI\Views
+ * @author  FourCore
+ * 
+ * @var string      $view          (overview, issues, pages, journeys, heuristics, insights)
+ * @var array       $site
+ * @var string|null $title         (optional override)
+ * @var string|null $subtitle      (optional override)
+ * @var string|null $btnStyle      (light/dark)
+ * @var string|null $rightContent  (HTML for the top right section next to branding)
  */
 
 $engineBranding = [

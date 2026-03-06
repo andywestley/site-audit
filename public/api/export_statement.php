@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file export_statement.php
+ * @description Comprehensive API for generating accessibility statements in HTML, PDF, or Word formats. Handles complex data aggregation and template rendering.
+ * 
+ * @package FourCore\API\Export
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../includes/init.php';
 
 use App\Database;

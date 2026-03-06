@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file debug_runner.php
+ * @description API endpoint for triggering specialized debug scripts or experiments.
+ * 
+ * @package FourCore\API\Debug
+ * @author  FourCore
+ */
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);

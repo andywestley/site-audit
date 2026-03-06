@@ -1,5 +1,12 @@
 <?php
 /**
+ * @file site_form.php
+ * @description Comprehensive form view for adding and editing site configurations, including scan settings and reporting metadata.
+ * 
+ * @package FourCore\UI\Views
+ * @author  FourCore
+ */
+/**
  * Shared Site Form View
  * Required Variables:
  * @param array $site - Site data array

@@ -1,3 +1,9 @@
+/**
+ * @file PageHeuristics.js
+ * @description Evaluates page-level accessibility heuristics like focus visibility, occlusion, and visual CAPTCHAs.
+ * @author FourCore
+ * @addtogroup Worker_Heuristics
+ */
 const HeuristicUtils = require('./HeuristicUtils');
 
 class PageHeuristics {

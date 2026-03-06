@@ -2,9 +2,9 @@
 /**
  * @file Database.php
  * @description SQLite database wrapper with foreign key and regex support.
- * 
  * @package FourCore\Core
  * @author  FourCore
+ * @addtogroup App_Core
  */
 
 namespace App;

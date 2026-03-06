@@ -1,16 +1,20 @@
 <?php
 /**
- * Shared Issue/Occurrence View
- * Variables expected:
- * @var array $page
- * @var array $issues
- * @var string $code
- * @var bool $isJourney
- * @var int|null $journeyId
- * @var string $backUrl
- * @var string $lensLabel
- * @var array $chartLabels (optional)
- * @var array $chartDatasets (optional)
+ * @file issue_occurrence_view.php
+ * @description View fragment for displaying a specific occurrence of an accessibility issue, including selectors, snippets, and context.
+ * 
+ * @package FourCore\UI\Views
+ * @author  FourCore
+ * 
+ * @var array       $page
+ * @var array       $issues
+ * @var string      $code
+ * @var bool        $isJourney
+ * @var int|null    $journeyId
+ * @var string      $backUrl
+ * @var string      $lensLabel
+ * @var array|null  $chartLabels
+ * @var array|null  $chartDatasets
  */
 
 $firstIssue = $issues[0];

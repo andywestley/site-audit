@@ -1,4 +1,13 @@
 <?php
+/**
+ * User Login and Authentication.
+ *
+ * Handles session creation, "Remember Me" functionality, and redirection 
+ * after successful login. Part of the core security layer.
+ * 
+ * @package FourCore\UI
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../vendor/autoload.php';
 use App\Database;
 use App\Auth;

@@ -1,4 +1,13 @@
 <?php
+/**
+ * Journey Step Issue Occurrence.
+ *
+ * View for a specific instance of an accessibility issue within a 
+ * journey step, including visual context.
+ * 
+ * @package FourCore\UI\Site
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../boot.php';
 
 $journey_id = $_GET['journey_id'] ?? null;

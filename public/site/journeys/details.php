@@ -1,4 +1,13 @@
 <?php
+/**
+ * Journey Detail Report.
+ *
+ * Comprehensive report for a specific user journey, aggregating 
+ * accessibility issues across all interaction steps.
+ * 
+ * @package FourCore\UI\Site
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../includes/init.php';
 
 use App\JourneyRepository;

@@ -1,7 +1,9 @@
 <?php
 /**
- * @file index.php
- * @description Application dashboard. Displays a summary of all monitored sites and their accessibility scores.
+ * Application Dashboard.
+ *
+ * Displays a summary of all monitored sites, their accessibility scores, 
+ * and recent scan activity. Aggregates data from core repositories.
  * 
  * @package FourCore\UI
  * @author  FourCore

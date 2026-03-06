@@ -1,5 +1,12 @@
 <?php
 /**
+ * @file site_heuristics.php
+ * @description View for displaying heuristic analysis results and interaction friction points.
+ * 
+ * @package FourCore\UI\Views
+ * @author  FourCore
+ */
+/**
  * Heuristic Master List
  * This defines all observable heuristics the system checks for.
  */

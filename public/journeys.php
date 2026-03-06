@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file journeys.php
+ * @description Management dashboard for site-specific user journeys and interactivity testing profiles.
+ * 
+ * @package FourCore\UI
+ * @author  FourCore
+ */
 require_once 'includes/init.php';
 
 use App\JourneyRepository;

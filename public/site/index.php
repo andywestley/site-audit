@@ -1,4 +1,14 @@
 <?php
+/**
+ * Site Overview Dashboard.
+ *
+ * Main site-specific dashboard view. Displays compliance scores, 
+ * historical trends, and summary metrics for the selected site.
+ * 
+ * @package FourCore\UI\Site
+ * @namespace FourCore\UI\Site
+ * @author  FourCore
+ */
 require_once __DIR__ . '/boot.php';
 
 $view = 'overview';

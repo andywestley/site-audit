@@ -1,3 +1,12 @@
+<?php
+/**
+ * @file site_journeys.php
+ * @description View for listing and managing user journeys and their associated accessibility scores.
+ * 
+ * @package FourCore\UI\Views
+ * @author  FourCore
+ */
+?>
 <div class="card-body">
     <div class="d-flex justify-content-between align-items-center mb-3">
 

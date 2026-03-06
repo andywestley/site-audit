@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file index.php
+ * @description In-depth viewer for a specific scan result, showing raw logs, step-by-step interaction data, and system metrics for a single job instance.
+ * 
+ * @package FourCore\Monitor\Job
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../../vendor/autoload.php';
 use App\Database;
 

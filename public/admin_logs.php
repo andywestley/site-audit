@@ -1,4 +1,13 @@
 <?php
+/**
+ * Admin Log Viewer.
+ *
+ * Log viewer for system administrators. Provides real-time tailing of 
+ * worker, crawler, and PHP error logs.
+ * 
+ * @package FourCore\UI\Admin
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../vendor/autoload.php';
 
 // Simple Tail Function

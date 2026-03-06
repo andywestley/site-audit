@@ -1,4 +1,13 @@
 <?php
+/**
+ * Visual Issue Highlighter.
+ *
+ * Proxies target pages and injects highlighting scripts to overlay 
+ * accessibility violations in situ.
+ * 
+ * @package FourCore\UI
+ * @author  FourCore
+ */
 // Simple proxy to show page content with injected highlighting script
 $url = $_GET['url'] ?? null;
 $selector = $_GET['selector'] ?? null;

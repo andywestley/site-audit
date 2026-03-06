@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file schedules.php
+ * @description API for retrieving a list of automated scan schedules across all sites.
+ * 
+ * @package FourCore\API\Schedules
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 

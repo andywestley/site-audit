@@ -1,4 +1,9 @@
 /**
+ * @file InteractivityScore.js
+ * @description Logic for calculating a page's "Interactivity Score" based on the density of interactive elements and script complexity.
+ * @author FourCore
+ */
+/**
  * Shared scoring rules and weights.
  */
 const SCORING_RULES = {

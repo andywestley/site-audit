@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file inspector.php
+ * @description API for retrieving raw issue data and contextual source code for the frontend inspector tool.
+ * 
+ * @package FourCore\API
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
 

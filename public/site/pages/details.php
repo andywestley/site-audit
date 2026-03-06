@@ -1,4 +1,13 @@
 <?php
+/**
+ * Page Detail Report.
+ *
+ * Detailed page report, aggregating issues from all engines 
+ * (Static, Heuristic, Insights).
+ * 
+ * @package FourCore\UI\Site
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../includes/init.php';
 use App\Database;
 use App\ReportRepository;

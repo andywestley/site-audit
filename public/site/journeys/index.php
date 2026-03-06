@@ -1,4 +1,13 @@
 <?php
+/**
+ * User Journeys Dashboard.
+ *
+ * Controller for the User Journeys section. Lists all defined 
+ * journeys and their compliance status.
+ * 
+ * @package FourCore\UI\Site
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../boot.php';
 
 // POST Actions for Journeys

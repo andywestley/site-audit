@@ -1,3 +1,8 @@
+/**
+ * @file HeuristicUtils.js
+ * @description Utility functions for heuristic analysis, including line number identification and configuration loading.
+ * @author FourCore
+ */
 const fs = require('fs');
 const path = require('path');
 

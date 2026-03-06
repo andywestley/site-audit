@@ -1,9 +1,9 @@
 <?php
 /**
  * @file boot.php
- * @description Context bootstrap for site-specific views. Initializes repositories and fetches live snapshots.
+ * @description Site context bootstrapper. Resolves site ID from the URL and initializes common site-specific variables.
  * 
- * @package FourCore\UI
+ * @package FourCore\Site
  * @author  FourCore
  */
 

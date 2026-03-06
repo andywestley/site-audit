@@ -1,4 +1,13 @@
 <?php
+/**
+ * 500 Internal Server Error Page.
+ *
+ * Internal server error handler designed to remain robust and render 
+ * even when core services (like the database) are unavailable.
+ * 
+ * @package FourCore\UI
+ * @author  FourCore
+ */
 // 500 Error Page - Should be robust against system failures
 http_response_code(500);
 

@@ -1,4 +1,13 @@
 <?php
+/**
+ * Page Scan History.
+ *
+ * Comprehensive scan history for a specific page. Displays a timeline 
+ * of previous audits and their outcomes.
+ * 
+ * @package FourCore\UI
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../vendor/autoload.php';
 use App\Database;
 

@@ -1,3 +1,9 @@
+/**
+ * @file BrowserManager.js
+ * @description Manages the lifecycle of Puppeteer browser and page instances, including configuration and cleanup.
+ * @author FourCore
+ * @addtogroup Worker_Managers
+ */
 const puppeteer = require('puppeteer');
 const Logger = require('../../Logger');
 const logger = new Logger();

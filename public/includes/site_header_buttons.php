@@ -1,10 +1,14 @@
 <?php
 /**
- * Shared Site Header Buttons
- * Variables expected:
- * @var int $site_id
- * @var string $view (overview, issues, pages, journeys, etc.)
- * @var string $btnStyle (default 'light', can be 'dark' depending on header background)
+ * @file site_header_buttons.php
+ * @description Shared button set for site headers. Provides context-aware actions like scanning, editing, and exporting data.
+ * 
+ * @package FourCore\UI\Partials
+ * @author  FourCore
+ * 
+ * @var int    $site_id
+ * @var string $view      (overview, issues, pages, journeys, etc.)
+ * @var string $btnStyle  (default 'light', can be 'dark')
  */
 
 $btnClass = $btnStyle ?? 'light';

@@ -1,4 +1,12 @@
 <?php
+/**
+ * System Migration Controller.
+ *
+ * Manages database schema versioning and executes update scripts.
+ * 
+ * @package FourCore\UI\Admin
+ * @author  FourCore
+ */
 require_once __DIR__ . '/includes/init.php';
 use App\Database;
 use App\Auth;

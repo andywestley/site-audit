@@ -1,4 +1,11 @@
 <?php
+/**
+ * @file index.php
+ * @description Global administrative dashboard. Manages site inventory, worker health, and system-wide settings.
+ * 
+ * @package FourCore\Admin
+ * @author  FourCore
+ */
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);

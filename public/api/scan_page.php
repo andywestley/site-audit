@@ -1,8 +1,13 @@
 <?php
+/**
+ * @file scan_page.php
+ * @description API for triggering an immediate, synchronous scan of a single specified URL.
+ * 
+ * @package FourCore\API\Queue
+ * @author  FourCore
+ */
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
-use App\Database;
-use App\Logger;
 use App\Logger;
 
 header('Content-Type: application/json');
