@@ -33,61 +33,66 @@ class PageHeuristics {
     static checkFocusOrder(historyObjects, stepNum, pageSource = '') {
         if (historyObjects.length < 2) return [];
 
-        const current = historyObjects[historyObjects.length - 1].target;
-        const prev = historyObjects[historyObjects.length - 2].target;
         const issues = [];
 
-        let currentLineNumber = 0;
-        if (current.outerHTML && pageSource) {
-            currentLineNumber = HeuristicUtils.identifyLineNumber(pageSource, current.outerHTML);
-        }
+        // Iterate through history to find ANY pair that represents a discontinuity
+        for (let i = 1; i < historyObjects.length; i++) {
+            const current = historyObjects[i].target;
+            const prev = historyObjects[i - 1].target;
 
-        // 1. Visual Order Check (Significant Upward Jump)
-        // Ignoring small unintentional shifts (line-height/border variations) -> Threshold 40px.
-        if (current.rect && prev.rect) {
-            // If we jumped UP significantly (y decreases)
-            if (current.rect.y < (prev.rect.y - 40)) {
-                issues.push({
-                    code: 'focus-order-visual',
-                    message: 'Visual Reading Order Discontinuity: Focus jumped significantly upwards.',
-                    type: 'warning',
-                    context: `[Step ${stepNum}: Focus Order] Focus moved UP from Y=${Math.round(prev.rect.y)} to Y=${Math.round(current.rect.y)} (gap > 40px).`,
-                    selector: current.selector,
-                    wcag: 'wcag132,wcag21a',
-                    lineNumber: currentLineNumber,
-                    source_type: 'heuristic'
-                });
+            if (!current || !prev) continue;
+
+            let currentLineNumber = 0;
+            if (current.outerHTML && pageSource) {
+                currentLineNumber = HeuristicUtils.identifyLineNumber(pageSource, current.outerHTML);
             }
-        }
 
-        // 2. Tabindex Check
-        const curIdx = parseInt(current.tabindex || '0', 10);
-        const prevIdx = parseInt(prev.tabindex || '0', 10);
-
-        if (curIdx > 0 || prevIdx > 0) {
-            if (curIdx === 0 && prevIdx > 0) {
-                issues.push({
-                    code: 'focus-order-tabindex',
-                    message: 'Tabindex Reset: Focus dropped from positive index to natural order (0).',
-                    type: 'error',
-                    context: `[Step ${stepNum}: Focus Order] Tabindex changed from ${prevIdx} to 0, resetting exploration loop.`,
-                    selector: current.selector,
-                    wcag: 'wcag243,wcag2a',
-                    lineNumber: currentLineNumber,
-                    source_type: 'heuristic'
-                });
+            // 1. Visual Order Check (Significant Upward Jump)
+            if (current.rect && prev.rect) {
+                // If we jumped UP significantly (y decreases)
+                if (current.rect.y < (prev.rect.y - 40)) {
+                    issues.push({
+                        code: 'focus-order-visual',
+                        message: 'Visual Reading Order Discontinuity: Focus jumped significantly upwards.',
+                        type: 'warning',
+                        context: `[Step ${stepNum}: Focus Order] Focus moved UP from Y=${Math.round(prev.rect.y)} to Y=${Math.round(current.rect.y)} at step ${i}.`,
+                        selector: current.selector,
+                        wcag: 'wcag132,wcag21a',
+                        lineNumber: currentLineNumber,
+                        source_type: 'heuristic'
+                    });
+                }
             }
-            if (curIdx > 0 && curIdx < prevIdx) {
-                issues.push({
-                    code: 'focus-order-tabindex',
-                    message: 'Illogical Tabindex Order: Focus moved to a lower positive index.',
-                    type: 'error',
-                    context: `[Step ${stepNum}: Focus Order] Tabindex decreased from ${prevIdx} to ${curIdx}.`,
-                    selector: current.selector,
-                    wcag: 'wcag243,wcag2a',
-                    lineNumber: currentLineNumber,
-                    source_type: 'heuristic'
-                });
+
+            // 2. Tabindex Check
+            const curIdx = parseInt(current.tabindex || '0', 10);
+            const prevIdx = parseInt(prev.tabindex || '0', 10);
+
+            if (curIdx > 0 || prevIdx > 0) {
+                if (curIdx === 0 && prevIdx > 0) {
+                    issues.push({
+                        code: 'focus-order-tabindex',
+                        message: 'Tabindex Reset: Focus dropped from positive index to natural order (0).',
+                        type: 'error',
+                        context: `[Step ${stepNum}: Focus Order] Tabindex changed from ${prevIdx} to 0 at step ${i}.`,
+                        selector: current.selector,
+                        wcag: 'wcag243,wcag2a',
+                        lineNumber: currentLineNumber,
+                        source_type: 'heuristic'
+                    });
+                }
+                if (curIdx > 0 && curIdx < prevIdx) {
+                    issues.push({
+                        code: 'focus-order-tabindex',
+                        message: 'Illogical Tabindex Order: Focus moved to a lower positive index.',
+                        type: 'error',
+                        context: `[Step ${stepNum}: Focus Order] Tabindex decreased from ${prevIdx} to ${curIdx} at step ${i}.`,
+                        selector: current.selector,
+                        wcag: 'wcag243,wcag2a',
+                        lineNumber: currentLineNumber,
+                        source_type: 'heuristic'
+                    });
+                }
             }
         }
 

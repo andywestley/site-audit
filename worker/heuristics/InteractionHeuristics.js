@@ -269,14 +269,14 @@ class InteractionHeuristics {
         userActions.forEach(action => {
             const subsequentMutations = logs.filter(l =>
                 l.type === 'mutation-visual' &&
-                l.timestamp > action.timestamp &&
-                l.timestamp < (action.timestamp + 3000) // Increased window to 3000ms
+                l.timestamp >= action.timestamp && // FIXED: Use inclusive comparison
+                l.timestamp < (action.timestamp + 3000)
             );
 
             if (subsequentMutations.length > 0) {
                 const liveRegionEvents = logs.filter(l =>
                     l.type === 'live-region' &&
-                    l.timestamp > action.timestamp &&
+                    l.timestamp >= action.timestamp &&
                     l.timestamp < (action.timestamp + 2500)
                 );
 
@@ -307,19 +307,15 @@ class InteractionHeuristics {
 
         clicks.forEach(click => {
             const t = click.target;
-
-            // Only check elements bearing state attributes
             const hasState = t.ariaExpanded !== null || t.ariaPressed !== null || t.ariaSelected !== null;
 
             if (hasState) {
-                // Look for mutations AFTER the click
                 const subsequentMutations = logs.filter(l =>
-                    l.timestamp > click.timestamp &&
+                    l.timestamp >= click.timestamp &&
                     l.timestamp < (click.timestamp + 1000)
                 );
 
                 const visualChanges = subsequentMutations.filter(l => l.type === 'mutation-visual').length > 0;
-                // We identify state attribute changes specifically on the clicked element or related controls
                 const stateChanges = subsequentMutations.filter(l => l.type === 'mutation-state').length > 0;
 
                 let ln = 0;
@@ -339,7 +335,7 @@ class InteractionHeuristics {
                     issues.push({
                         code: 'state-mismatch-broken',
                         message: 'Interactive control failed to trigger any response (Broken?).',
-                        type: 'warning',
+                        type: 'error', // UPGRADED: From warning
                         context: `[Step ${stepNum}: State] Clicked ${t.tagName} (ARIA-enabled) but nothing happened.`,
                         selector: t.selector,
                         wcag: 'wcag412,wcag21a',
@@ -347,10 +343,8 @@ class InteractionHeuristics {
                         source_type: 'heuristic'
                     });
                 }
-                // If (stateChanges && visualChanges) -> SUCCESS (Good Practice)
             }
         });
-
         return issues;
     }
 

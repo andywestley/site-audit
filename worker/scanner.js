@@ -158,10 +158,14 @@ class Scanner {
                         // 2. Interaction Phase (Silent Updates, State Mismatches)
                         // Find elements that look like interactive controls but aren't navigation links
                         const interactors = await page.evaluate(() => {
-                            const btns = Array.from(document.querySelectorAll('button, [role="button"], .btn, .button')).slice(0, 3);
-                            const inputs = Array.from(document.querySelectorAll('input:not([type="hidden"]), select, textarea')).slice(0, 2);
+                            const btns = Array.from(document.querySelectorAll('button, [role="button"], .btn, .button')).slice(0, 10);
+                            const inputs = Array.from(document.querySelectorAll('input:not([type="hidden"]), select, textarea')).slice(0, 5);
 
-                            const getSel = (el) => (el.id ? '#' + el.id : (el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase()));
+                            const getSel = (el) => {
+                                if (el.id) return '#' + el.id;
+                                if (el.tagName === 'INPUT' && el.name) return `input[name="${el.name}"]`;
+                                return (el.className && typeof el.className === 'string' && el.className.trim()) ? '.' + el.className.trim().split(/\s+/)[0] : el.tagName.toLowerCase();
+                            };
 
                             return [
                                 ...btns.map(b => ({ selector: getSel(b), type: 'click' })),
@@ -174,9 +178,10 @@ class Scanner {
                                 if (inter.type === 'click') {
                                     await page.click(inter.selector);
                                 } else {
-                                    await page.type(inter.selector, 'Exploratory Test');
+                                    await page.focus(inter.selector);
+                                    await page.keyboard.type('Exploratory Test');
                                 }
-                                await new Promise(r => setTimeout(r, 800)); // wait for response
+                                await new Promise(r => setTimeout(r, 600)); // slightly faster
                             } catch (e) { /* skip individual failed interactions */ }
                         }
 

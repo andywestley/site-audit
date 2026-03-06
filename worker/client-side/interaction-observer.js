@@ -114,6 +114,7 @@
                         if (!['SCRIPT', 'STYLE', 'LINK', 'META'].includes(n.tagName)) {
                             // Mark this as a CONTENT mutation (potential silent update)
                             n._mutationType = 'mutation-visual';
+                            significantMutations.push(n);
                         }
                     } else if (n.nodeType === 3 && n.textContent.trim()) { // Text node added
                         checkLiveRegion(n.parentElement);
@@ -224,19 +225,19 @@
     }, true);
 
     // BUTTON CLICK MONITOR
+    // BUTTON CLICK MONITOR
     window.addEventListener('click', (e) => {
+        // Normalize: If we clicked deep inside a button/link, blame the control
+        const control = e.target.closest('button, a[href], [role="button"], input[type="submit"]');
+        const target = control || e.target;
+
         // Log every click so scanner knows an action occurred
-        logEvent('click', e.target);
-        console.log('[Observer] Click detected on ' + e.target.tagName);
+        logEvent('click', target);
+        console.log('[Observer] Click detected on ' + target.tagName);
 
-        const btn = e.target.closest('button, input[type="submit"]');
-        if (btn && (btn.type === 'submit' || btn.tagName === 'BUTTON')) {
-            logEvent('action-trigger', btn);
+        if (control && (control.type === 'submit' || control.tagName === 'BUTTON' || control.getAttribute('role') === 'button')) {
+            logEvent('action-trigger', control);
         }
-
-        // Monitor for ARIA state changes on click
-        // Monitor for ARIA state changes on click (Removed broken legacy logic)
-        // If needed, we can re-implement check for aria-expanded toggles here.
     }, true);
 
     // LAYOUT SHIFT MONITOR
