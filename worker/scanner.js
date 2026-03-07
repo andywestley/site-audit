@@ -206,6 +206,17 @@ class Scanner {
                     await this.captureVisuals(page, options.pageId, options);
                 }
 
+                // --- QUALITY & PERFORMANCE (Lighthouse) ---
+                let lighthouseIssues = [];
+                if (options.includeBestPractices) {
+                    if (options.scanLog) options.scanLog.push(`Running Lighthouse integration...`);
+                    try {
+                        lighthouseIssues = await LighthouseScanner.run(url, options);
+                    } catch (lhErr) {
+                        logger.warn(`Lighthouse failed: ${lhErr.message}`);
+                    }
+                }
+
                 // --- METADATA SCAN (OG/Social) ---
                 let metadataIssues = [];
                 let metadataResult = { score: 0, data: {} };
