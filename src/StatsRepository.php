@@ -199,6 +199,28 @@ class StatsRepository {
     public function getLiveHeuristicSnapshot(int $siteId): array {
         return $this->getLiveSnapshot($siteId, 'heuristic');
     }
+
+    public function getLiveMetadataSnapshot(int $siteId): array {
+        // 1. Calculate Average Score from og_score column
+        $stmtScore = $this->pdo->prepare("SELECT AVG(og_score) FROM pages WHERE site_id = ? AND status = 'scanned' AND og_score IS NOT NULL");
+        $stmtScore->execute([$siteId]);
+        $avgScore = (float)$stmtScore->fetchColumn();
+
+        // 2. Fetch Issues with source_type = 'metadata'
+        $snapshot = $this->getLiveSnapshot($siteId, 'metadata');
+        
+        // Override score if we want to use the average og_score
+        // But getLiveSnapshot returns counts, ScoringService calculates the score.
+        // For Metadata, we'll let ScoringService calculate the score from issues for consistency,
+        // OR we can return a manual score in the snapshot.
+        // Actually, let's stick to the issue density model for the snapshot's 'score' if possible,
+        // but the 'og_score' is more "native" to the library.
+        
+        // Let's provide BOTH or just stick to the library score for the Penta-core.
+        $snapshot['average_og_score'] = round($avgScore);
+        
+        return $snapshot;
+    }
     
     public function getLiveJourneySnapshot(int $siteId): array {
         // 1. Calculate Totals

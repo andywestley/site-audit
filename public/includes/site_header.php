@@ -30,4 +30,7 @@
     <li class="nav-item">
         <a class="nav-link text-dark <?= $view === 'insights' ? 'active bg-dark text-white' : '' ?>" href="/site/<?= $site_id ?>/insights/">Insights Engine</a>
     </li>
+    <li class="nav-item">
+        <a class="nav-link text-white <?= $view === 'metadata' ? 'active bg-purple text-white' : '' ?>" style="color: #6f42c1 !important;" href="/site/<?= $site_id ?>/metadata/">Metadata Engine</a>
+    </li>
 </ul>

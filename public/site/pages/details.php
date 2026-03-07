@@ -178,6 +178,21 @@ require __DIR__ . '/../../views/section_header.php';
                 </div>
             </div>
         </div>
+
+        <!-- 5. METADATA -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-purple" style="border-left-color: #6f42c1 !important;">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="card-title text-muted text-uppercase small">Metadata Score</h6>
+                    <?php 
+                        $mScore = $page['og_score'] ?? 0;
+                        $mTextClass = $mScore >= 80 ? 'text-success' : ($mScore >= 50 ? 'text-warning' : 'text-danger'); 
+                    ?>
+                    <div class="display-4 fw-bold <?= $mTextClass ?> my-2"><?= $page['og_score'] ?? '--' ?></div>
+                    <small class="text-muted">Social & OG Quality</small>
+                </div>
+            </div>
+        </div>
     </div>
     
     <!-- Lighthouse Insights -->
@@ -344,15 +359,18 @@ require __DIR__ . '/../../views/section_header.php';
                                 if (str_starts_with($page['url'], 'JOURNEY:')) $engine = 'journey';
                                 elseif (str_starts_with($group['code'], 'BP.') || ($group['source_type'] ?? '') === 'insight' || ($group['source_type'] ?? '') === 'lighthouse') $engine = 'insights';
                                 elseif (($group['source_type'] ?? '') === 'heuristic') $engine = 'heuristic';
+                                elseif (($group['source_type'] ?? '') === 'metadata') $engine = 'metadata';
                                 
                                 $engineLabels = [
                                     'static' => ['label' => 'Static', 'class' => 'bg-danger'],
                                     'journey' => ['label' => 'Journey', 'class' => 'bg-info text-dark'],
                                     'heuristic' => ['label' => 'Heuristic', 'class' => 'bg-warning text-dark'],
-                                    'insights' => ['label' => 'Insights', 'class' => 'bg-dark']
+                                    'insights' => ['label' => 'Insights', 'class' => 'bg-dark'],
+                                    'metadata' => ['label' => 'Metadata', 'class' => 'bg-purple', 'style' => 'background-color: #6f42c1 !important;']
                                 ];
                                 $l = $engineLabels[$engine];
-                                echo "<span class='badge {$l['class']}'>{$l['label']}</span>";
+                                $style = isset($l['style']) ? "style='{$l['style']}'" : "";
+                                echo "<span class='badge {$l['class']}' $style>{$l['label']}</span>";
                                 ?>
                             </td>
                             <td>
@@ -517,6 +535,77 @@ require __DIR__ . '/../../views/section_header.php';
                                 <i class="bi bi-exclamation-circle me-1"></i> Low score indicates a static page. Passive testing may be skipped.
                             </div>
                         <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <!-- METADATA ANALYSIS -->
+    <?php if (isset($page['og_score']) && $page['og_score'] !== null): ?>
+    <?php 
+        $ogDetails = json_decode($page['og_details'] ?? '{}', true);
+        $mScore = $page['og_score'];
+        $mClass = $mScore >= 80 ? 'text-success' : ($mScore >= 50 ? 'text-warning' : 'text-danger');
+    ?>
+    <div class="card mb-4 border-0 shadow-sm mt-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center" role="button" data-bs-toggle="collapse" data-bs-target="#metadataSectionCollapse">
+             <h5 class="mb-0"><i class="bi bi-tags me-2 text-primary"></i>Metadata & Social Analysis</h5>
+             <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-light text-dark border">Quality: <?= $mScore ?>%</span>
+                <i class="bi bi-chevron-down text-muted"></i>
+             </div>
+        </div>
+        <div class="collapse show" id="metadataSectionCollapse">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 border-end">
+                        <h6 class="text-uppercase small fw-bold text-muted mb-3">Open Graph Data</h6>
+                        <table class="table table-sm table-borderless small">
+                            <tr><th style="width: 120px;">Title:</th><td><?= htmlspecialchars($ogDetails['og_title'] ?? $ogDetails['title'] ?? '-') ?></td></tr>
+                            <tr><th>Description:</th><td><?= htmlspecialchars($ogDetails['og_description'] ?? $ogDetails['description'] ?? '-') ?></td></tr>
+                            <tr><th>Type:</th><td><span class="badge bg-secondary"><?= htmlspecialchars($ogDetails['og_type'] ?? '-') ?></span></td></tr>
+                            <tr><th>URL:</th><td class="text-truncate" style="max-width: 250px;"><?= htmlspecialchars($ogDetails['og_url'] ?? '-') ?></td></tr>
+                            <tr><th>Site Name:</th><td><?= htmlspecialchars($ogDetails['og_site_name'] ?? '-') ?></td></tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6 ps-md-4">
+                        <h6 class="text-uppercase small fw-bold text-muted mb-3">Social Preview Image</h6>
+                        <?php if (!empty($ogDetails['og_image'])): ?>
+                            <div class="border rounded p-1 bg-light text-center" style="max-height: 200px; overflow: hidden;">
+                                <img src="<?= htmlspecialchars($ogDetails['og_image']) ?>" class="img-fluid rounded" alt="OG Preview" style="max-height: 180px;">
+                            </div>
+                            <div class="small text-muted mt-2 text-truncate"><?= htmlspecialchars($ogDetails['og_image']) ?></div>
+                        <?php else: ?>
+                            <div class="border rounded p-4 bg-light text-center">
+                                <i class="bi bi-image text-muted display-6"></i>
+                                <p class="text-muted small mb-0 mt-2">No preview image found</p>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                
+                <hr class="my-3">
+                
+                <div class="row">
+                    <div class="col-md-6 border-end">
+                        <h6 class="text-uppercase small fw-bold text-muted mb-3">Twitter Card</h6>
+                        <table class="table table-sm table-borderless small">
+                            <tr><th style="width: 120px;">Card:</th><td><?= htmlspecialchars($ogDetails['twitter_card'] ?? '-') ?></td></tr>
+                            <tr><th>Site:</th><td><?= htmlspecialchars($ogDetails['twitter_site'] ?? '-') ?></td></tr>
+                            <tr><th>Title:</th><td><?= htmlspecialchars($ogDetails['twitter_title'] ?? '-') ?></td></tr>
+                            <tr><th>Description:</th><td><?= htmlspecialchars($ogDetails['twitter_description'] ?? '-') ?></td></tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6 ps-md-4">
+                        <h6 class="text-uppercase small fw-bold text-muted mb-3">Technical Meta</h6>
+                        <table class="table table-sm table-borderless small">
+                            <tr><th style="width: 120px;">Charset:</th><td><?= htmlspecialchars($ogDetails['charset'] ?? '-') ?></td></tr>
+                            <tr><th>Viewport:</th><td><code><?= htmlspecialchars($ogDetails['viewport'] ?? '-') ?></code></td></tr>
+                            <tr><th>Keywords:</th><td><?= htmlspecialchars($ogDetails['keywords'] ?? '-') ?></td></tr>
+                            <tr><th>Robots:</th><td><code><?= htmlspecialchars($ogDetails['robots'] ?? '-') ?></code></td></tr>
+                        </table>
                     </div>
                 </div>
             </div>

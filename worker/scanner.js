@@ -20,6 +20,7 @@ const HeuristicsScanner = require('./engines/HeuristicsScanner');
 const LighthouseScanner = require('./engines/LighthouseScanner');
 const JourneyScanner = require('./engines/JourneyScanner');
 const JsDomScanner = require('./engines/JsDomScanner');
+const OpenGraphScanner = require('./OpenGraphScanner');
 
 const VERSION = '3.1.2-DEBUG';
 
@@ -205,16 +206,35 @@ class Scanner {
                     await this.captureVisuals(page, options.pageId, options);
                 }
 
-                // --- LIGHTHOUSE SCAN (Insights) ---
-                let lighthouseIssues = [];
-                if (options.includeBestPractices) {
-                    if (options.scanLog) options.scanLog.push("Running Lighthouse (Insights) engine...");
-                    lighthouseIssues = await LighthouseScanner.run(page, options);
+                // --- METADATA SCAN (OG/Social) ---
+                let metadataIssues = [];
+                let metadataResult = { score: 0, data: {} };
+                try {
+                    if (options.scanLog) options.scanLog.push("Running Metadata engine...");
+                    const html = await page.content();
+                    metadataResult = await OpenGraphScanner.run(page, html, url);
+                    metadataIssues = metadataResult.issues;
+
+                    // Add Metric to issues for index.js extraction
+                    metadataIssues.push({
+                        code: 'METRIC_METADATA',
+                        message: JSON.stringify({
+                            score: metadataResult.score,
+                            data: metadataResult.data
+                        }),
+                        type: 'info',
+                        context: 'Metadata Metric Data',
+                        selector: 'head',
+                        wcag: 'best-practice',
+                        source_type: 'metadata'
+                    });
+                } catch (metaErr) {
+                    logger.warn(`Metadata scan failed: ${metaErr.message}`);
                 }
 
                 // --- MERGE RESULTS ---
                 if (options.scanLog) options.scanLog.push(`Merging results... Scan Complete.`);
-                return [...axeIssues, ...heuristicIssues, ...lighthouseIssues];
+                return [...axeIssues, ...heuristicIssues, ...lighthouseIssues, ...metadataIssues];
             })();
 
             const finalIssues = await Promise.race([workPromise, timeoutPromise]);

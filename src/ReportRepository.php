@@ -91,6 +91,10 @@ class ReportRepository {
     public function getInsightsViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
         return $this->violationRepo->getInsightsViolations($siteId, $wcagFilter, $sort, $dir);
     }
+
+    public function getMetadataViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->violationRepo->getMetadataViolations($siteId, $wcagFilter, $sort, $dir);
+    }
     
     /**
      * Get all issues with their geographic locations (if available).
@@ -157,6 +161,10 @@ class ReportRepository {
     public function getPagesWithLighthouse(int $siteId): array {
         return $this->violationRepo->getPagesWithLighthouse($siteId);
     }
+
+    public function getPagesWithMetadata(int $siteId): array {
+        return $this->violationRepo->getPagesWithMetadata($siteId);
+    }
     
     public function getIssueMessage(string $code): string {
         return $this->violationRepo->getIssueMessage($code);
@@ -190,6 +198,10 @@ class ReportRepository {
         return $this->statsRepo->getLiveJourneySnapshot($siteId);
     }
 
+    public function getLiveMetadataSnapshot(int $siteId): array {
+        return $this->statsRepo->getLiveMetadataSnapshot($siteId);
+    }
+
     /**
      * Capture a point-in-time snapshot of site metrics.
      * 
@@ -220,8 +232,8 @@ class ReportRepository {
         return $this->statsRepo->getIssueHistory($siteId, $code, $limit);
     }
 
-    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats): array {
-        return $this->scoringService->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats);
+    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = []): array {
+        return $this->scoringService->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats);
     }
 
     /**

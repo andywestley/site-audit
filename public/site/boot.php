@@ -48,11 +48,14 @@ $targetL = $site['target_level'] ?? 'AA';
 $staticSnapshot = $repo->getLiveSnapshot($site_id);
 $heuristicSnapshot = $repo->getLiveHeuristicSnapshot($site_id);
 $journeySnapshot = $repo->getLiveJourneySnapshot($site_id);
+$metadataSnapshot = $repo->getLiveMetadataSnapshot($site_id);
 
 // Computed Stats
 $staticStats = $repo->calculateScore($staticSnapshot);
 $heuristicStats = $repo->calculateScore($heuristicSnapshot);
 $journeyStats = $repo->calculateScore($journeySnapshot);
+$metadataStats = $repo->calculateScore($metadataSnapshot);
 
-$unifiedScore = $repo->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats);
-$dashUnified = $unifiedScore['score'];
+$unifiedResults = $repo->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats);
+$dashUnified = $unifiedResults['score'];
+$dashLabel = $unifiedResults['label'];

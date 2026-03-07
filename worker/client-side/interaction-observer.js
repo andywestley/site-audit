@@ -5,19 +5,46 @@
  * @addtogroup Worker_Heuristics
  */
 (function () {
+    // Shared buffer for interactions captured before Puppeteer bridge is ready
+    if (!window.interactionBuffer) {
+        window.interactionBuffer = [];
+    }
     if (window.__interactionObserverInstalled) return;
     window.__interactionObserverInstalled = true;
+    console.log('[Observer] Interaction Observer IIFE started');
 
     window.__interactionLogs = [];
 
     function getSelector(el) {
         if (!el || el.nodeType !== 1) return '';
-        let str = el.tagName.toLowerCase();
-        if (el.id) str += '#' + el.id;
-        else if (el.className && typeof el.className === 'string' && el.className.trim()) {
-            str += '.' + el.className.trim().split(/\s+/).join('.');
+
+        function getBasicSelector(node) {
+            let s = node.tagName.toLowerCase();
+            if (node.id) {
+                s += '#' + node.id;
+            } else if (node.className && typeof node.className === 'string' && node.className.trim()) {
+                s += '.' + node.className.trim().split(/\s+/).join('.');
+            }
+            // Add nth-of-type if not unique among siblings of same tag
+            const parent = node.parentNode;
+            if (parent && parent.children) {
+                const siblings = Array.from(parent.children).filter(c => c.tagName === node.tagName);
+                if (siblings.length > 1) {
+                    const index = siblings.indexOf(node) + 1;
+                    s += `:nth-of-type(${index})`;
+                }
+            }
+            return s;
         }
-        return str;
+
+        const path = [];
+        let curr = el;
+        while (curr && curr.tagName && curr.tagName.toLowerCase() !== 'html' && path.length < 3) {
+            path.unshift(getBasicSelector(curr));
+            if (curr.id) break; // ID is unique enough
+            curr = curr.parentNode;
+        }
+        return path.join(' > ');
     }
 
     function isVisible(el) {
@@ -61,13 +88,54 @@
         // SYNC: Call Puppeteer-exposed function if available
         if (typeof window.logInteraction === 'function') {
             window.logInteraction(eventData);
+        } else {
+            // Buffer if not yet exposed
+            if (window.interactionBuffer) {
+                window.interactionBuffer.push(eventData);
+            }
         }
 
-        console.log(`[Observer] Logged ${type} on ${target.tagName}`); // Debug log
+        console.log(`[Observer] Logged ${type} on ${target.tagName} (Buffer size: ${window.interactionBuffer ? window.interactionBuffer.length : 'N/A'})`); // Debug log
+
+        // Proactive flush if bridge becomes ready later
+        flushBuffer();
     }
 
+    function flushBuffer() {
+        if (typeof window.logInteraction === 'function' && window.interactionBuffer && window.interactionBuffer.length > 0) {
+            console.log(`[Observer] Flushing ${window.interactionBuffer.length} items from buffer`);
+            const toFlush = [...window.interactionBuffer];
+            window.interactionBuffer = [];
+            toFlush.forEach(item => window.logInteraction(item));
+        }
+    }
+
+    // Periodically check for bridge availability (in case exposeFunction is delayed)
+    const flushInterval = setInterval(flushBuffer, 500);
+
+    // Try to flush on navigation
+    window.addEventListener('beforeunload', flushBuffer);
+
     window.addEventListener('focusin', (e) => {
-        logEvent('focus', e.target);
+        try {
+            const target = e.target;
+            if (!target) return;
+
+            console.log(`[Observer] focusin triggered on ${target.tagName} (${target.className})`);
+
+            // Filter out system UI (Cookie banners etc)
+            const systemUISelector = '#silktide-wrapper, #silktide-modal, #silktide-cookie-icon, #CybotCookiebotDialog, #CybotCookiebotDialogBodyUnderlay, .silktide-banner, .cookie-banner, [aria-label*="cookie"], #cookie-consent';
+            const isSystemUI = target.closest && target.closest(systemUISelector);
+
+            if (isSystemUI) {
+                console.log('[Observer] focus is on system UI element');
+                // Keep it for now to see what's happening
+            }
+
+            logEvent('focus', target);
+        } catch (err) {
+            console.error('[Observer] Error in focusin listener:', err);
+        }
     }, true);
 
     // LIVE REGION MONITOR

@@ -392,6 +392,20 @@ async function processNextJob(includeBestPractices) {
                 // Do not splice - we want this saved in the issues table for detail views
             }
 
+            // Extract Metadata Metrics
+            const metadataMetricIndex = issues.findIndex(i => i.code === 'METRIC_METADATA');
+            if (metadataMetricIndex !== -1) {
+                const metric = issues[metadataMetricIndex];
+                try {
+                    const data = JSON.parse(metric.message);
+                    await db.updateMetadata(page.id, data.score, data.data);
+                    logger.info(`Job [${page.id}] Metadata Scores Saved: ${data.score}`);
+                } catch (e) {
+                    logger.warn(`Failed to parse Metadata Metric for [${page.id}]: ${e.message}`);
+                }
+                // Do not splice - we want this saved in the issues table for detail views
+            }
+
             logger.info(`Final Issue List for [${page.id}]: ${issues.map(i => i.code).join(', ')}`);
             await db.saveIssues(page.id, issues);
             const duration = Date.now() - startTime;

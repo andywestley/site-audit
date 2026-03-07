@@ -23,32 +23,34 @@ class ScoringService {
      * @param array $journeyStats Stats from user journeys.
      * @return array Unified score results including label and sub-scores.
      */
-    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats): array {
+    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = []): array {
         $sScore = $staticStats['score'] ?? 0;
         $hScore = $heuristicStats['score'] ?? null;
         $jScore = $journeyStats['score'] ?? null;
+        $mScore = $metadataStats['score'] ?? null;
         
         $hasHeuristic = ($heuristicStats['total_pages'] ?? 0) > 0;
         $hasJourneys = ($journeyStats['total_pages'] ?? 0) > 0;
+        $hasMetadata = ($metadataStats['total_pages'] ?? 0) > 0;
         
         // Mode Determination
-        if (!$hasHeuristic && !$hasJourneys) {
+        // If only static, return static
+        if (!$hasHeuristic && !$hasJourneys && !$hasMetadata) {
             return [
                 'score' => $sScore,
                 'label' => 'Static Page Only',
                 'static_score' => $sScore,
                 'heuristic_score' => null,
-                'journey_score' => null
+                'journey_score' => null,
+                'metadata_score' => null
             ];
         }
         
         // Composite Calculation
-        // Initial weights: 60% Static, 20% Heuristic, 20% Journey
-        // If a category is missing, we redistribute its weight proportionally to the others?
-        // Actually, simpler: calculate based on what we have.
+        // Penta-core weights: 50% Static, 20% Heuristic, 20% Journey, 10% Metadata
         
-        $totalWeight = 0.6;
-        $weightedSum = ($sScore * 0.6);
+        $totalWeight = 0.5;
+        $weightedSum = ($sScore * 0.5);
         
         if ($hasHeuristic) {
             $weightedSum += ($hScore * 0.2);
@@ -59,37 +61,36 @@ class ScoringService {
             $weightedSum += ($jScore * 0.2);
             $totalWeight += 0.2;
         }
+
+        if ($hasMetadata) {
+            $weightedSum += ($mScore * 0.1);
+            $totalWeight += 0.1;
+        }
         
         $composite = $weightedSum / $totalWeight;
-        $label = 'FourCore analysis';
+        $label = 'Penta-core analysis';
         
         // --- SAFETY VALVES ---
         
         // 1. Critical Journey Fail (Journey Score < 40)
-        // If journeys exist and are failing critically, cap at 60.
         if ($hasJourneys && $jScore < 40) {
             $composite = min($composite, 60);
             $label = 'Capped (Critical Journey Fail)';
         }
         
         // 2. Critical Heuristic Fail (Heuristic Score < 50)
-        // If heuristics exist and are failing significantly, cap at 75.
-        // Heuristics are broader than journeys but less "business critical" than a broken flow.
         if ($hasHeuristic && $hScore < 50) {
             $composite = min($composite, 75);
-            if ($label === 'FourCore Composite') $label = 'Capped (Heuristic Fail)';
+            if ($label === 'Penta-core analysis') $label = 'Capped (Heuristic Fail)';
         }
         
-        // 3. Static Excellence Floor
-        // If Static is great (>90) but Interactive tiers are untested, we don't punish.
-        // (Handled by the redistribution logic above)
-
         return [
-            'score' => round($composite),
+            'score' => (int)round($composite),
             'label' => $label,
             'static_score' => $sScore,
             'heuristic_score' => $hScore,
-            'journey_score' => $jScore
+            'journey_score' => $jScore,
+            'metadata_score' => $mScore
         ];
     }
 

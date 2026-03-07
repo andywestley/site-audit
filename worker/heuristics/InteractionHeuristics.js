@@ -321,14 +321,26 @@ class InteractionHeuristics {
         const issues = [];
         const detectCycle = (arr) => {
             const len = arr.length;
-            const maxCycleLen = Math.floor(len / 2);
+            if (len < 3) return { found: false };
 
-            for (let cycleLen = 2; cycleLen <= maxCycleLen; cycleLen++) {
-                const lastChunk = arr.slice(len - cycleLen, len);
-                const prevChunk = arr.slice(len - (2 * cycleLen), len - cycleLen);
+            // Check for cycles ending at any point in the history
+            for (let end = len; end >= 3; end--) {
+                const maxCycleLen = Math.floor(end / 2);
+                // Search for cycles of length 1 to 5
+                for (let cycleLen = 1; cycleLen <= Math.min(maxCycleLen, 5); cycleLen++) {
+                    const lastChunk = arr.slice(end - cycleLen, end);
+                    const prevChunk = arr.slice(end - (2 * cycleLen), end - cycleLen);
 
-                if (lastChunk.every(val => val !== '') && JSON.stringify(lastChunk) === JSON.stringify(prevChunk)) {
-                    return { found: true, cycle: lastChunk };
+                    if (lastChunk.every(val => val !== '') && JSON.stringify(lastChunk) === JSON.stringify(prevChunk)) {
+                        // For cycleLen 1, we require at least 3 occurrences (A -> A -> A) to be sure it's a trap
+                        if (cycleLen === 1) {
+                            if (end >= 3 && JSON.stringify(lastChunk) === JSON.stringify(arr.slice(end - 3, end - 2))) {
+                                return { found: true, cycle: lastChunk, index: end - 1 };
+                            }
+                        } else {
+                            return { found: true, cycle: lastChunk, index: end - 1 };
+                        }
+                    }
                 }
             }
             return { found: false };
@@ -338,7 +350,7 @@ class InteractionHeuristics {
         if (result.found) {
             const cycleString = result.cycle.join(' -> ');
             let ln = 0;
-            const stuckObj = historyObjects[historyObjects.length - 1];
+            const stuckObj = historyObjects[result.index];
             if (stuckObj && stuckObj.target && stuckObj.target.outerHTML && pageSource) {
                 ln = HeuristicUtils.identifyLineNumber(pageSource, stuckObj.target.outerHTML);
             }
@@ -449,9 +461,14 @@ class InteractionHeuristics {
 
     static async checkMotionActuation(page, stepNum) {
         return page.evaluate((stepNum) => {
+            const results = [];
+            console.log('[Heuristic] Checking Motion Actuation...');
+
+            // 1. Check for legacy listeners
             const hasLegacy = !!(window.ontouchstart || document.body.ontouchstart);
             if (hasLegacy) {
-                return [{
+                console.log('[Heuristic] Legacy touch listener found');
+                results.push({
                     code: 'motion-actuation',
                     message: 'Legacy touch listeners detected. Ensure alternative input methods exist.',
                     type: 'warning',
@@ -460,9 +477,52 @@ class InteractionHeuristics {
                     wcag: 'wcag254,wcag21a',
                     lineNumber: 0,
                     source_type: 'heuristic'
-                }];
+                });
             }
-            return [];
+
+            // 2. Scan scripts for motion events
+            const scripts = Array.from(document.getElementsByTagName('script'));
+            const hasMotionScript = scripts.some(s => {
+                const content = (s.textContent || s.innerHTML || '').toLowerCase();
+                const src = (s.getAttribute('src') || '').toLowerCase();
+                const isMotion = content.includes('devicemotion') ||
+                    content.includes('deviceorientation') ||
+                    src.includes('shake');
+
+                if (isMotion) {
+                    console.log(`[Heuristic] Found motion-based script: src="${src}", snippet="${content.substring(0, 50).trim()}"`);
+                }
+                return isMotion;
+            });
+
+            if (hasMotionScript) {
+                // Check if there's a visible alternative (e.g. a button that mentions 'shake' or 'simulate')
+                const interactors = Array.from(document.querySelectorAll('button, a, input[type="button"]'));
+                console.log(`[Heuristic] Checking ${interactors.length} interactors for alternatives...`);
+                const hasAlternative = interactors.some(el => {
+                    const text = (el.innerText || el.value || el.textContent || '').toLowerCase();
+                    const isVisible = el.offsetWidth > 0 && el.offsetHeight > 0;
+                    const isAlternative = isVisible && (text.includes('shake') || text.includes('motion') || text.includes('simulate'));
+                    if (isAlternative) console.log(`[Heuristic] Found visible alternative: ${text}`);
+                    return isAlternative;
+                });
+
+                if (!hasAlternative) {
+                    console.log('[Heuristic] No visible alternative found. Triggering error.');
+                    results.push({
+                        code: 'motion-actuation',
+                        message: 'Motion-triggered functionality detected (devicemotion) without a visible alternative control.',
+                        type: 'error',
+                        context: `[Step ${stepNum}: Motion] Page uses devicemotion listeners but provides no visible UI alternative (WCAG 2.5.4).`,
+                        selector: 'window',
+                        wcag: 'wcag254',
+                        lineNumber: 0,
+                        source_type: 'heuristic'
+                    });
+                }
+            }
+
+            return results;
         }, stepNum);
     }
 

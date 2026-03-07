@@ -29,7 +29,7 @@
                     ?>
                     <div class="display-3 fw-bold my-1 <?= $uClass ?>"><?= $uScore ?? '--' ?></div>
                     <div>
-                        <span class="badge bg-secondary p-2 px-3 rounded-pill">Trinity analysis</span>
+                        <span class="badge bg-secondary p-2 px-3 rounded-pill"><?= $dashLabel ?></span>
                     </div>
                 </div>
             </div>
@@ -62,13 +62,14 @@
         <?php 
             // Prepare segments for the Trinity view
             $segments = [
-                ['val' => $unifiedScore['static_score'], 'label' => 'Static', 'id' => 'staticScoreModal', 'desc' => 'Baseline WCAG success rate across all crawled pages.'],
-                ['val' => $unifiedScore['heuristic_score'], 'label' => 'Heuristic', 'id' => 'heuristicScoreModal', 'desc' => 'Heuristic analysis of interactive elements.'],
-                ['val' => $unifiedScore['journey_score'], 'label' => 'Journey', 'id' => 'journeyScoreModal', 'desc' => 'Success rate of critical manual/automated flows.']
+                ['val' => $unifiedResults['static_score'], 'label' => 'Static', 'id' => 'staticScoreModal', 'desc' => 'Baseline WCAG success rate across all crawled pages.'],
+                ['val' => $unifiedResults['heuristic_score'], 'label' => 'Heuristic', 'id' => 'heuristicScoreModal', 'desc' => 'Heuristic analysis of interactive elements.'],
+                ['val' => $unifiedResults['journey_score'], 'label' => 'Journey', 'id' => 'journeyScoreModal', 'desc' => 'Success rate of critical manual/automated flows.'],
+                ['val' => $unifiedResults['metadata_score'], 'label' => 'Metadata', 'id' => 'metadataScoreModal', 'desc' => 'Open Graph and social metadata validation.']
             ];
         ?>
         <?php foreach ($segments as $seg): ?>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="card h-100 border shadow-sm">
                     <div class="card-body text-center d-flex flex-column justify-content-center">
                         <div class="mb-2 text-muted small text-uppercase fw-bold">
@@ -124,10 +125,10 @@
                     <div class="mt-2">
                         <div class="d-flex justify-content-between mb-1">
                             <span>Static Compliance</span>
-                            <span class="fw-bold">60%</span>
+                            <span class="fw-bold">50%</span>
                         </div>
                         <div class="progress mb-2" style="height: 6px;">
-                            <div class="progress-bar bg-success" style="width: 60%"></div>
+                            <div class="progress-bar bg-success" style="width: 50%"></div>
                         </div>
                         
                         <div class="d-flex justify-content-between mb-1">
@@ -142,8 +143,16 @@
                             <span>Journey Reliability</span>
                             <span class="fw-bold">20%</span>
                         </div>
-                        <div class="progress mb-3" style="height: 6px;">
+                        <div class="progress mb-2" style="height: 6px;">
                             <div class="progress-bar bg-primary" style="width: 20%"></div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Metadata Analysis</span>
+                            <span class="fw-bold">10%</span>
+                        </div>
+                        <div class="progress mb-3" style="height: 6px;">
+                            <div class="progress-bar bg-info" style="width: 10%"></div>
                         </div>
                     </div>
                     <p class="text-muted mb-0" style="font-size: 0.85rem;">

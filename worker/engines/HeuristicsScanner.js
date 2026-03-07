@@ -19,10 +19,11 @@ class HeuristicsScanner {
         // SYNC: Fetch any buffered logs from the client-side just in case some were missed by the async bridge
         try {
             const bufferedLogs = await page.evaluate(() => {
-                const logs = window.__interactionLogs || [];
-                // Clear the logs on the client-side to prevent double-counting if run is called again
+                const logs = (window.__interactionLogs || []).concat(window.interactionBuffer || []);
+                // Clear the logs on the client-side to prevent double-counting
                 window.__interactionLogs = [];
-                return logs;
+                window.interactionBuffer = [];
+                return logs.filter(l => l && l.target);
             });
 
             if (bufferedLogs.length > 0) {
@@ -97,7 +98,10 @@ class HeuristicsScanner {
         const observerPath = path.resolve(__dirname, '../client-side/interaction-observer.js');
         if (fs.existsSync(observerPath)) {
             const scriptContent = fs.readFileSync(observerPath, 'utf8');
-            await page.evaluate(scriptContent);
+            // Use evaluateOnNewDocument so it persists across navigations and reloads
+            await page.evaluateOnNewDocument(scriptContent);
+            // Also inject into current page if already navigated
+            await page.evaluate(scriptContent).catch(() => { });
         } else {
             logger.warn(`Could not find external observer script at ${observerPath}.`);
         }

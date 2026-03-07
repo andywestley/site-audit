@@ -233,6 +233,21 @@ class Database {
         });
     }
 
+    updateMetadata(id, score, details) {
+        return new Promise((resolve, reject) => {
+            const sql = `UPDATE pages SET og_score = ?, og_details = ? WHERE id = ?`;
+            const detailsJson = typeof details === 'object' ? JSON.stringify(details) : details;
+
+            this.db.run(sql, [score, detailsJson, id], (err) => {
+                if (err) {
+                    logger.error(`Failed to update metadata for page ${id}: ${err.message}`);
+                    resolve();
+                } else {
+                    resolve();
+                }
+            });
+        });
+    }
 
     clearIssues(pageId) {
         return new Promise((resolve, reject) => {
