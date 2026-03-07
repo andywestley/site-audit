@@ -211,7 +211,7 @@ class Scanner {
                 if (options.includeBestPractices) {
                     if (options.scanLog) options.scanLog.push(`Running Lighthouse integration...`);
                     try {
-                        lighthouseIssues = await LighthouseScanner.run(url, options);
+                        lighthouseIssues = await LighthouseScanner.run(page, options);
                     } catch (lhErr) {
                         logger.warn(`Lighthouse failed: ${lhErr.message}`);
                     }
