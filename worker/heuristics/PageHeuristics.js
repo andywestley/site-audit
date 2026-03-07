@@ -114,8 +114,14 @@ class PageHeuristics {
                     let parent = topEl;
                     while (parent && parent !== document.body) {
                         const style = window.getComputedStyle(parent);
-                        if (style.position === 'fixed' || style.position === 'sticky') {
+                        if (style.position === 'fixed' || style.position === 'sticky' || style.position === 'absolute') {
                             const or = parent.getBoundingClientRect();
+                            // Only count absolute if it has a high z-index and is not the element itself
+                            const z = parseInt(style.zIndex, 10);
+                            if (style.position === 'absolute' && (isNaN(z) || z < 10)) {
+                                parent = parent.parentElement;
+                                continue;
+                            }
                             return {
                                 occludingSelector: (parent.id ? '#' + parent.id : (parent.className ? '.' + parent.className.split(' ')[0] : parent.tagName)),
                                 occludingRect: { x: or.x, y: or.y, width: or.width, height: or.height },
@@ -359,8 +365,10 @@ class PageHeuristics {
                     // Text & ARIA Check
                     const text = (el.textContent || '').trim();
                     const aria = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby');
-                    // Exclude title from accessible name check to flag issues
-                    if (text || aria) continue;
+                    const title = (el.getAttribute('title') || '').toLowerCase();
+                    const isGenericTitle = !title || title === 'status indicator' || title === 'indicator' || title === 'icon';
+
+                    if (text || aria || (title && !isGenericTitle)) continue;
 
                     // Check 1: Class Name matches color
                     const cls = (typeof el.className === 'string') ? el.className : '';

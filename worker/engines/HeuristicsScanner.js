@@ -20,9 +20,7 @@ class HeuristicsScanner {
         try {
             const bufferedLogs = await page.evaluate(() => {
                 const logs = (window.__interactionLogs || []).concat(window.interactionBuffer || []);
-                // Clear the logs on the client-side to prevent double-counting
-                window.__interactionLogs = [];
-                window.interactionBuffer = [];
+                // DO NOT CLEAR here - let the harness manage the session
                 return logs.filter(l => l && l.target);
             });
 
@@ -40,6 +38,9 @@ class HeuristicsScanner {
         }
 
         logger.info(`Final interaction log count for analysis: ${interactionLogs.length}`);
+        if (interactionLogs.length > 0) {
+            logger.info(`Sample logs: ${JSON.stringify(interactionLogs.slice(0, 5).map(l => ({ type: l.type, target: l.target?.tagName, ts: l.timestamp })))}`);
+        }
 
         // Extract Focus History from logs for multi-step analysis (e.g. Keyboard Trap)
         const history = interactionLogs.filter(l => l.type === 'focus');

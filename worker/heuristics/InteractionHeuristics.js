@@ -151,15 +151,19 @@ class InteractionHeuristics {
         const focusEvents = logs.filter(l => l.type === 'focus');
 
         focusEvents.forEach((f, idx) => {
-            if (f.target.tagName.toLowerCase() === 'body' && idx > 0) {
+            const tagName = f.target.tagName.toLowerCase();
+            const isNonInteractive = ['body', 'div', 'span', 'section', 'article', 'main', 'header', 'footer'].includes(tagName) &&
+                !f.target.role && !f.target.tabindex;
+
+            if (isNonInteractive && idx > 0) {
                 const prev = focusEvents[idx - 1];
-                if (prev.target.tagName.toLowerCase() !== 'body') {
+                if (prev.target.tagName.toLowerCase() !== tagName) {
                     issues.push({
                         code: 'focus-reset',
-                        message: 'Focus was reset to the document body (Keyboard trap risk / Loss of context).',
+                        message: 'Focus was reset to a non-interactive container (Keyboard trap risk / Loss of context).',
                         type: 'error',
-                        context: `[Step ${stepNum}: Focus] Focus dropped to <body> from ${prev.target.selector}.`,
-                        selector: 'body',
+                        context: `[Step ${stepNum}: Focus] Focus dropped to <${tagName}> from ${prev.target.selector}.`,
+                        selector: f.target.selector,
                         wcag: 'wcag243,wcag2a',
                         lineNumber: 0,
                         source_type: 'heuristic'
@@ -247,14 +251,16 @@ class InteractionHeuristics {
 
                 if (liveRegionEvents.length === 0) {
                     const significant = subsequentMutations[0];
+                    // Also check if the mutation is inside a landmark or widget that might imply it's intended to be silent
+                    // but for WCAG 4.1.3, most status messages need a live region.
                     let ln = 0;
                     if (significant.target.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, significant.target.outerHTML);
 
                     issues.push({
                         code: 'silent-update',
-                        message: 'Content updated dynamically without an ARIA live region announcement.',
+                        message: 'Dynamic content update detected without ARIA live region or status announcement.',
                         type: 'error',
-                        context: `[Step ${stepNum}: Silent Update] Action on ${action.target.tagName} triggered visible mutation on ${significant.target.tagName} without alert.`,
+                        context: `[Step ${stepNum}: Silent Update] Interaction on ${action.target.tagName} (${action.target.selector}) triggered visual change on ${significant.target.tagName} with no accompanying live region event.`,
                         selector: significant.target.selector,
                         wcag: 'wcag413,wcag21a',
                         lineNumber: ln,

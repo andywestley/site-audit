@@ -250,24 +250,32 @@
         });
     });
 
-    const targetNode = document.documentElement || document.body;
-    if (targetNode) {
-        observer.observe(targetNode, {
-            childList: true,
-            subtree: true,
-            characterData: true,
-            attributes: true,
-            attributeFilter: ['class', 'style', 'hidden', 'aria-expanded', 'aria-pressed', 'aria-selected', 'aria-checked']
-        });
-        console.log("Observer started on " + targetNode.tagName);
+    const startObserver = () => {
+        const targetNode = document.body || document.documentElement;
+        if (targetNode) {
+            observer.observe(targetNode, {
+                childList: true,
+                subtree: true,
+                characterData: true,
+                attributes: true,
+                attributeFilter: ['class', 'style', 'hidden', 'aria-expanded', 'aria-pressed', 'aria-selected', 'aria-checked']
+            });
+            console.log("[Observer] MutationObserver started on " + targetNode.tagName);
 
-        // INITIAL FOCUS CAPTURE
-        // Log current active element if it's already focused (e.g. auto-focus fields)
-        if (document.activeElement && document.activeElement !== document.body) {
-            logEvent('focus', document.activeElement);
+            // INITIAL FOCUS/STATE CAPTURE
+            if (document.activeElement && document.activeElement !== document.body && document.activeElement !== document.documentElement) {
+                console.log(`[Observer] Initial focus detected on ${document.activeElement.tagName}`);
+                logEvent('focus', document.activeElement);
+            }
+        } else {
+            console.error("[Observer] Observer failed: No target node (body/html) found.");
         }
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', startObserver);
     } else {
-        console.error("Observer failed: No target node (body/html) found.");
+        startObserver();
     }
 
     // ARIA INTEGRITY MONITOR
