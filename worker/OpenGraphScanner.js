@@ -6,7 +6,7 @@
  */
 
 const { extract } = require('@devmehq/open-graph-extractor');
-const Logger = require('./Logger');
+const Logger = require('../Logger');
 const logger = new Logger();
 
 class OpenGraphScanner {
