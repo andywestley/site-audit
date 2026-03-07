@@ -3,6 +3,7 @@ const path = require('path');
 const Logger = require('../../Logger');
 const logger = new Logger();
 const StaticScanner = require('./StaticScanner');
+const HeuristicsScanner = require('./HeuristicsScanner');
 const ConsentManager = require('../managers/ConsentManager');
 const axeCore = require('axe-core');
 
