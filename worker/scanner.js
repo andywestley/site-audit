@@ -151,38 +151,57 @@ class Scanner {
                         await new Promise(r => setTimeout(r, 1000));
 
                         // 1. Tabbing Phase (Keyboard Traps)
-                        for (let i = 0; i < 10; i++) {
+                        for (let i = 0; i < 30; i++) {
                             await page.keyboard.press('Tab');
-                            await new Promise(r => setTimeout(r, 150));
+                            await new Promise(r => setTimeout(r, 60)); // Faster tabbing to get deep faster
                         }
 
-                        // 2. Interaction Phase (Silent Updates, State Mismatches)
-                        // Find elements that look like interactive controls but aren't navigation links
+                        // 2. Smart Interaction Phase (Safe State Mutators)
                         const interactors = await page.evaluate(() => {
-                            const btns = Array.from(document.querySelectorAll('button, [role="button"], .btn, .button')).slice(0, 10);
-                            const inputs = Array.from(document.querySelectorAll('input:not([type="hidden"]), select, textarea')).slice(0, 5);
+                            const safeSelectors = [
+                                '[aria-expanded]', '[aria-controls]', '[data-bs-toggle]', '[data-toggle]',
+                                '[role="button"]', '[role="tab"]', '[role="switch"]', '[role="menuitem"]',
+                                '.dropdown-toggle', '.accordion-button', 'summary'
+                            ].join(',');
 
-                            const getSel = (el) => {
-                                if (el.id) return '#' + el.id;
-                                if (el.tagName === 'INPUT' && el.name) return `input[name="${el.name}"]`;
-                                return (el.className && typeof el.className === 'string' && el.className.trim()) ? '.' + el.className.trim().split(/\s+/)[0] : el.tagName.toLowerCase();
-                            };
+                            let safeEls = Array.from(document.querySelectorAll(safeSelectors));
 
-                            return [
-                                ...btns.map(b => ({ selector: getSel(b), type: 'click' })),
-                                ...inputs.map(i => ({ selector: getSel(i), type: 'type' }))
-                            ];
+                            // Generic buttons/links but filter out destructives
+                            let genericBtns = Array.from(document.querySelectorAll('button, a.btn, .button, .btn')).filter(el => {
+                                if (el.tagName === 'BUTTON' && el.type === 'submit') return false;
+                                if (el.tagName === 'A' && el.href && !el.href.startsWith('javascript:') && !el.href.includes('#')) return false; // Avoid navigation
+                                if (el.closest('form')) return false; // Avoid submitting anything
+                                return true;
+                            });
+
+                            let allBtns = [...new Set([...safeEls, ...genericBtns])].slice(0, 25);
+                            let inputs = Array.from(document.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="password"]), select, textarea')).slice(0, 5);
+
+                            const results = [];
+                            allBtns.forEach((b, i) => {
+                                b.setAttribute('data-fc-interact', `click-${i}`);
+                                results.push({ selector: `[data-fc-interact="click-${i}"]`, type: 'click' });
+                            });
+                            inputs.forEach((inp, i) => {
+                                inp.setAttribute('data-fc-interact', `type-${i}`);
+                                results.push({ selector: `[data-fc-interact="type-${i}"]`, type: 'type' });
+                            });
+
+                            return results;
                         });
 
                         for (const inter of interactors) {
                             try {
                                 if (inter.type === 'click') {
-                                    await page.click(inter.selector);
+                                    // Make sure it's in view
+                                    await page.$eval(inter.selector, el => el.scrollIntoView({ block: 'center' }));
+                                    await new Promise(r => setTimeout(r, 100));
+                                    await page.click(inter.selector, { delay: 30 }); // Realistic click
                                 } else {
                                     await page.focus(inter.selector);
-                                    await page.keyboard.type('Exploratory Test');
+                                    await page.keyboard.type('Test');
                                 }
-                                await new Promise(r => setTimeout(r, 600)); // slightly faster
+                                await new Promise(r => setTimeout(r, 300));
                             } catch (e) { /* skip individual failed interactions */ }
                         }
 
@@ -244,7 +263,7 @@ class Scanner {
                 }
 
                 // --- MERGE RESULTS ---
-                if (options.scanLog) options.scanLog.push(`Merging results... Scan Complete.`);
+                if (options.scanLog) options.scanLog.push(`Merging results...Scan Complete.`);
                 return [...axeIssues, ...heuristicIssues, ...lighthouseIssues, ...metadataIssues];
             })();
 
@@ -281,28 +300,32 @@ class Scanner {
             // 1. Desktop Screenshot
             await page.setViewport({ width: 1280, height: 1024 });
             await page.screenshot({ path: path.join(dir, 'desktop.webp'), type: 'webp', quality: 60 });
-            log(`Desktop screenshot captured (1280px)`);
+            log(`Desktop screenshot captured(1280px)`);
 
             // 2. Mobile Screenshot (Reflow)
             await page.setViewport({ width: 320, height: 800 });
             await page.screenshot({ path: path.join(dir, 'mobile.webp'), type: 'webp', quality: 60 });
-            log(`Mobile screenshot captured (320px)`);
+            log(`Mobile screenshot captured(320px)`);
 
             // 3. Spacing Screenshot (WCAG 1.4.12)
             await page.setViewport({ width: 1280, height: 1024 }); // Back to desktop
             await page.addStyleTag({
                 content: `
-                * { line-height: 1.5 !important; }
-                p { margin-bottom: 2em !important; }
-                * { letter-spacing: 0.12em !important; }
-                * { word-spacing: 0.16em !important; }
-            `});
+                                * { line- height: 1.5!important;
+                            }
+                p { margin- bottom: 2em!important;
+                        }
+                * { letter- spacing: 0.12em!important;
+                    }
+                * { word- spacing: 0.16em!important;
+                }
+                `});
             await page.screenshot({ path: path.join(dir, 'spacing.webp'), type: 'webp', quality: 60 });
-            log(`Text-spacing screenshot captured`);
+            log(`Text - spacing screenshot captured`);
 
         } catch (err) {
-            logger.warn(`Visual capture failed for page ${pageId}: ${err.message}`);
-            if (options.scanLog) options.scanLog.push(`Warning: Visual capture failed: ${err.message}`);
+            logger.warn(`Visual capture failed for page ${pageId}: ${err.message} `);
+            if (options.scanLog) options.scanLog.push(`Warning: Visual capture failed: ${err.message} `);
         }
     }
 

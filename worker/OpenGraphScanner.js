@@ -28,9 +28,9 @@ class OpenGraphScanner {
             });
 
             const issues = [];
-            const validation = result.validation || {};
-            const errors = validation.errors || [];
-            const score = validation.score || 0;
+            const errors = result.errors || [];
+            const data = result.data || {};
+            const score = result.confidence || 0;
 
             // Map library errors to FourCore issue codes
             errors.forEach(err => {
@@ -39,12 +39,29 @@ class OpenGraphScanner {
                     issues.push({
                         code: mapped.code,
                         message: mapped.message,
-                        type: 'warning', // Most metadata issues are warnings unless it's a critical PII leak
+                        type: 'warning',
                         context: `[Metadata] ${mapped.message}`,
                         selector: 'head',
-                        wcag: 'best-practice', // These are not strictly WCAG but SEO/UX best practices
+                        wcag: 'best-practice',
                         source_type: 'metadata'
                     });
+                }
+            });
+
+            // The extractor doesn't always flag missing basic tags as errors, so we check explicitly
+            if (!data.ogTitle) issues.push({ code: 'og-missing-title', message: 'Missing Open Graph title (og:title).' });
+            if (!data.ogDescription) issues.push({ code: 'og-missing-description', message: 'Missing Open Graph description (og:description).' });
+            if (!data.ogImage) issues.push({ code: 'og-missing-image', message: 'Missing Open Graph image (og:image).' });
+            if (!data.ogUrl) issues.push({ code: 'og-missing-url', message: 'Missing Open Graph canonical URL (og:url).' });
+
+            // Format our manually detected issues
+            issues.forEach(i => {
+                if (!i.type) {
+                    i.type = 'warning';
+                    i.context = `[Metadata] ${i.message}`;
+                    i.selector = 'head';
+                    i.wcag = 'best-practice';
+                    i.source_type = 'metadata';
                 }
             });
 
