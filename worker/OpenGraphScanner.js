@@ -5,7 +5,7 @@
  * @author FourCore
  */
 
-const { extract } = require('@devmehq/open-graph-extractor');
+const { extractOpenGraphAsync } = require('@devmehq/open-graph-extractor');
 const Logger = require('../Logger');
 const logger = new Logger();
 
@@ -21,7 +21,7 @@ class OpenGraphScanner {
     async run(page, html, url) {
         try {
             // Extraction using the library
-            const result = await extract(html, {
+            const result = await extractOpenGraphAsync(html, {
                 url: url,
                 timeout: 5000,
                 // We don't need the library to fetch, we already have the HTML
