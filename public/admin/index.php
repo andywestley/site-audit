@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['action'])) {
 $repairOutput = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'repair_worker') {
     set_time_limit(300); // Allow 5 minutes for NPM Install
-    $root = realpath(__DIR__ . '/../../worker'); // FIXED: Point to worker directory, not root
+    $root = realpath(__DIR__ . '/../../'); // FIXED: Point to project root where package.json lives
     $nodePath = '/opt/plesk/node/24/bin'; // Adjust based on server
     $pathEnv = "export PATH=$nodePath:\$PATH;";
     
