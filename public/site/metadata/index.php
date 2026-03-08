@@ -62,6 +62,8 @@ require __DIR__ . '/../../views/section_header.php';
 <div class="card shadow-sm mb-4">
     <?php 
     $hideEngine = true;
+    $hideCategory = true;
+    $hideLevel = true;
     require __DIR__ . '/../../views/site_issues.php'; 
     ?>
 </div>

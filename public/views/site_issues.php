@@ -95,9 +95,13 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     </a>
                     <span class="badge bg-secondary rounded-pill ms-1"><?= $uniqueIssuesCount ?></span>
                 </th>
+                <?php if (!($hideCategory ?? false)): ?>
                 <th style="width: 15%">Category</th>
+                <?php endif; ?>
+                <?php if (!($hideLevel ?? false)): ?>
                 <th style="width: 10%">Level</th>
-                <?php if (!($hideLens ?? false)): ?>
+                <?php endif; ?>
+                <?php if (!($hideEngine ?? false)): ?>
                 <th style="width: 10%">
                     <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'source_engines', $sort, $dir) ?>" class="text-decoration-none text-dark">
                         Engine <?= getSortIcon('source_engines', $sort, $dir) ?>
@@ -137,6 +141,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         </div>
                         <!-- Code hidden as per user request -->
                     </td>
+                    <?php if (!($hideCategory ?? false)): ?>
                     <td>
                         <?php
                         $rawTags = explode(',', $issue['wcag_criteria']);
@@ -189,6 +194,8 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         }
                         ?>
                     </td>
+                    <?php endif; ?>
+                    <?php if (!($hideLevel ?? false)): ?>
                     <td>
                         <?php 
                         if (empty($levels)) {
@@ -198,6 +205,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         }
                         ?>
                     </td>
+                    <?php endif; ?>
                     <?php if (!($hideEngine ?? false)): ?>
                     <td>
                         <?php
