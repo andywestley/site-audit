@@ -166,15 +166,19 @@ class Scanner {
 
                             let safeEls = Array.from(document.querySelectorAll(safeSelectors));
 
-                            // Generic buttons/links but filter out destructives
-                            let genericBtns = Array.from(document.querySelectorAll('button, a.btn, .button, .btn')).filter(el => {
+                            // Generic buttons/links/interactive but filter out destructives
+                            let genericBtns = Array.from(document.querySelectorAll('button, a.btn, .button, .btn, [onclick], [tabindex]')).filter(el => {
                                 if (el.tagName === 'BUTTON' && el.type === 'submit') return false;
                                 if (el.tagName === 'A' && el.href && !el.href.startsWith('javascript:') && !el.href.includes('#')) return false; // Avoid navigation
                                 if (el.closest('form')) return false; // Avoid submitting anything
                                 return true;
                             });
 
-                            let allBtns = [...new Set([...safeEls, ...genericBtns])].slice(0, 25);
+                            // Prioritize elements inside <main> to avoid exhausting quota on side navs
+                            let mainBtns = genericBtns.filter(el => el.closest('main') || el.closest('#main-content') || el.closest('.container'));
+                            let otherBtns = genericBtns.filter(el => !mainBtns.includes(el));
+
+                            let allBtns = [...new Set([...safeEls, ...mainBtns, ...otherBtns])].slice(0, 25);
                             let inputs = Array.from(document.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="password"]), select, textarea')).slice(0, 5);
 
                             const results = [];
