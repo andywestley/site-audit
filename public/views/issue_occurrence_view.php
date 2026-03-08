@@ -72,10 +72,48 @@ $firstIssue = $issues[0];
     };
 </script>
 
+<?php
+// Display Message & Extraction of Axe URL
+$displayMessage = $firstIssue['message'];
+$axeHelpUrl = null;
+
+// Pattern: Message (https://dequeuniversity.com/...)
+if (preg_match('/^(.*?)\s*\((https?:\/\/dequeuniversity\.com[^\)]+)\)$/i', $displayMessage, $m)) {
+    $displayMessage = trim($m[1]);
+    $axeHelpUrl = trim($m[2]);
+}
+
+$heuristicExplanations = [
+    'focus-invisible' => "The scanner detected interactive elements where the focus ring has been suppressed (e.g., outline: none) without providing a custom visual alternative.",
+    'keyboard-trap' => "The scanner detected a focus loop where keyboard focus moves continuously between a subset of elements without escaping to the rest of the document.",
+    'motion-actuation' => "The page registers device motion or orientation listeners without providing a visible alternative control (like a button) to trigger the same action.",
+    'complex-pointer' => "The scanner detected touch-specific listeners requiring specific drag/swipe paths without a corresponding simple click or keyboard alternative.",
+    'focus-reset' => "Focus management failure. After interacting with an element, the focus incorrectly dropped back to the top-level <body> element instead of moving to a logical next step.",
+    'silent-update' => "A significant visual change occurred in the UI shortly after an interaction, but no aria-live announcement or programmatic focus change was triggered to inform screen reader users.",
+    'state-mismatch-ghost' => "An ARIA state attribute (like aria-expanded) was toggled, but no corresponding visual change occurred on the page.",
+    'state-mismatch-broken' => "An interaction occurred on an ARIA-enabled control, but neither its ARIA state nor the visual layout changed.",
+    'color-dependency' => "An indicator element relies solely on color to convey meaning, lacking any text, aria-label, or specific title attribute.",
+    'focus-occlusion' => "The currently focused element is visually hidden or obstructed by a fixed or sticky overlay (like a sticky header or tooltip).",
+    'layout-shift' => "Unexpected layout shifts (CLS) occurred on the page without direct prior user input.",
+    'accordion-yoyo' => "Interacting with one component (like opening an accordion) caused an unexpected layout shift in another part of the page.",
+    'ghost-modal' => "A visual overlay dominates the screen (mimicking a modal dialog) but lacks the required 'dialog' role or 'aria-modal' attributes.",
+    'motion-unstoppable' => "Continuous visual mutations were detected persisting for more than 2.5 seconds, but no 'Pause' or 'Stop' controls were found on the page.",
+    'vanishing-content' => "Status text or a toast notification appeared and disappeared rapidly without giving the user a mechanism to extend the time limit or dismiss it manually.",
+    'mouse-only-sortable' => "An element responds to mouse drag events but lacks keyboard focusability or key listeners to perform the same action.",
+    'meta-refresh' => "The page uses a meta-refresh tag which forces a page reload or redirect without user consent.",
+    'session-timeout' => "Text patterns indicate a timed session expiry risk without a clear mechanism to extend the session.",
+    'visual-only-captcha' => "A visual security check (CAPTCHA) was detected without an obvious audio or text-based bypass mechanism.",
+    'focus-order-visual' => "The visual layout of elements significantly deviates from their programmatic DOM order.",
+    'focus-order-tabindex' => "Positive tabindex values are used, which unpredictably alters the natural reading and focus order."
+];
+
+$explanation = $heuristicExplanations[$code] ?? null;
+?>
+
 <div class="d-flex justify-content-between align-items-center mb-4 mt-2">
     <div>
-        <h1 class="mb-0 text-break h3"><?= htmlspecialchars($firstIssue['message']) ?></h1>
-        <div class="text-muted mb-1 small">
+        <h1 class="mb-0 text-break h3"><?= htmlspecialchars($displayMessage) ?></h1>
+        <div class="text-muted mb-1 small mt-2">
             Site: <a href="/site/<?= (int)$page['site_id'] ?>/" class="text-decoration-none fw-bold text-dark"><?= htmlspecialchars($page['site_name']) ?></a>
             <span class="mx-1">&bull;</span> <?= htmlspecialchars(getDisplayHostname($page['base_url'])) ?>
         </div>
@@ -85,6 +123,7 @@ $firstIssue = $issues[0];
     </div>
     <div class="d-flex gap-2">
         <a href="<?= $backUrl ?>" class="btn btn-secondary shadow-sm">Back to <?= $lensLabel ?></a>
+        <?php if ($axeHelpUrl || str_starts_with($code, 'wcag')): ?>
         <div class="btn-group">
             <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
                Actions
@@ -92,14 +131,29 @@ $firstIssue = $issues[0];
             <ul class="dropdown-menu dropdown-menu-end">
                 <li><h6 class="dropdown-header">External Resources</h6></li>
                 <li>
-                    <a href="https://dequeuniversity.com/rules/axe/4.8/<?= htmlspecialchars($code) ?>" target="_blank" class="dropdown-item">
+                    <a href="<?= htmlspecialchars($axeHelpUrl ?: "https://dequeuniversity.com/rules/axe/4.8/" . $code) ?>" target="_blank" class="dropdown-item">
                        <i class="bi bi-info-circle me-1"></i> Fix Advice (Deque)
                     </a>
                 </li>
             </ul>
         </div>
+        <?php endif; ?>
     </div>
 </div>
+
+<?php if ($explanation): ?>
+<div class="alert alert-info border-0 shadow-sm mb-4">
+    <div class="d-flex">
+        <div class="me-3">
+            <i class="bi bi-info-circle-fill fs-4 text-info"></i>
+        </div>
+        <div>
+            <h6 class="alert-heading fw-bold mb-1">Heuristic Explanation</h6>
+            <p class="mb-0 small"><?= htmlspecialchars($explanation) ?></p>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 
 <!-- Dashboard Cards -->
 <div class="row g-3 mb-4">

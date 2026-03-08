@@ -21,6 +21,7 @@ const LighthouseScanner = require('./engines/LighthouseScanner');
 const JourneyScanner = require('./engines/JourneyScanner');
 const JsDomScanner = require('./engines/JsDomScanner');
 const OpenGraphScanner = require('./OpenGraphScanner');
+const PageHeuristics = require('./heuristics/PageHeuristics');
 
 const VERSION = '3.1.2-DEBUG';
 
@@ -147,6 +148,7 @@ class Scanner {
 
                     // --- ACTIVE INTERACTIVITY WORKOUT (Exploratory) ---
                     if (options.scanLog) options.scanLog.push(`Performing active interactivity workout (exploratory)...`);
+                    const midScanVisualIssues = [];
                     try {
                         await new Promise(r => setTimeout(r, 1000));
 
@@ -168,7 +170,7 @@ class Scanner {
 
                             // Generic buttons/links/interactive but filter out destructives
                             let genericBtns = Array.from(document.querySelectorAll('button, a.btn, .button, .btn, [onclick], [tabindex]')).filter(el => {
-                                if (el.tagName === 'BUTTON' && el.type === 'submit') return false;
+                                if (el.tagName === 'BUTTON' && el.getAttribute('type') === 'submit') return false;
                                 if (el.tagName === 'A' && el.href && !el.href.startsWith('javascript:') && !el.href.includes('#')) return false; // Avoid navigation
                                 if (el.closest('form')) return false; // Avoid submitting anything
                                 return true;
@@ -201,6 +203,10 @@ class Scanner {
                                     await page.$eval(inter.selector, el => el.scrollIntoView({ block: 'center' }));
                                     await new Promise(r => setTimeout(r, 100));
                                     await page.click(inter.selector, { delay: 30 }); // Realistic click
+
+                                    // Intermittent visual check to catch overlays that might close later
+                                    const vIssues = await PageHeuristics.checkVisualHeuristics(page, 0);
+                                    if (vIssues && vIssues.length > 0) midScanVisualIssues.push(...vIssues);
                                 } else {
                                     await page.focus(inter.selector);
                                     await page.keyboard.type('Test');
@@ -221,8 +227,19 @@ class Scanner {
                 // --- AXE SCAN ---
                 const axeIssues = await StaticScanner.run(page, options);
 
-                // --- HEURISTIC ANALYSIS (AI-Lite) ---
-                const heuristicIssues = await HeuristicsScanner.run(page, interactionLogs, options);
+                let heuristicIssues = [];
+                try {
+                    heuristicIssues = await HeuristicsScanner.run(page, interactionLogs, options);
+
+                    // Merge any issues caught intermittently during the click workout (e.g. modals that closed)
+                    if (midScanVisualIssues && midScanVisualIssues.length > 0) {
+                        heuristicIssues.push(...midScanVisualIssues);
+                        // Deduplicate based on issue code and selector context
+                        heuristicIssues = heuristicIssues.filter((v, i, a) => a.findIndex(t => t.code === v.code && t.selector === v.selector) === i);
+                    }
+                } catch (heurErr) {
+                    logger.warn(`Heuristic scan failed: ${heurErr.message}`);
+                }
 
                 // --- VISUAL CAPTURE ---
                 if (options.pageId) {
