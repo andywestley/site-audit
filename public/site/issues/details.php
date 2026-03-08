@@ -31,6 +31,27 @@ $pages = $repo->getPagesWithViolation($id, $code, true);
 
 // Get Issue Name
 $issueName = $repo->getIssueMessage($code);
+$issueDesc = '';
+$issueHelp = '';
+
+// Load metadata configuration if engine is metadata
+if ($engine === 'metadata') {
+    $metadataConfigPath = __DIR__ . '/../../../config/metadata.json';
+    if (file_exists($metadataConfigPath)) {
+        $metadataGroups = json_decode(file_get_contents($metadataConfigPath), true);
+        if (is_array($metadataGroups)) {
+            foreach ($metadataGroups as $group => $items) {
+                if (isset($items[$code])) {
+                    $issueName = $items[$code]['label'] ?? $issueName;
+                    $issueDesc = $items[$code]['desc'] ?? '';
+                    $issueHelp = $items[$code]['help'] ?? '';
+                    break;
+                }
+            }
+        }
+    }
+}
+
 // Get Issue Metadata (type and wcag) from any instance
 $stmtMeta = $db->getPdo()->prepare("SELECT type, wcag_criteria FROM issues WHERE code = ? LIMIT 1");
 $stmtMeta->execute([$code]);
@@ -74,6 +95,30 @@ $title = $issueName;
 $subtitle = "Issue Code: " . htmlspecialchars($code);
 require __DIR__ . '/../../views/section_header.php'; 
 ?>
+
+    <?php if ($issueDesc || $issueHelp): ?>
+    <!-- ISSUE REFERENCE CARD -->
+    <div class="card shadow-sm border-0 mb-4 bg-light">
+        <div class="card-body">
+            <h6 class="text-uppercase text-muted small fw-bold mb-2">Issue Reference</h6>
+            <?php if ($issueDesc): ?>
+                <p class="mb-3 fs-5"><?= htmlspecialchars($issueDesc) ?></p>
+            <?php endif; ?>
+            <?php if ($issueHelp): ?>
+                <div class="alert alert-info border-0 d-flex align-items-start mb-0">
+                    <i class="bi bi-lightbulb text-info fs-3 me-3 mt-1"></i>
+                    <div>
+                        <strong>Recommended Solution:</strong><br>
+                        <?php 
+                        $safeHelp = htmlspecialchars($issueHelp);
+                        echo preg_replace('/`(.*?)`/', '<code>$1</code>', $safeHelp);
+                        ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+    <?php endif; ?>
 
     <!-- Dashboard Cards -->
     <div class="row g-3 mb-4">
