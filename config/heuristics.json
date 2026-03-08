@@ -116,52 +116,5 @@
             "desc": "Focus correctly managed during error handling (Good Practice).",
             "wcag": "best-practice"
         }
-    },
-    "Metadata & Social Quality": {
-        "og-missing-title": {
-            "label": "Missing OG Title",
-            "desc": "Open Graph title tag is missing or empty.",
-            "wcag": "best-practice"
-        },
-        "og-missing-description": {
-            "label": "Missing OG Description",
-            "desc": "Open Graph description tag is missing or empty.",
-            "wcag": "best-practice"
-        },
-        "og-missing-image": {
-            "label": "Missing OG Image",
-            "desc": "Open Graph image tag is missing.",
-            "wcag": "best-practice"
-        },
-        "og-missing-url": {
-            "label": "Missing OG URL",
-            "desc": "Open Graph URL tag is missing or non-canonical.",
-            "wcag": "best-practice"
-        },
-        "tw-missing-card": {
-            "label": "Missing Twitter Card",
-            "desc": "Twitter card type is not specified.",
-            "wcag": "best-practice"
-        },
-        "tw-missing-site": {
-            "label": "Missing Twitter Site",
-            "desc": "Twitter site handle/attribution is missing.",
-            "wcag": "best-practice"
-        },
-        "tw-missing-title": {
-            "label": "Missing Twitter Title",
-            "desc": "Twitter title tag is missing or empty.",
-            "wcag": "best-practice"
-        },
-        "tw-missing-description": {
-            "label": "Missing Twitter Description",
-            "desc": "Twitter description tag is missing or empty.",
-            "wcag": "best-practice"
-        },
-        "metadata-pii-leak": {
-            "label": "Metadata PII Leak",
-            "desc": "Detected potential personal information (email/phone) in public metadata tags.",
-            "wcag": "best-practice,privacy"
-        }
     }
 }

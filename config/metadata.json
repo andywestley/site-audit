@@ -1,0 +1,89 @@
+{
+    "Metadata & Social Quality": {
+        "og-missing-title": {
+            "label": "Missing OG Title",
+            "desc": "Open Graph title tag is missing or empty.",
+            "wcag": "best-practice"
+        },
+        "og-missing-description": {
+            "label": "Missing OG Description",
+            "desc": "Open Graph description tag is missing or empty.",
+            "wcag": "best-practice"
+        },
+        "og-missing-image": {
+            "label": "Missing OG Image",
+            "desc": "Open Graph image tag is missing.",
+            "wcag": "best-practice"
+        },
+        "og-missing-url": {
+            "label": "Missing OG URL",
+            "desc": "Open Graph URL tag is missing or non-canonical.",
+            "wcag": "best-practice"
+        },
+        "og-missing-type": {
+            "label": "Missing OG Type",
+            "desc": "Open Graph type tag is missing.",
+            "wcag": "best-practice"
+        },
+        "og-missing-locale": {
+            "label": "Missing OG Locale",
+            "desc": "Open Graph locale tag is missing.",
+            "wcag": "best-practice"
+        },
+        "og-title-length": {
+            "label": "OG Title Too Long",
+            "desc": "Open Graph title exceeds recommended 90 character limit.",
+            "wcag": "best-practice"
+        },
+        "og-desc-length": {
+            "label": "OG Description Too Long",
+            "desc": "Open Graph description exceeds recommended 200 character limit.",
+            "wcag": "best-practice"
+        },
+        "og-fallback-reliance": {
+            "label": "HTML Fallback Reliance",
+            "desc": "Page relies on generic HTML fallbacks instead of dedicated Open Graph tags.",
+            "wcag": "best-practice"
+        },
+        "og-insecure-media": {
+            "label": "Insecure OG Media",
+            "desc": "Insecure (HTTP) URL used for Open Graph image or canonical URL.",
+            "wcag": "security"
+        },
+        "tw-missing-card": {
+            "label": "Missing Twitter Card",
+            "desc": "Twitter card type is not specified.",
+            "wcag": "best-practice"
+        },
+        "tw-missing-site": {
+            "label": "Missing Twitter Site",
+            "desc": "Twitter site handle/attribution is missing.",
+            "wcag": "best-practice"
+        },
+        "tw-missing-title": {
+            "label": "Missing Twitter Title",
+            "desc": "Twitter title tag is missing or empty.",
+            "wcag": "best-practice"
+        },
+        "tw-missing-description": {
+            "label": "Missing Twitter Description",
+            "desc": "Twitter description tag is missing or empty.",
+            "wcag": "best-practice"
+        },
+        "tw-missing-image": {
+            "label": "Missing Twitter Image",
+            "desc": "Twitter image tag is missing.",
+            "wcag": "best-practice"
+        },
+        "metadata-pii-leak": {
+            "label": "Metadata PII Leak",
+            "desc": "Detected potential personal information (email/phone) in public metadata tags.",
+            "wcag": "best-practice,privacy"
+        },
+        "seo-missing-structured-data": {
+            "label": "Missing Structured Data",
+            "desc": "No Structured Data (JSON-LD or Schema.org) detected on page.",
+            "wcag": "seo"
+        }
+    }
+}

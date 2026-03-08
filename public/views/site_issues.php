@@ -212,7 +212,8 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                                 'static' => ['label' => 'Static', 'class' => 'bg-danger'],
                                 'journey' => ['label' => 'Journey', 'class' => 'bg-info text-dark'],
                                 'heuristic' => ['label' => 'Heuristic', 'class' => 'bg-warning text-dark'],
-                                'insights' => ['label' => 'Insights', 'class' => 'bg-dark']
+                                'insights' => ['label' => 'Insights', 'class' => 'bg-dark'],
+                                'metadata' => ['label' => 'Metadata', 'class' => 'bg-purple']
                             ];
                             
                             $l = $lensLabels[$engine] ?? ['label' => ucfirst($engine), 'class' => 'bg-secondary'];
