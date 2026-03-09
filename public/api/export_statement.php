@@ -444,6 +444,42 @@ try {
     }
 
 
+    // --- 4. Fetch Heuristics & Interaction Friction ---
+    $heuristicIssues = $repo->getHeuristicViolations($site_id);
+    
+    // Overview
+    $heuristicMaster = require __DIR__ . '/../../includes/heuristics_config.php';
+    $totalHeuristics = 0;
+    foreach ($heuristicMaster as $cat => $items) $totalHeuristics += count($items);
+    
+    $failedHeuristicCodes = array_unique(array_column($heuristicIssues, 'code'));
+    $failedHeuristicsCount = count($failedHeuristicCodes);
+    $passedHeuristicsCount = $totalHeuristics - $failedHeuristicsCount;
+    
+    $heuristicOverviewHtml = $fnRenderSummaryBox([
+        ['label' => 'Total Checks', 'value' => $totalHeuristics, 'bold' => true, 'sub' => 'Interaction heuristcs checked'],
+        ['label' => 'Passed Checks', 'value' => $passedHeuristicsCount, 'bold' => true, 'sub' => 'No issues detected'],
+        ['label' => 'Failed Checks', 'value' => $failedHeuristicsCount, 'bold' => true, 'sub' => 'Requires manual testing']
+    ]);
+
+    // Details
+    $heuristicDetailsHtml = '';
+    if (!empty($heuristicIssues)) {
+        $heuristicDetailsHtml .= '<table class="data-table"><thead><tr><th style="width: 50%">Heuristic Issue</th><th style="width: 25%">Affected Pages</th><th style="width: 25%">Total Instances</th></tr></thead><tbody>';
+        foreach ($heuristicIssues as $hi) {
+            $hDesc = htmlspecialchars(htmlspecialchars_decode($hi['message']));
+            $heuristicDetailsHtml .= '<tr>';
+            $heuristicDetailsHtml .= '<td><strong>' . htmlspecialchars($hi['code']) . '</strong><br><small>' . $hDesc . '</small></td>';
+            $heuristicDetailsHtml .= '<td>' . $hi['page_count'] . '</td>';
+            $heuristicDetailsHtml .= '<td>' . $hi['total_count'] . '</td>';
+            $heuristicDetailsHtml .= '</tr>';
+        }
+        $heuristicDetailsHtml .= '</tbody></table>';
+    } else {
+        $heuristicDetailsHtml = '<p>No heuristic interaction issues were detected.</p>';
+    }
+
+
     // Prepare Data
     $data = [
         'site_name' => $site['name'],
@@ -459,6 +495,8 @@ try {
         'static_details' => $staticDetailsHtml,
         'journey_overview' => $journeyOverviewHtml,
         'journey_details' => $journeyDetailsHtml,
+        'heuristic_overview' => $heuristicOverviewHtml,
+        'heuristic_details' => $heuristicDetailsHtml,
 
         'appendix_rows' => $appendixRows,
         

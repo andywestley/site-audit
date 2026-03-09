@@ -60,7 +60,7 @@ foreach ($siteIssues as $issue) {
                                 <?php if ($isFail): ?>
                                     <i class="bi bi-x-circle-fill text-danger fs-5" data-bs-toggle="tooltip" title="Fail: Issues detected in scans."></i>
                                 <?php else: ?>
-                                    <i class="bi bi-check-circle-fill text-success fs-5" data-bs-toggle="tooltip" title="Pass: No issues found across site."></i>
+                                    <i class="bi bi-question-circle-fill text-warning fs-5" data-bs-toggle="tooltip" title="Requires manual testing: Hand-verification recommended."></i>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">

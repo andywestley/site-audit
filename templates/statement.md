@@ -42,6 +42,21 @@ This website is {{compliance_status}} with the Web Content Accessibility Guideli
 
 The content listed below is non-accessible for the following reasons.
 
+### Issues arising from interactivty and user journey analysis
+
+{{journey_overview}}
+
+{{journey_details}}
+{{/if}}
+
+### Issues arising from heuristic and interaction analysis
+
+Observable heuristics measure interaction stability and follow-through. Our automated engines test for issues like keyboard traps, disappearing focus indicators, and visual anomalies during common interactions.
+
+{{heuristic_overview}}
+
+{{heuristic_details}}
+
 ### Non-compliance with the accessibility regulations
 
 {{#foreach issues}}
