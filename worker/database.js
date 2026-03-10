@@ -233,6 +233,32 @@ class Database {
         });
     }
 
+    updateContentMetrics(id, data) {
+        return new Promise((resolve, reject) => {
+            const sql = `UPDATE pages SET 
+                content_word_count = ?, 
+                content_reading_time = ?, 
+                content_flesch_kincaid = ?,
+                content_language = ?
+                WHERE id = ?`;
+
+            this.db.run(sql, [
+                data.word_count || 0,
+                data.reading_time_minutes || 0,
+                data.flesch_kincaid_grade || 0,
+                data.primary_language_detected || 'und',
+                id
+            ], (err) => {
+                if (err) {
+                    logger.error(`Failed to update Content Metrics for page ${id}: ${err.message}`);
+                    resolve();
+                } else {
+                    resolve();
+                }
+            });
+        });
+    }
+
     updateMetadata(id, score, details) {
         return new Promise((resolve, reject) => {
             const sql = `UPDATE pages SET og_score = ?, og_details = ? WHERE id = ?`;

@@ -406,6 +406,20 @@ async function processNextJob(includeBestPractices) {
                 // Do not splice - we want this saved in the issues table for detail views
             }
 
+            // Extract Content Complexity Metrics
+            const contentMetricIndex = issues.findIndex(i => i.code === 'METRIC_CONTENT_COMPLEXITY');
+            if (contentMetricIndex !== -1) {
+                const metric = issues[contentMetricIndex];
+                try {
+                    const data = JSON.parse(metric.message);
+                    await db.updateContentMetrics(page.id, data);
+                    logger.info(`Job [${page.id}] Content Complexity Metrics Saved.`);
+                } catch (e) {
+                    logger.warn(`Failed to parse Content Complexity Metric for [${page.id}]: ${e.message}`);
+                }
+                // Do not splice so it shows in issue summaries
+            }
+
             logger.info(`Final Issue List for [${page.id}]: ${issues.map(i => i.code).join(', ')}`);
             await db.saveIssues(page.id, issues);
             const duration = Date.now() - startTime;

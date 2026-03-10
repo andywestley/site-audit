@@ -1,0 +1,200 @@
+const Logger = require('../../Logger');
+const logger = new Logger();
+
+class ContentScanner {
+    /**
+     * Extracts text from the page and runs Cognitive & Readability NLP analysis.
+     */
+    static async run(page, url, options = {}) {
+        if (options.scanLog) options.scanLog.push(`Running Content Complexity Engine...`);
+        logger.info("Running Content Complexity Analysis...");
+
+        // 1. Extract clean text from the page
+        const extractionResult = await page.evaluate(() => {
+            // Helper to get text without nav, footer, scripts, etc.
+            const getCleanText = (root) => {
+                if (!root) return '';
+                const clone = root.cloneNode(true);
+                const excludeSelectors = ['nav', 'footer', 'header', 'pre', 'code', 'script', 'style', 'noscript', 'sup', 'sub', '.cookie-banner', '#cookie-consent'];
+
+                excludeSelectors.forEach(sel => {
+                    // querySelectorAll in evaluate context
+                    const elements = clone.querySelectorAll(sel);
+                    elements.forEach(el => el.remove());
+                });
+                return clone.innerText || clone.textContent || '';
+            };
+
+            // Prefer <main> or <article>, fallback to <body>
+            let contentRoot = document.querySelector('main') || document.querySelector('[role="main"]') || document.querySelector('article');
+            if (!contentRoot) {
+                contentRoot = document.body;
+            }
+
+            const pageLang = document.documentElement.getAttribute('lang') || 'en';
+            return {
+                text: getCleanText(contentRoot),
+                declaredLang: pageLang
+            };
+        });
+
+        const rawText = extractionResult.text.trim();
+        const declaredLang = extractionResult.declaredLang.toLowerCase().split('-')[0]; // 'en-gb' -> 'en'
+
+        if (!rawText || rawText.length < 50) {
+            logger.info("Content too short or empty for complexity analysis.");
+            return { issues: [], metadata: { word_count: 0, reading_time_minutes: 0, flesch_kincaid_grade: 0, primary_language_detected: declaredLang } };
+        }
+
+        const issues = [];
+        let metadata = {
+            word_count: 0,
+            reading_time_minutes: 0,
+            flesch_kincaid_grade: 0,
+            primary_language_detected: declaredLang
+        };
+
+        try {
+            // Dynamic Imports for ESM packages inside CommonJS
+            const { retext } = await import('retext');
+            const retextEnglish = (await import('retext-english')).default;
+            const retextReadability = (await import('retext-readability')).default;
+            const retextSimplify = (await import('retext-simplify')).default;
+            const retextPassive = (await import('retext-passive')).default;
+            const retextEquality = (await import('retext-equality')).default;
+            const retextProfanities = (await import('retext-profanities')).default;
+            const retextSentiment = (await import('retext-sentiment')).default;
+            const retextKeywords = (await import('retext-keywords')).default;
+            const retextOveruse = (await import('retext-overuse')).default;
+            const retextPos = (await import('retext-pos')).default;
+            const { franc } = await import('franc');
+            const { fleschKincaid } = await import('flesch-kincaid');
+            const { syllable } = await import('syllable');
+
+            // 2. Language Detection
+            const detectedLang3 = franc(rawText, { minLength: 50 }); // Returns ISO 639-3 (e.g. 'spa', 'eng')
+
+            // Basic mapping ISO 639-3 to ISO 639-1
+            const langMap = { 'eng': 'en', 'spa': 'es', 'fra': 'fr', 'deu': 'de', 'ita': 'it', 'nld': 'nl' };
+            const detectedLang1 = langMap[detectedLang3] || detectedLang3;
+            metadata.primary_language_detected = detectedLang1;
+
+            if (declaredLang && detectedLang1 !== 'und' && detectedLang1 !== declaredLang && detectedLang3 !== 'und' && detectedLang1.length === 2) {
+                issues.push({
+                    code: 'language-mismatch',
+                    type: 'error',
+                    message: `Declared HTML language (${declaredLang}) does not match detected primary text language (${detectedLang1}). This will break screen reader pronunciation.`,
+                    context: rawText.substring(0, 80) + '...',
+                    selector: 'html[lang]',
+                    wcag: 'wcag312',
+                    source_type: 'content'
+                });
+            }
+
+            // 3. Flesch-Kincaid Grade Level & Metrics
+            const words = rawText.split(/\s+/).filter(w => w.length > 0);
+            const wordCount = words.length;
+            const sentences = rawText.split(/[.!?]+/).filter(s => s.trim().length > 0).length || 1;
+            const totalSyllables = words.reduce((acc, word) => acc + syllable(word), 0);
+
+            metadata.word_count = wordCount;
+            metadata.reading_time_minutes = Math.max(1, Math.ceil(wordCount / 250));
+
+            const fkGrade = fleschKincaid({ sentence: sentences, word: wordCount, syllable: totalSyllables });
+            metadata.flesch_kincaid_grade = Number(fkGrade.toFixed(1));
+
+            if (metadata.flesch_kincaid_grade > 9 && metadata.flesch_kincaid_grade < 100) {
+                issues.push({
+                    code: 'reading-level-high',
+                    type: 'warning',
+                    message: `Reading level (Grade ${metadata.flesch_kincaid_grade}) exceeds lower secondary education level. Consider adding a summary or simplified version to satisfy WCAG 3.1.5.`,
+                    context: `Page contains ${wordCount} words and ${sentences} sentences.`,
+                    selector: 'main',
+                    wcag: 'wcag315',
+                    source_type: 'content'
+                });
+            }
+
+            // 4. Retext NLP Analysis (Jargon, Complexity, Insensitive Language, Sentiment, Keywords, Overuse)
+            const processor = retext()
+                .use(retextEnglish)
+                .use(retextReadability)
+                .use(retextSimplify)
+                .use(retextPassive)
+                .use(retextEquality)
+                .use(retextProfanities)
+                .use(retextPos)
+                .use(retextKeywords)
+                .use(retextSentiment)
+                .use(() => (tree, file) => {
+                    // Shim for older plugins like retext-overuse that use file.warn instead of file.message
+                    if (typeof file.warn !== 'function') file.warn = file.message.bind(file);
+                })
+                .use(retextOveruse)
+                .use(() => (tree, file) => {
+                    file.data.sentimentPolarity = tree.data && tree.data.polarity ? tree.data.polarity : 0;
+                    file.data.sentimentValence = tree.data && tree.data.valence ? tree.data.valence : 'neutral';
+                });
+
+            const file = await processor.process(rawText);
+
+            // Append new metadata from plugins
+            metadata.sentiment_polarity = file.data.sentimentPolarity || 0;
+            metadata.keywords = file.data.keywords ? file.data.keywords.map(k => k.stem) : [];
+
+            // Extract issues up to a max limit to prevent DB bloat
+            const MAX_NLP_ISSUES = 20;
+            let nlpIssueCount = 0;
+
+            file.messages.forEach(msg => {
+                if (nlpIssueCount >= MAX_NLP_ISSUES) return;
+
+                let type = 'info';
+                let code = msg.ruleId || 'complex-text';
+                let wcag = 'best-practice';
+
+                if (msg.source === 'retext-readability') {
+                    type = 'warning';
+                    wcag = 'wcag315';
+                } else if (msg.source === 'retext-simplify') {
+                    type = 'info'; // 'Requires further testing' equivalent for vocabulary
+                    wcag = 'wcag313'; // unusual words
+                } else if (msg.source === 'retext-passive') {
+                    type = 'info';
+                    wcag = 'best-practice';
+                } else if (msg.source === 'retext-equality') {
+                    type = 'warning';
+                    wcag = 'best-practice';
+                    code = 'insensitive-language';
+                } else if (msg.source === 'retext-profanities') {
+                    type = 'warning';
+                    wcag = 'best-practice';
+                    code = 'profane-language';
+                } else if (msg.source === 'retext-overuse') {
+                    type = 'info';
+                    wcag = 'wcag313'; // unusual words or repetitive
+                    code = 'overused-word';
+                }
+
+                issues.push({
+                    code: 'coga-' + code,
+                    type: type,
+                    message: msg.reason,
+                    context: 'Text: "' + (msg.actual || '') + '"',
+                    selector: 'main', // NLP operates on full text, so point to main content container
+                    wcag: wcag,
+                    source_type: 'content'
+                });
+                nlpIssueCount++;
+            });
+
+        } catch (err) {
+            logger.warn(`ContentScanner NLP failed: ${err.message}`);
+            if (options.scanLog) options.scanLog.push(`ContentScanner NLP failed: ${err.message}`);
+        }
+
+        return { issues, metadata };
+    }
+}
+
+module.exports = ContentScanner;

@@ -22,6 +22,7 @@ const JourneyScanner = require('./engines/JourneyScanner');
 const JsDomScanner = require('./engines/JsDomScanner');
 const OpenGraphScanner = require('./OpenGraphScanner');
 const PageHeuristics = require('./heuristics/PageHeuristics');
+const ContentScanner = require('./engines/ContentScanner');
 
 const VERSION = '3.1.2-DEBUG';
 
@@ -283,9 +284,33 @@ class Scanner {
                     logger.warn(`Metadata scan failed: ${metaErr.message}`);
                 }
 
+                // --- CONTENT COMPLEXITY SCAN (WCAG 3.1) ---
+                let contentIssues = [];
+                let contentMetadata = null;
+                try {
+                    const contentResult = await ContentScanner.run(page, url, options);
+                    contentIssues = contentResult.issues;
+                    contentMetadata = contentResult.metadata;
+
+                    if (contentMetadata) {
+                        // Store the metadata so the outer processor can save it to the DB
+                        metadataIssues.push({
+                            code: 'METRIC_CONTENT_COMPLEXITY',
+                            message: JSON.stringify(contentMetadata),
+                            type: 'info',
+                            context: 'Content Complexity Metrics',
+                            selector: 'main',
+                            wcag: 'wcag315',
+                            source_type: 'content'
+                        });
+                    }
+                } catch (contentErr) {
+                    logger.warn(`Content Complexity scan failed: ${contentErr.message}`);
+                }
+
                 // --- MERGE RESULTS ---
                 if (options.scanLog) options.scanLog.push(`Merging results...Scan Complete.`);
-                return [...axeIssues, ...heuristicIssues, ...lighthouseIssues, ...metadataIssues];
+                return [...axeIssues, ...heuristicIssues, ...lighthouseIssues, ...metadataIssues, ...contentIssues];
             })();
 
             const finalIssues = await Promise.race([workPromise, timeoutPromise]);

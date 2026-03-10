@@ -55,6 +55,8 @@ class JourneyScanner {
         const interactionLogs = [];
         await HeuristicsScanner.setupInteractionObserver(page, interactionLogs);
 
+        const memoryState = []; // Track form values across steps
+
         // 2. Execute Steps
         for (let i = 0; i < steps.length; i++) {
             const step = steps[i];
@@ -63,6 +65,23 @@ class JourneyScanner {
             const msg = `Journey Step ${i + 1}: ${action} -> ${selector || step.value || step.key || 'N/A'}`;
             logger.info(msg);
             if (options.scanLog) options.scanLog.push(msg);
+
+            // Capture form state before any action that might navigate or modify state
+            try {
+                const formState = await page.evaluate(() => {
+                    const data = [];
+                    document.querySelectorAll('input:not([type="hidden"]):not([type="password"]), textarea, select').forEach(el => {
+                        if (el.value && el.value.trim().length > 2) {
+                            data.push(el.value.trim().toLowerCase());
+                        }
+                    });
+                    return data;
+                });
+                formState.forEach(val => {
+                    if (!memoryState.includes(val)) memoryState.push(val);
+                });
+                logger.info(`[DEBUG] Step ${i + 1}: Extracted Form State: ${JSON.stringify(formState)} | Memory State: ${JSON.stringify(memoryState)}`);
+            } catch (e) { logger.warn(`[DEBUG] Error capturing form state: ${e.message}`); }
 
             try {
                 if (action === 'navigate') {
@@ -130,6 +149,36 @@ class JourneyScanner {
                         if (options.scanLog) options.scanLog.push(`Warning: Screenshot failed for Step ${i + 1}: ${snapErr.message}`);
                     }
                 }
+
+                // Memory Burden Check (After action settles)
+                if (memoryState.length > 0 && action !== 'scan') {
+                    try {
+                        const pageText = await page.evaluate(() => document.body.innerText.toLowerCase());
+                        const domValues = await page.evaluate(() => {
+                            const vals = [];
+                            document.querySelectorAll('input:not([type="password"]), textarea, select').forEach(el => {
+                                if (el.value && (el.offsetWidth > 0 || el.offsetHeight > 0)) vals.push(el.value.toLowerCase());
+                            });
+                            return vals.join(' ');
+                        });
+
+                        const missing = memoryState.filter(val => !pageText.includes(val) && !domValues.includes(val));
+
+                        if (missing.length > 0) {
+                            aggregatedIssues.push({
+                                code: 'memory-burden',
+                                message: 'Previously entered form data is not visible on the current step. Verify if users are required to recall this information.',
+                                type: 'warning',
+                                context: `[Step ${i + 1}: Memory Burden] Missing values: ${missing.join(', ')}`,
+                                selector: 'body',
+                                wcag: 'wcag337,wcag22a',
+                                lineNumber: 0,
+                                source_type: 'heuristic'
+                            });
+                        }
+                    } catch (e) { /* ignore context errors */ }
+                }
+
             } catch (stepErr) {
                 logger.error(`Journey Step Failed: ${stepErr.message}`);
                 if (options.scanLog) options.scanLog.push(`ERROR: Step ${i + 1} Failed: ${stepErr.message}`);

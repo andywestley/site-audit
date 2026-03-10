@@ -35,6 +35,12 @@ CREATE TABLE IF NOT EXISTS pages (
     lighthouse_perf INTEGER,
     lighthouse_seo INTEGER,
     lighthouse_bp INTEGER,
+    content_word_count INTEGER,
+    content_reading_time INTEGER,
+    content_flesch_kincaid REAL,
+    content_language TEXT,
+    content_sentiment INTEGER,
+    content_keywords TEXT,
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE,
     UNIQUE(site_id, url)
 );

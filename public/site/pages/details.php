@@ -613,6 +613,90 @@ require __DIR__ . '/../../views/section_header.php';
     </div>
     <?php endif; ?>
 
+    <!-- CONTENT COMPLEXITY ANALYSIS -->
+    <?php if (isset($page['content_word_count']) && $page['content_word_count'] !== null && $page['content_word_count'] > 0): ?>
+    <?php 
+        $fkScore = $page['content_flesch_kincaid'] ?? 0;
+        $cClass = $fkScore > 9 ? ($fkScore > 12 ? 'text-danger' : 'text-warning') : 'text-success';
+    ?>
+    <div class="card mb-4 border-0 shadow-sm mt-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center" role="button" data-bs-toggle="collapse" data-bs-target="#contentComplexityCollapse">
+             <h5 class="mb-0"><i class="bi bi-book me-2 text-primary"></i>Content Complexity Analysis</h5>
+             <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-light text-dark border">Grade Level: <?= number_format($fkScore, 1) ?></span>
+                <i class="bi bi-chevron-down text-muted"></i>
+             </div>
+        </div>
+        <div class="collapse show" id="contentComplexityCollapse">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 text-center border-end">
+                        <div class="display-4 fw-bold <?= $cClass ?>"><?= number_format($fkScore, 1) ?></div>
+                        <div class="text-muted small text-uppercase">Flesch-Kincaid Grade</div>
+                        <div class="mt-2">
+                            <?php if ($fkScore > 12): ?>
+                                <span class="badge bg-danger">University Level</span>
+                            <?php elseif ($fkScore > 9): ?>
+                                <span class="badge bg-warning text-dark">High School Level</span>
+                            <?php else: ?>
+                                <span class="badge bg-success">Accessible</span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <div class="col-md-8 ps-md-4">
+                        <div class="row g-3 mt-2">
+                            <div class="col-sm-4 text-center border-end">
+                                <h6 class="text-uppercase small fw-bold text-muted mb-1">Word Count</h6>
+                                <div class="fs-4 fw-bold text-dark"><?= number_format($page['content_word_count']) ?></div>
+                            </div>
+                            <div class="col-sm-4 text-center border-end">
+                                <h6 class="text-uppercase small fw-bold text-muted mb-1">Est. Reading Time</h6>
+                                <div class="fs-4 fw-bold text-dark"><?= $page['content_reading_time'] ?> min</div>
+                            </div>
+                            <div class="col-sm-4 text-center">
+                                <h6 class="text-uppercase small fw-bold text-muted mb-1">Detected Lang</h6>
+                                <div class="fs-4 fw-bold text-dark text-uppercase"><?= htmlspecialchars($page['content_language']) ?></div>
+                            </div>
+                        </div>
+                        <div class="mt-4 small text-muted">
+                            <i class="bi bi-info-circle me-1"></i> WCAG 3.1.5 recommends a reading level equivalent to lower secondary education (approximately Grade 9). Texts exceeding this level may require simplified alternatives.
+                        </div>
+
+                        <?php 
+                            $sentiment = $page['content_sentiment'] ?? 0;
+                            $sentLabel = $sentiment > 0 ? "Positive" : ($sentiment < 0 ? "Negative" : "Neutral");
+                            $sentClass = $sentiment > 0 ? "text-success" : ($sentiment < 0 ? "text-danger" : "text-secondary");
+                            $keywords = json_decode($page['content_keywords'] ?? '[]', true);
+                        ?>
+                        <hr class="my-3">
+                        <div class="row align-items-center">
+                            <div class="col-sm-4 border-end text-center">
+                                <h6 class="text-uppercase small fw-bold text-muted mb-1">Sentiment</h6>
+                                <div class="fs-5 fw-bold <?= $sentClass ?>">
+                                    <?= $sentLabel ?> (<?= ($sentiment > 0 ? '+' : '') . $sentiment ?>)
+                                </div>
+                            </div>
+                            <div class="col-sm-8">
+                                <h6 class="text-uppercase small fw-bold text-muted mb-1">Top Keywords</h6>
+                                <div>
+                                    <?php if (!empty($keywords)): ?>
+                                        <?php foreach (array_slice($keywords, 0, 7) as $kw): ?>
+                                            <span class="badge bg-light text-dark border me-1"><?= htmlspecialchars($kw) ?></span>
+                                        <?php endforeach; ?>
+                                    <?php else: ?>
+                                        <span class="text-muted small">No significant keywords extracted.</span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <!-- COMPLIANCE HISTORY -->
     <?php
     $pageHistory = array_filter($scanHistory, fn($h) => isset($h['success']) && $h['success'] == 1);

@@ -42,6 +42,15 @@ The core logic involves the main scanner (`worker/scanner.js`) delegating tasks 
     - **Silent Updates**: Content that changes but isn't announced to screen readers.
 - **Interactivity Assessment**: A score (0-100) is calculated based on the density of interactive elements and scripts.
 
+### E. Content Complexity Analysis (`ContentScanner.js`)
+- **Text Extraction**: Visible text is extracted from the main content areas of the page, stripping out navigation, headers/footers, and code blocks.
+- **NLP Processing**: The `retext` ecosystem analyzes the text for cognitive accessibility:
+    - Calculates overall **Flesch-Kincaid Grade Level** and reading time.
+    - Detects unexpanded jargon and unusually complex words.
+    - Checks for passive voice, insensitive language, and profane words.
+    - Extracts sentiment polarity and thematic keywords.
+- **Language Detection**: `franc` verifies the primary language of the text against the `html[lang]` attribute to ensure screen reader compatibility.
+
 ## 4. Finalization
 1. **Deduplication**: Heuristic issues are filtered to remove duplicates.
 2. **Metadata**: Performance timing and scan metadata are bundled with the results.

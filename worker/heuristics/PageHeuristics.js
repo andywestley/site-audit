@@ -17,6 +17,7 @@ class PageHeuristics {
             issues.push(...await this.checkColorDependency(page, stepNum));
             issues.push(...await this.checkPointerGestures(page, stepNum));
             issues.push(...await this.checkMotionActuation(page, stepNum));
+            issues.push(...await this.checkOverwhelmingVisuals(page, stepNum));
             issues.push(...await this.checkTimedSession(page, stepNum));
             issues.push(...await this.checkVisualCaptcha(page, stepNum));
 
@@ -465,16 +466,31 @@ class PageHeuristics {
         });
 
         if (metaRefresh) {
-            issues.push({
-                code: 'meta-refresh',
-                message: 'Meta-refresh detected. Users may not have time to extend session.',
-                type: 'error',
-                context: `[Step ${stepNum}: Time Limit] meta-refresh content="${metaRefresh}"`,
-                selector: 'head > meta[http-equiv="refresh"]',
-                wcag: 'wcag221,wcag2a',
-                lineNumber: 0, // In head
-                source_type: 'heuristic'
-            });
+            // Check if timeout is under 10 seconds
+            let time = parseInt(metaRefresh.split(';')[0].trim(), 10);
+            if (!isNaN(time) && time < 10) {
+                issues.push({
+                    code: 'meta-refresh',
+                    message: `Meta-refresh under 10 seconds (${time}s) detected. Users may not have time to extend session.`,
+                    type: 'error',
+                    context: `[Step ${stepNum}: Time Limit] meta-refresh content="${metaRefresh}"`,
+                    selector: 'head > meta[http-equiv="refresh"]',
+                    wcag: 'wcag221,wcag2a',
+                    lineNumber: 0, // In head
+                    source_type: 'heuristic'
+                });
+            } else {
+                issues.push({
+                    code: 'meta-refresh',
+                    message: 'Meta-refresh detected. Verify user can extend time limit if it is a session redirect.',
+                    type: 'warning',
+                    context: `[Step ${stepNum}: Time Limit] meta-refresh content="${metaRefresh}"`,
+                    selector: 'head > meta[http-equiv="refresh"]',
+                    wcag: 'wcag221,wcag2a',
+                    lineNumber: 0, // In head
+                    source_type: 'heuristic'
+                });
+            }
         }
 
         // 2. Check for "Session" "Expire" in visible text (Warning)
@@ -496,6 +512,86 @@ class PageHeuristics {
             });
         }
 
+        return issues;
+    }
+
+    static async checkOverwhelmingVisuals(page, stepNum) {
+        const issues = [];
+        try {
+            // 1. Check for autoplay media without controls
+            const autoplayMedia = await page.evaluate(() => {
+                const media = document.querySelectorAll('video[autoplay], audio[autoplay]');
+                const candidates = [];
+                media.forEach(el => {
+                    const hasControls = el.hasAttribute('controls');
+                    if (!hasControls) {
+                        candidates.push({
+                            selector: el.id ? '#' + el.id : el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase(),
+                            tagName: el.tagName
+                        });
+                    }
+                });
+                return candidates;
+            });
+
+            autoplayMedia.forEach(m => {
+                issues.push({
+                    code: 'autoplay-media',
+                    message: `Uncontrollable autoplay media detected (${m.tagName}). This can overwhelm users.`,
+                    type: 'error',
+                    context: `[Step ${stepNum}: Visual Overload] Element ${m.selector} has 'autoplay' but no 'controls'.`,
+                    selector: m.selector,
+                    wcag: 'wcag222,wcag2a',
+                    lineNumber: 0,
+                    source_type: 'heuristic'
+                });
+            });
+
+            // 2. Check for CSS animations without (prefers-reduced-motion)
+            const noReducedMotion = await page.evaluate(() => {
+                let hasAnimation = false;
+                let hasReducedMotion = false;
+                try {
+                    for (let i = 0; i < document.styleSheets.length; i++) {
+                        const styleSheet = document.styleSheets[i];
+                        try {
+                            const rules = styleSheet.cssRules || styleSheet.rules;
+                            if (rules) {
+                                for (let j = 0; j < rules.length; j++) {
+                                    const rule = rules[j];
+                                    if (rule.type === CSSRule.KEYFRAMES_RULE || (rule.style && (rule.style.animation || rule.style.transition))) {
+                                        hasAnimation = true;
+                                    }
+                                    if (rule.type === CSSRule.MEDIA_RULE && rule.conditionText && rule.conditionText.includes('prefers-reduced-motion')) {
+                                        hasReducedMotion = true;
+                                    }
+                                }
+                            }
+                        } catch (e) {
+                            // Ignored (e.g. CORS)
+                        }
+                    }
+                } catch (e) { }
+
+                return hasAnimation && !hasReducedMotion;
+            });
+
+            if (noReducedMotion) {
+                issues.push({
+                    code: 'missing-reduced-motion',
+                    message: 'CSS animations/transitions detected without a (prefers-reduced-motion) media query fallback.',
+                    type: 'warning',
+                    context: `[Step ${stepNum}: Visual Overload] Check if animations can be paused or stopped.`,
+                    selector: 'body',
+                    wcag: 'wcag222,wcag2a',
+                    lineNumber: 0,
+                    source_type: 'heuristic'
+                });
+            }
+
+        } catch (e) {
+            console.warn(`[Scanner] Visual Overload Check Error: ${e.message}`);
+        }
         return issues;
     }
 

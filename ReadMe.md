@@ -12,6 +12,7 @@ The Node.js worker processing the queue features a modular, separation-of-concer
 *   **Crawler**: An autonomous discovery engine that finds new pages by executing JavaScript (SPA aware) and following links.
 *   **StaticScanner**: Powered by **Axe-core**, it audits the DOM state exactly as users see it for static compliance (Contrast, ARIA, structure).
 *   **Heuristics Engine**: Pluggable modules (`InteractionHeuristics`) that passively monitor the page for complex dynamic issues like focus loss, ghost states, and layout shifts during interactions.
+*   **Content Complexity Engine**: An advanced NLP pipeline powered by `retext` and `Puppeteer` to evaluate readability, cognitive accessibility, sentiment, jargon, and language mismatches.
 *   **Hybrid Weighted Scoring**: Uses a sophisticated algorithm combining Compliance (60%), Best Practices (20%), and Excellence (20%).
 *   **Self-Healing Worker**: Includes a real-time heartbeat to prevent pileups, auto-reset for zombie jobs, and an auto-restart **Memory Guard** if memory exceeds 800MB.
 *   **[Technical Deep Dive: Scan Lifecycle](SCAN_PATH.md)**: A detailed walkthrough of how jobs are processed from queue to completion by these engines.
@@ -122,9 +123,9 @@ To prevent "alert fatigue" during user journeys, the scanner employs sophisticat
 *   **Signature Awareness**: If a user action (like a click) doesn't change the page structure (e.g., a tab switch), repeating issues are automatically suppressed.
 *   **Global vs Page Scope**: Systemic issues (like header errors) are identified and can be addressed site-wide.
 
-### The FourCore Analysis Model
+### The SixCore Analysis Model
 
-The tool employs a four-pillared approach ("FourCore") to ensure comprehensive coverage, combining static code analysis with dynamic behavioral testing and exploratory discovery.
+The tool employs a six-pillared approach ("SixCore") to ensure comprehensive coverage, combining static code analysis, dynamic behavioral testing, exploratory discovery, and cognitive language analysis.
 
 #### 1. Static Page Compliance (Breadth)
 *   **Method**: Crawls public pages and parses the DOM state.
@@ -134,15 +135,29 @@ The tool employs a four-pillared approach ("FourCore") to ensure comprehensive c
 
 #### 2. User Journey Analysis (Depth)
 *   **Method**: Replays scripted, linear user flows (e.g., "Login -> Add to Cart -> Checkout").
-*   **Technique**: Monitors interactions for defects (Focus Loss, silent updates, trapping).
+*   **Technique**: Monitors interactions for defects (Focus Loss, silent updates, trapping) and **Memory Burden** (ensuring past user input is visible).
 *   **Coverage**: Critical business paths.
-*   **Goal**: Verify that key tasks can be completed by assistive technology users.
+*   **Goal**: Verify that key tasks can be completed by assistive technology users without cognitive overload.
 
 #### 3. Heuristic Discovery (Exploratory)
 *   **Method**: **Passive Heuristics & Explorer** - Systematic and automated exploration of page interactions.
 *   **Technique**: The scanner identifies interactive elements (buttons, tabs, inputs) and triggers dynamic states to find issues that static analysis misses and linear journeys might overlook. 
 *   **Passive Coverage**: Automatically checks for visual and focus defects (e.g., focus occlusion) during every static scan.
 *   **Goal**: Find "unknown unknowns" like focus traps in non-critical widgets or logic errors in complex applications.
+
+#### 4. Lighthouse Performance & SEO (Insight)
+*   **Method**: Integrated Google Lighthouse auditing.
+*   **Goal**: Benchmark page load speed, SEO readiness, and general web vitals as a complement to accessibility.
+
+#### 5. Social & Metadata (Context)
+*   **Method**: Scrapes OpenGraph, Twitter Cards, and schema markup.
+*   **Goal**: Ensures the page is represented clearly and accessibly when shared externally.
+
+#### 6. Content Complexity Analysis (Language)
+*   **Method**: Extracts readable text from key semantic regions of the page, ignoring boilerplate and navigation.
+*   **Technique**: Integrates an advanced NLP pipeline utilizing the `retext` ecosystem, `franc`, and `flesch-kincaid`.
+*   **Coverage**: 100% of discovered page content.
+*   **Goal**: Calculate readability (Grade Level), detect unexpanded jargon, flag insensitive or profane language, ensure accurate `lang` attributes, and output keyword and sentiment metadata for cognitive accessibility adherence (WCAG 3.1.2, 3.1.3, 3.1.4, 3.1.5).
 
 ### Scoring Algorithm (The "Composite Score")
 
@@ -208,6 +223,8 @@ The scanner's journey and monkey testing logic uses a modular "Plugin" system to
 13. **Motion Actuation (WCAG 2.5.4)**: Detection of device motion listeners (shake/tilt).
 14. **Timed Session Expiry (WCAG 2.2.1)**: Monitoring for meta-refresh or JS timers without extension options.
 15. **Visual-Only CAPTCHA (WCAG 1.1.1)**: Identification of image-based CAPTCHAs lacking audio/text alternatives.
+16. **Memory Burden (WCAG 3.3.7)**: Verification that previously entered form data during a user journey is not lost or required to be recalled.
+17. **Overwhelming Visuals (WCAG 2.2.2)**: Detection of uncontrollable autoplay media and CSS animations lacking `prefers-reduced-motion` fallbacks.
 
 ### Modular PHP Architecture
 
@@ -359,17 +376,11 @@ The project includes a standalone script to test and debug user journeys without
 The following features are planned for future releases. Items are prioritized by technical feasibility and impact.
 
 ### Phase 4: Cognitive & Pattern Analysis
-1.  **User Hostile Patterns**:
-    *   **Mouse-Only Sortable Lists**: Drag-and-drop interfaces inaccessible to keyboard users.
-    *   **Timed Session Expiry**: Focus-trapping timeout warnings.
-    *   **Accordion "Yo-Yo"**: Content layout shifts that disrupt reading.
-    *   **Complex Date Pickers**: Table-based calendars that trap focus.
-    *   **Visual-Only CAPTCHA**: Security checks with no non-visual alternative.
+ *(Note: Most User Hostile Patterns and Cognitive heuristics such as Memory Burden and Overwhelming Visuals have now been implemented. See "Currently Implemented" above.)*
 
-2.  **Cognitive Checks**:
+2.  **Cognitive Checks (Remaining)**:
     *   **Dragging Movements (WCAG 2.5.7)**: Identify interfaces requiring path-based gestures.
     *   **Accessible Authentication (WCAG 3.3.8)**: Identify logic puzzles or memory-based requirements in login forms.
-    *   **Redundant Entry (WCAG 3.3.7)**: Detect repeated data entry requirements.
     *   **Consistent Navigation (WCAG 3.2.3)**: Compare header/footer structure across multiple journey steps.
 
 ### Phase 5: Reporting Intelligence
