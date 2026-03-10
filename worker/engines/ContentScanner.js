@@ -160,35 +160,50 @@ class ContentScanner {
                 let code = msg.ruleId || 'complex-text';
                 let wcag = 'best-practice';
 
+                let message = msg.reason;
+                let context = 'Text: "' + (msg.actual || '') + '"';
+
                 if (msg.source === 'retext-readability') {
                     type = 'warning';
                     wcag = 'wcag315';
+                    message = 'Review complex sentence structure';
+                    context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
                 } else if (msg.source === 'retext-simplify') {
-                    type = 'info'; // 'Requires further testing' equivalent for vocabulary
-                    wcag = 'wcag313'; // unusual words
+                    type = 'info';
+                    wcag = 'wcag313';
+                    message = 'Simplify complex vocabulary';
+                    context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
                 } else if (msg.source === 'retext-passive') {
                     type = 'info';
                     wcag = 'best-practice';
+                    message = 'Use active voice where possible';
+                    context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
                 } else if (msg.source === 'retext-equality') {
                     type = 'warning';
                     wcag = 'best-practice';
                     code = 'insensitive-language';
+                    message = 'Use inclusive and sensitive language';
+                    context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
                 } else if (msg.source === 'retext-profanities') {
                     type = 'warning';
                     wcag = 'best-practice';
                     code = 'profane-language';
+                    message = 'Remove inappropriate or profane language';
+                    context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
                 } else if (msg.source === 'retext-overuse') {
                     type = 'info';
-                    wcag = 'wcag313'; // unusual words or repetitive
+                    wcag = 'wcag313';
                     code = 'overused-word';
+                    message = 'Avoid repetitive use of the same word';
+                    context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
                 }
 
                 issues.push({
                     code: 'coga-' + code,
                     type: type,
-                    message: msg.reason,
-                    context: 'Text: "' + (msg.actual || '') + '"',
-                    selector: 'main', // NLP operates on full text, so point to main content container
+                    message: message,
+                    context: context,
+                    selector: 'body', // NLP is page-wide
                     wcag: wcag,
                     source_type: 'content'
                 });
@@ -196,8 +211,9 @@ class ContentScanner {
             });
 
         } catch (err) {
-            logger.warn(`ContentScanner NLP failed: ${err.message}`);
-            if (options.scanLog) options.scanLog.push(`ContentScanner NLP failed: ${err.message}`);
+            const diag = `Node: ${process.version}, CWD: ${process.cwd()}, Main: ${require.main?.filename || 'unknown'}`;
+            logger.warn(`ContentScanner NLP failed: ${err.message}. Diagnostics: ${diag}`);
+            if (options.scanLog) options.scanLog.push(`ContentScanner NLP failed: ${err.message}. [${diag}]`);
         }
 
         return { issues, metadata };

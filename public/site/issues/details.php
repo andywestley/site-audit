@@ -17,7 +17,7 @@ $repo = new ReportRepository($db);
 
 $id = $_GET['site_id'] ?? $_GET['id'] ?? null;
 $code = $_GET['code'] ?? null;
-$engine = $_GET['engine'] ?? 'issues';
+$engine = $_GET['engine'] ?? $_GET['lens'] ?? 'issues';
 
 if (!$id || !$code) die("ID and Issue Code required");
 
@@ -78,6 +78,7 @@ if (!empty($historyData)) {
 $lensLabel = 'Issues';
 if ($engine === 'insights') $engineLabel = 'Best Practice Insights';
 elseif ($engine === 'heuristics') $engineLabel = 'Heuristics';
+elseif ($engine === 'content') $engineLabel = 'Content Insights';
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
