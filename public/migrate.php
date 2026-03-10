@@ -107,7 +107,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         // Resolve script path from the allowed list
         $targetScript = null;
-        foreach ($migrations as $m) {
+        $allMigrations = array_merge($pendingMigrations, $executedMigrations);
+        foreach ($allMigrations as $m) {
             if ($m['filename'] === $script) {
                 $targetScript = $m['path'];
                 break;
