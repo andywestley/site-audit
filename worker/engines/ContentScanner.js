@@ -157,53 +157,61 @@ class ContentScanner {
                 if (nlpIssueCount >= MAX_NLP_ISSUES) return;
 
                 let type = 'info';
-                let code = msg.ruleId || 'complex-text';
+                let code = 'coga-' + (msg.ruleId || 'complex-text');
                 let wcag = 'best-practice';
-
                 let message = msg.reason;
                 let context = 'Text: "' + (msg.actual || '') + '"';
 
-                if (msg.source === 'retext-readability') {
+                const src = (msg.source || '').toLowerCase();
+                const rid = (msg.ruleId || '').toLowerCase();
+
+                if (src.includes('readability') || rid.includes('readability')) {
                     type = 'warning';
                     wcag = 'wcag315';
+                    code = 'coga-readability';
                     message = 'Review complex sentence structure';
                     context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
-                } else if (msg.source === 'retext-simplify') {
-                    type = 'info';
-                    wcag = 'wcag313';
-                    message = 'Simplify complex vocabulary';
+                } else if (src.includes('simplify') || src.includes('equality') || rid.includes('simplify') || rid.includes('equality') ||
+                    rid === 'function' || rid === 'provide' || rid === 'require' || rid === 'aforementioned' || rid === 'for-the-purpose-of') {
+                    // Force retext-simplify and retext-equality into meaningful groups
+                    if (src.includes('equality') || rid.includes('equality')) {
+                        type = 'warning';
+                        wcag = 'best-practice';
+                        code = 'coga-equality';
+                        message = 'Use inclusive and sensitive language';
+                    } else {
+                        type = 'info';
+                        wcag = 'wcag313';
+                        code = 'coga-simplify';
+                        message = 'Simplify complex vocabulary';
+                    }
                     context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
-                } else if (msg.source === 'retext-passive') {
+                } else if (src.includes('passive') || rid.includes('passive')) {
                     type = 'info';
                     wcag = 'best-practice';
+                    code = 'coga-passive';
                     message = 'Use active voice where possible';
                     context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
-                } else if (msg.source === 'retext-equality') {
+                } else if (src.includes('profanities') || rid.includes('profanities') || rid === 'profane') {
                     type = 'warning';
                     wcag = 'best-practice';
-                    code = 'insensitive-language';
-                    message = 'Use inclusive and sensitive language';
-                    context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
-                } else if (msg.source === 'retext-profanities') {
-                    type = 'warning';
-                    wcag = 'best-practice';
-                    code = 'profane-language';
+                    code = 'coga-profane';
                     message = 'Remove inappropriate or profane language';
                     context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
-                } else if (msg.source === 'retext-overuse') {
+                } else if (src.includes('overuse') || rid.includes('overuse')) {
                     type = 'info';
                     wcag = 'wcag313';
-                    code = 'overused-word';
+                    code = 'coga-overuse';
                     message = 'Avoid repetitive use of the same word';
                     context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
                 }
 
                 issues.push({
-                    code: 'coga-' + code,
+                    code: code,
                     type: type,
                     message: message,
                     context: context,
-                    selector: 'body', // NLP is page-wide
+                    selector: 'body',
                     wcag: wcag,
                     source_type: 'content'
                 });

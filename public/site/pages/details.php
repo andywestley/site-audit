@@ -355,18 +355,20 @@ require __DIR__ . '/../../views/section_header.php';
                             </td>
                             <td>
                                 <?php
-                                $engine = 'static';
+                                 $engine = 'static';
                                 if (str_starts_with($page['url'], 'JOURNEY:')) $engine = 'journey';
                                 elseif (str_starts_with($group['code'], 'BP.') || ($group['source_type'] ?? '') === 'insight' || ($group['source_type'] ?? '') === 'lighthouse') $engine = 'insights';
                                 elseif (($group['source_type'] ?? '') === 'heuristic') $engine = 'heuristic';
                                 elseif (($group['source_type'] ?? '') === 'metadata') $engine = 'metadata';
+                                elseif (($group['source_type'] ?? '') === 'content') $engine = 'content';
                                 
                                 $engineLabels = [
                                     'static' => ['label' => 'Static', 'class' => 'bg-danger'],
                                     'journey' => ['label' => 'Journey', 'class' => 'bg-info text-dark'],
                                     'heuristic' => ['label' => 'Heuristic', 'class' => 'bg-warning text-dark'],
                                     'insights' => ['label' => 'Insights', 'class' => 'bg-dark'],
-                                    'metadata' => ['label' => 'Metadata', 'class' => 'bg-purple', 'style' => 'background-color: #6f42c1 !important;']
+                                    'metadata' => ['label' => 'Metadata', 'class' => 'bg-purple', 'style' => 'background-color: #6f42c1 !important;'],
+                                    'content' => ['label' => 'Content', 'class' => 'bg-primary']
                                 ];
                                 $l = $engineLabels[$engine];
                                 $style = isset($l['style']) ? "style='{$l['style']}'" : "";
