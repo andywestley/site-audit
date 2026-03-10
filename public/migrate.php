@@ -24,17 +24,40 @@ if (!$isFreshInstall) {
     $auth->requireLogin();
 }
 
+// Ensure migrations table exists directly to gracefully handle upgrades
+$pdo->exec("CREATE TABLE IF NOT EXISTS migrations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    filename TEXT UNIQUE NOT NULL,
+    executed_at DATETIME DEFAULT CURRENT_TIMESTAMP
+)");
+
 // Locate Migration Scripts
 $rootDir = realpath(__DIR__ . '/../');
 $files = glob($rootDir . '/db/updates/update_db_v*.php');
 natsort($files); // Sort by natural order (v2, v10, v11...)
 
-$migrations = [];
+// Fetch Executed
+$executedFiles = $pdo->query("SELECT filename, executed_at FROM migrations")->fetchAll(PDO::FETCH_ASSOC);
+$executedMap = [];
+foreach ($executedFiles as $row) {
+    $executedMap[$row['filename']] = $row['executed_at'];
+}
+
+$pendingMigrations = [];
+$executedMigrations = [];
+
 foreach ($files as $f) {
-    $migrations[] = [
-        'filename' => basename($f),
-        'path' => $f
+    $basename = basename($f);
+    $migration = [
+        'filename' => $basename,
+        'path' => $f,
+        'executed_at' => $executedMap[$basename] ?? null
     ];
+    if (isset($executedMap[$basename])) {
+        $executedMigrations[] = $migration;
+    } else {
+        $pendingMigrations[] = $migration;
+    }
 }
 
 $output = "";
@@ -124,6 +147,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $status = "info";
                 }
             }
+
+            // Record execution on success
+            if ($status === "success" || $status === "info") {
+                $stmt = $pdo->prepare("INSERT OR IGNORE INTO migrations (filename) VALUES (?)");
+                $stmt->execute([$script]);
+                
+                // Move from pending to executed in the current request cycle so UI updates immediately
+                foreach ($pendingMigrations as $k => $m) {
+                    if ($m['filename'] === $script) {
+                        $m['executed_at'] = date('Y-m-d H:i:s');
+                        $executedMigrations[] = $m;
+                        unset($pendingMigrations[$k]);
+                        break;
+                    }
+                }
+            }
+
         } else {
             $output = $backupStatus . "Invalid or missing script selected.";
             $status = "danger";
@@ -170,25 +210,49 @@ require_once __DIR__ . '/includes/header.php';
                     </div>
                 </div>
 
-                <h6 class="border-bottom pb-2 mb-3">Available Update Scripts</h6>
-                
-                <?php if (empty($migrations)): ?>
-                    <div class="text-muted">No update scripts found in root directory.</div>
-                <?php else: ?>
-                    <div class="list-group">
-                        <?php foreach ($migrations as $m): ?>
-                            <div class="list-group-item d-flex justify-content-between align-items-center">
-                                <div>
-                                    <code><?= htmlspecialchars($m['filename']) ?></code>
-                                </div>
-                                <form method="post" onsubmit="return confirm('Execute <?= htmlspecialchars($m['filename']) ?>?');">
-                                    <input type="hidden" name="script" value="<?= htmlspecialchars($m['filename']) ?>">
-                                    <button class="btn btn-outline-primary btn-sm">Run Script</button>
-                                </form>
+                <div class="row">
+                    <div class="col-md-6 border-end">
+                        <h6 class="border-bottom pb-2 mb-3 text-primary"><i class="bi bi-cloud-arrow-down me-2"></i>Pending Migrations (<?= count($pendingMigrations) ?>)</h6>
+                        
+                        <?php if (empty($pendingMigrations)): ?>
+                            <div class="text-muted small"><i class="bi bi-check-circle me-1"></i> No pending updates. System is up to date.</div>
+                        <?php else: ?>
+                            <div class="list-group">
+                                <?php foreach ($pendingMigrations as $m): ?>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center mb-1">
+                                        <div class="text-truncate me-2" style="max-width: 200px;">
+                                            <code class="small"><?= htmlspecialchars($m['filename']) ?></code>
+                                        </div>
+                                        <form method="post" onsubmit="return confirm('Execute <?= htmlspecialchars($m['filename']) ?>?');">
+                                            <input type="hidden" name="script" value="<?= htmlspecialchars($m['filename']) ?>">
+                                            <button class="btn btn-primary btn-sm rounded-pill"><i class="bi bi-play-fill"></i> Run</button>
+                                        </form>
+                                    </div>
+                                <?php endforeach; ?>
                             </div>
-                        <?php endforeach; ?>
+                        <?php endif; ?>
                     </div>
-                <?php endif; ?>
+                    
+                    <div class="col-md-6">
+                        <h6 class="border-bottom pb-2 mb-3 text-success"><i class="bi bi-check-circle-fill me-2"></i>Executed Scripts (<?= count($executedMigrations) ?>)</h6>
+                        
+                        <?php if (empty($executedMigrations)): ?>
+                            <div class="text-muted small">No scripts have been recorded as executed.</div>
+                        <?php else: ?>
+                            <div class="list-group">
+                                <?php foreach (array_reverse($executedMigrations) as $m): ?>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center bg-light mb-1 border-0">
+                                        <div class="text-truncate" style="max-width: 250px;">
+                                            <code class="small text-muted"><?= htmlspecialchars($m['filename']) ?></code>
+                                            <div class="small text-muted" style="font-size: 0.7em;">Ran: <?= $m['executed_at'] ?></div>
+                                        </div>
+                                        <i class="bi bi-check-lg text-success fs-5"></i>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
                 
             </div>
         </div>
