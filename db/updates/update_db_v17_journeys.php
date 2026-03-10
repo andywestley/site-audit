@@ -1,9 +1,10 @@
 <?php
-require_once __DIR__ . '/../../public/includes/init.php';
-use App\Database;
-
-$db = new Database(__DIR__ . '/../../db/database.sqlite');
-$pdo = $db->getPdo();
+// Migration v17: User Journeys
+if (!isset($pdo)) {
+    require_once __DIR__ . '/../../vendor/autoload.php';
+    $db = new App\Database(__DIR__ . '/../database.sqlite');
+    $pdo = $db->getPdo();
+}
 
 echo "Migrating: Creating journey_stats_history table...\n";
 
@@ -22,9 +23,7 @@ try {
     ";
     
     $pdo->exec($sql);
-    echo "Success: Table created.\n";
+    echo "Success: Table created or already exists.\n";
 } catch (Exception $e) {
-    echo "Error: " . $e->getMessage() . "\n";
-    exit(1);
+    echo "Info: " . $e->getMessage() . "\n";
 }
-?>

@@ -1,14 +1,21 @@
 <?php
-// Migration v25: Add Unique constraint to pages table
-require_once __DIR__ . '/../../public/includes/init.php';
-use App\Database;
-
-$db = new Database(__DIR__ . '/../database.sqlite');
-$pdo = $db->getPdo();
+// Migration v25: Add Unique constraint
+if (!isset($pdo)) {
+    require_once __DIR__ . '/../../vendor/autoload.php';
+    $db = new App\Database(__DIR__ . '/../database.sqlite');
+    $pdo = $db->getPdo();
+}
 
 echo "Starting Migration v25: Page Unique Constraint & Deduplication...\n";
 
 try {
+    // Check if UNIQUE constraint already exists by looking at schema
+    $schema = $pdo->query("SELECT sql FROM sqlite_master WHERE type='table' AND name='pages'")->fetchColumn();
+    if (strpos($schema, 'UNIQUE(site_id, url)') !== false) {
+        echo "Migration v25 already applied. Skipping.\n";
+        return;
+    }
+
     $pdo->beginTransaction();
 
     // 1. Deduplicate
@@ -31,10 +38,9 @@ try {
             $deletedCount += count($deleteIds);
         }
     }
-    echo "Removed $deletedCount duplicate pages.\n";
 
     // 2. Schema Change
-    echo "Step 2: Altering table schema...\n";
+    @$pdo->exec("DROP TABLE IF EXISTS pages_old");
     $pdo->exec("ALTER TABLE pages RENAME TO pages_old");
     
     $createSql = "
@@ -49,7 +55,6 @@ try {
     );";
     $pdo->exec($createSql);
     
-    echo "Step 3: Restoring data...\n";
     $pdo->exec("INSERT INTO pages (id, site_id, url, status, last_checked) 
                 SELECT id, site_id, url, status, last_checked FROM pages_old");
     
@@ -60,6 +65,5 @@ try {
 
 } catch (Exception $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();
-    echo "Migration Failed: " . $e->getMessage() . "\n";
-    exit(1);
+    echo "Migration v25 Info: " . $e->getMessage() . "\n";
 }

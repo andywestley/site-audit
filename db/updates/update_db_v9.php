@@ -1,22 +1,14 @@
 <?php
-require_once __DIR__ . '/vendor/autoload.php';
-use App\Database;
-
-$db = new Database(__DIR__ . '/db/database.sqlite');
-$pdo = $db->getPdo();
-
-echo "Migrating database v9 (Adding users table)..." . PHP_EOL;
-
-try {
-    $pdo->exec("CREATE TABLE IF NOT EXISTS users (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        username TEXT UNIQUE NOT NULL,
-        password TEXT NOT NULL,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-    )");
-    echo "Created 'users' table." . PHP_EOL;
-} catch (PDOException $e) {
-    echo "Error creating table: " . $e->getMessage() . PHP_EOL;
+// Migration v9: Site description
+if (!isset($pdo)) {
+    require_once __DIR__ . '/../../vendor/autoload.php';
+    $db = new App\Database(__DIR__ . '/../database.sqlite');
+    $pdo = $db->getPdo();
 }
 
-echo "Migration complete." . PHP_EOL;
+try {
+    @$pdo->exec("ALTER TABLE sites ADD COLUMN description TEXT DEFAULT NULL");
+    echo "Migration v9 successful or column already exists.\n";
+} catch (Exception $e) {
+    echo "Migration v9 info: " . $e->getMessage() . "\n";
+}

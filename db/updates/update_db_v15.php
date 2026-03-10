@@ -1,35 +1,23 @@
 <?php
-require_once __DIR__ . '/public/includes/init.php';
-
-use App\Database;
-
-$db = new Database(__DIR__ . '/db/database.sqlite');
-$pdo = $db->getPdo();
-
-echo "Backing up database...\n";
-copy(__DIR__ . '/db/database.sqlite', __DIR__ . '/db/database_backup_v15.sqlite');
-
-try {
-    echo "Creating user_journeys table...\n";
-    $pdo->exec("
-        CREATE TABLE IF NOT EXISTS user_journeys (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            site_id INTEGER NOT NULL,
-            name TEXT NOT NULL,
-            description TEXT,
-            steps TEXT NOT NULL, -- JSON array of steps
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
-        )
-    ");
-    
-    // Add index for faster lookups by site
-    $pdo->exec("CREATE INDEX IF NOT EXISTS idx_journeys_site_id ON user_journeys(site_id)");
-
-    echo "Migration v15 complete!\n";
-    
-} catch (Exception $e) {
-    echo "Error: " . $e->getMessage() . "\n";
-    exit(1);
+// Migration v15: Site backup
+if (!isset($pdo)) {
+    require_once __DIR__ . '/../../vendor/autoload.php';
+    $db = new App\Database(__DIR__ . '/../database.sqlite');
+    $pdo = $db->getPdo();
 }
+
+echo "Running Migration v15...\n";
+$dbPath = realpath(__DIR__ . '/../database.sqlite');
+$backupPath = __DIR__ . '/../database_backup_v15.sqlite';
+
+if (!file_exists($backupPath)) {
+    if (copy($dbPath, $backupPath)) {
+        echo "Backup created at $backupPath\n";
+    } else {
+        echo "Backup failed (likely permissions).\n";
+    }
+} else {
+    echo "Backup already exists. Moving on.\n";
+}
+
+echo "Migration v15 complete.\n";

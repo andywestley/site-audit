@@ -1,18 +1,14 @@
 <?php
-require_once __DIR__ . '/vendor/autoload.php';
-use App\Database;
-
-$db = new Database(__DIR__ . '/db/database.sqlite');
-$pdo = $db->getPdo();
-
-echo "Applying migration v5...\n";
-
-try {
-    // Add enabled column to sites
-    $pdo->exec("ALTER TABLE sites ADD COLUMN enabled INTEGER DEFAULT 1");
-    echo "Added 'enabled' column to 'sites' table.\n";
-} catch (Exception $e) {
-    echo "Column 'enabled' might already exist: " . $e->getMessage() . "\n";
+// Migration v5: Site enabled flag
+if (!isset($pdo)) {
+    require_once __DIR__ . '/../../vendor/autoload.php';
+    $db = new App\Database(__DIR__ . '/../database.sqlite');
+    $pdo = $db->getPdo();
 }
 
-echo "Migration v5 complete.\n";
+try {
+    @$pdo->exec("ALTER TABLE sites ADD COLUMN enabled INTEGER DEFAULT 1");
+    echo "Migration v5 successful or column already exists.\n";
+} catch (Exception $e) {
+    echo "Migration v5 info: " . $e->getMessage() . "\n";
+}

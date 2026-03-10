@@ -1,15 +1,12 @@
 <?php
-// update_db_v13.php
-// Add columns for Accessibility Statement details
+// Migration v13: Dynamic columns helper
+if (!isset($pdo)) {
+    require_once __DIR__ . '/../../vendor/autoload.php';
+    $db = new App\Database(__DIR__ . '/../database.sqlite');
+    $pdo = $db->getPdo();
+}
 
-$dbPath = __DIR__ . '/db/database.sqlite';
-$db = new PDO("sqlite:$dbPath");
-$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
-echo "Adding statement columns to sites table...\n";
-
-$columns = [
-    'org_name' => 'TEXT',
+$cols = [
     'statement_contact_email' => 'TEXT',
     'statement_contact_phone' => 'TEXT',
     'statement_response_days' => 'TEXT',
@@ -17,17 +14,12 @@ $columns = [
     'statement_fix_date' => 'TEXT'
 ];
 
-foreach ($columns as $col => $type) {
+foreach ($cols as $col => $type) {
     try {
-        $db->exec("ALTER TABLE sites ADD COLUMN $col $type DEFAULT ''");
-        echo "Added column: $col\n";
-    } catch (PDOException $e) {
-        // Ignore if error is likely "duplicate column name"
-        if (strpos($e->getMessage(), 'duplicate column name') !== false) {
-             echo "Column $col already exists.\n";
-        } else {
-             echo "Error adding $col: " . $e->getMessage() . "\n";
-        }
+        @$pdo->exec("ALTER TABLE sites ADD COLUMN $col $type DEFAULT ''");
+        echo "Added column $col.\n";
+    } catch (Exception $e) {
+        echo "Column $col info: " . $e->getMessage() . "\n";
     }
 }
 

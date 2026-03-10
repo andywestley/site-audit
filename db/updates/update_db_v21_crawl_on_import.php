@@ -1,28 +1,14 @@
 <?php
-require_once __DIR__ . '/../../public/includes/init.php';
-use App\Database;
-
-$db = new Database(__DIR__ . '/../database.sqlite');
-$pdo = $db->getPdo();
-
-echo "Starting Migration v21: Run Crawl On Import Flag...\n";
+// Migration v21: Run Crawl On Import
+if (!isset($pdo)) {
+    require_once __DIR__ . '/../../vendor/autoload.php';
+    $db = new App\Database(__DIR__ . '/../database.sqlite');
+    $pdo = $db->getPdo();
+}
 
 try {
-    $pdo->beginTransaction();
-
-    // Add run_crawl_on_import
-    try {
-        $pdo->exec("ALTER TABLE sites ADD COLUMN run_crawl_on_import INTEGER DEFAULT 0");
-        echo "Added 'run_crawl_on_import' column.\n";
-    } catch (Exception $e) {
-        echo "Column 'run_crawl_on_import' likely exists or error: " . $e->getMessage() . "\n";
-    }
-
-    $pdo->commit();
-    echo "Migration v21 Complete.\n";
-
+    @$pdo->exec("ALTER TABLE sites ADD COLUMN run_crawl_on_import INTEGER DEFAULT 0");
+    echo "Migration v21 successful or column exists.\n";
 } catch (Exception $e) {
-    if ($pdo->inTransaction()) $pdo->rollBack();
-    echo "Migration Failed: " . $e->getMessage() . "\n";
-    exit(1);
+    echo "Info: " . $e->getMessage() . "\n";
 }

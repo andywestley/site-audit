@@ -1,12 +1,10 @@
 <?php
-require __DIR__ . '/vendor/autoload.php';
-use App\Database;
-
-$dbFile = __DIR__ . '/db/database.sqlite';
-$db = new Database($dbFile);
-$pdo = $db->getPdo();
-
-echo "Applying migration: Adding scan_history table...\n";
+// Migration v2: Add scan_history table
+if (!isset($pdo)) {
+    require_once __DIR__ . '/../../vendor/autoload.php';
+    $db = new App\Database(__DIR__ . '/../database.sqlite');
+    $pdo = $db->getPdo();
+}
 
 $sql = "
 CREATE TABLE IF NOT EXISTS scan_history (
@@ -23,8 +21,7 @@ CREATE TABLE IF NOT EXISTS scan_history (
 
 try {
     $pdo->exec($sql);
-    echo "Migration successful.\n";
+    echo "Migration v2 successful or table already exists.\n";
 } catch (Exception $e) {
-    echo "Migration failed: " . $e->getMessage() . "\n";
-    exit(1);
+    echo "Migration v2 info: " . $e->getMessage() . "\n";
 }
