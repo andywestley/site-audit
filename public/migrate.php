@@ -138,11 +138,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $output = ob_get_clean();
             
-            // Check output for success keywords if not already caught
+            // Check output for success/info/danger
             if (!$status) {
-                 if (str_contains(strtolower($output), 'complete') || str_contains(strtolower($output), 'success')) {
+                $lowerOutput = strtolower($output);
+                
+                // Idempotency check: If it's just a "duplicate column" or "already exists" error, it's actually a success/info
+                if (str_contains($lowerOutput, 'duplicate column name') || str_contains($lowerOutput, 'already exists')) {
+                    $status = "info";
+                } elseif (str_contains($lowerOutput, 'complete') || str_contains($lowerOutput, 'success')) {
                     $status = "success";
-                } elseif (str_contains(strtolower($output), 'error') || str_contains(strtolower($output), 'fail')) {
+                } elseif (str_contains($lowerOutput, 'error') || str_contains($lowerOutput, 'fail')) {
                     $status = "danger";
                 } else {
                     $status = "info";
