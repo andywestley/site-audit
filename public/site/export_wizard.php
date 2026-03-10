@@ -1,0 +1,133 @@
+<?php
+/**
+ * @file export_wizard.php
+ * @description Configuration UI for the SixCore Website Audit Report.
+ * Allows users to customize engines, orientations, and audience targets.
+ */
+require_once __DIR__ . '/../includes/init.php';
+
+use App\Database;
+use App\ReportRepository;
+
+$db = new Database(__DIR__ . '/../../db/database.sqlite');
+$repo = new ReportRepository($db);
+
+$site_id = $_GET['id'] ?? null;
+if (!$site_id) die("Site ID required");
+
+$site = $repo->getSite($site_id);
+if (!$site) die("Site not found");
+
+$view = 'overview'; // For header context
+$title = "Audit Export Wizard";
+$subtitle = "Configure your comprehensive website audit report.";
+
+require_once __DIR__ . '/../includes/header.php';
+require __DIR__ . '/../views/section_header.php';
+?>
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <form action="/api/export_audit.php" method="GET" target="_blank">
+                        <input type="hidden" name="id" value="<?= $site_id ?>">
+
+                        <!-- 1. ENGINE SELECTION -->
+                        <h5 class="fw-bold mb-3"><i class="bi bi-cpu me-2"></i>1. Analysis Pillars</h5>
+                        <p class="text-muted small">Select the analysis engines to include in this report.</p>
+                        
+                        <div class="row g-3 mb-4">
+                            <?php 
+                            $engines = [
+                                ['id' => 'static', 'label' => 'Static Accessibility', 'icon' => 'bi-code-slash', 'desc' => 'WCAG A/AA/AAA violations.', 'checked' => true],
+                                ['id' => 'journey', 'label' => 'Journey Flows', 'icon' => 'bi-diagram-3', 'desc' => 'Interactive user journeys.', 'checked' => true],
+                                ['id' => 'heuristic', 'label' => 'Heuristic Interaction', 'icon' => 'bi-robot', 'desc' => 'Focus, traps & stability.', 'checked' => true],
+                                ['id' => 'insights', 'label' => 'Lighthouse Insights', 'icon' => 'bi-lightbulb', 'desc' => 'Performance & Best Practices.', 'checked' => true],
+                                ['id' => 'metadata', 'label' => 'Metadata & Social', 'icon' => 'bi-tags', 'desc' => 'OG, Twitter & SEO tags.', 'checked' => true],
+                                ['id' => 'content', 'label' => 'Content Complexity', 'icon' => 'bi-chat-left-text', 'desc' => 'Readability & NLP analysis.', 'checked' => true]
+                            ];
+                            foreach ($engines as $en): ?>
+                            <div class="col-md-6">
+                                <div class="form-check card p-3 h-100 border-light-subtle">
+                                    <input class="form-check-input ms-0 me-2" type="checkbox" name="engines[]" value="<?= $en['id'] ?>" id="en_<?= $en['id'] ?>" <?= $en['checked'] ? 'checked' : '' ?>>
+                                    <label class="form-check-label d-block ms-4" for="en_<?= $en['id'] ?>">
+                                        <div class="fw-bold"><?= $en['label'] ?></div>
+                                        <div class="text-muted extra-small"><?= $en['desc'] ?></div>
+                                    </label>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <!-- 2. ORIENTATION -->
+                        <h5 class="fw-bold mb-3"><i class="bi bi-layout-text-sidebar-reverse me-2"></i>2. Report Orientation</h5>
+                        <div class="btn-group w-100 mb-4" role="group">
+                            <input type="radio" class="btn-check" name="orientation" id="orient_pillar" value="pillar" checked>
+                            <label class="btn btn-outline-primary p-3" for="orient_pillar">
+                                <i class="bi bi-columns-gap d-block fs-4 mb-2"></i>
+                                <strong>Pillar-by-Pillar</strong>
+                                <div class="small opacity-75">Group issues by Engine (Agency standard)</div>
+                            </label>
+
+                            <input type="radio" class="btn-check" name="orientation" id="orient_page" value="page">
+                            <label class="btn btn-outline-primary p-3" for="orient_page">
+                                <i class="bi bi-file-earmark-text d-block fs-4 mb-2"></i>
+                                <strong>Page-by-Page</strong>
+                                <div class="small opacity-75">Group issues by URL (Developer standard)</div>
+                            </label>
+                        </div>
+
+                        <!-- 3. AUDIENCE -->
+                        <h5 class="fw-bold mb-3"><i class="bi bi-people me-2"></i>3. Target Audience</h5>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <input type="radio" class="btn-check" name="audience" id="aud_mgmt" value="management" checked>
+                                <label class="btn btn-outline-secondary w-100 p-3 text-start" for="aud_mgmt">
+                                    <div class="fw-bold">Management Summary</div>
+                                    <div class="small opacity-75">Focus on scores, CAP, and high-level trends. Hides code selectors.</div>
+                                </label>
+                            </div>
+                            <div class="col-md-6">
+                                <input type="radio" class="btn-check" name="audience" id="aud_tech" value="technical">
+                                <label class="btn btn-outline-secondary w-100 p-3 text-start" for="aud_tech">
+                                    <div class="fw-bold">Technical Briefing</div>
+                                    <div class="small opacity-75">Includes code selectors, context lines, and remediation help.</div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 4. FORMAT -->
+                        <h5 class="fw-bold mb-3"><i class="bi bi-file-earmark-arrow-down me-2"></i>4. File Format</h5>
+                        <div class="row g-3">
+                            <div class="col">
+                                <select name="format" class="form-select form-select-lg">
+                                    <option value="html">Interactive Web Report (HTML)</option>
+                                    <option value="pdf">Print Ready Document (PDF)</option>
+                                    <option value="word">Microsoft Word (.docx)</option>
+                                    <option value="md">Raw Markdown (.md)</option>
+                                </select>
+                            </div>
+                            <div class="col-auto">
+                                <button type="submit" class="btn btn-primary btn-lg px-5">
+                                    Generate Report
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.extra-small { font-size: 0.75rem; }
+.form-check.card:hover { border-color: var(--bs-primary) !important; cursor: pointer; }
+.form-check-input:checked + .form-check-label { color: inherit; }
+</style>
+
+<?php require_once __DIR__ . '/../includes/footer.php'; ?>

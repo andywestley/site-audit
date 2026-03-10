@@ -3,155 +3,179 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Website Audit Report - {{site_name}}</title>
+    <title>Website Audit: {{site_name}}</title>
     <style>
         :root {
-            --font-body: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-            --font-heading: Georgia, 'Times New Roman', serif;
-            --color-text: #222;
-            --color-muted: #666;
-            --color-accent: #000;
-            --border-light: #e0e0e0;
+            --primary: #0d6efd;
+            --secondary: #6c757d;
+            --success: #198754;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #0dcaf0;
+            --dark: #212529;
+            --light: #f8f9fa;
         }
 
         body {
-            font-family: var(--font-body);
-            font-size: 11pt;
-            line-height: 1.6;
-            color: var(--color-text);
-            max-width: 50rem;
-            margin: 4rem auto;
-            padding: 0 2rem;
-            background: #fff;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color: #333;
+            line-height: 1.5;
+            margin: 0;
+            padding: 0;
+        }
+
+        .page-header {
+            background: #f8f9fa;
+            padding: 3rem 10%;
+            border-bottom: 2px solid #eee;
+        }
+
+        .content {
+            padding: 3rem 10%;
         }
 
         h1,
         h2,
         h3,
         h4 {
-            font-family: var(--font-heading);
-            color: var(--color-accent);
-            line-height: 1.3;
+            color: var(--dark);
+            margin-top: 2rem;
         }
 
         h1 {
             font-size: 2.5rem;
-            font-weight: normal;
-            margin-bottom: 0.5rem;
-            border-bottom: 4px solid var(--color-accent);
-            padding-bottom: 1rem;
+            margin-top: 0;
         }
 
-        h2 {
-            font-size: 1.5rem;
-            font-weight: normal;
-            margin-top: 3rem;
-            margin-bottom: 1.5rem;
-            border-bottom: 1px solid var(--border-light);
-            padding-bottom: 0.5rem;
+        .text-muted {
+            color: #666;
         }
 
-        h3 {
-            font-size: 1.2rem;
-            font-weight: bold;
-            margin-top: 2rem;
-            margin-bottom: 1rem;
+        .badge {
+            display: inline-block;
+            padding: 0.35em 0.65em;
+            font-size: .75em;
+            font-weight: 700;
+            line-height: 1;
+            text-align: center;
+            white-space: nowrap;
+            vertical-align: baseline;
+            border-radius: .25rem;
+            text-transform: uppercase;
         }
 
-        h4 {
-            font-size: 1rem;
-            font-weight: bold;
-            margin-top: 1.5rem;
-            color: var(--color-muted);
+        .bg-danger {
+            background-color: var(--danger);
+            color: white;
         }
 
-        p {
-            margin-bottom: 1.2em;
-            text-align: justify;
+        .bg-warning {
+            background-color: var(--warning);
+            color: black;
         }
 
-        a {
-            color: var(--color-text);
-            text-decoration: underline;
-            text-decoration-thickness: 1px;
-            text-underline-offset: 3px;
+        .bg-info {
+            background-color: var(--info);
+            color: white;
         }
 
-        .summary-box {
-            border: 1px solid var(--color-accent);
-            padding: 1.5rem;
+        /* Outlook */
+        .outlook-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
             margin: 2rem 0;
-            background: #fafafa;
         }
 
-        table.data-table {
+        .outlook-card {
+            padding: 1.5rem;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            background: white;
+            text-align: center;
+        }
+
+        .outlook-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .outlook-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            color: #999;
+            margin-top: 0.5rem;
+        }
+
+        /* Tables */
+        .cap-table {
             width: 100%;
             border-collapse: collapse;
-            margin: 2rem 0;
-            font-size: 0.95rem;
+            margin-top: 1rem;
         }
 
-        table.data-table th {
+        .cap-table th {
             text-align: left;
-            border-bottom: 2px solid var(--color-accent);
-            padding: 0.75rem 0;
-            font-family: var(--font-body);
-            font-size: 0.75rem;
+            background: #fdfdfd;
+            padding: 12px;
+            border-bottom: 2px solid #eee;
+            font-size: 0.85rem;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--color-muted);
+            color: #999;
         }
 
-        table.data-table td {
-            border-bottom: 1px solid var(--border-light);
-            padding: 1rem 0;
+        .cap-table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
             vertical-align: top;
         }
 
-        ul {
-            padding-left: 1.2rem;
+        /* Sections */
+        .section-block {
+            margin-bottom: 4rem;
+            border-left: 4px solid var(--primary);
+            padding-left: 2rem;
         }
 
-        li {
+        .issue-block {
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: #fafafa;
+            border-radius: 6px;
+        }
+
+        .issue-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
             margin-bottom: 0.5rem;
         }
 
-        .status-fail {
-            color: #b00;
-            font-weight: bold;
+        .issue-title {
+            font-weight: 600;
+            font-size: 1.1rem;
         }
 
-        .status-pass {
-            color: var(--color-muted);
-            font-style: italic;
-        }
-
-        .print-only {
-            display: none;
+        .issue-help {
+            margin-top: 1rem;
+            padding: 0.8rem;
+            background: #eef7ff;
+            color: #004085;
+            font-size: 0.9rem;
+            border-radius: 4px;
+            border-left: 3px solid #004085;
         }
 
         @media print {
-            .print-only {
-                display: block;
-                margin-top: 4rem;
-                text-align: center;
-                font-size: 0.8rem;
-                color: #999;
+
+            .page-header,
+            .content {
+                padding: 1rem 0;
             }
 
-            body {
-                max-width: 100%;
-                padding: 0;
-                margin: 0;
-            }
-
-            .no-print {
-                display: none;
-            }
-
-            a {
-                text-decoration: none;
+            .section-block {
+                page-break-inside: avoid;
             }
         }
     </style>
@@ -159,67 +183,93 @@
 
 <body>
 
-    <header>
+    <div class="page-header">
+        <div style="float: right; text-align: right;">
+            <div style="font-weight: 700; color: var(--primary); font-size: 1.2rem;">FourCore SixCore Report</div>
+            <div class="text-muted">Generated: {{date}}</div>
+        </div>
+        <div class="badge bg-info mb-2">{{orientation_label}} ORIENTED</div>
         <h1>Website Audit Report</h1>
+        <div class="text-muted" style="font-size: 1.2rem;">{{site_name}} &mdash; {{site_url}}</div>
+    </div>
+
+    <div class="content">
+        <h2>1. Executive Summary & Outlook</h2>
+        <p>Health is <strong>{{compliance_status}} Compliant</strong> vs <strong>{{audit_target}}</strong>.</p>
+        <div class="outlook-grid">
+            <div class="outlook-card">
+                <div class="outlook-value">{{health_score}}%</div>
+                <div class="outlook-label">Score</div>
+            </div>
+            <div class="outlook-card">
+                <div class="outlook-value">{{total_issues}}</div>
+                <div class="outlook-label">Issues</div>
+            </div>
+            <div class="outlook-card">
+                <div class="outlook-value">{{pages_scanned}}</div>
+                <div class="outlook-label">Pages</div>
+            </div>
+            <div class="outlook-card">
+                <div class="outlook-value">{{active_pillars}}/6</div>
+                <div class="outlook-label">Pillars</div>
+            </div>
+        </div>
+
+        <!-- CAP -->
+        <div style="background: #212529; color: white; padding: 2rem; border-radius: 8px; margin-top: 3rem;">
+            <h2 style="color: white; margin-top: 0;">2. Consolidated Action Plan (CAP)</h2>
+            <table class="cap-table" style="background: transparent; color: white; border-color: #444;">
+                <thead style="background: transparent;">
+                    <tr>
+                        <th style="color: #888;">#</th>
+                        <th style="color: #888;">Issue</th>
+                        <th style="color: #888;">Pillar</th>
+                        <th style="color: #888; text-align: right;">Pages</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#foreach cap}}
+                    <tr style="border-bottom: 1px solid #333;">
+                        <td style="color: var(--primary); font-weight: bold; padding-top: 15px;">{{index}}</td>
+                        <td style="padding: 15px 0;"><strong>{{message}}</strong><br><small
+                                style="opacity: 0.6;">{{code}}</small></td>
+                        <td style="padding-top: 15px;">{{engine}}</td>
+                        <td style="text-align: right; padding-top: 15px;">{{page_count}}</td>
+                    </tr>
+                    {{/foreach}}
+                </tbody>
+            </table>
+        </div>
+
+        <h2 style="margin-top: 5rem;">3. Detailed Analysis Breakdown</h2>
+        <p class="text-muted">Report for a <strong>{{audience_label}}</strong> audience.</p>
+
+        {{#foreach sections}}
+        <div class="section-block">
+            <h3 style="margin-top: 0; color: var(--primary);">{{section_title}}</h3>
+            {{#foreach issues}}
+            <div class="issue-block">
+                <div class="issue-header">
+                    <div class="issue-title">{{message}}</div>
+                    <div class="badge {{#if is_error}}bg-danger{{/if}}{{^is_error}}bg-warning{{/is_error}}">
+                        {{type}}
+                    </div>
+                </div>
+                <div style="font-size: 0.85rem; color: #777;">CODE: <strong>{{code}}</strong> | WCAG:
+                    <strong>{{wcag}}</strong> | FAILS: <strong>{{total_count}}</strong></div>
+                {{#if help}}<div class="issue-help">{{help}}</div>{{/if}}
+                {{#if page_list_html}}<div style="margin-top: 0.5rem; font-size: 0.9rem;"><strong>Affected
+                        Sample:</strong><br>{{page_list_html}}</div>{{/if}}
+            </div>
+            {{/foreach}}
+        </div>
+        {{/foreach}}
+
         <div
-            style="font-family: var(--font-body); font-size: 1.1rem; color: var(--color-muted); margin-bottom: 0.5rem;">
-            For <strong>{{site_name}}</strong>
+            style="margin-top: 5rem; text-align: center; border-top: 1px solid #eee; padding-top: 3rem; color: #999; font-size: 0.8rem;">
+            End of Audit Report. Generated by SixCore Analysis Engine.
         </div>
-        <div style="font-family: var(--font-body); font-size: 0.9rem; font-style: italic;">
-            Url: {{site_url}} | Date: {{date_prepared}}
-        </div>
-    </header>
-
-    <h2 id="executive-summary">Executive Summary</h2>
-    <p>This comprehensive audit evaluates the technical health of the website across four key pillars: Accessibility,
-        Interaction Stability, Performance (Lighthouse), and Metadata Configuration.</p>
-    {{exec_summary}}
-
-    <h2 id="cap">Consolidated Action Plan</h2>
-    <p>The following issues have been algorithmically prioritized based on their severity, impact on user experience,
-        security implications, and prevalence across the website. Resolving these items will yield the highest immediate
-        improvement in site quality.</p>
-    {{cap_table}}
-
-    <h2 id="pillar-accessibility">Pillar 1: Accessibility &amp; Usability</h2>
-    <p>Accessibility failures prevent users with disabilities from navigating or understanding the website content.
-        These are evaluated against the Web Content Accessibility Guidelines (WCAG).</p>
-
-    <h3>Static Code Analysis</h3>
-    {{a11y_static}}
-
-    <h3 style="margin-top:2em;">Interaction Heuristics</h3>
-    <p>Observable heuristics measure interaction stability. Our automated engines test for issues like keyboard traps,
-        disappearing focus indicators, and visual anomalies during common interactions.</p>
-    {{a11y_heuristics}}
-
-    {{#if has_journeys}}
-    <h3 style="margin-top:2em;">User Journey Testing</h3>
-    <p>Manual and automated verification of key user flows (e.g., checkout, contact forms) to ensure critical
-        functionality is accessible.</p>
-    {{journey_details}}
-    {{/if}}
-
-    <h2 id="pillar-performance">Pillar 2: Performance (Lighthouse)</h2>
-    <p>Performance impacts both user experience and search engine ranking. The following issues outline the primary
-        bottlenecks degrading the site's Core Web Vitals and overall speed.</p>
-    {{#if has_lighthouse}}
-    <p><strong>Average Lighthouse Score:</strong> {{lighthouse_average}}/100</p>
-    {{lighthouse_details}}
-    {{else}}
-    <p><em>No Lighthouse performance data is currently available for this site. Ensure the Lighthouse engine is enabled
-            for future scans.</em></p>
-    {{/if}}
-
-    <h2 id="pillar-metadata">Pillar 3: Metadata, Social &amp; Security</h2>
-    <p>Proper metadata configuration ensures the website is accurately represented when shared on social platforms
-        (LinkedIn, Twitter/X, Slack) and indexed by search engines. It also verifies basic security and privacy headers
-        are in place.</p>
-    {{metadata_details}}
-
-    <footer class="print-only">
-        Generated by FourCore on {{date_prepared}}.
-    </footer>
+    </div>
 </body>
 
 </html>
