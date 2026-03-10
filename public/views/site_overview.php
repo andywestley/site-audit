@@ -58,39 +58,32 @@
         </div>
     </div>
 
-    <div class="row g-4 mb-5">
         <?php 
-            // Prepare segments for the Trinity view
+            // Prepare segments for the SixCore view
             $segments = [
                 ['val' => $unifiedResults['static_score'], 'label' => 'Static', 'id' => 'staticScoreModal', 'desc' => 'Baseline WCAG success rate across all crawled pages.'],
-                ['val' => $unifiedResults['heuristic_score'], 'label' => 'Heuristic', 'id' => 'heuristicScoreModal', 'desc' => 'Heuristic analysis of interactive elements.'],
                 ['val' => $unifiedResults['journey_score'], 'label' => 'Journey', 'id' => 'journeyScoreModal', 'desc' => 'Success rate of critical manual/automated flows.'],
-                ['val' => $unifiedResults['metadata_score'], 'label' => 'Metadata', 'id' => 'metadataScoreModal', 'desc' => 'Open Graph and social metadata validation.']
+                ['val' => $unifiedResults['heuristic_score'], 'label' => 'Heuristic', 'id' => 'heuristicScoreModal', 'desc' => 'Heuristic analysis of interactive elements.'],
+                ['val' => $unifiedResults['insights_score'], 'label' => 'Insights', 'id' => 'insightsScoreModal', 'desc' => 'Lighthouse performance and best practice audits.'],
+                ['val' => $unifiedResults['metadata_score'], 'label' => 'Metadata', 'id' => 'metadataScoreModal', 'desc' => 'Open Graph and social metadata validation.'],
+                ['val' => $unifiedResults['content_score'], 'label' => 'Content', 'id' => 'contentScoreModal', 'desc' => 'NLP-driven analysis of readability and language complexity.']
             ];
         ?>
         <?php foreach ($segments as $seg): ?>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <div class="card h-100 border shadow-sm">
-                    <div class="card-body text-center d-flex flex-column justify-content-center">
-                        <div class="mb-2 text-muted small text-uppercase fw-bold">
-                            <?= $seg['label'] ?> ANALYSIS
-                            <i class="bi bi-info-circle ms-1" style="cursor: pointer;" data-bs-toggle="tooltip" title="<?= $seg['desc'] ?>"></i>
+                    <div class="card-body text-center d-flex flex-column justify-content-center px-2">
+                        <div class="mb-1 text-muted fw-bold" style="font-size: 0.7rem;">
+                            <?= strtoupper($seg['label']) ?>
                         </div>
                         <?php if ($seg['val'] !== null): ?>
                             <?php 
                                 $val = $seg['val'];
                                 $textClass = $val >= 80 ? 'text-success' : ($val >= 50 ? 'text-warning' : 'text-danger'); 
-                                $badgeClass = $val >= 80 ? 'bg-success' : ($val >= 50 ? 'bg-warning' : 'bg-danger'); 
                             ?>
-                            <div class="display-3 fw-bold my-1 <?= $textClass ?>"><?= $val ?></div>
-                            <div>
-                                <span class="badge <?= $badgeClass ?> p-2 px-3 rounded-pill"><?= $val >= 90 ? 'Excellent' : ($val >= 80 ? 'Good' : ($val >= 50 ? 'Needs Work' : 'Critical')) ?></span>
-                            </div>
+                            <div class="h3 fw-bold my-1 <?= $textClass ?>"><?= $val ?></div>
                         <?php else: ?>
-                            <div class="display-3 fw-bold my-2 text-secondary opacity-25">--</div>
-                            <div>
-                                <span class="badge bg-light text-muted p-2 px-3 rounded-pill">Not Scanned</span>
-                            </div>
+                            <div class="h3 fw-bold my-1 text-secondary opacity-25">--</div>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -125,34 +118,42 @@
                     <div class="mt-2">
                         <div class="d-flex justify-content-between mb-1">
                             <span>Static Compliance</span>
-                            <span class="fw-bold">50%</span>
+                            <span class="fw-bold">30%</span>
                         </div>
                         <div class="progress mb-2" style="height: 6px;">
-                            <div class="progress-bar bg-success" style="width: 50%"></div>
+                            <div class="progress-bar bg-danger" style="width: 30%"></div>
                         </div>
                         
                         <div class="d-flex justify-content-between mb-1">
-                            <span>Interaction Heuristics</span>
-                            <span class="fw-bold">20%</span>
+                            <span>Journey/Heuristics</span>
+                            <span class="fw-bold">30%</span>
                         </div>
                         <div class="progress mb-2" style="height: 6px;">
-                            <div class="progress-bar bg-warning" style="width: 20%"></div>
+                            <div class="progress-bar bg-warning" style="width: 30%"></div>
                         </div>
                         
                         <div class="d-flex justify-content-between mb-1">
-                            <span>Journey Reliability</span>
-                            <span class="fw-bold">20%</span>
+                            <span>Metadata/Social</span>
+                            <span class="fw-bold">15%</span>
                         </div>
                         <div class="progress mb-2" style="height: 6px;">
-                            <div class="progress-bar bg-primary" style="width: 20%"></div>
+                            <div class="progress-bar bg-info" style="width: 15%"></div>
                         </div>
 
                         <div class="d-flex justify-content-between mb-1">
-                            <span>Metadata Analysis</span>
+                            <span>Content Insights</span>
+                            <span class="fw-bold">15%</span>
+                        </div>
+                        <div class="progress mb-2" style="height: 6px;">
+                            <div class="progress-bar bg-primary" style="width: 15%"></div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Lighthouse Insights</span>
                             <span class="fw-bold">10%</span>
                         </div>
                         <div class="progress mb-3" style="height: 6px;">
-                            <div class="progress-bar bg-info" style="width: 10%"></div>
+                            <div class="progress-bar bg-dark" style="width: 10%"></div>
                         </div>
                     </div>
                     <p class="text-muted mb-0" style="font-size: 0.85rem;">

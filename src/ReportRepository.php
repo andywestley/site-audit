@@ -95,6 +95,10 @@ class ReportRepository {
     public function getMetadataViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
         return $this->violationRepo->getMetadataViolations($siteId, $wcagFilter, $sort, $dir);
     }
+
+    public function getContentViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->violationRepo->getContentViolations($siteId, $wcagFilter, $sort, $dir);
+    }
     
     /**
      * Get all issues with their geographic locations (if available).
@@ -165,6 +169,10 @@ class ReportRepository {
     public function getPagesWithMetadata(int $siteId): array {
         return $this->violationRepo->getPagesWithMetadata($siteId);
     }
+
+    public function getPagesWithContent(int $siteId): array {
+        return $this->violationRepo->getPagesWithContent($siteId);
+    }
     
     public function getIssueMessage(string $code): string {
         return $this->violationRepo->getIssueMessage($code);
@@ -202,6 +210,10 @@ class ReportRepository {
         return $this->statsRepo->getLiveMetadataSnapshot($siteId);
     }
 
+    public function getLiveContentSnapshot(int $siteId): array {
+        return $this->statsRepo->getLiveContentSnapshot($siteId);
+    }
+
     /**
      * Capture a point-in-time snapshot of site metrics.
      * 
@@ -232,8 +244,8 @@ class ReportRepository {
         return $this->statsRepo->getIssueHistory($siteId, $code, $limit);
     }
 
-    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = []): array {
-        return $this->scoringService->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats);
+    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = [], array $contentStats = []): array {
+        return $this->scoringService->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats, $contentStats);
     }
 
     /**

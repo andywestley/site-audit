@@ -33,4 +33,7 @@
     <li class="nav-item">
         <a class="nav-link text-white <?= $view === 'metadata' ? 'active bg-purple text-white' : '' ?>" style="color: #6f42c1 !important;" href="/site/<?= $site_id ?>/metadata/">Metadata Engine</a>
     </li>
+    <li class="nav-item">
+        <a class="nav-link text-primary <?= $view === 'content' ? 'active bg-primary text-white' : '' ?>" href="/site/<?= $site_id ?>/content/">Content Engine</a>
+    </li>
 </ul>

@@ -208,16 +208,35 @@ class StatsRepository {
 
         // 2. Fetch Issues with source_type = 'metadata'
         $snapshot = $this->getLiveSnapshot($siteId, 'metadata');
-        
-        // Override score if we want to use the average og_score
-        // But getLiveSnapshot returns counts, ScoringService calculates the score.
-        // For Metadata, we'll let ScoringService calculate the score from issues for consistency,
-        // OR we can return a manual score in the snapshot.
-        // Actually, let's stick to the issue density model for the snapshot's 'score' if possible,
-        // but the 'og_score' is more "native" to the library.
-        
-        // Let's provide BOTH or just stick to the library score for the Penta-core.
         $snapshot['average_og_score'] = round($avgScore);
+        
+        return $snapshot;
+    }
+
+    public function getLiveContentSnapshot(int $siteId): array {
+        // 1. Calculate Aggregate NLP Metrics
+        $stmtNLP = $this->pdo->prepare("
+            SELECT 
+                AVG(content_word_count) as avg_words,
+                AVG(content_reading_time) as avg_reading,
+                AVG(content_flesch_kincaid) as avg_fk,
+                AVG(content_sentiment) as avg_sentiment
+            FROM pages 
+            WHERE site_id = ? AND status = 'scanned' AND content_word_count IS NOT NULL
+        ");
+        $stmtNLP->execute([$siteId]);
+        $nlp = $stmtNLP->fetch(PDO::FETCH_ASSOC);
+
+        // 2. Fetch Issues with source_type = 'content'
+        $snapshot = $this->getLiveSnapshot($siteId, 'content');
+        
+        // Merge metrics
+        $snapshot['metrics'] = [
+            'avg_word_count' => (int)$nlp['avg_words'],
+            'avg_reading_time' => (int)$nlp['avg_reading'],
+            'avg_flesch_kincaid' => (float)$nlp['avg_fk'],
+            'avg_sentiment' => (int)$nlp['avg_sentiment']
+        ];
         
         return $snapshot;
     }

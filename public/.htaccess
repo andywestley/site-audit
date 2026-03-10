@@ -6,13 +6,13 @@ ErrorDocument 404 /404.php
     RewriteEngine On
 
     # Matches /site/123/pages/ -> site/pages/index.php?id=123
-    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata)/?$ site/$2/index.php?id=$1 [QSA,L]
+    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content)/?$ site/$2/index.php?id=$1 [QSA,L]
 
     # Matches /site/123/pages/page/2/ -> site/pages/index.php?id=123&page=$3
-    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata)/page/([0-9]+)/?$ site/$2/index.php?id=$1&page=$3 [QSA,L]
+    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content)/page/([0-9]+)/?$ site/$2/index.php?id=$1&page=$3 [QSA,L]
 
     # Old rules (kept for index.php compatibility if needed, but updated for cleaner matching)
-    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata)/index\.php$ site/$2/index.php?id=$1 [QSA,L]
+    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content)/index\.php$ site/$2/index.php?id=$1 [QSA,L]
 
     # 2. Detail pages
     # /site/[SID]/pages/[PID]/issue/[CODE]/
@@ -34,7 +34,7 @@ ErrorDocument 404 /404.php
     RewriteRule ^site/([0-9]+)/journeys/([0-9]+)/step/([0-9]+)/(index\.php)?$ site/journeys/step.php?site_id=$1&journey_id=$2&step=$3 [QSA,L]
 
     # /site/[SID]/[LENS]/[CODE]/[PID]/ (3rd level occurrences)
-    RewriteRule ^site/([0-9]+)/(issues|heuristics|insights|metadata)/([^/]+)/([0-9]+)/(index\.php)?$ site/$2/occurrence.php?id=$1&code=$3&page_id=$4 [QSA,L]
+    RewriteRule ^site/([0-9]+)/(issues|heuristics|insights|metadata|content)/([^/]+)/([0-9]+)/(index\.php)?$ site/$2/occurrence.php?id=$1&code=$3&page_id=$4 [QSA,L]
 
     # /site/[SID]/issues/[CODE]/ and heuristics / insights / metadata (2nd level details)
     RewriteRule ^site/([0-9]+)/issues/([^/]+)/(index\.php)?$ site/issues/details.php?site_id=$1&code=$2 [QSA,L]

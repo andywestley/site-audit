@@ -42,22 +42,43 @@ $engineBranding = [
         'bg' => 'bg-info',
         'text' => 'text-dark',
         'icon' => 'bi-diagram-3-fill',
-        'label' => 'Journey Accessibility',
+        'label' => 'Journey accessibility',
         'desc' => 'Interactive flow analysis ensuring complex user tasks remain accessible.'
     ],
     'heuristics' => [
         'bg' => 'bg-warning',
         'text' => 'text-dark',
         'icon' => 'bi-robot',
-        'label' => 'Heuristic Analysis',
+        'label' => 'Heuristic accessibility',
         'desc' => 'Advanced interaction testing that identifies user experience friction and pattern failures.'
     ],
     'insights' => [
         'bg' => 'bg-dark',
         'text' => 'text-white',
         'icon' => 'bi-lightbulb',
-        'label' => 'Best Practice Insights',
+        'label' => 'Lighthouse insights',
         'desc' => 'Optimisation, SEO, and performance audits that improve overall interaction hygiene.'
+    ],
+    'metadata' => [
+        'bg' => 'bg-purple',
+        'text' => 'text-white',
+        'icon' => 'bi-share',
+        'label' => 'Metadata and social insights',
+        'desc' => 'Analysis of Open Graph, Twitter cards, and semantic metadata for search and social sharing.'
+    ],
+    'content' => [
+        'bg' => 'bg-primary',
+        'text' => 'text-white',
+        'icon' => 'bi-file-text',
+        'label' => 'Content insights',
+        'desc' => 'NLP-driven analysis of readability, sentiment, and language complexity across your site.'
+    ],
+    'static' => [
+        'bg' => 'bg-danger',
+        'text' => 'text-white',
+        'icon' => 'bi-lightning-fill',
+        'label' => 'Static accessibility',
+        'desc' => 'Automated compliance scanning against static WCAG rules and accessibility best practices.'
     ],
     'settings' => [
         'bg' => 'bg-secondary',

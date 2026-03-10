@@ -44,18 +44,22 @@ foreach ($wcagTags as $tag) $tagLabelMap[$tag['value']] = $tag['label'];
 $targetV = $site['target_version'] ?? '2.2';
 $targetL = $site['target_level'] ?? 'AA';
 
-// Live Snapshots (Most views need these for the dashboard)
+// Live Snapshots
 $staticSnapshot = $repo->getLiveSnapshot($site_id);
 $heuristicSnapshot = $repo->getLiveHeuristicSnapshot($site_id);
 $journeySnapshot = $repo->getLiveJourneySnapshot($site_id);
 $metadataSnapshot = $repo->getLiveMetadataSnapshot($site_id);
+$contentSnapshot = $repo->getLiveContentSnapshot($site_id);
+$insightSnapshot = $repo->getLiveSnapshot($site_id, 'insights');
 
 // Computed Stats
 $staticStats = $repo->calculateScore($staticSnapshot);
 $heuristicStats = $repo->calculateScore($heuristicSnapshot);
 $journeyStats = $repo->calculateScore($journeySnapshot);
 $metadataStats = $repo->calculateScore($metadataSnapshot);
+$contentStats = $repo->calculateScore($contentSnapshot);
+$insightStats = $repo->calculateScore($insightSnapshot);
 
-$unifiedResults = $repo->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats);
+$unifiedResults = $repo->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats, $contentStats, $insightStats);
 $dashUnified = $unifiedResults['score'];
 $dashLabel = $unifiedResults['label'];

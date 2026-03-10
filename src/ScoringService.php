@@ -15,60 +15,67 @@ namespace App;
  */
 class ScoringService {
     
-    /**
-     * Calculate a unified score by combining static, heuristic, and journey results.
-     * 
-     * @param array $staticStats Stats from static scans.
-     * @param array $heuristicStats Stats from heuristic analysis.
-     * @param array $journeyStats Stats from user journeys.
-     * @return array Unified score results including label and sub-scores.
-     */
-    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = []): array {
+    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = [], array $contentStats = [], array $insightStats = []): array {
         $sScore = $staticStats['score'] ?? 0;
         $hScore = $heuristicStats['score'] ?? null;
         $jScore = $journeyStats['score'] ?? null;
         $mScore = $metadataStats['score'] ?? null;
+        $cScore = $contentStats['score'] ?? null;
+        $iScore = $insightStats['score'] ?? null;
         
         $hasHeuristic = ($heuristicStats['total_pages'] ?? 0) > 0;
         $hasJourneys = ($journeyStats['total_pages'] ?? 0) > 0;
         $hasMetadata = ($metadataStats['total_pages'] ?? 0) > 0;
+        $hasContent = ($contentStats['total_pages'] ?? 0) > 0;
+        $hasInsights = ($insightStats['total_pages'] ?? 0) > 0;
         
         // Mode Determination
-        // If only static, return static
-        if (!$hasHeuristic && !$hasJourneys && !$hasMetadata) {
+        if (!$hasHeuristic && !$hasJourneys && !$hasMetadata && !$hasContent && !$hasInsights) {
             return [
                 'score' => $sScore,
                 'label' => 'Static Page Only',
                 'static_score' => $sScore,
                 'heuristic_score' => null,
                 'journey_score' => null,
-                'metadata_score' => null
+                'metadata_score' => null,
+                'content_score' => null,
+                'insights_score' => null
             ];
         }
         
-        // Composite Calculation
-        // Penta-core weights: 50% Static, 20% Heuristic, 20% Journey, 10% Metadata
+        // Composite Calculation: SixCore
+        // Weights: 30% Static, 15% Heuristic, 15% Journey, 15% Metadata, 15% Content, 10% Insights
         
-        $totalWeight = 0.5;
-        $weightedSum = ($sScore * 0.5);
+        $totalWeight = 0.3;
+        $weightedSum = ($sScore * 0.3);
         
         if ($hasHeuristic) {
-            $weightedSum += ($hScore * 0.2);
-            $totalWeight += 0.2;
+            $weightedSum += ($hScore * 0.15);
+            $totalWeight += 0.15;
         }
         
         if ($hasJourneys) {
-            $weightedSum += ($jScore * 0.2);
-            $totalWeight += 0.2;
+            $weightedSum += ($jScore * 0.15);
+            $totalWeight += 0.15;
         }
 
         if ($hasMetadata) {
-            $weightedSum += ($mScore * 0.1);
-            $totalWeight += 0.1;
+            $weightedSum += ($mScore * 0.15);
+            $totalWeight += 0.15;
+        }
+
+        if ($hasContent) {
+            $weightedSum += ($cScore * 0.15);
+            $totalWeight += 0.15;
+        }
+
+        if ($hasInsights) {
+            $weightedSum += ($iScore * 0.10);
+            $totalWeight += 0.10;
         }
         
         $composite = $weightedSum / $totalWeight;
-        $label = 'Penta-core analysis';
+        $label = 'SixCore unified model';
         
         // --- SAFETY VALVES ---
         
@@ -90,7 +97,9 @@ class ScoringService {
             'static_score' => $sScore,
             'heuristic_score' => $hScore,
             'journey_score' => $jScore,
-            'metadata_score' => $mScore
+            'metadata_score' => $mScore,
+            'content_score' => $cScore,
+            'insights_score' => $iScore
         ];
     }
 

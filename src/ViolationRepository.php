@@ -161,6 +161,10 @@ class ViolationRepository {
         return $this->getEngineViolations($siteId, 'metadata', $wcagFilter, $sort, $dir);
     }
 
+    public function getContentViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->getEngineViolations($siteId, 'content', $wcagFilter, $sort, $dir);
+    }
+
     private function getEngineViolations(int $siteId, string $engine, $wcagFilter, string $sort, string $dir): array {
         $params = [$siteId];
         $filterClause = "";
@@ -176,6 +180,8 @@ class ViolationRepository {
                 $engineSql = "(i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse'))"; break;
             case 'metadata':
                 $engineSql = "i.source_type = 'metadata'"; break;
+            case 'content':
+                $engineSql = "i.source_type = 'content'"; break;
             default: $engineSql = "1=1";
         }
 
@@ -230,8 +236,8 @@ class ViolationRepository {
      * @return array
      */
     public function getAllViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
-        // Union of all five engines
-        $params = [$siteId, $siteId, $siteId, $siteId, $siteId];
+        // Union of all six engines
+        $params = [$siteId, $siteId, $siteId, $siteId, $siteId, $siteId];
         $filterClause = "";
         
         if ($wcagFilter) {
@@ -296,6 +302,14 @@ class ViolationRepository {
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 WHERE p.site_id = ? AND i.source_type = 'metadata' AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
+
+                UNION ALL
+
+                -- Engine 6: Content
+                SELECT i.code, i.message, i.wcag_criteria, 'content' as source_engine, i.page_id
+                FROM issues i 
+                JOIN pages p ON i.page_id = p.id 
+                WHERE p.site_id = ? AND i.source_type = 'content' AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
             ) as combined
             WHERE 1=1 $filterClause
             GROUP BY code, message, wcag_criteria
@@ -560,6 +574,14 @@ class ViolationRepository {
 
     public function getPagesWithMetadata($site_id) {
         $sql = "SELECT id, url, og_score FROM pages WHERE site_id = ? AND og_score IS NOT NULL ORDER BY url ASC";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$site_id]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getPagesWithContent($site_id) {
+        $sql = "SELECT id, url, content_word_count, content_reading_time, content_flesch_kincaid, content_sentiment 
+                FROM pages WHERE site_id = ? AND content_word_count IS NOT NULL ORDER BY url ASC";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([$site_id]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
