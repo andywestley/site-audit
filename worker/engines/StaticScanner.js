@@ -42,6 +42,7 @@ class StaticScanner {
         }, runOption, context);
 
         logger.info(`Axe finished. Found ${results.violations.length} violation types.`);
+        if (options.scanLog) options.scanLog.push(`Axe-core scan complete. Found ${results.violations.length} violation types.`);
 
         return StaticScanner.processResults(results);
     }

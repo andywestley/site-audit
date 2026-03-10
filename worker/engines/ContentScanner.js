@@ -41,6 +41,9 @@ class ContentScanner {
         const rawText = extractionResult.text.trim();
         const declaredLang = extractionResult.declaredLang.toLowerCase().split('-')[0]; // 'en-gb' -> 'en'
 
+        if (options.scanLog) options.scanLog.push(`Text extraction complete. Word count: ${rawText.split(/\s+/).length}. Declared lang: ${declaredLang}`);
+        logger.info(`Extracted ${rawText.length} chars of text for NLP.`);
+
         if (!rawText || rawText.length < 50) {
             logger.info("Content too short or empty for complexity analysis.");
             return { issues: [], metadata: { word_count: 0, reading_time_minutes: 0, flesch_kincaid_grade: 0, primary_language_detected: declaredLang } };
@@ -78,6 +81,8 @@ class ContentScanner {
             const langMap = { 'eng': 'en', 'spa': 'es', 'fra': 'fr', 'deu': 'de', 'ita': 'it', 'nld': 'nl' };
             const detectedLang1 = langMap[detectedLang3] || detectedLang3;
             metadata.primary_language_detected = detectedLang1;
+
+            if (options.scanLog) options.scanLog.push(`Language detection: ${detectedLang1} (detected) vs ${declaredLang} (declared).`);
 
             if (declaredLang && detectedLang1 !== 'und' && detectedLang1 !== declaredLang && detectedLang3 !== 'und' && detectedLang1.length === 2) {
                 issues.push({
@@ -136,7 +141,9 @@ class ContentScanner {
                     file.data.sentimentValence = tree.data && tree.data.valence ? tree.data.valence : 'neutral';
                 });
 
+            if (options.scanLog) options.scanLog.push(`Running NLP pipelines (Readability, Equality, Sentiment, etc)...`);
             const file = await processor.process(rawText);
+            if (options.scanLog) options.scanLog.push(`NLP processing complete. Found ${file.messages.length} content suggestions.`);
 
             // Append new metadata from plugins
             metadata.sentiment_polarity = file.data.sentimentPolarity || 0;

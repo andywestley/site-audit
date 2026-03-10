@@ -225,12 +225,16 @@ class Scanner {
                     }
                 }
 
-                // --- AXE SCAN ---
+                // --- AXE SCAN (Static) ---
+                log("[SixCore] Analysis 1/6: Static accessibility (Axe Core)...");
                 const axeIssues = await StaticScanner.run(page, options);
+                log(`[SixCore] Static accessibility Complete: Found ${axeIssues.length} violations.`);
 
                 let heuristicIssues = [];
                 try {
+                    log("[SixCore] Analysis 2/6: Heuristic accessibility...");
                     heuristicIssues = await HeuristicsScanner.run(page, interactionLogs, options);
+                    log(`[SixCore] Heuristic accessibility Complete: Found ${heuristicIssues.length} issues.`);
 
                     // Merge any issues caught intermittently during the click workout (e.g. modals that closed)
                     if (midScanVisualIssues && midScanVisualIssues.length > 0) {
@@ -250,10 +254,12 @@ class Scanner {
                 // --- QUALITY & PERFORMANCE (Lighthouse) ---
                 let lighthouseIssues = [];
                 if (options.includeBestPractices) {
-                    if (options.scanLog) options.scanLog.push(`Running Lighthouse integration...`);
+                    log("[SixCore] Analysis 3/6: Lighthouse insights...");
                     try {
                         lighthouseIssues = await LighthouseScanner.run(page, options);
+                        log(`[SixCore] Lighthouse insights Complete: Found ${lighthouseIssues.length} insights.`);
                     } catch (lhErr) {
+                        log(`[SixCore] Lighthouse insights Failed: ${lhErr.message}`);
                         logger.warn(`Lighthouse failed: ${lhErr.message}`);
                     }
                 }
@@ -262,10 +268,11 @@ class Scanner {
                 let metadataIssues = [];
                 let metadataResult = { score: 0, data: {} };
                 try {
-                    if (options.scanLog) options.scanLog.push("Running Metadata engine...");
+                    log("[SixCore] Analysis 4/6: Metadata and social insights...");
                     const html = await page.content();
                     metadataResult = await OpenGraphScanner.run(page, html, url);
                     metadataIssues = metadataResult.issues;
+                    log(`[SixCore] Metadata and social insights Complete: Found ${metadataIssues.length} issues.`);
 
                     // Add Metric to issues for index.js extraction
                     metadataIssues.push({
@@ -288,9 +295,11 @@ class Scanner {
                 let contentIssues = [];
                 let contentMetadata = null;
                 try {
+                    log("[SixCore] Analysis 5/6: Content insights (NLP)...");
                     const contentResult = await ContentScanner.run(page, url, options);
                     contentIssues = contentResult.issues;
                     contentMetadata = contentResult.metadata;
+                    log(`[SixCore] Content insights Complete: Found ${contentIssues.length} insights.`);
 
                     if (contentMetadata) {
                         // Store the metadata so the outer processor can save it to the DB
@@ -380,11 +389,18 @@ class Scanner {
         let page;
 
         try {
+            const log = (msg) => {
+                logger.info(`[v${VERSION}] [Journey] ${msg}`);
+                if (options.scanLog) options.scanLog.push(msg);
+            };
+
+            log(`[SixCore] Analysis 6/6: Journey accessibility flow: ${journey.name || journey.id}`);
             browser = await BrowserManager.launch(options);
             page = await BrowserManager.createPage(browser, options);
 
             const results = await JourneyScanner.run(page, journey, options);
 
+            log(`[SixCore] Journey accessibility Complete: Found ${results.length} issues during flow.`);
             await BrowserManager.close(browser, page, options);
             return results;
         } catch (error) {

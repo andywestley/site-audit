@@ -63,6 +63,7 @@ class HeuristicsScanner {
         if (options.scanLog) {
             options.scanLog.push(`Heuristic counts: Page=${pageHeuristics.length}, Static=${interactionIssues.length}, Dynamic=${dynamicIssues.length}`);
             options.scanLog.push(`Interaction logs analyzed: ${interactionLogs.length} (${history.length} focus events)`);
+            options.scanLog.push(`Heuristic Analysis complete. Total issues: ${heuristics.length}`);
         }
 
         heuristics.forEach(h => {
