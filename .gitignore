@@ -3,7 +3,7 @@
 Thumbs.db
 
 # Do NOT ignore vendor/ as per user request to include dependencies
-!vendor/
+vendor/
 
 # Ignore Database
 db/database.sqlite
