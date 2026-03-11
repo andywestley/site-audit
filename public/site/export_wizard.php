@@ -31,7 +31,7 @@ require __DIR__ . '/../views/section_header.php';
         <div class="col-lg-8">
             <div class="card shadow-sm border-0">
                 <div class="card-body p-4">
-                    <form action="/api/export_audit.php" method="GET" target="_blank">
+                    <form id="exportWizardForm">
                         <input type="hidden" name="id" value="<?= $site_id ?>">
 
                         <!-- 1. ENGINE SELECTION -->
@@ -100,11 +100,9 @@ require __DIR__ . '/../views/section_header.php';
                             </div>
                         </div>
 
-                        <!-- 4. FORMAT -->
-                        <h5 class="fw-bold mb-3"><i class="bi bi-file-earmark-arrow-down me-2"></i>4. File Format</h5>
                         <div class="row g-3">
                             <div class="col">
-                                <select name="format" class="form-select form-select-lg">
+                                <select name="format" id="exportFormat" class="form-select form-select-lg">
                                     <option value="html">Interactive Web Report (HTML)</option>
                                     <option value="pdf">Print Ready Document (PDF)</option>
                                     <option value="word">Microsoft Word (.docx)</option>
@@ -112,7 +110,7 @@ require __DIR__ . '/../views/section_header.php';
                                 </select>
                             </div>
                             <div class="col-auto">
-                                <button type="submit" class="btn btn-primary btn-lg px-5">
+                                <button type="submit" id="generateBtn" class="btn btn-primary btn-lg px-5">
                                     Generate Report
                                 </button>
                             </div>
@@ -121,8 +119,59 @@ require __DIR__ . '/../views/section_header.php';
                 </div>
             </div>
         </div>
+    <div class="row justify-content-center mt-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-clock-history me-2"></i>Recent Exports</h5>
+                    <div class="d-flex align-items-center gap-3">
+                        <a href="javascript:void(0)" onclick="ExportManager.clearAllExports(<?= $id ?>)" class="text-danger small text-decoration-none"><i class="bi bi-trash-fill me-1"></i>Clear All</a>
+                        <div id="workerStatusIndicator" class="d-flex align-items-center">
+                            <span class="spinner-border spinner-border-sm text-secondary me-2" role="status"></span>
+                            <span class="text-muted small">Checking worker...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div id="recentExportsList" class="list-group list-group-flush">
+                        <div class="list-group-item text-center py-4 text-muted">
+                            <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                            Loading recent exports...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('exportWizardForm');
+    const generateBtn = document.getElementById('generateBtn');
+    
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(form);
+        const format = formData.get('format');
+        const extraParams = {};
+        formData.forEach((value, key) => {
+            if (key !== 'id' && key !== 'format') {
+                if (key.endsWith('[]')) {
+                    const k = key.replace('[]', '');
+                    if (!extraParams[k]) extraParams[k] = [];
+                    extraParams[k].push(value);
+                } else {
+                    extraParams[key] = value;
+                }
+            }
+        });
+
+        ExportManager.start('audit', '<?= $site_id ?>', format, extraParams);
+    });
+});
+</script>
 
 <style>
 .extra-small { font-size: 0.75rem; }

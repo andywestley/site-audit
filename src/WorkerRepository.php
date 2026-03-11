@@ -38,6 +38,20 @@ class WorkerRepository {
     }
 
     /**
+     * Get statistics for the export queue.
+     * 
+     * @return array
+     */
+    public function getExportQueueStats(): array {
+        $stmt = $this->pdo->query("SELECT status, COUNT(*) as count FROM export_jobs GROUP BY status");
+        $stats = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+        return [
+            'queued' => $stats['queued'] ?? 0,
+            'processing' => $stats['processing'] ?? 0
+        ];
+    }
+
+    /**
      * Get currently processing jobs.
      * 
      * @return array
@@ -303,8 +317,13 @@ class WorkerRepository {
      * 
      * @return array
      */
-    public function getActiveWorkers(): array {
-        $stmt = $this->pdo->query("SELECT * FROM workers WHERE last_heartbeat > datetime('now', '-30 seconds') ORDER BY last_heartbeat DESC");
+    public function getActiveWorkers(?string $role = null): array {
+        if ($role) {
+            $stmt = $this->pdo->prepare("SELECT * FROM workers WHERE role = :role AND last_heartbeat > datetime('now', '-30 seconds') ORDER BY last_heartbeat DESC");
+            $stmt->execute([':role' => $role]);
+        } else {
+            $stmt = $this->pdo->query("SELECT * FROM workers WHERE last_heartbeat > datetime('now', '-30 seconds') ORDER BY last_heartbeat DESC");
+        }
         $workers = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         if (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {

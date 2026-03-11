@@ -207,12 +207,12 @@ class ViolationRepository {
         $dir = strtoupper($dir) === 'ASC' ? 'ASC' : 'DESC';
 
         $sql = "
-            SELECT i.code, i.message, i.wcag_criteria, '$engine' as source_engine, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
+            SELECT i.code, i.message, i.type, i.wcag_criteria, '$engine' as source_engine, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
             WHERE p.site_id = ? AND $engineSql AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
             $filterClause
-            GROUP BY i.code, i.message, i.wcag_criteria
+            GROUP BY i.code, i.message, i.type, i.wcag_criteria
             ORDER BY $sort $dir
         ";
 
@@ -263,10 +263,10 @@ class ViolationRepository {
         $dir = strtoupper($dir) === 'ASC' ? 'ASC' : 'DESC';
         
         $sql = "
-            SELECT code, message, wcag_criteria, GROUP_CONCAT(DISTINCT source_engine) as source_engines, COUNT(*) as total_count, COUNT(DISTINCT page_id) as page_count 
+            SELECT code, message, type, wcag_criteria, GROUP_CONCAT(DISTINCT source_engine) as source_engines, COUNT(*) as total_count, COUNT(DISTINCT page_id) as page_count 
             FROM (
                 -- Engine 1: Static
-                SELECT i.code, i.message, i.wcag_criteria, 'static' as source_engine, i.page_id
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'static' as source_engine, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 WHERE p.site_id = ? AND i.source_type IN ('static', 'axe') AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
@@ -274,7 +274,7 @@ class ViolationRepository {
                 UNION ALL
                 
                 -- Engine 2: Journey
-                SELECT i.code, i.message, i.wcag_criteria, 'journey' as source_engine, i.page_id
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'journey' as source_engine, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 WHERE p.site_id = ? AND (i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%') AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
@@ -282,7 +282,7 @@ class ViolationRepository {
                 UNION ALL
                 
                 -- Engine 3: Heuristic
-                SELECT i.code, i.message, i.wcag_criteria, 'heuristic' as source_engine, i.page_id
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'heuristic' as source_engine, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 WHERE p.site_id = ? AND i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%' AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
@@ -290,7 +290,7 @@ class ViolationRepository {
                 UNION ALL
 
                 -- Engine 4: Insights
-                SELECT i.code, i.message, i.wcag_criteria, 'insights' as source_engine, i.page_id
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'insights' as source_engine, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 WHERE p.site_id = ? AND (i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse')) AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
@@ -298,7 +298,7 @@ class ViolationRepository {
                 UNION ALL
 
                 -- Engine 5: Metadata
-                SELECT i.code, i.message, i.wcag_criteria, 'metadata' as source_engine, i.page_id
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'metadata' as source_engine, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 WHERE p.site_id = ? AND i.source_type = 'metadata' AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
@@ -306,13 +306,13 @@ class ViolationRepository {
                 UNION ALL
 
                 -- Engine 6: Content
-                SELECT i.code, i.message, i.wcag_criteria, 'content' as source_engine, i.page_id
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'content' as source_engine, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 WHERE p.site_id = ? AND i.source_type = 'content' AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
             ) as combined
             WHERE 1=1 $filterClause
-            GROUP BY code, message, wcag_criteria
+            GROUP BY code, message, type, wcag_criteria
             ORDER BY $sort $dir
         ";
 

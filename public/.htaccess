@@ -7,6 +7,9 @@ ErrorDocument 404 /404.php
 
     # Matches /site/123/pages/ -> site/pages/index.php?id=123
     RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content)/?$ site/$2/index.php?id=$1 [QSA,L]
+    
+    # Matches /site/123/export_wizard/ -> site/export_wizard.php?id=123
+    RewriteRule ^site/([0-9]+)/(export_wizard)/?$ site/$2.php?id=$1 [QSA,L]
 
     # Matches /site/123/pages/page/2/ -> site/pages/index.php?id=123&page=$3
     RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content)/page/([0-9]+)/?$ site/$2/index.php?id=$1&page=$3 [QSA,L]
@@ -54,7 +57,7 @@ ErrorDocument 404 /404.php
     RewriteRule ^site/([0-9]+)/?$ site/index.php?id=$1 [QSA,L]
 
     # 4. Legacy Support / General Site PHP files
-    RewriteRule ^site/([0-9]+)/([a-z0-9-]+)\.php$ site/$2.php?id=$1 [QSA,L]
+    RewriteRule ^site/([0-9]+)/([a-z0-9_-]+)\.php$ site/$2.php?id=$1 [QSA,L]
 
     # 5. Global Fallback for Clean URLs
     RewriteCond %{REQUEST_FILENAME} !-f

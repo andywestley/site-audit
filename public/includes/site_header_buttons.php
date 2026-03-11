@@ -32,9 +32,9 @@ $exports = [
     ['label' => 'Audit Export Wizard', 'href' => "/site/$site_id/export_wizard.php", 'icon' => 'bi-magic'],
     ['divider' => true],
     ['header' => 'Compliance Statement'],
-    ['label' => 'Web Statement', 'href' => "/api/export_statement.php?id=$site_id", 'target' => '_blank'],
-    ['label' => 'PDF Export', 'href' => "/api/export_statement.php?id=$site_id&format=pdf", 'target' => '_blank'],
-    ['label' => 'Word Export', 'href' => "/api/export_statement.php?id=$site_id&format=word", 'target' => '_blank'],
+    ['label' => 'Web Statement (HTML)', 'href' => "javascript:ExportManager.start('statement', $site_id, 'html')"],
+    ['label' => 'PDF Export', 'href' => "javascript:ExportManager.start('statement', $site_id, 'pdf')"],
+    ['label' => 'Word Export', 'href' => "javascript:ExportManager.start('statement', $site_id, 'word')"],
     ['divider' => true],
     ['header' => 'Data'],
     ['label' => 'Developer CSV', 'href' => "/api/export_report.php?id=$site_id&format=csv"]
@@ -101,7 +101,8 @@ if ($view === 'pages') {
                 <?php else: ?>
                     <li>
                         <a class="dropdown-item <?= $item['class'] ?? '' ?>" 
-                           href="<?= $item['href'] ?>" 
+                           href="<?= $item['href'] ?? '#' ?>" 
+                           <?= isset($item['id']) ? 'id="' . $item['id'] . '"' : '' ?>
                            <?= isset($item['target']) ? 'target="' . $item['target'] . '"' : '' ?>
                         >
                             <?php if (isset($item['icon'])): ?><i class="bi <?= $item['icon'] ?> me-2"></i><?php endif; ?>

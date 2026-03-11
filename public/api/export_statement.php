@@ -23,7 +23,40 @@ try {
     debugLog("DB Connected.");
 
     $repo = new ReportRepository($db);
+    $exportRepo = new \App\ExportRepository($pdo);
     debugLog("Repo Initialized.");
+
+    $action = $_GET['action'] ?? 'run';
+    $format = $_GET['format'] ?? 'html';
+
+    if ($action === 'status') {
+        $jobId = $_GET['job_id'] ?? null;
+        if (!$jobId) throw new Exception("Job ID required");
+        $job = $exportRepo->getJob($jobId);
+        if (!$job) throw new Exception("Job not found");
+        
+        header('Content-Type: application/json');
+        echo json_encode([
+            'status' => $job['status'],
+            'progress' => $job['progress'],
+            'output_file' => $job['output_file'],
+            'error_message' => $job['error_message'],
+            'completed_at' => $job['completed_at']
+        ]);
+        exit;
+    }
+
+    if ($action === 'queue') {
+        $jobId = $exportRepo->createJob([
+            'site_id' => $_GET['id'] ?? null,
+            'engines' => [], // Engines not used for statement in the same way
+            'format' => $format,
+            'job_type' => 'statement'
+        ]);
+        header('Content-Type: application/json');
+        echo json_encode(['success' => true, 'job_id' => $jobId]);
+        exit;
+    }
 
     $site_id = $_GET['id'] ?? null;
     if (!$site_id) throw new Exception("Site ID required");

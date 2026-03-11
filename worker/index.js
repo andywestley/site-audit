@@ -26,7 +26,7 @@ let jobsProcessed = 0;
 let sharedBrowser = null;
 const MEMORY_LIMIT_MB = 800; // Worker RSS limit
 const SYSTEM_FREE_MIN_MB = 500; // Minimum free system RAM to start a job
-const IDLE_TIMEOUT_CYCLES = 60; // 60 * 5s = 5 minutes
+const IDLE_TIMEOUT_CYCLES = 0; // Disable idle timeout to keep export worker online
 
 /**
  * Main execution loop for the worker.
@@ -96,8 +96,8 @@ async function run() {
         const pid = process.pid;
 
         // Check Concurrency Limit & Assign Slot (Atomic)
-        const maxWorkers = parseInt(await db.getSetting('max_workers', 3));
-        const claimRes = await db.claimWorkerSlot(hostname, maxWorkers);
+        const maxWorkers = parseInt(await db.getSetting('max_scanner_workers', 3));
+        const claimRes = await db.claimWorkerSlot(hostname, maxWorkers, 'scanner');
 
         if (!claimRes) {
             logger.info(`No available worker slots or limit reached (${maxWorkers}). Exiting.`);
@@ -486,6 +486,11 @@ async function processNextJob(includeBestPractices) {
         return true;
     }
 }
+
+
+/**
+ * Checks system memory on Linux. Returns free memory in MB.
+ */
 
 
 function cleanupOldLogs() {

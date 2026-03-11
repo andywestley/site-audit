@@ -387,19 +387,32 @@ class Database {
         });
     }
 
-    resetStuckJobs() {
+    resetStuckJobs(role = 'scanner') {
         return new Promise((resolve, reject) => {
-            // Only reset if it's been in 'processing' for more than 30 minutes
             this.db.serialize(() => {
-                const sql = `UPDATE pages SET status = 'queued', worker_id = NULL WHERE status = 'processing' AND last_checked < datetime('now', '-30 minutes')`;
-                this.db.run(sql, [], (err) => {
-                    if (err) {
-                        logger.error("Reset Stuck Jobs Error:", { error: err.message });
-                        reject(err);
-                    } else {
-                        resolve();
-                    }
-                });
+                if (role === 'exporter') {
+                    // Reset export jobs after 2 hours (exports take longer than scans)
+                    const sql = `UPDATE export_jobs SET status = 'queued', worker_id = NULL WHERE status = 'processing' AND started_at < datetime('now', '-2 hours')`;
+                    this.db.run(sql, [], (err) => {
+                        if (err) {
+                            logger.error("Reset Stuck Exports Error:", { error: err.message });
+                            reject(err);
+                        } else {
+                            resolve();
+                        }
+                    });
+                } else {
+                    // Only reset if it's been in 'processing' for more than 30 minutes
+                    const sql = `UPDATE pages SET status = 'queued', worker_id = NULL WHERE status = 'processing' AND last_checked < datetime('now', '-30 minutes')`;
+                    this.db.run(sql, [], (err) => {
+                        if (err) {
+                            logger.error("Reset Stuck Jobs Error:", { error: err.message });
+                            reject(err);
+                        } else {
+                            resolve();
+                        }
+                    });
+                }
             });
         });
     }
@@ -607,31 +620,32 @@ class Database {
         });
     }
 
-    registerWorker(id, hostname, pid) {
+    registerWorker(id, hostname, pid, role = 'scanner') {
         return new Promise((resolve, reject) => {
             const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
             // Use INSERT OR REPLACE to handle existing slot IDs
-            const sql = `INSERT OR REPLACE INTO workers (id, hostname, pid, last_heartbeat, started_at) VALUES (?, ?, ?, ?, ?)`;
-            this.db.run(sql, [id, hostname, pid, NOW, NOW], (err) => {
+            const sql = `INSERT OR REPLACE INTO workers (id, hostname, pid, last_heartbeat, started_at, role) VALUES (?, ?, ?, ?, ?, ?)`;
+            this.db.run(sql, [id, hostname, pid, NOW, NOW, role], (err) => {
                 if (err) {
                     logger.error("Worker Registration Error:", err.message);
                     reject(err);
                 } else {
                     this.workerId = id;
-                    logger.info(`Worker Registered: ${id} (PID: ${pid})`);
+                    this.workerRole = role;
+                    logger.info(`Worker Registered: ${id} (Role: ${role}, PID: ${pid})`);
                     resolve();
                 }
             });
         });
     }
 
-    claimWorkerSlot(hostname, maxSlots) {
+    claimWorkerSlot(hostname, maxSlots, role = 'scanner') {
         return new Promise((resolve, reject) => {
             this.db.serialize(() => {
-                // 1. Get potentially active workers
-                const sql = `SELECT id, pid, last_heartbeat FROM workers WHERE hostname = ?`;
+                // 1. Get potentially active workers OF THIS ROLE
+                const sql = `SELECT id, pid, last_heartbeat FROM workers WHERE hostname = ? AND role = ?`;
 
-                this.db.all(sql, [hostname], (err, rows) => {
+                this.db.all(sql, [hostname, role], (err, rows) => {
                     if (err) return reject(err);
 
                     // 2. Filter for TRULY active workers (Heartbeat < 30s OR PID is still alive)
@@ -644,6 +658,7 @@ class Database {
                         const isAlive = this.isPidAlive(row.pid);
 
                         if (isHeartbeating || isAlive) {
+                            // Extract slot from ID, e.g., "host-scanner-slot-1"
                             const match = row.id.match(/-slot-(\d+)$/);
                             if (match) activeSlots.add(parseInt(match[1]));
                         } else {
@@ -653,7 +668,7 @@ class Database {
                     });
 
                     if (activeSlots.size >= maxSlots) {
-                        logger.info(`Worker limit reached [Claim]: ${activeSlots.size}/${maxSlots}.`);
+                        logger.info(`Worker limit reached [Claim]: ${activeSlots.size}/${maxSlots} for role ${role}.`);
                         return resolve(null);
                     }
 
@@ -671,19 +686,20 @@ class Database {
                         return resolve(null);
                     }
 
-                    const workerId = `${hostname}-slot-${slot}`;
+                    const workerId = `${hostname}-${role}-slot-${slot}`;
                     const pid = process.pid;
                     const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
                     // 4. Register immediately
-                    const insertSql = `INSERT OR REPLACE INTO workers (id, hostname, pid, last_heartbeat, started_at) VALUES (?, ?, ?, ?, ?)`;
-                    this.db.run(insertSql, [workerId, hostname, pid, NOW, NOW], (insErr) => {
+                    const insertSql = `INSERT OR REPLACE INTO workers (id, hostname, pid, last_heartbeat, started_at, role) VALUES (?, ?, ?, ?, ?, ?)`;
+                    this.db.run(insertSql, [workerId, hostname, pid, NOW, NOW, role], (insErr) => {
                         if (insErr) {
                             logger.error("Atomic Claim Error:", insErr.message);
                             return reject(insErr);
                         }
                         this.workerId = workerId;
-                        logger.info(`Worker Claimed Slot: ${workerId} (PID: ${pid})`);
+                        this.workerRole = role;
+                        logger.info(`Worker Claimed Slot: ${workerId} (Role: ${role}, PID: ${pid})`);
                         resolve({ id: workerId, slot: slot });
                     });
                 });
@@ -740,23 +756,35 @@ class Database {
         return this.claimWorkerSlot(hostname, maxSlots).then(res => res ? res.slot : null);
     }
 
-    getActiveWorkerCount() {
+    getActiveWorkerCount(role = null) {
         return new Promise((resolve, reject) => {
             // Workers that haven't pulsed in 30 seconds are considered dead
-            const sql = `SELECT COUNT(*) as cnt FROM workers WHERE last_heartbeat > datetime('now', '-30 seconds')`;
-            this.db.get(sql, [], (err, row) => {
+            let sql = `SELECT COUNT(*) as cnt FROM workers WHERE last_heartbeat > datetime('now', '-30 seconds')`;
+            const params = [];
+            if (role) {
+                sql += ` AND role = ?`;
+                params.push(role);
+            }
+            this.db.get(sql, params, (err, row) => {
                 if (err) reject(err);
-                else resolve(row.cnt);
+                else resolve(row ? row.cnt : 0);
             });
         });
     }
 
-    getWorkers() {
+    getWorkers(role = null) {
         return new Promise((resolve, reject) => {
-            const sql = `SELECT * FROM workers WHERE last_heartbeat > datetime('now', '-5 minutes') ORDER BY last_heartbeat DESC`;
-            this.db.all(sql, [], (err, rows) => {
+            let sql = `SELECT * FROM workers WHERE last_heartbeat > datetime('now', '-5 minutes')`;
+            const params = [];
+            if (role) {
+                sql += ` AND role = ?`;
+                params.push(role);
+            }
+            sql += ` ORDER BY last_heartbeat DESC`;
+
+            this.db.all(sql, params, (err, rows) => {
                 if (err) reject(err);
-                else resolve(rows);
+                else resolve(rows || []);
             });
         });
     }
@@ -783,10 +811,6 @@ class Database {
                 // 3. Process URLs
                 let addedQueued = 0;
                 let addedDiscovered = 0;
-
-                // 3. Process URLs & Bulk Insert
-                // Variables passed to resolve
-
                 const toInsert = [];
 
                 urls.forEach(url => {
@@ -833,11 +857,9 @@ class Database {
                     }
                 };
 
-                runBatch()
-                    .then(() => {
-                        logger.info(`Crawler Update: Added ${addedQueued} queued, ${addedDiscovered} discovered.`);
-                        resolve({ queued: addedQueued, discovered: addedDiscovered });
-                    })
+                await runBatch();
+                logger.info(`Crawler Update: Added ${addedQueued} queued, ${addedDiscovered} discovered.`);
+                resolve({ queued: addedQueued, discovered: addedDiscovered });
             } catch (err) {
                 logger.error(`updateSitePages Error: ${err.message}`);
                 reject(err);
@@ -851,7 +873,6 @@ class Database {
             this.db.run(sql, [platform, selector, siteId], (err) => {
                 if (err) {
                     logger.error(`Failed to update detected cookie settings for site ${siteId}: ${err.message}`);
-                    // Don't reject, just log error locally so we don't fail the job
                     resolve();
                 } else {
                     logger.info(`Updated Site ${siteId} with detected cookie platform: ${platform}`);
@@ -864,11 +885,6 @@ class Database {
     recordHourlyPerformance() {
         return new Promise((resolve, reject) => {
             this.db.serialize(() => {
-                // Determine the previous hour
-                const prevHourStr = new Date(Date.now() - 3600000).toISOString().slice(0, 13) + ':00:00';
-
-                logger.debug(`Recording hourly performance for: ${prevHourStr}`);
-
                 const sql = `
                     INSERT OR REPLACE INTO worker_performance_stats (hour_time, job_count, avg_duration_ms, error_count)
                     SELECT 
@@ -889,6 +905,100 @@ class Database {
                         resolve();
                     }
                 });
+            });
+        });
+    }
+
+    /**
+     * Claim the next queued export job.
+     */
+    getQueuedExportJob() {
+        return new Promise((resolve, reject) => {
+            if (!this.workerId) {
+                return reject(new Error("Worker ID not set in database instance."));
+            }
+
+            this.db.serialize(() => {
+                this.db.run("BEGIN IMMEDIATE", (err) => {
+                    if (err) {
+                        logger.error("Export Claim Transaction Start Error:", err.message);
+                        return resolve(null);
+                    }
+
+                    // 1. Atomic Claim: Tag with workerId and set status to 'processing'
+                    const claimSql = `
+                        UPDATE export_jobs 
+                        SET status = 'processing', 
+                            worker_id = ?, 
+                            started_at = CURRENT_TIMESTAMP 
+                        WHERE id = (
+                            SELECT id FROM export_jobs 
+                            WHERE status = 'queued' 
+                            ORDER BY created_at ASC 
+                            LIMIT 1
+                        )
+                    `;
+                    this.db.run(claimSql, [this.workerId], (err) => {
+                        if (err) {
+                            logger.error("Export Claim Error:", err.message);
+                            this.db.run("ROLLBACK");
+                            return resolve(null);
+                        }
+
+                        // 2. Fetch EXACTLY the job we just claimed
+                        const fetchSql = "SELECT * FROM export_jobs WHERE worker_id = ? AND status = 'processing' AND completed_at IS NULL LIMIT 1";
+                        this.db.get(fetchSql, [this.workerId], (err2, row) => {
+                            if (err2 || !row) {
+                                if (err2) logger.error("Export Fetch Error:", err2.message);
+                                this.db.run("ROLLBACK");
+                                return resolve(null);
+                            }
+                            this.db.run("COMMIT", () => resolve(row));
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /**
+     * Update status of an export job.
+     */
+    updateExportProgress(jobId, progress) {
+        return new Promise((resolve, reject) => {
+            const sql = "UPDATE export_jobs SET progress = ? WHERE id = ?";
+            this.db.run(sql, [progress, jobId], (err) => {
+                if (err) {
+                    logger.error("Update Export Progress Error:", { error: err.message });
+                    reject(err);
+                } else {
+                    resolve();
+                }
+            });
+        });
+    }
+
+    updateExportJobStatus(id, status, outputFile = null, errorMessage = null) {
+        return new Promise((resolve, reject) => {
+            let sql = "UPDATE export_jobs SET status = ?, completed_at = CURRENT_TIMESTAMP";
+            let params = [status];
+            if (outputFile) {
+                sql += ", output_file = ?";
+                params.push(outputFile);
+            }
+            if (errorMessage) {
+                sql += ", error_message = ?";
+                params.push(errorMessage);
+            }
+            sql += " WHERE id = ?";
+            params.push(id);
+            this.db.run(sql, params, (err) => {
+                if (err) {
+                    logger.error(`Failed to update export job ${id}: ${err.message}`);
+                    reject(err);
+                } else {
+                    resolve();
+                }
             });
         });
     }

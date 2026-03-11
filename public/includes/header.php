@@ -58,8 +58,40 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
         /* Custom Colors */
         .bg-purple { background-color: #6f42c1 !important; }
     </style>
+    <script src="/js/export_manager.js"></script>
+    <script>document.addEventListener('DOMContentLoaded', () => ExportManager.init());</script>
 </head>
 <body class="bg-light">
+
+<!-- Global Export Progress Modal -->
+<div class="modal fade" id="exportModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow border-0">
+            <div class="modal-body text-center p-5">
+                <div id="exportLoader">
+                    <div class="spinner-border text-primary mb-4" style="width: 3rem; height: 3rem;" role="status"></div>
+                    <h4 class="fw-bold">Generating Report...</h4>
+                    <p class="text-muted">This may take a minute for large sites. We are preparing your data in the background.</p>
+                </div>
+                <div id="exportSuccess" style="display: none;">
+                    <i class="bi bi-check-circle-fill text-success mb-4" style="font-size: 4rem;"></i>
+                    <h4 class="fw-bold">Report Ready!</h4>
+                    <p class="text-muted">Your report has been generated successfully.</p>
+                    <div class="d-grid gap-2 d-md-block mt-3">
+                        <a href="#" id="downloadBtn" class="btn btn-success btn-lg px-5 me-2">Download Now</a>
+                        <button class="btn btn-outline-secondary btn-lg" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+                <div id="exportError" style="display: none;">
+                    <i class="bi bi-excl-alert-fill text-danger mb-4" style="font-size: 4rem;"></i>
+                    <h4 class="fw-bold">Generation Failed</h4>
+                    <p id="errorMsg" class="text-danger small"></p>
+                    <button class="btn btn-outline-secondary mt-3 px-4" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
         <div class="container">
             <a class="navbar-brand" href="/">FourCore</a>

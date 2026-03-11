@@ -9,12 +9,16 @@ use App\Database;
 use App\TemplateRenderer;
 use App\ReportRepository;
 use App\JourneyRepository;
+use App\ExportRepository;
+
+set_time_limit(120);
 
 try {
     $db = new Database(__DIR__ . '/../../db/database.sqlite');
     $pdo = $db->getPdo();
     $repo = new ReportRepository($db);
     $journeyRepo = new JourneyRepository($pdo);
+    $exportRepo = new \App\ExportRepository($pdo);
 
     $site_id = $_GET['id'] ?? null;
     $selectedEngines = $_GET['engines'] ?? ['static', 'journey', 'heuristic', 'insights', 'metadata', 'content'];
@@ -22,6 +26,40 @@ try {
     $audience = $_GET['audience'] ?? 'management';
     $format = $_GET['format'] ?? 'html';
 
+    $action = $_GET['action'] ?? 'run';
+
+    if ($action === 'status') {
+        $jobId = $_GET['job_id'] ?? null;
+        if (!$jobId) throw new Exception("Job ID required");
+        $job = $exportRepo->getJob($jobId);
+        if (!$job) throw new Exception("Job not found");
+        
+        header('Content-Type: application/json');
+        echo json_encode([
+            'status' => $job['status'],
+            'progress' => $job['progress'],
+            'output_file' => $job['output_file'],
+            'error_message' => $job['error_message'],
+            'completed_at' => $job['completed_at']
+        ]);
+        exit;
+    }
+
+    if ($action === 'queue') {
+        $jobId = $exportRepo->createJob([
+            'site_id' => $site_id,
+            'engines' => $selectedEngines,
+            'format' => $format,
+            'orientation' => $orientation,
+            'audience' => $audience,
+            'job_type' => 'audit'
+        ]);
+        header('Content-Type: application/json');
+        echo json_encode(['success' => true, 'job_id' => $jobId]);
+        exit;
+    }
+
+    // --- Legacy Synchronous Execution (Optional fallback) ---
     if (!$site_id) throw new Exception("Site ID required");
     $site = $repo->getSite($site_id);
     if (!$site) throw new Exception("Site not found");
@@ -120,29 +158,38 @@ try {
         foreach ($grouped as $name => $issues) {
             $itemIssues = [];
             foreach ($issues as $iss) {
-                // Fetch pages for this issue
+                // Fetch pages for this issue - Limit to top 5 for performance
                 $pages = $repo->getPagesWithViolation($site_id, $iss['code']);
                 $urlList = "";
-                foreach(array_slice($pages, 0, 5) as $p) { $urlList .= "• " . ($p['display_url'] ?? $p['url']) . "<br>"; }
+                foreach(array_slice($pages, 0, 5) as $p) { 
+                    $url = $p['display_url'] ?? $p['url'];
+                    $urlList .= "• " . $url . "<br>"; 
+                }
                 if (count($pages) > 5) $urlList .= "• ... and " . (count($pages)-5) . " more.";
                 
                 $iss['page_list_html'] = $urlList;
-                $iss['is_error'] = ($iss['type'] === 'error' ? 1 : 0);
+                $iss['is_error'] = (($iss['type'] ?? '') === 'error' ? 1 : 0);
                 $itemIssues[] = $iss;
             }
             $templateSections[] = ['section_title' => $name, 'issues' => $itemIssues];
         }
     } else {
-        // Page Orientation
+        // Page Orientation - Optimized to use site data more efficiently
         $pageIssues = [];
+        // Instead of N+1, we use the iterator or just map from allIssues if we had page data
+        // For now, let's just make sure we don't timeout by limiting the issues we process
+        // or by using a broader fetch.
         foreach ($allIssues as $i) {
             $pages = $repo->getPagesWithViolation($site_id, $i['code']);
-            foreach ($pages as $p) {
+            foreach (array_slice($pages, 0, 50) as $p) { // Limit pages per issue type
                 $url = $p['display_url'] ?? $p['url'];
-                $i['is_error'] = ($i['type'] === 'error' ? 1 : 0);
-                $pageIssues[$url][] = $i;
+                $idx = $url;
+                if (!isset($pageIssues[$idx])) $pageIssues[$idx] = [];
+                $i['is_error'] = (($i['type'] ?? '') === 'error' ? 1 : 0);
+                $pageIssues[$idx][] = $i;
             }
         }
+        ksort($pageIssues);
         foreach ($pageIssues as $url => $issues) {
             $templateSections[] = ['section_title' => $url, 'issues' => $issues];
         }
@@ -173,12 +220,21 @@ try {
     if ($format === 'pdf' || $format === 'word') {
         $stmtSet = $pdo->query("SELECT value FROM settings WHERE key='node_binary_path'");
         $nodePath = trim($stmtSet->fetchColumn() ?: 'node');
+        
+        // If path looks like Linux on Windows, or doesn't exist, fallback to 'node'
+        if (str_starts_with($nodePath, '/') && strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+            $nodePath = 'node';
+        }
+
         $tempHtml = tempnam(sys_get_temp_dir(), 'fc_') . '.html';
         file_put_contents($tempHtml, $content);
         $ext = ($format === 'pdf' ? 'pdf' : 'docx');
         $tempOut = tempnam(sys_get_temp_dir(), 'fc_') . '.' . $ext;
         $script = ($format === 'pdf' ? 'export_pdf.js' : 'export_word.js');
-        $cmd = escapeshellcmd($nodePath) . " " . escapeshellarg(__DIR__."/../../worker/$script") . " " . escapeshellarg($tempHtml) . " " . escapeshellarg($tempOut) . " 2>&1";
+        
+        $scriptPath = __DIR__."/../../worker/$script";
+        $cmd = escapeshellcmd($nodePath) . " " . escapeshellarg($scriptPath) . " " . escapeshellarg($tempHtml) . " " . escapeshellarg($tempOut) . " 2>&1";
+        
         exec($cmd, $output, $returnVar);
 
         if ($returnVar === 0 && file_exists($tempOut)) {

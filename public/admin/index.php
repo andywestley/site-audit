@@ -19,7 +19,8 @@ $success = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['action'])) {
     $limit = (int) ($_POST['worker_limit'] ?? 10);
-    $concurrency = (int) ($_POST['max_workers'] ?? 3);
+    $maxScanner = (int) ($_POST['max_scanner_workers'] ?? 3);
+    $maxExporter = (int) ($_POST['max_exporter_workers'] ?? 1);
     $delay = (int) ($_POST['scan_delay'] ?? 1);
     $wcagLevel = $_POST['wcag_level'] ?? 'AA';
     $bestPractices = (int) ($_POST['include_best_practices'] ?? 0);
@@ -42,7 +43,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['action'])) {
     $exclusionString = implode(',', array_unique($exclusions));
 
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_limit', ?)")->execute([$limit]);
-    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('max_workers', ?)")->execute([$concurrency]);
+    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('max_scanner_workers', ?)")->execute([$maxScanner]);
+    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('max_exporter_workers', ?)")->execute([$maxExporter]);
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('scan_delay', ?)")->execute([$delay]);
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('wcag_level', ?)")->execute([$wcagLevel]);
     $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('include_best_practices', ?)")->execute([$bestPractices]);
@@ -236,7 +238,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 // Fetch current
 $settings = [];
 $rows = $pdo->query("SELECT * FROM settings")->fetchAll(PDO::FETCH_KEY_PAIR);
-$settings = array_merge(['worker_limit' => 10, 'max_workers' => 3, 'scan_delay' => 1, 'wcag_level' => 'AA', 'include_best_practices' => 1, 'log_max_size' => 5], $rows);
+$settings = array_merge([
+    'worker_limit' => 10, 
+    'max_scanner_workers' => 3, 
+    'max_exporter_workers' => 1,
+    'scan_delay' => 1, 
+    'wcag_level' => 'AA', 
+    'include_best_practices' => 1, 
+    'log_max_size' => 5
+], $rows);
 
 // Fetch Users
 $users = $pdo->query("SELECT username, created_at FROM users ORDER BY created_at DESC")->fetchAll(PDO::FETCH_ASSOC);
