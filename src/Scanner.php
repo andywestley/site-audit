@@ -60,7 +60,7 @@ class Scanner {
             );
 
             // Run Audit (Standard WCAG via p1ho)
-            $results = $this->runP1hoCheck($html, $url, $settings['wcag_level']);
+            $results = $this->runStaticAudit($html, $url, $settings['wcag_level']);
             
             $allErrors = $results['errors'];
             $allWarnings = $results['warnings'];
@@ -136,40 +136,39 @@ class Scanner {
         }
     }
 
-    private function runP1hoCheck($html, $url, $wcagLevel = 'AA') {
-        $dom = new \DOMDocument();
-        libxml_use_internal_errors(true);
-        @$dom->loadHTML($html);
-
-        $colorChecker = new \P1ho\AccessibilityChecker\ColorContrast\Checker($wcagLevel);
-        $headingChecker = new \P1ho\AccessibilityChecker\HeadingStructure\Checker();
-        $imgChecker = new \P1ho\AccessibilityChecker\ImageAccessibility\Checker();
-        $linkChecker = new \P1ho\AccessibilityChecker\LinkAccessibility\Checker();
-
-        $res1 = (array) $colorChecker->evaluate($dom);
-        $res2 = (array) $headingChecker->evaluate($dom);
-        $res3 = (array) $imgChecker->evaluate($dom);
-        $res4 = (array) $linkChecker->evaluate($dom, $url);
-
-        // Debug logging for result types
-        // $this->logger->info("Res1 type: " . gettype($res1));
+    private function runStaticAudit($html, $url, $wcagLevel = 'AA') {
+        $phpAlly = new \CidiLabs\PhpAlly\PhpAlly();
+        $rules = $phpAlly->getRuleIds();
         
-        // Merge results (assuming they return arrays of errors/warnings or similar structure)
-        // p1ho returns: ['passed' => bool, 'errors' => [], 'warnings' => []]
+        // Filter rules if needed (e.g. by WCAG level if the library supported it natively, 
+        // but PhpAlly runs all rules and we filter/map later)
+        $report = $phpAlly->checkMany($html, $rules);
         
-        $errors = array_merge(
-            $res1['errors'] ?? [],
-            $res2['errors'] ?? [],
-            $res3['errors'] ?? [],
-            $res4['errors'] ?? []
-        );
+        $errors = [];
+        $warnings = [];
 
-        $warnings = array_merge(
-            $res1['warnings'] ?? [],
-            $res2['warnings'] ?? [],
-            $res3['warnings'] ?? [],
-            $res4['warnings'] ?? []
-        );
+        foreach ($report->getIssues() as $issue) {
+            /** @var \CidiLabs\PhpAlly\PhpAllyIssue $issue */
+            $ruleId = $issue->getRuleId();
+            $baseRuleName = basename(str_replace('\\', '/', $ruleId));
+            
+            $issueData = [
+                'type' => $baseRuleName,
+                'message' => $baseRuleName, // Will be mapped to a readable string if possible
+                'tag' => $issue->getElement() ? $issue->getElement()->tagName : '',
+                'html' => $issue->getHtml(),
+                'source_type' => 'static'
+            ];
+
+            // Mapping to error/warning
+            // Simple logic: most are errors, some are warnings.
+            // In a real app we'd have a mapping table.
+            if (strpos($baseRuleName, 'Has') !== false || strpos($baseRuleName, 'Must') !== false) {
+                $errors[] = $issueData;
+            } else {
+                $warnings[] = $issueData;
+            }
+        }
 
         return ['errors' => $errors, 'warnings' => $warnings];
     }
@@ -298,7 +297,16 @@ class Scanner {
             'label' => 'wcag2a,wcag412',
             'frame-title' => 'wcag2a,wcag241',
             'image-alt' => 'wcag2a,wcag111',
-            'identical-links-same-purpose' => 'wcag2aaa,wcag249'
+            // PhpAlly rule mappings
+            'AnchorMustContainText' => 'wcag2a,wcag244',
+            'AnchorSuspiciousLinkText' => 'wcag2a,wcag244',
+            'HeadingsInOrder' => 'wcag2a,wcag131',
+            'ImageHasAlt' => 'wcag2a,wcag111',
+            'CssTextHasContrast' => 'wcag2aa,wcag143',
+            'NoHeadings' => 'wcag2a,wcag131',
+            'TableDataShouldHaveTableHeader' => 'wcag2a,wcag131',
+            'TableHeaderShouldHaveScope' => 'wcag2a,wcag131',
+            'VideoProvidesCaptions' => 'wcag2a,wcag122',
         ];
 
         return $mapping[$code] ?? 'best-practice';
