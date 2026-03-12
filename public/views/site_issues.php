@@ -98,7 +98,6 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                 <?php if (!($hideCategory ?? false)): ?>
                 <th style="width: 15%">Category</th>
                 <?php endif; ?>
-<-- Level column removed -->
 
                 <?php if (!($hideEngine ?? false)): ?>
                 <th style="width: 10%">

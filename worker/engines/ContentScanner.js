@@ -88,10 +88,10 @@ class ContentScanner {
                 issues.push({
                     code: 'language-mismatch',
                     type: 'error',
-                    message: `Declared HTML language (${declaredLang}) does not match detected primary text language (${detectedLang1}). This will break screen reader pronunciation.`,
-                    context: rawText.substring(0, 80) + '...',
+                    message: `Declared HTML language does not match detected primary text language. This will break screen reader pronunciation.`,
+                    context: `Declared: ${declaredLang}, Detected: ${detectedLang1}. Text: "${rawText.substring(0, 80)}..."`,
                     selector: 'html[lang]',
-                    wcag: 'wcag312',
+                    wcag: 'wcag312aa',
                     source_type: 'content'
                 });
             }
@@ -112,10 +112,10 @@ class ContentScanner {
                 issues.push({
                     code: 'reading-level-high',
                     type: 'warning',
-                    message: `Reading level (Grade ${metadata.flesch_kincaid_grade}) exceeds lower secondary education level. Consider adding a summary or simplified version to satisfy WCAG 3.1.5.`,
-                    context: `Page contains ${wordCount} words and ${sentences} sentences.`,
+                    message: `Reading level exceeds lower secondary education level. Consider adding a summary or simplified version to satisfy WCAG 3.1.5.`,
+                    context: `Grade Level: ${metadata.flesch_kincaid_grade}. Page contains ${wordCount} words and ${sentences} sentences.`,
                     selector: 'main',
-                    wcag: 'wcag315',
+                    wcag: 'wcag315aaa',
                     source_type: 'content'
                 });
             }
@@ -167,7 +167,7 @@ class ContentScanner {
 
                 if (src.includes('readability') || rid.includes('readability')) {
                     type = 'warning';
-                    wcag = 'wcag315';
+                    wcag = 'wcag315aaa';
                     code = 'coga-readability';
                     message = 'Review complex sentence structure';
                     context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
@@ -181,7 +181,7 @@ class ContentScanner {
                         message = 'Use inclusive and sensitive language';
                     } else {
                         type = 'info';
-                        wcag = 'wcag313';
+                        wcag = 'wcag313aaa';
                         code = 'coga-simplify';
                         message = 'Simplify complex vocabulary';
                     }
@@ -200,7 +200,7 @@ class ContentScanner {
                     context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
                 } else if (src.includes('overuse') || rid.includes('overuse')) {
                     type = 'info';
-                    wcag = 'wcag313';
+                    wcag = 'wcag313aaa';
                     code = 'coga-overuse';
                     message = 'Avoid repetitive use of the same word';
                     context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
