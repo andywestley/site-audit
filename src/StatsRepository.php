@@ -108,15 +108,31 @@ class StatsRepository {
     public function getLiveSnapshot(int $siteId, string $sourceType = 'static'): array {
         // 1. Calculate Totals
         // Get Total Issues filtered by source_type (Allowing heuristic to include Journey pages)
-        $urlFilter = ($sourceType === 'heuristic') ? "1=1" : "p.url NOT LIKE 'JOURNEY:%'";
+        $urlFilter = ($sourceType === 'heuristic' || $sourceType === 'journey') ? "1=1" : "p.url NOT LIKE 'JOURNEY:%'";
         
+        switch ($sourceType) {
+            case 'static': 
+                $engineSql = "i.source_type IN ('static', 'axe')"; break;
+            case 'journey': 
+                $engineSql = "(i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%')"; break;
+            case 'heuristic': 
+                $engineSql = "i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%'"; break;
+            case 'insights': 
+                $engineSql = "(i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse'))"; break;
+            case 'metadata':
+                $engineSql = "i.source_type = 'metadata'"; break;
+            case 'content':
+                $engineSql = "i.source_type = 'content'"; break;
+            default: $engineSql = "1=1";
+        }
+
         $stmtIssue = $this->pdo->prepare("
             SELECT COUNT(i.id) 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND p.status = 'scanned' AND $urlFilter AND i.source_type = ?
+            WHERE p.site_id = ? AND p.status = 'scanned' AND $urlFilter AND $engineSql
         ");
-        $stmtIssue->execute([$siteId, $sourceType]);
+        $stmtIssue->execute([$siteId]);
         $total_issues = (int)$stmtIssue->fetchColumn();
 
         // Total Pages check for existence
@@ -149,9 +165,9 @@ class StatsRepository {
              SELECT i.wcag_criteria, i.code, i.message
              FROM issues i 
              JOIN pages p ON i.page_id = p.id 
-             WHERE p.site_id = ? AND p.status = 'scanned' AND $urlFilter AND i.source_type = ?
+             WHERE p.site_id = ? AND p.status = 'scanned' AND $urlFilter AND $engineSql
         ");
-        $stmtAll->execute([$siteId, $sourceType]);
+        $stmtAll->execute([$siteId]);
         $rowsAll = $stmtAll->fetchAll(PDO::FETCH_ASSOC);
 
         foreach ($rowsAll as $row) {

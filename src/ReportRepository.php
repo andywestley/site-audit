@@ -194,8 +194,8 @@ class ReportRepository {
         return $this->statsRepo->hasSnapshotToday($siteId);
     }
 
-    public function getLiveSnapshot(int $siteId): array {
-        return $this->statsRepo->getLiveSnapshot($siteId, 'static');
+    public function getLiveSnapshot(int $siteId, string $sourceType = 'static'): array {
+        return $this->statsRepo->getLiveSnapshot($siteId, $sourceType);
     }
 
     public function getLiveHeuristicSnapshot(int $siteId): array {

@@ -10,7 +10,7 @@
  */
 ?>
 <div class="card-header bg-white">
-    <h5 class="mb-0">Accessibility Health Overview</h5>
+    <h5 class="mb-0">Site health overview</h5>
 </div>
 <div class="card-body p-4">
     <!-- ROW 1: ENGINE BREAKDOWN SUMMARY -->
@@ -35,12 +35,12 @@
                             <tbody>
                                 <?php 
                                     $engines_ui = [
-                                        ['id' => 'static',    'label' => 'Static Analysis', 'color' => '#dc3545', 'snap' => $staticSnapshot,    'stats' => $staticStats],
-                                        ['id' => 'heuristic', 'label' => 'Interactive Heuristics', 'color' => '#fd7e14', 'snap' => $heuristicSnapshot, 'stats' => $heuristicStats],
-                                        ['id' => 'journey',   'label' => 'Defined Journeys',      'color' => '#198754', 'snap' => $journeySnapshot,   'stats' => $journeyStats],
-                                        ['id' => 'insights',  'label' => 'Lighthouse Insights',   'color' => '#ffc107', 'snap' => $insightSnapshot,   'stats' => $insightStats],
-                                        ['id' => 'metadata',  'label' => 'Social Metadata',       'color' => '#0dcaf0', 'snap' => $metadataSnapshot,  'stats' => $metadataStats],
-                                        ['id' => 'content',   'label' => 'NLP Content Analysis',  'color' => '#6610f2', 'snap' => $contentSnapshot,   'stats' => $contentStats]
+                                        ['id' => 'static',    'label' => 'Static accessibility', 'color' => '#dc3545', 'snap' => $staticSnapshot,    'stats' => $staticStats],
+                                        ['id' => 'heuristic', 'label' => 'Heuristic accessibility', 'color' => '#fd7e14', 'snap' => $heuristicSnapshot, 'stats' => $heuristicStats],
+                                        ['id' => 'journey',   'label' => 'Journey accessibility',      'color' => '#198754', 'snap' => $journeySnapshot,   'stats' => $journeyStats],
+                                        ['id' => 'insights',  'label' => 'Lighthouse insights',   'color' => '#ffc107', 'snap' => $insightSnapshot,   'stats' => $insightStats],
+                                        ['id' => 'metadata',  'label' => 'Metadata and social insights',       'color' => '#0dcaf0', 'snap' => $metadataSnapshot,  'stats' => $metadataStats],
+                                        ['id' => 'content',   'label' => 'Content insights',  'color' => '#6610f2', 'snap' => $contentSnapshot,   'stats' => $contentStats]
                                     ];
 
                                     $grandTotalUnique = 0;
@@ -83,8 +83,7 @@
                                     <td class="text-center h3 mb-0 py-3"><?= $grandTotalUnique ?></td>
                                     <td class="text-center text-muted py-3"><?= number_format($grandTotalInstances) ?></td>
                                     <td class="text-center py-3">
-                                        <span class="badge bg-dark"><?= $totalPages ?> Pages</span>
-                                        <span class="badge bg-secondary"><?= $journeySnapshot['total_pages'] ?? 0 ?> Journeys</span>
+                                        <?= $totalPages ?> Pages / <?= $journeySnapshot['total_pages'] ?? 0 ?> Journeys
                                     </td>
                                     <td class="text-center pe-4 py-3">
                                         <span class="badge bg-info">Trinity v2.2</span>

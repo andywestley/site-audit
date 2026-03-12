@@ -33,12 +33,12 @@ $dataJourneys = [];
 
 // Engine Datasets
 $engines = [
-    'static'    => ['label' => 'Static',    'color' => '#dc3545', 'history' => $hStatic],
-    'heuristic' => ['label' => 'Heuristic', 'color' => '#fd7e14', 'history' => $hHeuristic],
-    'insights'  => ['label' => 'Insights',  'color' => '#ffc107', 'history' => $hInsights],
-    'metadata'  => ['label' => 'Metadata',  'color' => '#0dcaf0', 'history' => $hMetadata],
-    'content'   => ['label' => 'Content',   'color' => '#6610f2', 'history' => $hContent],
-    'journey'   => ['label' => 'Journey',   'color' => '#198754', 'history' => $hJourney]
+    'static'    => ['label' => 'Static accessibility',    'color' => '#dc3545', 'history' => $hStatic],
+    'heuristic' => ['label' => 'Heuristic accessibility', 'color' => '#fd7e14', 'history' => $hHeuristic],
+    'insights'  => ['label' => 'Lighthouse insights',      'color' => '#ffc107', 'history' => $hInsights],
+    'metadata'  => ['label' => 'Metadata and social insights',  'color' => '#0dcaf0', 'history' => $hMetadata],
+    'content'   => ['label' => 'Content insights',         'color' => '#6610f2', 'history' => $hContent],
+    'journey'   => ['label' => 'Journey accessibility',   'color' => '#198754', 'history' => $hJourney]
 ];
 
 $datasetMap = [];
