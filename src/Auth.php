@@ -91,6 +91,11 @@ class Auth {
      * @return void
      */
     public function requireLogin(): void {
+        // Global Bypass via Environment Variable
+        if (getenv('DISABLE_LOGIN') === 'true' || (isset($_ENV['DISABLE_LOGIN']) && $_ENV['DISABLE_LOGIN'] === 'true')) {
+            return;
+        }
+
         // Temporary Debug Bypass
         if (isset($_SERVER['HTTP_USER_AGENT']) && $_SERVER['HTTP_USER_AGENT'] === 'Antigravity-Debug-Agent') {
             return; 
