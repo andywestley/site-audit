@@ -73,7 +73,7 @@ try {
     if (in_array('static', $selectedEngines)) {
         foreach ($repo->getSiteViolations($site_id) as $r) {
             $allIssues[] = [
-                'engine' => 'Static Accessibility', 'engine_id' => 'static', 'code' => $r['code'], 'message' => $r['message'],
+                'engine' => 'Static accessibility', 'engine_id' => 'static', 'code' => $r['code'], 'message' => $r['message'],
                 'type' => $r['type'], 'wcag' => $r['wcag_criteria'], 'severity' => ($r['type'] === 'error' ? 2 : 1),
                 'total_count' => $r['total_count'], 'page_count' => $r['page_count']
             ];
@@ -82,7 +82,7 @@ try {
     if (in_array('heuristic', $selectedEngines)) {
         foreach ($repo->getHeuristicViolations($site_id) as $r) {
             $allIssues[] = [
-                'engine' => 'Heuristic Interaction', 'engine_id' => 'heuristic', 'code' => $r['code'], 'message' => $r['message'],
+                'engine' => 'Heuristic accessibility', 'engine_id' => 'heuristic', 'code' => $r['code'], 'message' => $r['message'],
                 'type' => 'warning', 'wcag' => $r['wcag_criteria'], 'severity' => 2,
                 'total_count' => $r['total_count'], 'page_count' => $r['page_count']
             ];
@@ -107,7 +107,7 @@ try {
     if (in_array('insights', $selectedEngines)) {
         foreach ($repo->getInsightsViolations($site_id) as $r) {
             $allIssues[] = [
-                'engine' => 'Lighthouse Insights', 'engine_id' => 'insights', 'code' => $r['code'], 'message' => $r['message'],
+                'engine' => 'Lighthouse insights', 'engine_id' => 'insights', 'code' => $r['code'], 'message' => $r['message'],
                 'type' => $r['type'], 'wcag' => $r['wcag_criteria'], 'severity' => ($r['type'] === 'error' ? 1.5 : 1),
                 'total_count' => $r['total_count'], 'page_count' => $r['page_count']
             ];
@@ -119,7 +119,7 @@ try {
             $info = null;
             foreach($metaConfig as $cat => $rules) { if (isset($rules[$r['code']])) { $info = $rules[$r['code']]; break; } }
             $allIssues[] = [
-                'engine' => 'Metadata & Social', 'engine_id' => 'metadata', 'code' => $r['code'],
+                'engine' => 'Metadata and social insights', 'engine_id' => 'metadata', 'code' => $r['code'],
                 'message' => $info ? $info['label'] : $r['message'], 'help' => $info ? $info['help'] : '',
                 'type' => $r['type'], 'wcag' => $r['wcag_criteria'], 'severity' => ($r['type'] === 'error' ? 2 : 1),
                 'total_count' => $r['total_count'], 'page_count' => $r['page_count']
@@ -129,7 +129,7 @@ try {
     if (in_array('content', $selectedEngines)) {
         foreach ($repo->getContentViolations($site_id) as $r) {
             $allIssues[] = [
-                'engine' => 'Content Complexity', 'engine_id' => 'content', 'code' => $r['code'], 'message' => $r['message'],
+                'engine' => 'Content insights', 'engine_id' => 'content', 'code' => $r['code'], 'message' => $r['message'],
                 'type' => $r['type'], 'wcag' => $r['wcag_criteria'], 'severity' => 1,
                 'total_count' => $r['total_count'], 'page_count' => $r['page_count']
             ];

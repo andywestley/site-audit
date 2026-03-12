@@ -155,9 +155,9 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                             
                         // Map to readable labels
                         if (str_contains($t, 'wcag')) {
-                            if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
-                            elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
-                            elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
+                            if (str_ends_with($t, 'aaa')) { $label = "WCAG AAA"; $badgeClass = 'bg-primary'; }
+                            elseif (str_ends_with($t, 'aa')) { $label = "WCAG AA"; $badgeClass = 'bg-warning text-dark'; }
+                            elseif (str_ends_with($t, 'a')) { $label = "WCAG A"; $badgeClass = 'bg-danger'; }
                             else continue;
                         } elseif ($t === 'best-practice') { 
                             $label = 'Best Practices'; $badgeClass = 'bg-success';
@@ -177,7 +177,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         $displayBadges[$label] = $badgeClass;
                     }
 
-                    $desiredOrder = ["Performance", "Best Practices", "SEO", "Level A", "Level AA", "Level AAA", "Section 508", "Needs Review", "Visual Stability", "Interaction Problem", "Journey Error"];
+                    $desiredOrder = ["Performance", "Best Practices", "SEO", "WCAG A", "WCAG AA", "WCAG AAA", "Section 508", "Needs Review", "Visual Stability", "Interaction Problem", "Journey Error"];
                     $found = false;
                     foreach ($desiredOrder as $lbl) {
                             if (isset($displayBadges[$lbl])) {

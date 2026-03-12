@@ -32,9 +32,9 @@ $wcagFilter = $_GET['wcag_filter'] ?? [];
 
 // Helper: Map WCAG Filter to Tags
 $wcagTags = [
-    ['value' => 'wcag2a', 'label' => 'Level A'],
-    ['value' => 'wcag2aa', 'label' => 'Level AA'],
-    ['value' => 'wcag2aaa', 'label' => 'Level AAA'],
+    ['value' => 'wcag2a', 'label' => 'WCAG A'],
+    ['value' => 'wcag2aa', 'label' => 'WCAG AA'],
+    ['value' => 'wcag2aaa', 'label' => 'WCAG AAA'],
     ['value' => 'section508', 'label' => 'Section 508'],
     ['value' => 'best-practice', 'label' => 'Best Practice']
 ];

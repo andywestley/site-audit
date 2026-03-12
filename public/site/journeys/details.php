@@ -368,9 +368,9 @@ require __DIR__ . '/../../views/section_header.php';
                                                     }
                                                 }
                                                 ?>
-                                                <?php if($stepCats['A'] > 0): ?><span class="badge bg-danger">Level A</span><?php endif; ?>
-                                                <?php if($stepCats['AA'] > 0): ?><span class="badge bg-warning text-dark">Level AA</span><?php endif; ?>
-                                                <?php if($stepCats['AAA'] > 0): ?><span class="badge bg-primary">Level AAA</span><?php endif; ?>
+                                                <?php if($stepCats['A'] > 0): ?><span class="badge bg-danger">WCAG A</span><?php endif; ?>
+                                                <?php if($stepCats['AA'] > 0): ?><span class="badge bg-warning text-dark">WCAG AA</span><?php endif; ?>
+                                                <?php if($stepCats['AAA'] > 0): ?><span class="badge bg-primary">WCAG AAA</span><?php endif; ?>
                                                 <?php if($stepCats['BP'] > 0): ?><span class="badge bg-success">Best Practice</span><?php endif; ?>
                                                 <?php if($stepCats['508'] > 0): ?><span class="badge bg-secondary">Section 508</span><?php endif; ?>
                                                 <?php if($stepCats['Review'] > 0): ?><span class="badge bg-warning text-dark border border-dark">Needs Review</span><?php endif; ?>

@@ -131,9 +131,9 @@
                             <td>
                                 <?php if($hasData && !$isQueued): ?>
                                     <div class="d-flex flex-wrap gap-1">
-                                        <?php if(($c['A']??0) > 0): ?><span class="badge bg-danger me-1">Level A</span><?php endif; ?>
-                                        <?php if(($c['AA']??0) > 0): ?><span class="badge bg-warning text-dark me-1">Level AA</span><?php endif; ?>
-                                        <?php if(($c['AAA']??0) > 0): ?><span class="badge bg-primary me-1">Level AAA</span><?php endif; ?>
+                                        <?php if(($c['A']??0) > 0): ?><span class="badge bg-danger me-1">WCAG A</span><?php endif; ?>
+                                        <?php if(($c['AA']??0) > 0): ?><span class="badge bg-warning text-dark me-1">WCAG AA</span><?php endif; ?>
+                                        <?php if(($c['AAA']??0) > 0): ?><span class="badge bg-primary me-1">WCAG AAA</span><?php endif; ?>
                                         <?php if(($c['BP']??0) > 0): ?><span class="badge bg-success me-1">Best Practice</span><?php endif; ?>
                                         <?php if(($c['508']??0) > 0): ?><span class="badge bg-secondary me-1">Section 508</span><?php endif; ?>
                                         <?php if(($c['Review']??0) > 0): ?><span class="badge bg-warning text-dark border border-dark me-1">Needs Review</span><?php endif; ?>

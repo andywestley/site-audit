@@ -21,21 +21,21 @@
         <div class="list-group list-group-flush mb-4">
             <div class="list-group-item">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h6 class="mb-1"><span class="badge bg-danger me-2">Level A</span> WCAG Level A</h6>
+                    <h6 class="mb-1"><span class="badge bg-danger me-2">WCAG A</span> WCAG Level A</h6>
                 </div>
                 <p class="mb-1 small">Critical accessibility barriers that prevent many assistive technology users from accessing content. These issues are identified during Static scans via <code>axe-core</code> and during Heuristic/Journey scans where severe interaction failures occur.</p>
             </div>
             
             <div class="list-group-item">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h6 class="mb-1"><span class="badge bg-warning text-dark me-2">Level AA</span> WCAG Level AA</h6>
+                    <h6 class="mb-1"><span class="badge bg-warning text-dark me-2">WCAG AA</span> WCAG Level AA</h6>
                 </div>
                 <p class="mb-1 small">Significant barriers that impact usability. This is the standard compliance target for most modern web applications. Detected largely by <code>axe-core</code> static analysis and custom heuristics.</p>
             </div>
             
             <div class="list-group-item">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h6 class="mb-1"><span class="badge bg-primary me-2">Level AAA</span> WCAG Level AAA</h6>
+                    <h6 class="mb-1"><span class="badge bg-primary me-2">WCAG AAA</span> WCAG Level AAA</h6>
                 </div>
                 <p class="mb-1 small">The highest standard of accessibility. While not required for most sites, these issues represent excellent enhancements for cognitive and sensory limitations.</p>
             </div>

@@ -166,15 +166,15 @@ include 'includes/header.php';
                                     <?php if($hasData): ?>
                                         <div class="d-flex flex-wrap gap-2">
                                             <div class="text-center border rounded px-2 py-1 bg-light">
-                                                <div class="small text-muted" style="font-size: 0.65rem;">Level A</div>
+                                                <div class="small text-muted" style="font-size: 0.65rem;">WCAG A</div>
                                                 <div class="fw-bold text-danger" style="font-size: 0.9rem;"><?= $c['A'] ?></div>
                                             </div>
                                             <div class="text-center border rounded px-2 py-1 bg-light">
-                                                <div class="small text-muted" style="font-size: 0.65rem;">Level AA</div>
+                                                <div class="small text-muted" style="font-size: 0.65rem;">WCAG AA</div>
                                                 <div class="fw-bold text-warning text-dark" style="font-size: 0.9rem;"><?= $c['AA'] ?></div>
                                             </div>
                                             <div class="text-center border rounded px-2 py-1 bg-light">
-                                                <div class="small text-muted" style="font-size: 0.65rem;">AAA</div>
+                                                <div class="small text-muted" style="font-size: 0.65rem;">WCAG AAA</div>
                                                 <div class="fw-bold text-primary" style="font-size: 0.9rem;"><?= $c['AAA'] ?></div>
                                             </div>
                                             <div class="text-center border rounded px-2 py-1 bg-light">

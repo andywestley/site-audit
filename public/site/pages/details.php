@@ -363,12 +363,12 @@ require __DIR__ . '/../../views/section_header.php';
                                 elseif (($group['source_type'] ?? '') === 'content') $engine = 'content';
                                 
                                 $engineLabels = [
-                                    'static' => ['label' => 'Static', 'class' => 'bg-danger'],
-                                    'journey' => ['label' => 'Journey', 'class' => 'bg-info text-dark'],
-                                    'heuristic' => ['label' => 'Heuristic', 'class' => 'bg-warning text-dark'],
-                                    'insights' => ['label' => 'Insights', 'class' => 'bg-dark'],
-                                    'metadata' => ['label' => 'Metadata', 'class' => 'bg-purple', 'style' => 'background-color: #6f42c1 !important;'],
-                                    'content' => ['label' => 'Content', 'class' => 'bg-primary']
+                                    'static' => ['label' => 'Static accessibility', 'class' => 'bg-danger'],
+                                    'journey' => ['label' => 'Journey accessibility', 'class' => 'bg-info text-dark'],
+                                    'heuristic' => ['label' => 'Heuristic accessibility', 'class' => 'bg-warning text-dark'],
+                                    'insights' => ['label' => 'Lighthouse insights', 'class' => 'bg-dark'],
+                                    'metadata' => ['label' => 'Metadata and social insights', 'class' => 'bg-purple', 'style' => 'background-color: #6f42c1 !important;'],
+                                    'content' => ['label' => 'Content insights', 'class' => 'bg-primary']
                                 ];
                                 $l = $engineLabels[$engine];
                                 $style = isset($l['style']) ? "style='{$l['style']}'" : "";
@@ -395,9 +395,9 @@ require __DIR__ . '/../../views/section_header.php';
                                         $label = $t;
                                         $badgeClass = 'bg-secondary';
                                         if (str_contains($t, 'wcag')) {
-                                            if (str_ends_with($t, 'aaa')) { $label = "Level AAA"; $badgeClass = 'bg-primary'; }
-                                            elseif (str_ends_with($t, 'aa')) { $label = "Level AA"; $badgeClass = 'bg-warning text-dark'; }
-                                            elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
+                                            if (str_ends_with($t, 'aaa')) { $label = "WCAG AAA"; $badgeClass = 'bg-primary'; }
+                                            elseif (str_ends_with($t, 'aa')) { $label = "WCAG AA"; $badgeClass = 'bg-warning text-dark'; }
+                                            elseif (str_ends_with($t, 'a')) { $label = "WCAG A"; $badgeClass = 'bg-danger'; }
                                             else continue;
                                         } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
                                         elseif ($t === 'section508') { $label = 'Section 508'; }
@@ -407,7 +407,7 @@ require __DIR__ . '/../../views/section_header.php';
                                         $displayBadges[$label] = $badgeClass;
                                     endforeach; 
 
-                                    $desiredOrder = ["Level A", "Level AA", "Level AAA", "Best Practice", "Section 508", "Needs Review"];
+                                    $desiredOrder = ["WCAG A", "WCAG AA", "WCAG AAA", "Best Practice", "Section 508", "Needs Review"];
                                     foreach ($desiredOrder as $lbl) {
                                         if (isset($displayBadges[$lbl])) {
                                             echo "<span class=\"badge {$displayBadges[$lbl]} me-1\">" . htmlspecialchars($lbl) . "</span>";

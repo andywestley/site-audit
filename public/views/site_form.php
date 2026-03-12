@@ -154,9 +154,9 @@
                                                 <div class="col-md-6">
                                                     <label class="form-label fw-bold small">Target Compliance Level</label>
                                                     <select name="target_level" class="form-select">
-                                                        <option value="A" <?= ($site['target_level'] ?? '') === 'A' ? 'selected' : '' ?>>Level A (Minimum)</option>
-                                                        <option value="AA" <?= ($site['target_level'] ?? 'AA') === 'AA' ? 'selected' : '' ?>>Level AA (Standard)</option>
-                                                        <option value="AAA" <?= ($site['target_level'] ?? '') === 'AAA' ? 'selected' : '' ?>>Level AAA (Optimal)</option>
+                                                        <option value="A" <?= ($site['target_level'] ?? '') === 'A' ? 'selected' : '' ?>>WCAG A (Minimum)</option>
+                                                        <option value="AA" <?= ($site['target_level'] ?? 'AA') === 'AA' ? 'selected' : '' ?>>WCAG AA (Standard)</option>
+                                                        <option value="AAA" <?= ($site['target_level'] ?? '') === 'AAA' ? 'selected' : '' ?>>WCAG AAA (Optimal)</option>
                                                     </select>
                                                 </div>
                                             </div>

@@ -388,9 +388,9 @@ require __DIR__ . '/../../views/section_header.php';
                     $levelBadges = [];
                     foreach($tags as $t) {
                         $t = trim($t);
-                        if (str_ends_with($t, 'aaa')) $levelBadges[] = ['label' => 'Level AAA', 'class' => 'bg-primary'];
-                        elseif (str_ends_with($t, 'aa')) $levelBadges[] = ['label' => 'Level AA', 'class' => 'bg-warning text-dark'];
-                        elseif (str_ends_with($t, 'a') && !is_numeric(substr($t, -2, 1))) $levelBadges[] = ['label' => 'Level A', 'class' => 'bg-danger']; // Avoid specific SCs ending in a?
+                        if (str_ends_with($t, 'aaa')) $levelBadges[] = ['label' => 'WCAG AAA', 'class' => 'bg-primary'];
+                        elseif (str_ends_with($t, 'aa')) $levelBadges[] = ['label' => 'WCAG AA', 'class' => 'bg-warning text-dark'];
+                        elseif (str_ends_with($t, 'a') && !is_numeric(substr($t, -2, 1))) $levelBadges[] = ['label' => 'WCAG A', 'class' => 'bg-danger']; // Avoid specific SCs ending in a?
                         // Actually our specific regex usually handles SCs. "wcag2a", "wcag21a" match this.
                         elseif ($t === 'best-practice') $levelBadges[] = ['label' => 'Best Practice', 'class' => 'bg-success'];
                     }

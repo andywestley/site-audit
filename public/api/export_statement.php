@@ -336,7 +336,7 @@ try {
 
     $staticOverviewHtml = $fnRenderSummaryBox([
         ['label' => 'Compliance Status', 'value' => $complianceStatus, 'bold' => true, 'sub' => ''],
-        ['label' => 'WCAG Target', 'value' => "Level $targetL ($targetV)", 'bold' => false, 'sub' => 'Audit Mandate'],
+        ['label' => 'WCAG Target', 'value' => "WCAG $targetL ($targetV)", 'bold' => false, 'sub' => 'Audit Mandate'],
         ['label' => 'Issues Found', 'value' => $totalInScopeIssues, 'bold' => false, 'sub' => 'In-scope violations']
     ]);
 

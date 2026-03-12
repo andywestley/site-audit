@@ -170,7 +170,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                                 <!-- Row 1: High Impact -->
                                                 <div class="col-4">
                                                     <div class="p-2 bg-light rounded border text-center h-100">
-                                                        <div class="small fw-bold text-danger mb-1">Level A</div>
+                                                        <div class="small fw-bold text-danger mb-1">WCAG A</div>
                                                         <div class="d-flex justify-content-center gap-3 small">
                                                             <div><span class="fw-bold"><?= $cats['A']['u'] ?></span> <span class="text-muted" style="font-size:0.75em">UNIQ</span></div>
                                                             <div class="border-start ps-3"><span class="fw-bold"><?= $cats['A']['i'] ?></span> <span class="text-muted" style="font-size:0.75em">INST</span></div>
@@ -179,7 +179,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                                 </div>
                                                 <div class="col-4">
                                                     <div class="p-2 bg-light rounded border text-center h-100">
-                                                        <div class="small fw-bold text-warning text-dark mb-1">Level AA</div>
+                                                        <div class="small fw-bold text-warning text-dark mb-1">WCAG AA</div>
                                                         <div class="d-flex justify-content-center gap-3 small">
                                                             <div><span class="fw-bold"><?= $cats['AA']['u'] ?></span> <span class="text-muted" style="font-size:0.75em">UNIQ</span></div>
                                                             <div class="border-start ps-3"><span class="fw-bold"><?= $cats['AA']['i'] ?></span> <span class="text-muted" style="font-size:0.75em">INST</span></div>
@@ -188,7 +188,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                                 </div>
                                                 <div class="col-4">
                                                     <div class="p-2 bg-light rounded border text-center h-100">
-                                                        <div class="small fw-bold text-primary mb-1">Level AAA</div>
+                                                        <div class="small fw-bold text-primary mb-1">WCAG AAA</div>
                                                         <div class="d-flex justify-content-center gap-3 small">
                                                             <div><span class="fw-bold"><?= $cats['AAA']['u'] ?></span> <span class="text-muted" style="font-size:0.75em">UNIQ</span></div>
                                                             <div class="border-start ps-3"><span class="fw-bold"><?= $cats['AAA']['i'] ?></span> <span class="text-muted" style="font-size:0.75em">INST</span></div>
