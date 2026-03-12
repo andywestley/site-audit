@@ -32,3 +32,5 @@ post-refactor-debug_data.json
 pre-refactor-debug_data.json
 db/database - Copy.sqlite
 
+# database back-ups
+db/backups/*

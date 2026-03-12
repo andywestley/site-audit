@@ -78,6 +78,7 @@ CREATE TABLE IF NOT EXISTS site_stats_history (
     total_issues INTEGER DEFAULT 0,
     total_pages INTEGER DEFAULT 0,
     site_wide_issues INTEGER DEFAULT 0,
+    total_unique_issues INTEGER DEFAULT 0,
     issue_breakdown TEXT, -- JSON
     recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
@@ -88,9 +89,10 @@ CREATE TABLE IF NOT EXISTS user_journeys (
     site_id INTEGER NOT NULL,
     name TEXT NOT NULL,
     description TEXT,
-    steps TEXT NOT NULL, -- JSON array of steps
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    total_steps INTEGER DEFAULT 0,
+    total_unique_issues INTEGER DEFAULT 0,
+    issue_breakdown TEXT, -- JSON
+    recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_journeys_site_id ON user_journeys(site_id);

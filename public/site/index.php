@@ -16,59 +16,109 @@ $allStats = $repo->getSiteViolations($site_id, null);
 $totalPages = $repo->getSitePageCount($site_id);
 
 
-// Dashboard data (Static/General)
-$currentStats = $staticStats;
-$score = $staticStats['score'];
-$inScopeUnique = 0;
-$inScopeInstances = 0;
+// 1. Fetch History for all engines
+$limit = 30;
+$hStatic = $repo->getSiteHistory($site_id, 'static', $limit);
+$hHeuristic = $repo->getSiteHistory($site_id, 'heuristic', $limit);
+$hInsights = $repo->getSiteHistory($site_id, 'insights', $limit);
+$hMetadata = $repo->getSiteHistory($site_id, 'metadata', $limit);
+$hContent = $repo->getSiteHistory($site_id, 'content', $limit);
+$hJourney = $repo->getJourneyHistory($site_id, $limit);
 
-$sStatsUnique = json_decode($staticSnapshot['unique_breakdown'] ?? '{}', true);
-$sStatsTotal = json_decode($staticSnapshot['issue_breakdown'] ?? '{}', true);
+// 2. Prepare Chart Data (Unified Timeline)
+// We'll use the Static history as the baseline for the timeline (X-axis)
+$chartLabels = [];
+$dataPages = [];
+$dataJourneys = [];
 
-foreach ($sStatsTotal as $tag => $count) {
-    if ($repo->scoringService->classifyTag($tag, $targetV, $targetL) === 'IN_SCOPE') {
-        $inScopeInstances += $count;
-        $inScopeUnique += ($sStatsUnique[$tag] ?? 0);
+// Engine Datasets
+$engines = [
+    'static'    => ['label' => 'Static',    'color' => '#dc3545', 'history' => $hStatic],
+    'heuristic' => ['label' => 'Heuristic', 'color' => '#fd7e14', 'history' => $hHeuristic],
+    'insights'  => ['label' => 'Insights',  'color' => '#ffc107', 'history' => $hInsights],
+    'metadata'  => ['label' => 'Metadata',  'color' => '#0dcaf0', 'history' => $hMetadata],
+    'content'   => ['label' => 'Content',   'color' => '#6610f2', 'history' => $hContent],
+    'journey'   => ['label' => 'Journey',   'color' => '#198754', 'history' => $hJourney]
+];
+
+$datasetMap = [];
+foreach ($engines as $key => $conf) {
+    $datasetMap[$key . '_instances'] = [];
+    $datasetMap[$key . '_unique'] = [];
+}
+
+foreach ($hStatic as $h) {
+    $date = date('M d', strtotime($h['recorded_at']));
+    $chartLabels[] = $date;
+    $dataPages[] = $h['total_pages'] ?? 0;
+    
+    $day = date('Y-m-d', strtotime($h['recorded_at']));
+
+    foreach ($engines as $key => $conf) {
+        $valInstances = 0;
+        $valUnique = 0;
+        
+        foreach ($conf['history'] as $record) {
+            if (date('Y-m-d', strtotime($record['recorded_at'])) === $day) {
+                $valInstances = (int)$record['total_issues'];
+                $valUnique = (int)($record['total_unique_issues'] ?? 0);
+                if ($key === 'journey') {
+                    $journeyCount = $record['total_journeys'] ?? 0;
+                    $dataJourneys[] = $journeyCount;
+                }
+                break;
+            }
+        }
+        $datasetMap[$key . '_instances'][] = $valInstances;
+        $datasetMap[$key . '_unique'][] = $valUnique;
+    }
+    
+    if (count($dataJourneys) < count($chartLabels)) {
+        $dataJourneys[] = end($dataJourneys) ?: 0;
     }
 }
 
-$dashUnique = $inScopeUnique; 
-$dashInstances = $inScopeInstances; 
-$countValue = $staticSnapshot['total_pages'] ?? 0;
-$countLabel = "Static Pages";
-$historyData = $repo->getSiteHistory($site_id);
+$chartDatasets = [];
 
-// Chart Data Preparation (Condensed)
-$chartLabels = [];
-$dataTotal = []; $dataSiteWide = []; $dataA = []; $dataAA = []; $dataAAA = [];
-$dataBP = []; $data508 = []; $dataReview = []; $dataScore = []; $dataUnique = []; $dataPages = [];
+// Add Page/Journey lines
+$chartDatasets[] = [
+    'label' => 'Total Pages',
+    'data' => $dataPages,
+    'borderColor' => '#adb5bd',
+    'backgroundColor' => 'rgba(173, 181, 189, 0.1)',
+    'borderWidth' => 2,
+    'fill' => false,
+    'yAxisID' => 'y1',
+    'pointRadius' => 0
+];
+$chartDatasets[] = [
+    'label' => 'Total Journeys',
+    'data' => $dataJourneys,
+    'borderColor' => '#6c757d',
+    'borderDash' => [2, 2],
+    'borderWidth' => 2,
+    'fill' => false,
+    'yAxisID' => 'y1',
+    'pointRadius' => 0
+];
 
-foreach ($historyData as $h) {
-    if (!$h['recorded_at']) continue;
-    $chartLabels[] = date('M d', strtotime($h['recorded_at']));
-    $dataTotal[] = (int)$h['total_issues'];
-    $dataPages[] = $h['total_pages'] ?? 0;
-    $dataSiteWide[] = $h['site_wide_issues'] ?? 0;
-    
-    $histStats = $repo->calculateScore($h);
-    $dataScore[] = $histStats['score'];
-    $c = $histStats['counts'];
-    $dataA[] = $c['A']; $dataAA[] = $c['AA']; $dataAAA[] = $c['AAA'];
-    $dataBP[] = $c['BP']; $data508[] = $c['508']; $dataReview[] = $c['Review'];
-    
-    $bd = json_decode($h['issue_breakdown'] ?? '{}', true);
-    $dataUnique[] = is_array($bd) ? count($bd) : 0;
-}
-
-$chartPageLabel = 'Total Pages';
-if (!empty($historyData)) {
-    $chartDatasets = [
-        ['label' => 'Accessibility Score', 'data' => $dataScore, 'borderColor' => '#20c997', 'backgroundColor' => 'rgba(32, 201, 151, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 3, 'pointRadius' => 0, 'pointHoverRadius' => 6],
-        ['label' => $chartPageLabel, 'data' => $dataPages, 'borderColor' => '#212529', 'backgroundColor' => '#212529', 'borderWidth' => 2, 'tension' => 0.1, 'yAxisID' => 'y1', 'pointStyle' => 'circle'],
-        ['label' => 'Total Issues', 'data' => $dataTotal, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(33, 37, 41, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => true],
-        ['label' => 'WCAG A', 'data' => $dataA, 'borderColor' => '#dc3545', 'tension' => 0.4, 'yAxisID' => 'y'],
-        ['label' => 'WCAG AA', 'data' => $dataAA, 'borderColor' => '#ffc107', 'tension' => 0.4, 'yAxisID' => 'y'],
-        ['label' => 'Unique Issues', 'data' => $dataUnique, 'borderColor' => '#fd7e14', 'borderDash' => [5, 5], 'tension' => 0.1, 'yAxisID' => 'y1', 'pointStyle' => 'rectRot']
+foreach ($engines as $key => $conf) {
+    $chartDatasets[] = [
+        'label' => $conf['label'] . ' Unique',
+        'data' => $datasetMap[$key . '_unique'],
+        'borderColor' => $conf['color'],
+        'borderWidth' => 3,
+        'tension' => 0.4,
+        'yAxisID' => 'y'
+    ];
+    $chartDatasets[] = [
+        'label' => $conf['label'] . ' Instances',
+        'data' => $datasetMap[$key . '_instances'],
+        'borderColor' => $conf['color'],
+        'borderDash' => [5, 5],
+        'borderWidth' => 1,
+        'tension' => 0.4,
+        'yAxisID' => 'y'
     ];
 }
 

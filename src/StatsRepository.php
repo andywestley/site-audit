@@ -142,6 +142,7 @@ class StatsRepository {
         $uniqueTagCounts = []; 
         
         $uniqueTracker = []; // [tag][code+message] = boolean
+        $globalUniqueTracker = []; // [code+message] = boolean
         
         // Fetch all issues to calculate unique breakdown strictly
         $stmtAll = $this->pdo->prepare("
@@ -175,6 +176,11 @@ class StatsRepository {
                     $uniqueTagCounts[$t] = ($uniqueTagCounts[$t] ?? 0) + 1;
                 }
             }
+
+            // Track Global Unique for the engine
+            if (!isset($globalUniqueTracker[$signature])) {
+                $globalUniqueTracker[$signature] = true;
+            }
         }
 
         $codeCounts = [];
@@ -188,6 +194,7 @@ class StatsRepository {
             'source_type' => $sourceType,
             'total_issues' => $total_issues,
             'total_pages' => $total_pages,
+            'total_unique_issues' => count($globalUniqueTracker),
             'issue_breakdown' => json_encode($tagCounts),
             'unique_breakdown' => json_encode($uniqueTagCounts), 
             'code_breakdown' => json_encode($codeCounts),
@@ -263,6 +270,7 @@ class StatsRepository {
         $tagCounts = [];
         $uniqueTagCounts = [];
         $uniqueTracker = []; // [tag][code+msg] = true
+        $globalUniqueTracker = []; // [code+msg] = true
 
         foreach ($allIssues as $row) {
              $tags = explode(',', $row['wcag_criteria'] ?? '');
@@ -281,12 +289,17 @@ class StatsRepository {
                      $uniqueTagCounts[$t] = ($uniqueTagCounts[$t] ?? 0) + 1;
                  }
              }
+
+             if (!isset($globalUniqueTracker[$signature])) {
+                 $globalUniqueTracker[$signature] = true;
+             }
         }
 
         return [
-            'site_id' => $siteId,
+            'site_id' => $site_id,
             'total_issues' => $total_issues,
             'total_pages' => $total_pages,
+            'total_unique_issues' => count($globalUniqueTracker),
             'issue_breakdown' => json_encode($tagCounts),
             'unique_breakdown' => json_encode($uniqueTagCounts),
             'site_wide_issues' => 0, 
@@ -304,14 +317,15 @@ class StatsRepository {
     public function captureSiteSnapshot(int $siteId, array $snapshot): void {
         $stmt = $this->pdo->prepare("
             INSERT INTO site_stats_history 
-            (site_id, total_issues, total_pages, site_wide_issues, issue_breakdown, unique_breakdown, source_type) 
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            (site_id, total_issues, total_pages, site_wide_issues, total_unique_issues, issue_breakdown, unique_breakdown, source_type) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         ");
         $stmt->execute([
             $siteId, 
             $snapshot['total_issues'], 
             $snapshot['total_pages'], 
             $snapshot['site_wide_issues'], 
+            $snapshot['total_unique_issues'] ?? 0,
             $snapshot['issue_breakdown'],
             $snapshot['unique_breakdown'] ?? null,
             $snapshot['source_type'] ?? 'static'
@@ -349,13 +363,14 @@ class StatsRepository {
         }
 
         // Insert
-        $sql = "INSERT INTO journey_stats_history (site_id, total_issues, total_journeys, total_steps, issue_breakdown, unique_breakdown) VALUES (?, ?, ?, ?, ?, ?)";
+        $sql = "INSERT INTO journey_stats_history (site_id, total_issues, total_journeys, total_steps, total_unique_issues, issue_breakdown, unique_breakdown) VALUES (?, ?, ?, ?, ?, ?, ?)";
         $stmtIns = $this->pdo->prepare($sql);
         $stmtIns->execute([
             $siteId, 
             $snapshot['total_issues'], 
             $snapshot['total_pages'], // total_journeys
             $totalSteps, 
+            $snapshot['total_unique_issues'] ?? 0,
             $snapshot['issue_breakdown'],
             $snapshot['unique_breakdown'] ?? null
         ]);

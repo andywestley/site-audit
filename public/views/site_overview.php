@@ -13,82 +13,89 @@
     <h5 class="mb-0">Accessibility Health Overview</h5>
 </div>
 <div class="card-body p-4">
-    <!-- ROW 1: SITE COMPOSITE METRICS -->
+    <!-- ROW 1: ENGINE BREAKDOWN SUMMARY -->
     <div class="row g-4 mb-5">
-        <!-- Site Composite Score -->
-        <div class="col-md-4">
-            <div class="card h-100 border shadow-sm">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <div class="mb-2 text-muted small text-uppercase fw-bold">
-                        SITE COMPOSITE SCORE
-                        <i class="bi bi-info-circle ms-1" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#compositeScoreModal"></i>
-                    </div>
-                    <?php 
-                        $uScore = $unifiedScore['score'];
-                        $uClass = ($uScore !== null) ? ($uScore >= 80 ? 'text-success' : ($uScore >= 50 ? 'text-warning' : 'text-danger')) : 'text-secondary';
-                    ?>
-                    <div class="display-3 fw-bold my-1 <?= $uClass ?>"><?= $uScore ?? '--' ?></div>
-                    <div>
-                        <span class="badge bg-secondary p-2 px-3 rounded-pill"><?= $dashLabel ?></span>
+        <div class="col-12">
+            <div class="card border-0 shadow-sm bg-light">
+                <div class="card-header bg-white border-bottom-0 pt-3">
+                    <h6 class="fw-bold mb-0 text-muted small text-uppercase">Scan Quality Summary</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-white">
+                                <tr>
+                                    <th class="ps-4 border-0">Scanning Engine</th>
+                                    <th class="text-center border-0">Unique Issues</th>
+                                    <th class="text-center border-0">Total Instances</th>
+                                    <th class="text-center border-0">Coverage</th>
+                                    <th class="text-center border-0 pe-4">Score</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php 
+                                    $engines_ui = [
+                                        ['id' => 'static',    'label' => 'Static Analysis', 'color' => '#dc3545', 'snap' => $staticSnapshot,    'stats' => $staticStats],
+                                        ['id' => 'heuristic', 'label' => 'Interactive Heuristics', 'color' => '#fd7e14', 'snap' => $heuristicSnapshot, 'stats' => $heuristicStats],
+                                        ['id' => 'journey',   'label' => 'Defined Journeys',      'color' => '#198754', 'snap' => $journeySnapshot,   'stats' => $journeyStats],
+                                        ['id' => 'insights',  'label' => 'Lighthouse Insights',   'color' => '#ffc107', 'snap' => $insightSnapshot,   'stats' => $insightStats],
+                                        ['id' => 'metadata',  'label' => 'Social Metadata',       'color' => '#0dcaf0', 'snap' => $metadataSnapshot,  'stats' => $metadataStats],
+                                        ['id' => 'content',   'label' => 'NLP Content Analysis',  'color' => '#6610f2', 'snap' => $contentSnapshot,   'stats' => $contentStats]
+                                    ];
+
+                                    $grandTotalUnique = 0;
+                                    $grandTotalInstances = 0;
+
+                                    foreach ($engines_ui as $e): 
+                                        $snap = $e['snap'];
+                                        $stats = $e['stats'];
+                                        $uniqueCount = $snap['total_unique_issues'] ?? 0;
+                                        $instanceCount = $snap['total_issues'] ?? 0;
+                                        $grandTotalUnique += $uniqueCount;
+                                        $grandTotalInstances += $instanceCount;
+                                        
+                                        $score = $stats['score'] ?? null;
+                                        $scoreClass = ($score !== null) ? ($score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger')) : 'text-muted opacity-50';
+                                ?>
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="d-flex align-items-center">
+                                            <div class="rounded-circle me-3" style="width: 12px; height: 12px; background-color: <?= $e['color'] ?>;"></div>
+                                            <span class="fw-bold"><?= $e['label'] ?></span>
+                                        </div>
+                                    </td>
+                                    <td class="text-center fw-bold h4 mb-0"><?= $uniqueCount ?></td>
+                                    <td class="text-center text-muted"><?= number_format($instanceCount) ?></td>
+                                    <td class="text-center">
+                                        <span class="small text-muted">
+                                            <?= ($e['id'] === 'journey' ? $snap['total_pages'] . ' Journeys' : $snap['total_pages'] . ' Pages') ?>
+                                        </span>
+                                    </td>
+                                    <td class="text-center pe-4">
+                                        <div class="fw-bold h5 mb-0 <?= $scoreClass ?>"><?= $score ?? '--' ?></div>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                            <tfoot class="bg-white border-top">
+                                <tr class="fw-bold">
+                                    <td class="ps-4 py-3">SITE TOTALS</td>
+                                    <td class="text-center h3 mb-0 py-3"><?= $grandTotalUnique ?></td>
+                                    <td class="text-center text-muted py-3"><?= number_format($grandTotalInstances) ?></td>
+                                    <td class="text-center py-3">
+                                        <span class="badge bg-dark"><?= $totalPages ?> Pages</span>
+                                        <span class="badge bg-secondary"><?= $journeySnapshot['total_pages'] ?? 0 ?> Journeys</span>
+                                    </td>
+                                    <td class="text-center pe-4 py-3">
+                                        <span class="badge bg-info">Trinity v2.2</span>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
                     </div>
                 </div>
             </div>
         </div>
-
-        <!-- Total Pages -->
-        <div class="col-md-4">
-            <div class="card h-100 border shadow-sm">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <div class="mb-2 text-muted small text-uppercase fw-bold">TOTAL PAGES</div>
-                    <div class="display-3 fw-bold text-dark my-1"><?= $totalPages ?></div>
-                    <div class="small text-muted">Crawled depth</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Total Journeys -->
-        <div class="col-md-4">
-            <div class="card h-100 border shadow-sm">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <div class="mb-2 text-muted small text-uppercase fw-bold">TOTAL JOURNEYS</div>
-                    <div class="display-3 fw-bold text-dark my-1"><?= $journeySnapshot['total_pages'] ?? 0 ?></div>
-                    <div class="small text-muted">Interactive flows</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-        <?php 
-            // Prepare segments for the SixCore view
-            $segments = [
-                ['val' => $unifiedResults['static_score'], 'label' => 'Static', 'id' => 'staticScoreModal', 'desc' => 'Baseline WCAG success rate across all crawled pages.'],
-                ['val' => $unifiedResults['journey_score'], 'label' => 'Journey', 'id' => 'journeyScoreModal', 'desc' => 'Success rate of critical manual/automated flows.'],
-                ['val' => $unifiedResults['heuristic_score'], 'label' => 'Heuristic', 'id' => 'heuristicScoreModal', 'desc' => 'Heuristic analysis of interactive elements.'],
-                ['val' => $unifiedResults['insights_score'], 'label' => 'Insights', 'id' => 'insightsScoreModal', 'desc' => 'Lighthouse performance and best practice audits.'],
-                ['val' => $unifiedResults['metadata_score'], 'label' => 'Metadata', 'id' => 'metadataScoreModal', 'desc' => 'Open Graph and social metadata validation.'],
-                ['val' => $unifiedResults['content_score'], 'label' => 'Content', 'id' => 'contentScoreModal', 'desc' => 'NLP-driven analysis of readability and language complexity.']
-            ];
-        ?>
-        <?php foreach ($segments as $seg): ?>
-            <div class="col-md-2">
-                <div class="card h-100 border shadow-sm">
-                    <div class="card-body text-center d-flex flex-column justify-content-center px-2">
-                        <div class="mb-1 text-muted fw-bold" style="font-size: 0.7rem;">
-                            <?= strtoupper($seg['label']) ?>
-                        </div>
-                        <?php if ($seg['val'] !== null): ?>
-                            <?php 
-                                $val = $seg['val'];
-                                $textClass = $val >= 80 ? 'text-success' : ($val >= 50 ? 'text-warning' : 'text-danger'); 
-                            ?>
-                            <div class="h3 fw-bold my-1 <?= $textClass ?>"><?= $val ?></div>
-                        <?php else: ?>
-                            <div class="h3 fw-bold my-1 text-secondary opacity-25">--</div>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </div>
-        <?php endforeach; ?>
     </div>
 
     <!-- History Chart -->
