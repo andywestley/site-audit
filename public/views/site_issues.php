@@ -98,9 +98,8 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                 <?php if (!($hideCategory ?? false)): ?>
                 <th style="width: 15%">Category</th>
                 <?php endif; ?>
-                <?php if (!($hideLevel ?? false)): ?>
-                <th style="width: 10%">Level</th>
-                <?php endif; ?>
+<-- Level column removed -->
+
                 <?php if (!($hideEngine ?? false)): ?>
                 <th style="width: 10%">
                     <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'source_engines', $sort, $dir) ?>" class="text-decoration-none text-dark">
@@ -119,7 +118,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     </a>
                     <span class="badge bg-secondary rounded-pill ms-1"><?= $totalInstancesCount ?></span>
                 </th>
-                <th style="width: 10%"></th>
+
             </tr>
         </thead>
         <tbody>
@@ -162,8 +161,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                             elseif (str_ends_with($t, 'a')) { $label = "Level A"; $badgeClass = 'bg-danger'; }
                             else continue;
                         } elseif ($t === 'best-practice') { 
-                            // Hide generic "Best Practice" label as requested
-                            continue; 
+                            $label = 'Best Practices'; $badgeClass = 'bg-success';
                         }
                         elseif ($t === 'Performance') { $label = 'Performance'; $badgeClass = 'bg-info text-dark'; }
                         elseif ($t === 'Best Practices') { $label = 'Best Practices'; $badgeClass = 'bg-success'; }
@@ -195,17 +193,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         ?>
                     </td>
                     <?php endif; ?>
-                    <?php if (!($hideLevel ?? false)): ?>
-                    <td>
-                        <?php 
-                        if (empty($levels)) {
-                            echo '<span class="text-muted small">-</span>';
-                        } else {
-                            echo implode(' ', $levels);
-                        }
-                        ?>
-                    </td>
-                    <?php endif; ?>
+
                     <?php if (!($hideEngine ?? false)): ?>
                     <td>
                         <?php
@@ -217,12 +205,12 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                             if (!$engine) continue;
                             
                             $lensLabels = [
-                                'static' => ['label' => 'Static', 'class' => 'bg-danger'],
-                                'journey' => ['label' => 'Journey', 'class' => 'bg-info text-dark'],
-                                'heuristic' => ['label' => 'Heuristic', 'class' => 'bg-warning text-dark'],
-                                'insights' => ['label' => 'Insights', 'class' => 'bg-dark'],
-                                'metadata' => ['label' => 'Metadata', 'class' => 'bg-purple'],
-                                'content' => ['label' => 'Content', 'class' => 'bg-primary']
+                                'static' => ['label' => 'Static accessibility', 'class' => 'bg-danger'],
+                                'journey' => ['label' => 'Journey accessibility', 'class' => 'bg-info text-dark'],
+                                'heuristic' => ['label' => 'Heuristic accessibility', 'class' => 'bg-warning text-dark'],
+                                'insights' => ['label' => 'Lighthouse insights', 'class' => 'bg-dark'],
+                                'metadata' => ['label' => 'Metadata and social insights', 'class' => 'bg-purple'],
+                                'content' => ['label' => 'Content insights', 'class' => 'bg-primary']
                             ];
                             
                             $l = $lensLabels[$engine] ?? ['label' => ucfirst($engine), 'class' => 'bg-secondary'];
@@ -238,16 +226,11 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     <td class="text-center">
                         <div class="fs-5 fw-bold"><?= number_format($issue['total_count']) ?></div>
                     </td>
-                    <td class="text-end">
-                        <a href="/site/<?= $site['id'] ?>/issues/<?= urlencode($issue['code']) ?>/index.php" 
-                           class="btn btn-sm btn-outline-primary">
-                            Details
-                        </a>
-                    </td>
+
                 </tr>
                 <?php endforeach; ?>
             <?php else: ?>
-                <tr><td colspan="6" class="text-center py-5 text-success">No issues found! Great job.</td></tr>
+                <tr><td colspan="5" class="text-center py-5 text-success">No issues found! Great job.</td></tr>
             <?php endif; ?>
         </tbody>
     </table>

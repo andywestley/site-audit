@@ -505,7 +505,7 @@ class ViolationRepository {
             $id = reset($refs);
             $prefix = (is_numeric($id[0])) ? "WCAG $id" : $id;
             
-            if (!str_starts_with($message, $prefix)) {
+            if (!str_starts_with($message, $prefix) && $prefix !== 'Best Practice') {
                 return "$prefix: $message";
             }
         }
