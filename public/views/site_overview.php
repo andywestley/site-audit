@@ -35,12 +35,12 @@
                             <tbody>
                                 <?php 
                                     $engines_ui = [
-                                        ['id' => 'static',    'label' => 'Static accessibility', 'color' => '#dc3545', 'snap' => $staticSnapshot,    'stats' => $staticStats],
-                                        ['id' => 'heuristic', 'label' => 'Heuristic accessibility', 'color' => '#fd7e14', 'snap' => $heuristicSnapshot, 'stats' => $heuristicStats],
-                                        ['id' => 'journey',   'label' => 'Journey accessibility',      'color' => '#198754', 'snap' => $journeySnapshot,   'stats' => $journeyStats],
-                                        ['id' => 'insights',  'label' => 'Lighthouse insights',   'color' => '#ffc107', 'snap' => $insightSnapshot,   'stats' => $insightStats],
-                                        ['id' => 'metadata',  'label' => 'Metadata and social insights',       'color' => '#0dcaf0', 'snap' => $metadataSnapshot,  'stats' => $metadataStats],
-                                        ['id' => 'content',   'label' => 'Content insights',  'color' => '#6610f2', 'snap' => $contentSnapshot,   'stats' => $contentStats]
+                                        ['id' => 'static',    'label' => 'Static accessibility', 'color' => '#dc3545', 'snap' => $staticSnapshot,    'stats' => $staticStats, 'url' => "/site/$site_id/static/"],
+                                        ['id' => 'heuristic', 'label' => 'Heuristic accessibility', 'color' => '#fd7e14', 'snap' => $heuristicSnapshot, 'stats' => $heuristicStats, 'url' => "/site/$site_id/heuristics/"],
+                                        ['id' => 'journey',   'label' => 'Journey accessibility',      'color' => '#198754', 'snap' => $journeySnapshot,   'stats' => $journeyStats, 'url' => "/site/$site_id/journeys/"],
+                                        ['id' => 'insights',  'label' => 'Lighthouse insights',   'color' => '#ffc107', 'snap' => $insightSnapshot,   'stats' => $insightStats, 'url' => "/site/$site_id/insights/"],
+                                        ['id' => 'metadata',  'label' => 'Metadata and social insights',       'color' => '#0dcaf0', 'snap' => $metadataSnapshot,  'stats' => $metadataStats, 'url' => "/site/$site_id/metadata/"],
+                                        ['id' => 'content',   'label' => 'Content insights',  'color' => '#6610f2', 'snap' => $contentSnapshot,   'stats' => $contentStats, 'url' => "/site/$site_id/content/"]
                                     ];
 
                                     $grandTotalUnique = 0;
@@ -58,10 +58,12 @@
                                         $scoreClass = ($score !== null) ? ($score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger')) : 'text-muted opacity-50';
                                 ?>
                                 <tr>
-                                    <td class="ps-4">
+                                    <td class="ps-4 py-3">
                                         <div class="d-flex align-items-center">
-                                            <div class="rounded-circle me-3" style="width: 12px; height: 12px; background-color: <?= $e['color'] ?>;"></div>
-                                            <span class="fw-bold"><?= $e['label'] ?></span>
+                                            <div class="rounded-circle me-3" style="width: 10px; height: 10px; background-color: <?= $e['color'] ?>;"></div>
+                                            <a href="<?= $e['url'] ?>" class="text-decoration-none text-dark fw-medium engine-link">
+                                                <?= $e['label'] ?>
+                                            </a>
                                         </div>
                                     </td>
                                     <td class="text-center fw-bold h4 mb-0"><?= $uniqueCount ?></td>

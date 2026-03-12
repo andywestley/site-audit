@@ -420,9 +420,11 @@ class Database {
     async captureSnapshot(siteId) {
         return new Promise(async (resolve, reject) => {
             try {
-                // We capture TWO snapshots now: 'static' and 'heuristic'
-                await this.captureTypedSnapshot(siteId, 'static');
-                await this.captureTypedSnapshot(siteId, 'heuristic');
+                // Capture all six analysis engines
+                const engines = ['static', 'heuristic', 'journey', 'insights', 'metadata', 'content'];
+                for (const engine of engines) {
+                    await this.captureTypedSnapshot(siteId, engine);
+                }
                 resolve();
             } catch (err) {
                 reject(err);
@@ -433,24 +435,40 @@ class Database {
     async captureTypedSnapshot(siteId, sourceType) {
         return new Promise((resolve, reject) => {
             const that = this;
+            const urlFilter = (sourceType === 'heuristic' || sourceType === 'journey') ? "1=1" : "p.url NOT LIKE 'JOURNEY:%'";
+            let engineSql = "";
+            switch (sourceType) {
+                case 'static': engineSql = "i.source_type IN ('static', 'axe')"; break;
+                case 'journey': engineSql = "(i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%')"; break;
+                case 'heuristic': engineSql = "i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%'"; break;
+                case 'insights': engineSql = "(i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse'))"; break;
+                case 'metadata': engineSql = "i.source_type = 'metadata'"; break;
+                case 'content': engineSql = "i.source_type = 'content'"; break;
+                default: engineSql = "1=1";
+            }
+
             const sql = `
-                SELECT i.wcag_criteria, i.code
+                SELECT i.wcag_criteria, i.code, i.message
                 FROM pages p 
                 JOIN issues i ON p.id = i.page_id 
-                WHERE p.site_id = ? AND p.status = 'scanned' AND i.source_type = ?
+                WHERE p.site_id = ? AND p.status = 'scanned' AND ${urlFilter} AND ${engineSql}
             `;
 
-            this.db.all(sql, [siteId, sourceType], (err, rows) => {
+            this.db.all(sql, [siteId], (err, rows) => {
                 if (err) return reject(err);
 
                 let totalIssues = rows.length;
                 let tagCounts = {};
                 let uniqueTagCounts = {};
                 let codeCounts = {};
-                let uniqueTracker = {}; // [tag][code] = true
+                let uniqueTracker = {}; // [tag][signature] = true
+                let globalUniqueTracker = new Set();
 
                 rows.forEach(row => {
                     const code = row.code;
+                    const signature = `${row.code}|${row.message}`;
+                    globalUniqueTracker.add(signature);
+                    
                     codeCounts[code] = (codeCounts[code] || 0) + 1;
 
                     if (row.wcag_criteria) {
@@ -464,13 +482,15 @@ class Database {
                             tagCounts[t] = (tagCounts[t] || 0) + 1;
 
                             if (!uniqueTracker[t]) uniqueTracker[t] = new Set();
-                            if (!uniqueTracker[t].has(code)) {
-                                uniqueTracker[t].add(code);
+                            if (!uniqueTracker[t].has(signature)) {
+                                uniqueTracker[t].add(signature);
                                 uniqueTagCounts[t] = (uniqueTagCounts[t] || 0) + 1;
                             }
                         });
                     }
                 });
+
+                const totalUnique = globalUniqueTracker.size;
 
                 this.db.get("SELECT COUNT(DISTINCT id) as cnt FROM pages WHERE site_id = ? AND status = 'scanned'", [siteId], (err, row) => {
                     if (err) return reject(err);
@@ -481,11 +501,11 @@ class Database {
 
                     const insertSql = `
                         INSERT INTO site_stats_history 
-                        (site_id, total_issues, total_pages, issue_breakdown, unique_breakdown, source_type, site_wide_issues) 
-                        VALUES (?, ?, ?, ?, ?, ?, 0)
+                        (site_id, total_issues, total_pages, total_unique_issues, issue_breakdown, unique_breakdown, source_type, site_wide_issues) 
+                        VALUES (?, ?, ?, ?, ?, ?, ?, 0)
                     `;
 
-                    this.db.run(insertSql, [siteId, totalIssues, totalPages, breakdownJson, uniqueJson, sourceType], function (err) {
+                    this.db.run(insertSql, [siteId, totalIssues, totalPages, totalUnique, breakdownJson, uniqueJson, sourceType], function (err) {
                         if (err) {
                             logger.error(`Snapshot Insert Failed (${sourceType}): ${err.message}`);
                             return reject(err);
