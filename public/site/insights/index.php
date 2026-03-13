@@ -49,7 +49,7 @@ if (!empty($historyData)) {
     ];
 }
 
-$breadcrumbs[] = ['label' => 'Best Practice Insights'];
+$breadcrumbs[] = ['label' => 'Lighthouse insights'];
 
 require_once __DIR__ . '/../../includes/header.php';
 ?>

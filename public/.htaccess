@@ -38,12 +38,11 @@ ErrorDocument 404 /404.php
 
     # /site/[SID]/[LENS]/[CODE]/[PID]/ (3rd level occurrences)
     RewriteRule ^site/([0-9]+)/(issues|heuristics|insights|content)/([^/]+)/([0-9]+)/(index\.php)?$ site/$2/occurrence.php?id=$1&code=$3&page_id=$4 [QSA,L]
-    RewriteRule ^site/([0-9]+)/metadata/([^/]+)/([0-9]+)/(index\.php)?$ site/issues/occurrence.php?id=$1&code=$2&page_id=$3&lens=metadata [QSA,L]
-    RewriteRule ^site/([0-9]+)/static/([^/]+)/([0-9]+)/(index\.php)?$ site/issues/occurrence.php?id=$1&code=$2&page_id=$3&lens=static [QSA,L]
+    RewriteRule ^site/([0-9]+)/(heuristics|metadata|static)/([^/]+)/([0-9]+)/(index\.php)?$ site/issues/occurrence.php?id=$1&code=$3&page_id=$4&lens=$2 [QSA,L]
 
     # /site/[SID]/issues/[CODE]/ and heuristics / insights / metadata / content / static (2nd level details)
     RewriteRule ^site/([0-9]+)/issues/([^/]+)/(index\.php)?$ site/issues/details.php?site_id=$1&code=$2 [QSA,L]
-    RewriteRule ^site/([0-9]+)/heuristics/([^/]+)/(index\.php)?$ site/heuristics/details.php?site_id=$1&code=$2 [QSA,L]
+    RewriteRule ^site/([0-9]+)/heuristics/([^/]+)/(index\.php)?$ site/issues/details.php?site_id=$1&code=$2&lens=heuristics [QSA,L]
     RewriteRule ^site/([0-9]+)/insights/([^/0-9][^/]*)/(index\.php)?$ site/issues/details.php?site_id=$1&code=$2&lens=insights [QSA,L]
     RewriteRule ^site/([0-9]+)/static/([^/0-9][^/]*)/(index\.php)?$ site/issues/details.php?site_id=$1&code=$2&lens=static [QSA,L]
     RewriteRule ^site/([0-9]+)/metadata/([^/]+)/(index\.php)?$ site/issues/details.php?site_id=$1&code=$2&lens=metadata [QSA,L]

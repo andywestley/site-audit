@@ -114,7 +114,7 @@ if (!empty($historyData)) {
 }
 
 
-$breadcrumbs[] = ['label' => 'Heuristic Accessibility'];
+$breadcrumbs[] = ['label' => 'Heuristic accessibility'];
 
 require_once __DIR__ . '/../../includes/header.php';
 ?>

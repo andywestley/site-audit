@@ -52,6 +52,24 @@ if ($engine === 'metadata') {
     }
 }
 
+// Load heuristic configuration if engine is heuristics
+if ($engine === 'heuristics') {
+    $heuristicConfigPath = __DIR__ . '/../../includes/heuristics_config.php';
+    if (file_exists($heuristicConfigPath)) {
+        $heuristicGroups = require $heuristicConfigPath;
+        if (is_array($heuristicGroups)) {
+            foreach ($heuristicGroups as $group => $items) {
+                if (isset($items[$code])) {
+                    $issueName = $items[$code]['label'] ?? $issueName;
+                    $issueDesc = $items[$code]['desc'] ?? '';
+                    $issueHelp = $items[$code]['help'] ?? ''; // Some heuristics might have help
+                    break;
+                }
+            }
+        }
+    }
+}
+
 // Get Issue Metadata (type and wcag) from any instance
 $stmtMeta = $db->getPdo()->prepare("SELECT type, wcag_criteria FROM issues WHERE code = ? LIMIT 1");
 $stmtMeta->execute([$code]);
@@ -76,10 +94,11 @@ if (!empty($historyData)) {
 }
 
 $lensLabel = 'Issues';
-if ($engine === 'insights') $engineLabel = 'Best Practice Insights';
-elseif ($engine === 'heuristics') $engineLabel = 'Heuristics';
-elseif ($engine === 'content') $engineLabel = 'Content Insights';
-elseif ($engine === 'static') $engineLabel = 'Static Accessibility';
+if ($engine === 'insights') $engineLabel = 'Lighthouse insights';
+elseif ($engine === 'heuristics') $engineLabel = 'Heuristic accessibility';
+elseif ($engine === 'content') $engineLabel = 'Content insights';
+elseif ($engine === 'static') $engineLabel = 'Static accessibility';
+elseif ($engine === 'metadata') $engineLabel = 'Metadata and social insights';
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],

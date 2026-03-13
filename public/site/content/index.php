@@ -50,7 +50,7 @@ if (!empty($historyData)) {
     ];
 }
 
-$breadcrumbs[] = ['label' => 'Content Insights'];
+$breadcrumbs[] = ['label' => 'Content insights'];
 
 require_once __DIR__ . '/../../includes/header.php';
 ?>

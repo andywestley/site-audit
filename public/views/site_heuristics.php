@@ -48,7 +48,7 @@ foreach ($siteIssues as $issue) {
                         ?>
                         <tr class="align-middle">
                             <td>
-                                <a href="/site/<?= $site_id ?>/heuristics/<?= htmlspecialchars($code) ?>/<?= isset($view) ? '?engine=' . urlencode($view) : '' ?>" class="text-decoration-none">
+                                <a href="/site/<?= $site_id ?>/heuristics/<?= htmlspecialchars($code) ?>/" class="text-decoration-none">
                                     <div class="fw-bold text-primary"><?= htmlspecialchars($info['label']) ?></div>
                                 </a>
                                 <small class="text-muted"><?= htmlspecialchars($info['desc']) ?></small>

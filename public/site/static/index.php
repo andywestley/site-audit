@@ -45,7 +45,7 @@ if (!empty($historyData)) {
     ];
 }
 
-$breadcrumbs[] = ['label' => 'Static Accessibility'];
+$breadcrumbs[] = ['label' => 'Static accessibility'];
 
 require_once __DIR__ . '/../../includes/header.php';
 ?>

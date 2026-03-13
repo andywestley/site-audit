@@ -49,7 +49,7 @@ if (!empty($historyData)) {
     ];
 }
 
-$breadcrumbs[] = ['label' => 'Metadata Analysis'];
+$breadcrumbs[] = ['label' => 'Metadata and social insights'];
 
 require_once __DIR__ . '/../../includes/header.php';
 ?>

@@ -32,11 +32,11 @@ if (!empty($historyData)) {
 
 $view = $_GET['lens'] ?? 'issues';
 $lensLabel = 'Issues';
-if ($view === 'static') $lensLabel = 'Static Accessibility';
-elseif ($view === 'metadata') $lensLabel = 'Metadata Analysis';
-elseif ($view === 'insights') $lensLabel = 'Best Practice Insights';
-elseif ($view === 'heuristics') $lensLabel = 'Heuristics';
-elseif ($view === 'content') $lensLabel = 'Content Insights';
+if ($view === 'static') $lensLabel = 'Static accessibility';
+elseif ($view === 'metadata') $lensLabel = 'Metadata and social insights';
+elseif ($view === 'insights') $lensLabel = 'Lighthouse insights';
+elseif ($view === 'heuristics') $lensLabel = 'Heuristic accessibility';
+elseif ($view === 'content') $lensLabel = 'Content insights';
 
 $backUrl = "/site/" . $site['id'] . "/" . $view . "/" . urlencode($code) . "/";
 
