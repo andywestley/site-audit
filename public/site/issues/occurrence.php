@@ -30,11 +30,17 @@ if (!empty($historyData)) {
     $chartDatasets = [['label' => 'Total Instances (Site Wide)', 'data' => $dataInstances, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'fill' => true]];
 }
 
-$view = 'issues';
+$view = $_GET['lens'] ?? 'issues';
 $lensLabel = 'Issues';
-$backUrl = "/site/" . $site['id'] . "/issues/" . urlencode($code) . "/";
+if ($view === 'static') $lensLabel = 'Static Accessibility';
+elseif ($view === 'metadata') $lensLabel = 'Metadata Analysis';
+elseif ($view === 'insights') $lensLabel = 'Best Practice Insights';
+elseif ($view === 'heuristics') $lensLabel = 'Heuristics';
+elseif ($view === 'content') $lensLabel = 'Content Insights';
 
-$breadcrumbs[] = ['label' => 'Issues', 'url' => "/site/" . $site['id'] . "/issues/"];
+$backUrl = "/site/" . $site['id'] . "/" . $view . "/" . urlencode($code) . "/";
+
+$breadcrumbs[] = ['label' => $lensLabel, 'url' => "/site/" . $site['id'] . "/" . $view . "/"];
 $breadcrumbs[] = ['label' => 'Issue Detail', 'url' => $backUrl];
 $breadcrumbs[] = ['label' => 'Occurrence'];
 

@@ -99,6 +99,7 @@ if (preg_match('#^/site/([0-9]+)/(issues|heuristics|insights|metadata|content|st
     
     // Choose occurrence handler
     $lens = $matches[2];
+    $_GET['lens'] = $lens;
     if (in_array($lens, ['metadata', 'static'])) {
         require __DIR__ . '/public/site/issues/occurrence.php';
     } else {
