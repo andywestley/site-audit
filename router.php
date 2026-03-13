@@ -92,11 +92,18 @@ if (preg_match('#^/site/([0-9]+)/journeys/([0-9]+)/?$#', $uri, $matches)) {
 }
 
 // /site/[SID]/[LENS]/[CODE]/[PID]/
-if (preg_match('#^/site/([0-9]+)/(issues|heuristics|insights|metadata|content)/([^/]+)/([0-9]+)/?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/(issues|heuristics|insights|metadata|content|static)/([^/]+)/([0-9]+)/?$#', $uri, $matches)) {
     $_GET['id'] = $matches[1];
     $_GET['code'] = $matches[3];
     $_GET['page_id'] = $matches[4];
-    require __DIR__ . '/public/site/' . $matches[2] . '/occurrence.php';
+    
+    // Choose occurrence handler
+    $lens = $matches[2];
+    if (in_array($lens, ['metadata', 'static'])) {
+        require __DIR__ . '/public/site/issues/occurrence.php';
+    } else {
+        require __DIR__ . '/public/site/' . $lens . '/occurrence.php';
+    }
     exit;
 }
 
