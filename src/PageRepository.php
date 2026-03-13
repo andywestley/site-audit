@@ -236,16 +236,18 @@ class PageRepository {
      * @return int
      */
     public function getSitePageCount(int $siteId, string $filter = 'all', ?string $search = null, bool $includeJourneys = true): int {
-        $sql = "SELECT COUNT(*) FROM pages WHERE site_id = ? ";
+        $sql = "SELECT COUNT(*) FROM pages p 
+                LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
+                WHERE p.site_id = ? ";
 
         if (!$includeJourneys) {
-            $sql .= " AND url NOT LIKE 'JOURNEY:%' ";
+            $sql .= " AND p.url NOT LIKE 'JOURNEY:%' ";
         }
         
         if ($filter === 'scannable') {
-            $sql .= " AND status != 'excluded' AND status != 'error' AND status != 'unscannable' AND status != 'discovered'";
+            $sql .= " AND p.status != 'excluded' AND p.status != 'error' AND p.status != 'unscannable' AND p.status != 'discovered'";
         } elseif ($filter === 'discovered') {
-            $sql .= " AND status = 'discovered'";
+            $sql .= " AND p.status = 'discovered'";
         }
 
         $params = [$siteId];
@@ -253,11 +255,13 @@ class PageRepository {
             if (str_starts_with($search, '/') && str_ends_with($search, '/')) {
                 // Regex Search
                 $pattern = substr($search, 1, -1);
-                $sql .= " AND (url REGEXP ?) ";
+                $sql .= " AND (p.url REGEXP ? OR uj.name REGEXP ?) ";
+                $params[] = $pattern;
                 $params[] = $pattern;
             } else {
                 // Standard LIKE Search
-                $sql .= " AND url LIKE ? ";
+                $sql .= " AND (p.url LIKE ? OR uj.name LIKE ?) ";
+                $params[] = "%$search%";
                 $params[] = "%$search%";
             }
         }

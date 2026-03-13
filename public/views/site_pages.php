@@ -45,7 +45,11 @@ if (!($isAjax ?? false)): ?>
 </div>
 
 <div class="card-body p-0">
-    <form method="post" action="index.php" id="pageForm">
+    <form method="get" action="index.php" id="pageForm">
+        <input type="hidden" name="filter" value="<?= htmlspecialchars($currentFilter) ?>">
+        <input type="hidden" name="sort" value="<?= htmlspecialchars($sort) ?>">
+        <input type="hidden" name="dir" value="<?= htmlspecialchars($dir) ?>">
+        <input type="hidden" name="limit" value="<?= htmlspecialchars($limit) ?>">
 
 
         
@@ -71,7 +75,7 @@ if (!($isAjax ?? false)): ?>
                         <i class="bi bi-search" id="searchIcon"></i>
                         <span class="spinner-border spinner-border-sm d-none" id="searchSpinner"></span>
                     </span>
-                    <input type="text" id="pathFilter" class="form-control" placeholder="Filter by path (use /regex/)..." value="<?= htmlspecialchars($search ?? '') ?>">
+                    <input type="text" id="pathFilter" name="search" class="form-control" placeholder="Filter by path (use /regex/)..." value="<?= htmlspecialchars($search ?? '') ?>">
                 </div>
 
                 <div class="vr mx-2"></div>
@@ -327,14 +331,23 @@ if (!($isAjax ?? false)): ?>
                 // will reset the container to the non-loading state from PHP
                 
                 // Update URL without reload to keep shareable links
-                    newUrl += 'page/' + state.page + '/';
+                let newUrl = window.location.pathname;
+                
+                // Construct clean path-based URL for paging
+                if (state.page > 1) {
+                    // Check if we already have /page/ in the path
+                    if (newUrl.includes('/page/')) {
+                        newUrl = newUrl.replace(/\/page\/[0-9]+\/?/, '/page/' + state.page + '/');
+                    } else {
+                        newUrl = newUrl.replace(/\/?$/, '/page/' + state.page + '/');
+                    }
                 } else {
                     // Remove /page/N/ if we're on page 1
-                    newUrl = newUrl.replace(/\/page\/[0-9]+\/?$/, '');
+                    newUrl = newUrl.replace(/\/page\/[0-9]+\/?$/, '/');
                 }
                 
-                // Ensure it ends with a slash for clean "folder" structure
-                if (!newUrl.endsWith('/')) newUrl += '/';
+                // Ensure it ends with a slash if appropriate
+                if (!newUrl.endsWith('/') && !newUrl.includes('?')) newUrl += '/';
 
                 // Add other params as query string
                 const queryParams = new URLSearchParams({...state});
