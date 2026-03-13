@@ -38,7 +38,24 @@ class StaticScanner {
         }
 
         const results = await page.evaluate(async (config, context) => {
-            return await axe.run(context || document, config);
+            const axeResults = await axe.run(context || document, config);
+            
+            // Post-process to get bounding boxes
+            for (const violation of axeResults.violations) {
+                for (const node of violation.nodes) {
+                    const el = document.querySelector(node.target.join(', '));
+                    if (el) {
+                        const rect = el.getBoundingClientRect();
+                        node.boundingBox = {
+                            x: rect.x + window.scrollX,
+                            y: rect.y + window.scrollY,
+                            width: rect.width,
+                            height: rect.height
+                        };
+                    }
+                }
+            }
+            return axeResults;
         }, runOption, context);
 
         logger.info(`Axe finished. Found ${results.violations.length} violation types.`);
@@ -55,13 +72,18 @@ class StaticScanner {
         if (axeResults && axeResults.violations) {
             axeResults.violations.forEach(v => {
                 v.nodes.forEach(node => {
+                    let context = node.html;
+                    if (node.boundingBox) {
+                        context += "|||" + JSON.stringify(node.boundingBox);
+                    }
+
                     issues.push({
                         code: v.id,
                         type: 'error',
                         message: v.help + " (" + v.helpUrl + ")",
-                        context: node.html,
+                        context: context,
                         selector: node.target.join(', '),
-                        wcag: v.tags.join(','), // Preserved fix: keep all tags
+                        wcag: v.tags.join(','),
                         source_type: 'axe'
                     });
                 });

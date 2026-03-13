@@ -698,6 +698,63 @@ require __DIR__ . '/../../views/section_header.php';
         </div>
     </div>
     <?php endif; ?>
+    
+    <!-- VISUAL ANALYSIS -->
+    <?php
+    $screenshotDir = __DIR__ . '/../../../public/data/screenshots/pages/' . $page['id'];
+    $hasDesktop = file_exists($screenshotDir . '/desktop.webp');
+    $hasMobile = file_exists($screenshotDir . '/mobile.webp');
+    $hasSpacing = file_exists($screenshotDir . '/spacing.webp');
+    $hasAnyScreenshot = $hasDesktop || $hasMobile || $hasSpacing;
+    ?>
+    <?php if ($hasAnyScreenshot): ?>
+    <div class="card mb-4 border-0 shadow-sm mt-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center" role="button" data-bs-toggle="collapse" data-bs-target="#visualAnalysisCollapse">
+             <h5 class="mb-0"><i class="bi bi-camera me-2 text-primary"></i>Visual Analysis</h5>
+             <i class="bi bi-chevron-down text-muted"></i>
+        </div>
+        <div class="collapse show" id="visualAnalysisCollapse">
+            <div class="card-body">
+                <div class="row g-4">
+                    <?php if ($hasDesktop): ?>
+                    <div class="col-md-6">
+                        <h6 class="text-uppercase small fw-bold text-muted mb-3">Desktop View (1280px)</h6>
+                        <div class="border rounded p-1 bg-light text-center shadow-sm">
+                            <a href="/data/screenshots/pages/<?= $page['id'] ?>/desktop.webp?t=<?= time() ?>" target="_blank">
+                                <img src="/data/screenshots/pages/<?= $page['id'] ?>/desktop.webp?t=<?= time() ?>" class="img-fluid rounded" alt="Desktop View">
+                            </a>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if ($hasSpacing): ?>
+                    <div class="col-md-6">
+                        <h6 class="text-uppercase small fw-bold text-muted mb-3">Text Spacing (WCAG 1.4.12)</h6>
+                        <div class="border rounded p-1 bg-light text-center shadow-sm">
+                            <a href="/data/screenshots/pages/<?= $page['id'] ?>/spacing.webp?t=<?= time() ?>" target="_blank">
+                                <img src="/data/screenshots/pages/<?= $page['id'] ?>/spacing.webp?t=<?= time() ?>" class="img-fluid rounded" alt="Text Spacing View">
+                            </a>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if ($hasMobile): ?>
+                    <div class="col-md-4">
+                        <h6 class="text-uppercase small fw-bold text-muted mb-3">Mobile View (320px)</h6>
+                        <div class="text-center bg-light p-3 rounded shadow-sm d-inline-block border" style="max-width: 100%;">
+                            <div style="border: 8px solid #333; border-radius: 20px; overflow: hidden; display: inline-block;">
+                                <a href="/data/screenshots/pages/<?= $page['id'] ?>/mobile.webp?t=<?= time() ?>" target="_blank">
+                                    <img src="/data/screenshots/pages/<?= $page['id'] ?>/mobile.webp?t=<?= time() ?>" alt="Mobile View" style="display: block; width: 320px; height: auto; max-width: 100%;">
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
 
     <!-- COMPLIANCE HISTORY -->
     <?php

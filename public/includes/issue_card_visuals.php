@@ -167,39 +167,72 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 </div>
 <?php endif; ?>
 
-<!-- 3b. Element Highlight (Bounding Box) -->
+<!-- 3b. Element Highlight (Focused Viewport) -->
 <?php if ($boundingBox && isset($screenshotPath)): ?>
 <div class="card mb-3 border-start border-4 border-danger">
     <div class="card-body p-3">
-        <h6 class="text-uppercase text-muted fw-bold small mb-2">Element Highlight</h6>
-        <div class="position-relative d-inline-block border rounded overflow-hidden" style="max-width: 100%;">
-            <img src="<?= $screenshotPath ?>" alt="Screenshot" style="display: block; max-width: 100%; height: auto;">
-            <?php
-                // Calculate Percentages (assuming 1280x1024 viewport capture)
-                $vpW = 1280; $vpH = 1024;
-                $l = ($boundingBox['x'] / $vpW) * 100;
-                $t = ($boundingBox['y'] / $vpH) * 100;
-                $w = ($boundingBox['width'] / $vpW) * 100;
-                $h = ($boundingBox['height'] / $vpH) * 100;
-            ?>
-            <?php if ($w <= 0 || $h <= 0): ?>
-                <div style="
-                    position: absolute;
-                    top: 50%; left: 50%; transform: translate(-50%, -50%);
-                    background: rgba(220, 53, 69, 0.9); border: 2px solid #dc3545; color: #fff;
-                    padding: 5px 10px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;
-                    z-index: 30; white-space: nowrap; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-                ">
-                    <i class="bi bi-eye-slash-fill me-1"></i> Element is not visible (0x0)
-                </div>
-            <?php else: ?>
-                <div style="
+        <h6 class="text-uppercase text-muted fw-bold small mb-2">Visual Context (Focused)</h6>
+        <?php
+            // Zoom Logic (Assuming 1280x1024 viewport capture)
+            $vpW = 1280; $vpH = 1024;
+            
+            // Calculate scale: if element is small, zoom in more.
+            // Target a display window of roughly 400px wide.
+            $targetDisplayW = 600; 
+            $zoom = 1.0;
+            if ($boundingBox['width'] > 0 && $boundingBox['width'] < ($vpW * 0.5)) {
+                $zoom = min(2.5, $targetDisplayW / ($boundingBox['width'] * 1.5));
+            }
+            
+            // Center element in viewport
+            $centerX = $boundingBox['x'] + ($boundingBox['width'] / 2);
+            $centerY = $boundingBox['y'] + ($boundingBox['height'] / 2);
+            
+            // Calculate background offsets (percentages)
+            $offX = ($centerX / $vpW) * 100;
+            $offY = ($centerY / $vpH) * 100;
+            
+            // Percentage based bounding box for the overlay
+            $l = ($boundingBox['x'] / $vpW) * 100;
+            $t = ($boundingBox['y'] / $vpH) * 100;
+            $w = ($boundingBox['width'] / $vpW) * 100;
+            $h = ($boundingBox['height'] / $vpH) * 100;
+        ?>
+        <div class="issue-viewport-container border rounded overflow-hidden shadow-sm" 
+             style="height: 300px; position: relative; background: #f8f9fa;">
+            
+            <!-- The Zoomed Image -->
+            <div class="issue-pan-zoom-target" style="
+                position: absolute;
+                width: <?= 100 * $zoom ?>%;
+                height: auto;
+                left: 50%; top: 50%;
+                transform: translate(-<?= $offX ?>%, -<?= $offY ?>%);
+                transition: transform 0.3s ease;
+            ">
+                <img src="<?= $screenshotPath ?>" alt="Issue Context" style="width: 100%; display: block;">
+                
+                <!-- The Highlight Overlay (needs to be relative to the image inside the scaled container) -->
+                 <div style="
                     position: absolute;
                     left: <?= $l ?>%; top: <?= $t ?>%; width: <?= $w ?>%; height: <?= $h ?>%;
-                    border: 3px solid #dc3545; background-color: rgba(220, 53, 69, 0.2);
-                    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5); pointer-events: none;
+                    border: 4px solid #dc3545; background-color: rgba(220, 53, 69, 0.15);
+                    box-shadow: 0 0 0 10000px rgba(0,0,0,0.4); pointer-events: none;
+                    box-sizing: border-box;
                 "></div>
-            <?php endif; ?>
+            </div>
+
+            <!-- Labels / Scale Indicator -->
+            <div class="position-absolute bottom-0 start-0 p-2 m-2 bg-dark text-white rounded small opacity-75" style="font-size: 0.7rem;">
+                Zoom: <?= round($zoom, 1) ?>x | Coordinates: <?= round($boundingBox['x']) ?>, <?= round($boundingBox['y']) ?>
+            </div>
+            
+            <a href="<?= $screenshotPath ?>" target="_blank" class="btn btn-sm btn-light position-absolute top-0 end-0 m-2 shadow-sm">
+                <i class="bi bi-fullscreen"></i>
+            </a>
+        </div>
+        <div class="mt-2 small text-muted">
+            <i class="bi bi-info-circle me-1"></i> Auto-focused on the affected element. Click the expand icon to view full page scan.
         </div>
     </div>
 </div>

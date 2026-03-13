@@ -1,3 +1,4 @@
+const HeuristicUtils = require('../heuristics/HeuristicUtils');
 const Logger = require('../../Logger');
 const logger = new Logger();
 
@@ -6,40 +7,38 @@ class ContentScanner {
      * Extracts text from the page and runs Cognitive & Readability NLP analysis.
      */
     static async run(page, url, options = {}) {
-        if (options.scanLog) options.scanLog.push(`Running Content Complexity Engine...`);
+        const sourceHtml = options.sourceHtml || '';
         logger.info("Running Content Complexity Analysis...");
 
         // 1. Extract clean text from the page
         const extractionResult = await page.evaluate(() => {
-            // Helper to get text without nav, footer, scripts, etc.
             const getCleanText = (root) => {
                 if (!root) return '';
                 const clone = root.cloneNode(true);
                 const excludeSelectors = ['nav', 'footer', 'header', 'pre', 'code', 'script', 'style', 'noscript', 'sup', 'sub', '.cookie-banner', '#cookie-consent'];
 
                 excludeSelectors.forEach(sel => {
-                    // querySelectorAll in evaluate context
                     const elements = clone.querySelectorAll(sel);
                     elements.forEach(el => el.remove());
                 });
                 return clone.innerText || clone.textContent || '';
             };
 
-            // Prefer <main> or <article>, fallback to <body>
-            let contentRoot = document.querySelector('main') || document.querySelector('[role="main"]') || document.querySelector('article');
-            if (!contentRoot) {
-                contentRoot = document.body;
-            }
-
-            const pageLang = document.documentElement.getAttribute('lang') || 'en';
+            const main = document.querySelector('main') || document.querySelector('[role="main"]') || document.querySelector('article');
+            const contentRoot = main || document.body;
+            
             return {
                 text: getCleanText(contentRoot),
-                declaredLang: pageLang
+                declaredLang: document.documentElement.getAttribute('lang') || 'en',
+                usedMain: !!main,
+                rootTag: contentRoot.tagName
             };
         });
 
         const rawText = extractionResult.text.trim();
-        const declaredLang = extractionResult.declaredLang.toLowerCase().split('-')[0]; // 'en-gb' -> 'en'
+        const declaredLang = extractionResult.declaredLang.toLowerCase().split('-')[0];
+
+        console.log(`[ContentScanner] Extracted ${rawText.length} chars of text for NLP.`);
 
         if (options.scanLog) options.scanLog.push(`Text extraction complete. Word count: ${rawText.split(/\s+/).length}. Declared lang: ${declaredLang}`);
         logger.info(`Extracted ${rawText.length} chars of text for NLP.`);
@@ -92,7 +91,8 @@ class ContentScanner {
                     context: `Declared: ${declaredLang}, Detected: ${detectedLang1}. Text: "${rawText.substring(0, 80)}..."`,
                     selector: 'html[lang]',
                     wcag: 'wcag312aa',
-                    source_type: 'content'
+                    source_type: 'content',
+                    line_number: sourceHtml ? HeuristicUtils.identifyLineNumber(sourceHtml, '<html') : 0
                 });
             }
 
@@ -116,7 +116,8 @@ class ContentScanner {
                     context: `Grade Level: ${metadata.flesch_kincaid_grade}. Page contains ${wordCount} words and ${sentences} sentences.`,
                     selector: 'main',
                     wcag: 'wcag315aaa',
-                    source_type: 'content'
+                    source_type: 'content',
+                    line_number: sourceHtml ? HeuristicUtils.identifyLineNumber(sourceHtml, '<main') : 0
                 });
             }
 
@@ -148,6 +149,31 @@ class ContentScanner {
             // Append new metadata from plugins
             metadata.sentiment_polarity = file.data.sentimentPolarity || 0;
             metadata.keywords = file.data.keywords ? file.data.keywords.map(k => k.stem) : [];
+
+            // 2b. Map snippets to bounding boxes for highlights
+            for (const msg of file.messages) {
+                if (!msg.actual) continue;
+                msg.boundingBox = await page.evaluate((snippet) => {
+                    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+                    let node;
+                    while (node = walker.nextNode()) {
+                        if (node.textContent.includes(snippet)) {
+                            const range = document.createRange();
+                            const start = node.textContent.indexOf(snippet);
+                            range.setStart(node, start);
+                            range.setEnd(node, start + snippet.length);
+                            const rect = range.getBoundingClientRect();
+                            return {
+                                x: rect.x + window.scrollX,
+                                y: rect.y + window.scrollY,
+                                width: rect.width,
+                                height: rect.height
+                            };
+                        }
+                    }
+                    return null;
+                }, msg.actual);
+            }
 
             // Extract issues up to a max limit to prevent DB bloat
             const MAX_NLP_ISSUES = 20;
@@ -203,9 +229,14 @@ class ContentScanner {
                     wcag = 'wcag313aaa';
                     code = 'coga-overuse';
                     message = 'Avoid repetitive use of the same word';
-                    context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
                 }
 
+                if (msg.boundingBox) {
+                    context += "|||" + JSON.stringify(msg.boundingBox);
+                }
+
+                const lineNum = (sourceHtml && msg.actual) ? HeuristicUtils.identifyLineNumber(sourceHtml, msg.actual) : 0;
+                
                 issues.push({
                     code: code,
                     type: type,
@@ -213,7 +244,8 @@ class ContentScanner {
                     context: context,
                     selector: 'body',
                     wcag: wcag,
-                    source_type: 'content'
+                    source_type: 'content',
+                    line_number: lineNum
                 });
                 nlpIssueCount++;
             });

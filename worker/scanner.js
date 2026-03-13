@@ -297,7 +297,8 @@ class Scanner {
                 let contentMetadata = null;
                 try {
                     log("[SixCore] Analysis 5/6: Content insights (NLP)...");
-                    const contentResult = await ContentScanner.run(page, url, options);
+                    const html = await page.content();
+                    const contentResult = await ContentScanner.run(page, url, { ...options, sourceHtml: html });
                     contentIssues = contentResult.issues;
                     contentMetadata = contentResult.metadata;
                     log(`[SixCore] Content insights Complete: Found ${contentIssues.length} insights.`);
