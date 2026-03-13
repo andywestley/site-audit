@@ -17,35 +17,54 @@
 $code = $issue['code'] ?? '';
 $rawContext = $issue['context'] ?? '';
 $parts = explode('|||', $rawContext);
-// CLEAN THE SNIPPET: Remove [Step X: ...] prefix
-$htmlSnippet = preg_replace('/^\[Step \d+:.*?\]\s*/', '', $parts[0] ?? '');
-$failureDetails = $parts[1] ?? $issue['message'];
-if (($issue['source_type'] ?? '') === 'lighthouse') $htmlSnippet = '';
 
-// Parse Bounding Box & Occlusion Data
+// Standard Format: Snippet ||| Explanation ||| MetaJSON
+$htmlSnippet = $parts[0] ?? '';
+$failureDetails = $issue['message'];
+$metaJson = null;
+
+if (count($parts) === 3) {
+    // Standard 3-part format
+    $htmlSnippet = $parts[0];
+    $failureDetails = $parts[1] ?: $issue['message'];
+    $metaJson = $parts[2];
+} elseif (count($parts) === 2) {
+    // 2-part fallback (Snippet ||| MetaJSON OR Snippet ||| Explanation)
+    $htmlSnippet = $parts[0];
+    $decoded = json_decode($parts[1], true);
+    if (is_array($decoded)) {
+        $metaJson = $parts[1];
+        $failureDetails = $issue['message'];
+    } else {
+        $failureDetails = $parts[1];
+    }
+}
+
+// CLEAN THE SNIPPET: Remove [Step X: ...] prefix if present
+$htmlSnippet = preg_replace('/^\[Step \d+:.*?\]\s*/', '', $htmlSnippet);
+if (($issue['source_type'] ?? '') === 'lighthouse' && str_starts_with($htmlSnippet, 'http')) $htmlSnippet = '';
+
+// Parse Bounding Box & Occlusion Data from MetaJSON
 $boundingBox = null;
 $occlusionData = null;
 
-if (count($parts) > 1) {
-    $lastPart = end($parts);
-    $decoded = json_decode($lastPart, true);
+if ($metaJson) {
+    $decoded = json_decode($metaJson, true);
     
     if (is_array($decoded)) {
         // Standard Bounding Box
         if (isset($decoded['x']) && isset($decoded['width'])) {
             $boundingBox = $decoded;
-            if (count($parts) === 2) $failureDetails = $issue['message'];
         }
         // Focus Occlusion Data
         elseif (isset($decoded['activeRect']) && isset($decoded['occludingRect'])) {
             $occlusionData = $decoded;
-            if (count($parts) === 2) $failureDetails = $issue['message'];
         }
     }
 }
 
 // ARIA Integrity Details
-$ariaDetails = ($code === 'aria-integrity') ? json_decode($parts[1] ?? '{}', true) : null;
+$ariaDetails = ($code === 'aria-integrity') ? json_decode($metaJson ?? '{}', true) : null;
 
 // Contrast Parsing
 $fgColor = null; $bgColor = null; $ratio = null; $expected = null;
@@ -57,6 +76,68 @@ if ($code === 'color-contrast' || $code === 'color-contrast-enhanced') {
     if (preg_match('/expected (?:contrast ratio of )?([\d\.]+)/i', $failureDetails, $match)) $expected = $match[1];
 }
 ?>
+// 0. Engine Mapping
+$engineLabels = [
+    'axe' => ['label' => 'Automated (Axe)', 'class' => 'bg-primary'],
+    'content' => ['label' => 'Content NLP', 'class' => 'bg-info text-dark'],
+    'lighthouse' => ['label' => 'Lighthouse', 'class' => 'bg-warning text-dark'],
+    'heuristic' => ['label' => 'Heuristic', 'class' => 'bg-success'],
+    'static' => ['label' => 'Static Analysis', 'class' => 'bg-secondary']
+];
+$st = $issue['source_type'] ?? 'axe';
+$engine = $engineLabels[$st] ?? ['label' => strtoupper($st), 'class' => 'bg-secondary'];
+?>
+
+<div class="mb-3 d-flex justify-content-between align-items-center">
+    <div class="badge <?= $engine['class'] ?> shadow-sm px-2 py-2">
+        <i class="bi bi-cpu-fill me-1"></i> Engine: <?= $engine['label'] ?>
+    </div>
+    <?php if (str_contains($issue['wcag_criteria'] ?? '', 'coga')): ?>
+        <span class="badge bg-light text-dark border shadow-sm">COGA Rule</span>
+    <?php endif; ?>
+</div>
+
+<div class="card mb-3 border-0 bg-light shadow-sm">
+    <div class="card-body p-3">
+        <h6 class="text-muted small fw-bold text-uppercase mb-2">Issue Description</h6>
+        <p class="mb-0 fs-6"><?= htmlspecialchars($failureDetails) ?></p>
+    </div>
+</div>
+<!-- 11. Technical Details (Raw Metadata) -->
+<?php 
+    $technicalDetails = [];
+    if($metaJson) {
+        $decoded = json_decode($metaJson, true);
+        if (is_array($decoded)) {
+            foreach($decoded as $key => $val) {
+                // Skip positional/occlusion data as handled above
+                if (in_array($key, ['x', 'y', 'width', 'height', 'activeRect', 'occludingRect', 'type', 'headings', 'items'])) continue;
+                if (is_array($val)) $val = json_encode($val);
+                $technicalDetails[$key] = $val;
+            }
+        }
+    }
+    
+    if (!empty($technicalDetails)):
+?>
+<div class="card mb-3 border-0 bg-light shadow-sm">
+    <div class="card-body p-3">
+        <h6 class="text-muted small fw-bold text-uppercase mb-2">Technical Details</h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-borderless mb-0 small">
+                <tbody>
+                    <?php foreach($technicalDetails as $k => $v): ?>
+                        <tr>
+                            <td class="ps-0 py-1 text-muted" style="width: 120px;"><?= htmlspecialchars(ucfirst(str_replace('_', ' ', $k))) ?>:</td>
+                            <td class="py-1 fw-bold"><?= htmlspecialchars($v) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 
 <!-- 1. Reflow Verification (1.4.10) -->
 <?php 
@@ -296,8 +377,10 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 <!-- Lighthouse Details -->
 <?php if (($issue['source_type'] ?? '') === 'lighthouse'): 
     $lhDisplayValue = $parts[0] ?? '';
-    $lhDetails = json_decode($parts[1] ?? '{}', true);
-    $lhDescription = $parts[2] ?? '';
+    // Standard 3rd part is MetaJSON/Table JSON
+    $lhDetails = json_decode($metaJson ?? '{}', true);
+    // Standard 2nd part is Explanation
+    $lhDescription = $failureDetails;
 ?>
 <div class="card mb-3 border-start border-4 border-primary">
     <div class="card-body p-3">
@@ -401,7 +484,9 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 <!-- 9. Snippet & Selector -->
 <?php if($htmlSnippet && $code !== 'aria-integrity' && $code !== 'focus-occlusion'): ?>
 <div class="mb-3">
-    <label class="form-label text-muted small text-uppercase fw-bold mb-1">Code Snippet</label>
+    <label class="form-label text-muted small text-uppercase fw-bold mb-1">
+        <?= $st === 'content' ? 'Affected Text' : 'Source Snippet' ?>
+    </label>
     <pre><code class="language-html"><?= htmlspecialchars($htmlSnippet) ?></code></pre>
 </div>
 <?php endif; ?>

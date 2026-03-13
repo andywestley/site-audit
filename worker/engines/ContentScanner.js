@@ -87,8 +87,8 @@ class ContentScanner {
                 issues.push({
                     code: 'language-mismatch',
                     type: 'error',
-                    message: `Declared HTML language does not match detected primary text language. This will break screen reader pronunciation.`,
-                    context: `Declared: ${declaredLang}, Detected: ${detectedLang1}. Text: "${rawText.substring(0, 80)}..."`,
+                    message: `Declared HTML language does not match detected primary text language.`,
+                    context: `Language Mismatch|||Detected: ${detectedLang1}, Declared: ${declaredLang}. This will break screen reader pronunciation.|||${JSON.stringify({ declared: declaredLang, detected: detectedLang1 })}`,
                     selector: 'html[lang]',
                     wcag: 'wcag312aa',
                     source_type: 'content',
@@ -112,8 +112,8 @@ class ContentScanner {
                 issues.push({
                     code: 'reading-level-high',
                     type: 'warning',
-                    message: `Reading level exceeds lower secondary education level. Consider adding a summary or simplified version to satisfy WCAG 3.1.5.`,
-                    context: `Grade Level: ${metadata.flesch_kincaid_grade}. Page contains ${wordCount} words and ${sentences} sentences.`,
+                    message: `Reading level exceeds lower secondary education level.`,
+                    context: `Grade Level: ${metadata.flesch_kincaid_grade}|||Consider adding a summary or simplified version to satisfy WCAG 3.1.5.|||${JSON.stringify({ grade: metadata.flesch_kincaid_grade, words: wordCount, sentences: sentences })}`,
                     selector: 'main',
                     wcag: 'wcag315aaa',
                     source_type: 'content',
@@ -186,8 +186,6 @@ class ContentScanner {
                 let code = 'coga-' + (msg.ruleId || 'complex-text');
                 let wcag = 'best-practice';
                 let message = msg.reason;
-                let context = 'Text: "' + (msg.actual || '') + '"';
-
                 const src = (msg.source || '').toLowerCase();
                 const rid = (msg.ruleId || '').toLowerCase();
 
@@ -196,10 +194,8 @@ class ContentScanner {
                     wcag = 'wcag315aaa';
                     code = 'coga-readability';
                     message = 'Review complex sentence structure';
-                    context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
                 } else if (src.includes('simplify') || src.includes('equality') || rid.includes('simplify') || rid.includes('equality') ||
                     rid === 'function' || rid === 'provide' || rid === 'require' || rid === 'aforementioned' || rid === 'for-the-purpose-of') {
-                    // Force retext-simplify and retext-equality into meaningful groups
                     if (src.includes('equality') || rid.includes('equality')) {
                         type = 'warning';
                         wcag = 'best-practice';
@@ -211,19 +207,16 @@ class ContentScanner {
                         code = 'coga-simplify';
                         message = 'Simplify complex vocabulary';
                     }
-                    context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
                 } else if (src.includes('passive') || rid.includes('passive')) {
                     type = 'info';
                     wcag = 'best-practice';
                     code = 'coga-passive';
                     message = 'Use active voice where possible';
-                    context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
                 } else if (src.includes('profanities') || rid.includes('profanities') || rid === 'profane') {
                     type = 'warning';
                     wcag = 'best-practice';
                     code = 'coga-profane';
                     message = 'Remove inappropriate or profane language';
-                    context = msg.reason + ' (Found: "' + (msg.actual || '') + '")';
                 } else if (src.includes('overuse') || rid.includes('overuse')) {
                     type = 'info';
                     wcag = 'wcag313aaa';
@@ -231,6 +224,8 @@ class ContentScanner {
                     message = 'Avoid repetitive use of the same word';
                 }
 
+                // Standard format: Snippet ||| Explanation ||| MetaJSON
+                let context = (msg.actual || '') + "|||" + msg.reason;
                 if (msg.boundingBox) {
                     context += "|||" + JSON.stringify(msg.boundingBox);
                 }

@@ -77,8 +77,8 @@ class LighthouseScanner {
                             const snippet = item.node.snippet || '';
                             const explanation = item.explanation || '';
 
-                            // Context format: Snippet ||| DetailsJSON ||| Explanation/Description
-                            const context = snippet + "|||" + JSON.stringify(item) + "|||" + (explanation || audit.description || "");
+                            // Standard format: Snippet ||| Explanation ||| MetaJSON
+                            const context = snippet + "|||" + (explanation || audit.description || "") + "|||" + JSON.stringify(item);
 
                             // Stable match_hash: MD5(auditId + selector)
                             const match_hash = crypto.createHash('md5').update(id + ":" + selector).digest('hex');
@@ -98,7 +98,8 @@ class LighthouseScanner {
                     } else {
                         // Original mode: Single record for the audit or non-element audits
                         const detailsStr = audit.details ? JSON.stringify(audit.details) : "{}";
-                        const context = (audit.displayValue || "") + "|||" + detailsStr + "|||" + (audit.description || "");
+                        // Standard format: Snippet ||| Explanation ||| MetaJSON
+                        const context = (audit.displayValue || "") + "|||" + (audit.description || "") + "|||" + detailsStr;
 
                         issues.push({
                             code: id,

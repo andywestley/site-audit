@@ -72,7 +72,8 @@ class StaticScanner {
         if (axeResults && axeResults.violations) {
             axeResults.violations.forEach(v => {
                 v.nodes.forEach(node => {
-                    let context = node.html;
+                    // Standard format: Snippet ||| Explanation ||| MetaJSON
+                    let context = node.html + "|||" + v.help;
                     if (node.boundingBox) {
                         context += "|||" + JSON.stringify(node.boundingBox);
                     }
