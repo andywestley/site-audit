@@ -79,6 +79,7 @@ $lensLabel = 'Issues';
 if ($engine === 'insights') $engineLabel = 'Best Practice Insights';
 elseif ($engine === 'heuristics') $engineLabel = 'Heuristics';
 elseif ($engine === 'content') $engineLabel = 'Content Insights';
+elseif ($engine === 'static') $engineLabel = 'Static Accessibility';
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],

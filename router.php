@@ -109,7 +109,7 @@ if (preg_match('#^/site/([0-9]+)/(issues|heuristics)/([^/]+)/?$#', $uri, $matche
 }
 
 // Specialized lenses mapping to issues/details.php
-if (preg_match('#^/site/([0-9]+)/(insights|metadata|content)/([^/]+)/?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/(insights|metadata|content|static)/([^/]+)/?$#', $uri, $matches)) {
     $_GET['site_id'] = $matches[1];
     $_GET['code'] = $matches[3];
     $_GET['lens'] = $matches[2];
