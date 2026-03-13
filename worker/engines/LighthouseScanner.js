@@ -61,6 +61,8 @@ class LighthouseScanner {
             }
 
             // 1. Audit Failures as Issues
+            const fullHtml = await page.content();
+
             for (const [id, audit] of Object.entries(lhr.audits)) {
                 // Focus on failed audits that have a score
                 if (audit.score !== null && audit.score < 0.9 && audit.score !== 1) {
@@ -80,6 +82,15 @@ class LighthouseScanner {
                             // Standard format: Snippet ||| Explanation ||| MetaJSON
                             const context = snippet + "|||" + (explanation || audit.description || "") + "|||" + JSON.stringify(item);
 
+                            // Line Number Detection
+                            let lineNumber = 0;
+                            if (fullHtml && snippet) {
+                                const pos = fullHtml.indexOf(snippet);
+                                if (pos !== -1) {
+                                    lineNumber = fullHtml.substring(0, pos).split('\n').length;
+                                }
+                            }
+
                             // Stable match_hash: MD5(auditId + selector)
                             const match_hash = crypto.createHash('md5').update(id + ":" + selector).digest('hex');
 
@@ -92,7 +103,8 @@ class LighthouseScanner {
                                 wcag: `best-practice,level-element,${categoryTag}`,
                                 source_type: 'lighthouse',
                                 match_hash: match_hash,
-                                group: audit.group || ''
+                                group: audit.group || '',
+                                line_number: lineNumber
                             });
                         }
                     } else {

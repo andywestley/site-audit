@@ -89,20 +89,25 @@ $ariaDetails = ($code === 'aria-integrity') ? json_decode($metaJson ?? '{}', tru
 // Contrast Parsing
 $fgColor = null; $bgColor = null; $ratio = null; $expected = null;
 if ($code === 'color-contrast' || $code === 'color-contrast-enhanced') {
-    if (preg_match('/Foreground color: (#(?:[0-9a-fA-F]{3}){1,2})[^,]*, background color: (#(?:[0-9a-fA-F]{3}){1,2})/i', $failureDetails, $match)) {
-        $fgColor = $match[1]; $bgColor = $match[2];
-    }
-    if (preg_match('/contrast (?:ratio )?of ([\d\.]+)/i', $failureDetails, $match)) $ratio = $match[1];
+    // Robust parsing for Colors (HEX, RGB, RGBA)
+    if (preg_match('/foreground color: (#[0-9a-fA-F]{3,6}|rgba?\([^)]+\))/i', $failureDetails, $match)) $fgColor = $match[1];
+    if (preg_match('/background color: (#[0-9a-fA-F]{3,6}|rgba?\([^)]+\))/i', $failureDetails, $match)) $bgColor = $match[1];
+    
+    // Robust parsing for Ratios
+    if (preg_match('/contrast ratio of ([\d\.]+)/i', $failureDetails, $match)) $ratio = $match[1];
+    elseif (preg_match('/contrast of ([\d\.]+)/i', $failureDetails, $match)) $ratio = $match[1];
+    
     if (preg_match('/expected (?:contrast ratio of )?([\d\.]+)/i', $failureDetails, $match)) $expected = $match[1];
 }
 
 // 0. Engine Mapping
 $engineLabels = [
-    'axe' => ['label' => 'Automated (Axe)', 'class' => 'bg-primary'],
-    'content' => ['label' => 'Content NLP', 'class' => 'bg-info text-dark'],
-    'lighthouse' => ['label' => 'Lighthouse', 'class' => 'bg-warning text-dark'],
-    'heuristic' => ['label' => 'Heuristic', 'class' => 'bg-success'],
-    'static' => ['label' => 'Static Analysis', 'class' => 'bg-secondary']
+    'axe' => ['label' => 'Static Accessibility', 'class' => 'bg-danger'],
+    'content' => ['label' => 'Content Insights', 'class' => 'bg-primary'],
+    'lighthouse' => ['label' => 'Lighthouse Insights', 'class' => 'bg-dark'],
+    'heuristic' => ['label' => 'Heuristic Accessibility', 'class' => 'bg-warning text-dark'],
+    'metadata' => ['label' => 'Metadata Insights', 'class' => 'bg-purple'],
+    'static' => ['label' => 'Static Accessibility', 'class' => 'bg-danger'] // Fallback
 ];
 $st = $issue['source_type'] ?? 'axe';
 $engine = $engineLabels[$st] ?? ['label' => strtoupper($st), 'class' => 'bg-secondary'];
@@ -211,12 +216,14 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 <?php endif; ?>
 
 <!-- Contrast Preview -->
-<?php if ($fgColor && $bgColor): ?>
+<?php if (($fgColor && $bgColor) || ($code === 'color-contrast' || $code === 'color-contrast-enhanced')): ?>
 <div class="card mb-3 border-start border-4 border-warning shadow-sm">
     <div class="card-body p-3">
+        <label class="text-muted small fw-bold text-uppercase mb-2">Contrast Analysis</label>
+        
+        <?php if ($fgColor && $bgColor): ?>
         <div class="row align-items-center">
             <div class="col-md-5">
-                <label class="text-muted small fw-bold text-uppercase mb-1">Contrast Preview</label>
                 <div class="p-3 border rounded d-flex align-items-center justify-content-center" style="background-color: <?= $bgColor ?>; color: <?= $fgColor ?>; min-height: 80px;">
                     <span class="fs-5 fw-bold">Sample Text</span>
                 </div>
@@ -233,6 +240,11 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
                 <div class="font-monospace small text-muted">FG: <?= $fgColor ?> | BG: <?= $bgColor ?></div>
             </div>
         </div>
+        <?php else: ?>
+            <div class="alert alert-light border small mb-0">
+                <i class="bi bi-info-circle me-1"></i> <?= htmlspecialchars($failureDetails) ?>
+            </div>
+        <?php endif; ?>
     </div>
 </div>
 <?php endif; ?>
@@ -262,6 +274,20 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
             <div class="issue-pan-zoom-target" style="position: absolute; width: <?= 100 * $zoom ?>%; height: auto; left: 50%; top: 50%; transform: translate(-<?= $offX ?>%, -<?= $offY ?>%); transition: transform 0.3s ease;">
                 <img src="<?= $screenshotPath ?>" alt="Issue Context" style="width: 100%; display: block;">
                 <div style="position: absolute; left: <?= $l ?>%; top: <?= $t ?>%; width: <?= $w ?>%; height: <?= $h ?>%; border: 4px solid #dc3545; background-color: rgba(220, 53, 69, 0.15); box-shadow: 0 0 0 10000px rgba(0,0,0,0.4); pointer-events: none; box-sizing: border-box;"></div>
+                
+                <?php if ($code === 'target-size' || $code === 'target-size-minimum'): 
+                    $targetPx = ($code === 'target-size') ? 44 : 24;
+                    $pw = ($targetPx / $vpW) * 100;
+                    $ph = ($targetPx / $vpH) * 100;
+                    $pl = $l + ($w / 2) - ($pw / 2);
+                    $pt = $t + ($h / 2) - ($ph / 2);
+                ?>
+                    <div style="position: absolute; left: <?= $pl ?>%; top: <?= $pt ?>%; width: <?= $pw ?>%; height: <?= $ph ?>%; border: 2px dashed #dc3545; border-radius: 50%; background-color: rgba(220, 53, 69, 0.2); z-index: 20; pointer-events: none; box-sizing: border-box;">
+                        <span style="position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 10px; color: #dc3545; font-weight: bold; white-space: nowrap;">
+                            <?= $targetPx ?>px <?= ($code === 'target-size') ? '(AAA)' : 'Min' ?>
+                        </span>
+                    </div>
+                <?php endif; ?>
             </div>
             <a href="<?= $screenshotPath ?>" target="_blank" class="btn btn-sm btn-light position-absolute top-0 end-0 m-2 shadow-sm">
                 <i class="bi bi-fullscreen"></i>

@@ -54,7 +54,7 @@ class JsDomScanner {
             // Cleanup
             dom.window.close();
 
-            return StaticScanner.processResults(results);
+            return StaticScanner.processResults(results, source);
 
         } catch (error) {
             logger.error(`JSDOM Scan Failed: ${error.message}`);

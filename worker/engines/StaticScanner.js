@@ -61,21 +61,31 @@ class StaticScanner {
         logger.info(`Axe finished. Found ${results.violations.length} violation types.`);
         if (options.scanLog) options.scanLog.push(`Axe-core scan complete. Found ${results.violations.length} violation types.`);
 
-        return StaticScanner.processResults(results);
+        const fullHtml = await page.content();
+        return StaticScanner.processResults(results, fullHtml);
     }
 
     /**
      * Formats raw Axe-core results into standard internal Issue format.
      */
-    static processResults(axeResults) {
+    static processResults(axeResults, fullHtml = '') {
         const issues = [];
         if (axeResults && axeResults.violations) {
             axeResults.violations.forEach(v => {
                 v.nodes.forEach(node => {
                     // Standard format: Snippet ||| Explanation ||| MetaJSON
-                    let context = node.html + "|||" + v.help;
+                    let context = node.html + "|||" + node.failureSummary;
                     if (node.boundingBox) {
                         context += "|||" + JSON.stringify(node.boundingBox);
+                    }
+
+                    // Line Number Detection (Axe doesn't provide this, so we search the source)
+                    let lineNumber = 0;
+                    if (fullHtml && node.html) {
+                        const pos = fullHtml.indexOf(node.html);
+                        if (pos !== -1) {
+                            lineNumber = fullHtml.substring(0, pos).split('\n').length;
+                        }
                     }
 
                     issues.push({
@@ -85,7 +95,8 @@ class StaticScanner {
                         context: context,
                         selector: node.target.join(', '),
                         wcag: v.tags.join(','),
-                        source_type: 'axe'
+                        source_type: 'axe',
+                        line_number: lineNumber
                     });
                 });
             });
