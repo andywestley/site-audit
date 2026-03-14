@@ -303,6 +303,9 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                             <button class="nav-link" id="users-tab" data-bs-toggle="tab" data-bs-target="#users" type="button" role="tab">Access Control</button>
                         </li>
                         <li class="nav-item">
+                            <button class="nav-link" id="workers-tab" data-bs-toggle="tab" data-bs-target="#workers" type="button" role="tab">Workers</button>
+                        </li>
+                        <li class="nav-item">
                             <button class="nav-link" id="schedule-tab" data-bs-toggle="tab" data-bs-target="#schedule" type="button" role="tab">Schedule Manager</button>
                         </li>
                         <li class="nav-item">
@@ -375,11 +378,6 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                         <div class="form-text">Pages processed per worker instance.</div>
                                     </div>
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Concurrency Limit (Max Workers)</label>
-                                        <input type="number" name="max_workers" class="form-control" value="<?= $settings['max_workers'] ?>" min="1" max="10">
-                                        <div class="form-text">Max concurrent node processes.</div>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
                                         <label class="form-label">Scan Delay (sec)</label>
                                         <input type="number" name="scan_delay" class="form-control" value="<?= $settings['scan_delay'] ?>" min="0" max="10">
                                     </div>
@@ -433,6 +431,50 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                 </div>
 
                                 <button type="submit" class="btn btn-primary mt-2">Save Configuration</button>
+                            </form>
+                        </div>
+
+                        <!-- TAB: WORKERS -->
+                        <div class="tab-pane fade" id="workers" role="tabpanel">
+                            <form method="post">
+                                <h5>Worker Orchestration</h5>
+                                <p class="text-muted small">Configure concurrency limits for scanners and exporters. These are global limits across the system.</p>
+                                
+                                <div class="row mb-4">
+                                    <div class="col-md-6">
+                                        <div class="card bg-light border-0 shadow-sm mb-3">
+                                            <div class="card-body">
+                                                <h6 class="fw-bold"><i class="bi bi-search me-2"></i>Scanner Workers</h6>
+                                                <p class="text-muted extra-small">Handles accessibility and insight scans.</p>
+                                                <div class="input-group">
+                                                    <span class="input-group-text">Max Instances</span>
+                                                    <input type="number" name="max_scanner_workers" class="form-control" value="<?= $settings['max_scanner_workers'] ?>" min="1" max="20">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card bg-light border-0 shadow-sm mb-3">
+                                            <div class="card-body">
+                                                <h6 class="fw-bold"><i class="bi bi-file-earmark-pdf me-2"></i>Exporter Workers</h6>
+                                                <p class="text-muted extra-small">Handles report generation and PDF conversion.</p>
+                                                <div class="input-group">
+                                                    <span class="input-group-text">Max Instances</span>
+                                                    <input type="number" name="max_exporter_workers" class="form-control" value="<?= $settings['max_exporter_workers'] ?>" min="1" max="5">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="alert alert-info small d-flex align-items-center">
+                                    <i class="bi bi-info-circle-fill fs-4 me-3"></i>
+                                    <div>
+                                        <strong>Note on Parallelism:</strong> Scanners and Exporters run in separate pools. Increasing these limits requires sufficient server RAM (approx 500MB per active scanner).
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary">Save Worker Settings</button>
                             </form>
                         </div>
 

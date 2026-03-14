@@ -365,4 +365,55 @@ class WorkerRepository {
         ";
         return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    /**
+     * Get all pending or actively processing export jobs.
+     */
+    public function getPendingExportJobs(): array {
+        $stmt = $this->pdo->query("
+            SELECT ej.*, s.name as site_name
+            FROM export_jobs ej
+            JOIN sites s ON ej.site_id = s.id
+            WHERE ej.status IN ('queued', 'processing')
+            ORDER BY ej.created_at DESC
+        ");
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Get recent export history.
+     */
+    public function getExportHistory(int $limit = 50): array {
+        $stmt = $this->pdo->prepare("
+            SELECT ej.*, s.name as site_name, s.url as site_url
+            FROM export_jobs ej
+            JOIN sites s ON ej.site_id = s.id
+            WHERE ej.status IN ('completed', 'error')
+            ORDER BY ej.completed_at DESC
+            LIMIT :limit
+        ");
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Calculate success rate for the last N export jobs.
+     */
+    public function getExportSuccessRate(int $limit = 50): int {
+        $stmt = $this->pdo->prepare("
+            SELECT status FROM export_jobs 
+            WHERE status IN ('completed', 'error') 
+            ORDER BY completed_at DESC 
+            LIMIT :limit
+        ");
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        $results = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        
+        if (empty($results)) return 100;
+        
+        $successes = count(array_filter($results, fn($s) => $s === 'completed'));
+        return (int)round(($successes / count($results)) * 100);
+    }
 }

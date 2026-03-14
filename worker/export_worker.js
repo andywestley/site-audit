@@ -14,7 +14,7 @@ const { exec } = require('child_process');
 const { promisify } = require('util');
 const execAsync = promisify(exec);
 
-const IDLE_TIMEOUT_CYCLES = 0; // Keep online
+const IDLE_TIMEOUT_CYCLES = 12; // Exit after 60s idle (12 * 5s) to support cron recycling
 const MEMORY_LIMIT_MB = 800;
 
 async function run() {
@@ -24,15 +24,15 @@ async function run() {
     const hostname = os.hostname();
     const pid = process.pid;
 
+    // Reset stuck export jobs (recovery)
+    await db.resetStuckJobs('exporter');
+
     // Assignment: 1 slot for exports (can be increased via settings if needed)
     const maxWorkers = parseInt(await db.getSetting('max_exporter_workers', 1));
     const claimRes = await db.claimWorkerSlot(hostname, maxWorkers, 'exporter');
 
-    // Reset stuck export jobs (recovery)
-    await db.resetStuckJobs('exporter');
-
     if (!claimRes) {
-        logger.info(`Exporter slot already occupied or limit reached. Exiting.`);
+        logger.info(`Exporter slot already occupied or limit reached (${maxWorkers}). Exiting.`);
         process.exit(0);
     }
 
@@ -62,7 +62,7 @@ async function run() {
         try {
             const used = process.memoryUsage().rss / 1024 / 1024;
             if (used > MEMORY_LIMIT_MB) {
-                logger.warn(`Memory limit reached. Restarting exporter.`);
+                logger.warn(`Memory limit reached (${Math.round(used)}MB). Restarting exporter.`);
                 break;
             }
 
@@ -74,6 +74,12 @@ async function run() {
                 if (idleCycles % 6 === 0) { // Every 30s
                     await db.updateHeartbeat();
                 }
+
+                if (IDLE_TIMEOUT_CYCLES > 0 && idleCycles >= IDLE_TIMEOUT_CYCLES) {
+                    logger.info(`Worker has been idle for ${Math.round(idleCycles * 5 / 60)} minutes. Exiting gracefully.`);
+                    break;
+                }
+
                 await new Promise(r => setTimeout(r, 5000));
             }
         } catch (err) {
@@ -94,16 +100,28 @@ async function processNextExportJob() {
         logger.info(`Processing Export [${job.id}] Site: ${job.site_id} Type: ${job.job_type} Format: ${job.format}`);
         const startTime = Date.now();
 
+        // Memory Guard
+        const usedPre = process.memoryUsage().rss / 1024 / 1024;
+        if (usedPre > (MEMORY_LIMIT_MB * 0.9)) {
+            logger.warn(`High memory usage before job [${job.id}]: ${Math.round(usedPre)}MB. Postponing.`);
+            await db.updateExportJobStatus(job.id, 'queued', null, "Worker memory high, retrying later.");
+            return false;
+        }
+
         try {
             // 1. Render HTML
-            await db.updateExportProgress(job.id, "Rendering report HTML...");
+            const totalStages = job.format === 'html' || job.format === 'md' ? 2 : 3;
+            
+            await db.updateExportProgress(job.id, `Stage 1/${totalStages}: Rendering report content...`);
             const renderScript = path.resolve(__dirname, '../bin/render_report.php');
             const cmdRender = `php ${renderScript} --job_id=${job.id}`;
-            const { stdout } = await execAsync(cmdRender);
+            const { stdout, stderr } = await execAsync(cmdRender);
             const htmlContent = stdout;
 
+            if (stderr) logger.warn(`Render StdErr: ${stderr}`);
+
             if (!htmlContent || htmlContent.trim() === "") {
-                throw new Error("Rendered HTML was empty.");
+                throw new Error("Rendered HTML was empty. Check bin/render_report.php logs.");
             }
 
             // 2. Output Path
@@ -116,6 +134,7 @@ async function processNextExportJob() {
             const outPath = path.join(exportDir, fileName);
 
             if (job.format === 'html' || job.format === 'md') {
+                await db.updateExportProgress(job.id, `Stage 2/${totalStages}: Finalizing file...`);
                 fs.writeFileSync(outPath, htmlContent);
             } else {
                 const tempHtml = path.join(os.tmpdir(), `fc_export_${job.id}.html`);
@@ -124,17 +143,24 @@ async function processNextExportJob() {
                 const script = (job.format === 'pdf' ? 'export_pdf.js' : 'export_word.js');
                 const scriptPath = path.resolve(__dirname, script);
 
-                const progressMsg = (job.format === 'pdf' ? "Generating PDF document..." : "Generating Word document...");
-                await db.updateExportProgress(job.id, progressMsg);
+                const formatLabel = job.format === 'pdf' ? "PDF" : "Word";
+                await db.updateExportProgress(job.id, `Stage 2/${totalStages}: Converting to ${formatLabel} document...`);
 
                 const cmdConvert = `node ${scriptPath} ${tempHtml} ${outPath}`;
 
-                await execAsync(cmdConvert);
-                if (fs.existsSync(tempHtml)) fs.unlinkSync(tempHtml);
+                try {
+                    await execAsync(cmdConvert);
+                } catch (convErr) {
+                    logger.error(`Conversion failed: ${convErr.message}`);
+                    throw new Error(`Document conversion failed (${formatLabel}). Check if Puppeteer/Pandoc is installed correctly.`);
+                } finally {
+                    if (fs.existsSync(tempHtml)) fs.unlinkSync(tempHtml);
+                }
+                
+                await db.updateExportProgress(job.id, `Stage 3/${totalStages}: Finalizing report...`);
             }
 
             const relativePath = `exports/${fileName}`;
-            await db.updateExportProgress(job.id, "Finalizing report...");
             await db.updateExportJobStatus(job.id, 'completed', relativePath);
             logger.info(`Export [${job.id}] Finished in ${Date.now() - startTime}ms`);
 

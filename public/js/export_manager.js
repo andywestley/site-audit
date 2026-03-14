@@ -64,14 +64,14 @@ window.ExportManager = {
             .then(data => {
                 if (data.status === 'completed') {
                     this.showSuccess(`/${data.output_file}`, format);
-                    this.refreshRecentExports();
                 } else if (data.status === 'error') {
                     this.showError(data.error_message || "An unknown error occurred.");
-                    this.refreshRecentExports();
                 } else {
                     if (data.progress) {
                         const msgEl = document.querySelector('#exportLoader .text-muted');
-                        if (msgEl) msgEl.textContent = data.progress;
+                        if (msgEl) {
+                            msgEl.innerHTML = `<span class="spinner-border spinner-border-sm text-primary me-2"></span> ${data.progress}`;
+                        }
                     }
                     setTimeout(() => this.poll(endpoint, siteId, jobId, format), 2000);
                 }
@@ -106,6 +106,12 @@ window.ExportManager = {
             .catch(err => console.error("Failed to poll worker status:", err));
     },
 
+    formatDateTime(isoString) {
+        if (!isoString) return '-';
+        const d = new Date(isoString);
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' ' + d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    },
+
     refreshRecentExports() {
         const urlParams = new URLSearchParams(window.location.search);
         const siteId = urlParams.get('id') || window.location.pathname.split('/')[2];
@@ -129,43 +135,46 @@ window.ExportManager = {
 
                         let statusColor = 'text-warning';
                         let icon = 'bi-clock-history';
-                        let statusText = job.progress || 'Processing...';
+                        let statusText = job.progress || 'In Queue';
 
                         if (job.status === 'completed') {
                             statusColor = 'text-success';
                             icon = 'bi-check-circle-fill';
-                            statusText = 'Ready to Download';
+                            statusText = 'Ready';
                         } else if (job.status === 'error') {
                             statusColor = 'text-danger';
                             icon = 'bi-exclamation-octagon-fill';
-                            statusText = job.error_message || 'Failed';
+                            statusText = 'Failed';
                         }
 
                         const typeLabel = job.job_type === 'audit' ? 'Audit Report' : 'Accessibility Statement';
                         const formatLabel = job.format.toUpperCase();
-                        const date = new Date(job.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        
+                        const createdStr = this.formatDateTime(job.created_at);
+                        const completedStr = job.completed_at ? this.formatDateTime(job.completed_at) : (job.status === 'processing' ? 'Processing...' : 'Pending');
 
                         div.innerHTML = `
-                            <div class="d-flex align-items-center" style="max-width: 60%;">
+                            <div class="d-flex align-items-center" style="max-width: 70%;">
                                 <div class="me-3 fs-4 ${statusColor}">
                                     <i class="bi ${icon}"></i>
                                 </div>
                                 <div class="text-truncate">
                                     <div class="fw-bold">${typeLabel} (${formatLabel})</div>
-                                    <div class="text-muted small text-truncate" title="${statusText}">${date} &bull; ${statusText}</div>
+                                    <div class="extra-small text-muted">
+                                        <span title="Created"><i class="bi bi-plus-circle me-1"></i>${createdStr}</span>
+                                        <span class="ms-2" title="Finished"><i class="bi bi-flag-fill me-1"></i>${completedStr}</span>
+                                    </div>
                                 </div>
                             </div>
                             <div class="d-flex gap-2 align-items-center">
-                                ${job.status === 'completed' ? `<a href="/${job.output_file}" target="_blank" class="btn btn-sm btn-outline-primary px-3"><i class="bi bi-download"></i></a>` : ''}
-                                ${job.status === 'error' || (job.status === 'processing' && new Date() - new Date(job.started_at) > 120000) ?
-                                `<button onclick="ExportManager.performMaintenance('retry', ${job.id}); event.stopPropagation();" class="btn btn-sm btn-outline-warning" title="Retry"><i class="bi bi-arrow-clockwise"></i></button>` : ''}
-                                <button onclick="ExportManager.performMaintenance('delete', ${job.id}); event.stopPropagation();" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></button>
+                                ${job.status === 'completed' ? `<a href="/${job.output_file}" target="_blank" class="btn btn-sm btn-success px-3 shadow-sm"><i class="bi bi-download me-1"></i>Download</a>` : ''}
+                                ${job.status === 'error' ? `<button onclick="window.location.href='/monitor/exports.php'" class="btn btn-sm btn-outline-danger py-1">View Error</button>` : ''}
                             </div>
                         `;
                         parent.appendChild(div);
                     });
                 } else {
-                    list.innerHTML = "No recent exports";
+                    list.innerHTML = `<div class="p-4 text-center text-muted small"><i class="bi bi-info-circle me-2"></i>No recent exports for this site.</div>`;
                     list.style.display = 'block';
                 }
             });

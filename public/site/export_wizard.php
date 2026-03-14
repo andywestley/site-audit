@@ -119,27 +119,35 @@ require __DIR__ . '/../views/section_header.php';
                 </div>
             </div>
         </div>
-    <div class="row justify-content-center mt-4">
+    <div class="row justify-content-center mt-4 mb-5">
         <div class="col-lg-8">
+            <!-- Site Specific History (Restored) -->
             <div class="card shadow-sm border-0 mb-4">
-                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <div class="card-header bg-white py-3">
                     <h5 class="mb-0 fw-bold"><i class="bi bi-clock-history me-2"></i>Recent Exports</h5>
-                    <div class="d-flex align-items-center gap-3">
-                        <a href="javascript:void(0)" onclick="ExportManager.clearAllExports(<?= $id ?>)" class="text-danger small text-decoration-none"><i class="bi bi-trash-fill me-1"></i>Clear All</a>
-                        <div id="workerStatusIndicator" class="d-flex align-items-center">
-                            <span class="spinner-border spinner-border-sm text-secondary me-2" role="status"></span>
-                            <span class="text-muted small">Checking worker...</span>
-                        </div>
-                    </div>
                 </div>
                 <div class="card-body p-0">
                     <div id="recentExportsList" class="list-group list-group-flush">
-                        <div class="list-group-item text-center py-4 text-muted">
-                            <div class="spinner-border spinner-border-sm me-2" role="status"></div>
-                            Loading recent exports...
+                        <!-- Populated by JS -->
+                        <div class="p-5 text-center text-muted">
+                            <div class="spinner-border spinner-border-sm text-primary me-2"></div> Loading site history...
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Global Monitor Link -->
+            <div class="d-flex justify-content-between align-items-center p-3 bg-light border rounded shadow-sm">
+                <div class="d-flex align-items-center">
+                    <div id="workerStatusIndicator" class="me-3">
+                        <span class="spinner-border spinner-border-sm text-secondary" role="status"></span>
+                    </div>
+                    <div>
+                        <div class="fw-bold">Global Export Monitor</div>
+                        <div class="text-muted small">View system-wide activity and success rates.</div>
+                    </div>
+                </div>
+                <a href="/monitor/exports.php" class="btn btn-outline-primary btn-sm px-4 fw-bold">Open Monitor</a>
             </div>
         </div>
     </div>

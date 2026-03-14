@@ -68,6 +68,22 @@ For sites without a standardized `sitemap.xml`, the system includes a **Discover
     *   **Mode**: Toggle between "Sitemap" and "Crawl" in the Site Settings.
 *   **Trigger**: Automatically runs during the import phase if "Crawl" mode is enabled, or can be manually triggered via the CLI or Monitor dashboard.
 
+### Document Export Worker (Node.js)
+The export worker is an independent Node.js process responsible for generating high-fidelity **PDF**, **MS Word**, and **Markdown** reports. It uses **Puppeteer** to render interactive HTML snapshots and converts them into document formats.
+
+*   **Architecture**:
+    *   **Decoupled Pool**: Runs separately from the scanning worker pool to ensure report generation doesn't block the scan queue.
+    *   **Granular Feedback**: Communicates progress through distinct stages (e.g., "Rendering Document", "Inlining Assets", "Packaging") visible in the Export Monitor.
+    *   **Memory Guards**: Checks for available system memory before starting a job to prevent "silent failures" or server crashes.
+*   **Monitoring & Management**:
+    *   **Export Monitor**: (`/monitor/exports.php`) A dedicated global dashboard showing the status of the export pool, queue depth, success rate, and historical job logs.
+    *   **Site-Specific History**: Non-admin users can access their recent reports directly within the **Export Wizard** for each site.
+    *   **Detailed Timestamps**: All export records now include explicit **Created** and **Finished** timestamps for precise tracking.
+    *   **Worker Configuration**: Global limits for scanners and exporters are managed in **Admin -> Workers**.
+*   **Automation (Cron)**:
+    *   The export worker is designed to be highly efficient. It can be scheduled via CRON to run periodically (e.g., every minute).
+    *   **Idle Timeout**: If no jobs are in the queue, the worker exits gracefully after 30 seconds, freeing up system resources.
+
 ### Target Compliance & Audit Mandates
 The system is designed to audit against specific legal mandates while simultaneously tracking overall accessibility "Excellence".
 
@@ -326,14 +342,21 @@ Each site can be configured with a specific scan frequency and preferred time.
 *   **Heatmap Visualization**: An interactive 24/7 grid helps admins identify scheduling conflicts and optimize resource usage across multiple sites.
 *   **Conflict Detection**: Real-time indicators show how many jobs are already scheduled in a specific slot.
 
-**Command:**
+**Scanner Worker (Queue & Schedules):**
+Run every 10-15 minutes.
 ```bash
 /path/to/node /path/to/project/worker/index.js >> /path/to/project/logs/worker.log 2>&1
 ```
 
+**Export Worker (Report Generation):**
+Run every 1-5 minutes for responsive report generation.
+```bash
+/path/to/node /path/to/project/worker/export_worker.js >> /path/to/project/logs/export_worker.log 2>&1
+```
+
 *Example (Plesk):*
-*   **Command**: `/opt/plesk/node/24/bin/node /var/www/vhosts/example.com/httpdocs/worker/index.js`
-*   **Schedule**: `*/10 * * * *`
+*   **Scanner**: `/opt/plesk/node/24/bin/node /var/www/vhosts/example.com/httpdocs/worker/index.js` (Every 10 mins)
+*   **Exporter**: `/opt/plesk/node/24/bin/node /var/www/vhosts/example.com/httpdocs/worker/export_worker.js` (Every 2 mins)
 
 ## Troubleshooting
 
