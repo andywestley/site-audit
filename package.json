@@ -4,7 +4,6 @@
   "description": "Node.js worker for FourCore using Axe-core (JSDOM)",
   "main": "worker.js",
   "dependencies": {
-    "@devmehq/open-graph-extractor": "^1.1.1",
     "axe-core": "^4.8.0",
     "axios": "^1.6.0",
     "flesch-kincaid": "^2.0.1",

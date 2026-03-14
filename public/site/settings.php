@@ -112,5 +112,7 @@ require __DIR__ . '/../views/section_header.php';
 
 <?php require __DIR__ . '/../includes/site_header.php'; ?>
 
-<?php require __DIR__ . '/../views/site_form.php'; ?>
-require_once __DIR__ . '/../includes/footer.php';
+<?php 
+require __DIR__ . '/../views/site_form.php'; 
+require_once __DIR__ . '/../includes/footer.php'; 
+?>

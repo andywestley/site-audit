@@ -16,7 +16,7 @@ $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $repo = new ReportRepository($db);
 $journeyRepo = new JourneyRepository($db->getPdo());
 
-$site_id = $_GET['id'] ?? null;
+$site_id = $_GET['id'] ?? $_GET['site_id'] ?? null;
 if (!$site_id) die("ID required");
 
 // Fetch Site
