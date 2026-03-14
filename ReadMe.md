@@ -4,6 +4,30 @@
 
 A hybrid PHP/Node.js self-hosted tool to monitor website accessibility compliance. It uses **Axe-core** (industry standard) for high-accuracy auditing and a lightweight PHP frontend for reporting and management.
 
+## Table of Contents
+- [Features](#features)
+    - [Scanning Engine (Node.js)](#scanning-engine-nodejs)
+    - [User Journey Recording & Analysis](#user-journey-recording--analysis)
+    - [Real-Time Monitoring](#real-time-monitoring)
+    - [Discovery Crawler](#discovery-crawler)
+    - [Document Export Worker (Node.js)](#document-export-worker-nodejs)
+    - [Target Compliance & Audit Mandates](#target-compliance--audit-mandates)
+    - [Issue Categories Glossary](#issue-categories-glossary)
+    - [In-Tool Remediation & Flagging](#in-tool-remediation--flagging)
+    - [Advanced Scanning Logic](#advanced-scanning-logic)
+    - [The SixCore Analysis Model](#the-sixcore-analysis-model)
+    - [Scoring Algorithm](#scoring-algorithm-the-composite-score)
+    - [Interaction Heuristics Engine](#interaction-heuristics-engine-implemented--planned)
+    - [Modular PHP Architecture](#modular-php-architecture)
+    - [Administration](#administration)
+- [AI-Assisted Development](#ai-assisted-development)
+- [Requirements](#requirements)
+- [Installation / Deployment](#installation--deployment)
+- [Background Scheduling (Cron)](#background-scheduling-cron)
+- [Troubleshooting](#troubleshooting)
+- [Future Roadmap](#future-roadmap)
+- [Manual Testing & Visual Validation](#manual-testing--visual-validation)
+
 ## Features
 
 ### Scanning Engine (Node.js)
