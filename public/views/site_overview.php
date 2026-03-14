@@ -88,7 +88,7 @@
                                         <?= $totalPages ?> Pages / <?= $journeySnapshot['total_pages'] ?? 0 ?> Journeys
                                     </td>
                                     <td class="text-center pe-4 py-3">
-                                        <span class="badge bg-info" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#compositeScoreModal">Trinity v2.2</span>
+                                        <span class="badge bg-info" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#compositeScoreModal">SixCore Omni-Score</span>
                                     </td>
                                 </tr>
                             </tfoot>

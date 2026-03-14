@@ -55,91 +55,97 @@ document.addEventListener('DOMContentLoaded', function() {
 <div class="modal fade" id="compositeScoreModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
-      <div class="modal-header bg-light">
-        <h5 class="modal-title"><i class="bi bi-calculator me-2"></i>Trinity score analysis</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title"><i class="bi bi-cpu me-2"></i>SixCore Analysis Engine</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
         <div class="d-flex align-items-center justify-content-center mb-4">
              <div class="display-1 fw-bold text-dark"><?= $unifiedResults['score'] ?? 'N/A' ?></div>
-             <div class="ms-3 text-start border-start ps-3">
-                 <div class="small fw-bold text-uppercase text-muted">Combined Score</div>
-                 <div class="badge bg-secondary"><?= $unifiedResults['label'] ?? 'Unknown' ?></div>
+             <div class="ms-4 text-start border-start ps-4">
+                 <div class="small fw-bold text-uppercase text-muted tracking-wider">Site Omni-Score</div>
+                 <div class="badge bg-primary px-3 py-2 mt-2"><?= $unifiedResults['label'] ?? 'SixCore Unified' ?></div>
              </div>
         </div>
-        <h6 class="border-bottom pb-2 mb-3">Formula Breakdown</h6>
-        <div class="row g-3 text-center">
+
+        <div class="card bg-light border-0 mb-4">
+            <div class="card-body py-3">
+                <h6 class="text-uppercase text-muted small fw-bold mb-2"><i class="bi bi-calculator-fill me-2"></i>Site Score Computation</h6>
+                <div class="font-monospace small">
+                    OmniScore = (Static × 0.30) + (Heuristic × 0.15) + (Journey × 0.15) + (Metadata × 0.15) + (Content × 0.15) + (Insights × 0.10)
+                </div>
+            </div>
+        </div>
+
+        <h6 class="border-bottom pb-2 mb-3">Engine Performance</h6>
+        <div class="row g-3 text-center mb-4">
             <div class="col-md-4">
                 <div class="card bg-white border-danger h-100">
-                    <div class="card-header bg-danger text-white fw-bold">Static Compliance (30%)</div>
+                    <div class="card-header bg-danger text-white fw-bold py-1 small">Static (30%)</div>
                     <div class="card-body py-2">
                         <div class="h3 mb-0"><?= $unifiedResults['static_score'] ?></div>
-                        <small class="text-muted">Standard Audit</small>
                     </div>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="card bg-white border-warning h-100">
-                    <div class="card-header bg-warning text-dark fw-bold">Heuristics (15%)</div>
+                    <div class="card-header bg-warning text-dark fw-bold py-1 small">Heuristics (15%)</div>
                     <div class="card-body py-2">
-                        <?php if ($unifiedResults['heuristic_score'] !== null): ?>
-                            <div class="h3 mb-0"><?= $unifiedResults['heuristic_score'] ?></div>
-                            <small class="text-muted">Pattern Analysis</small>
-                        <?php else: ?>
-                            <div class="text-muted italic small py-1">Untested</div>
-                        <?php endif; ?>
+                        <div class="h3 mb-0"><?= $unifiedResults['heuristic_score'] ?? '--' ?></div>
                     </div>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="card bg-white border-success h-100">
-                    <div class="card-header bg-success text-white fw-bold">User Journeys (15%)</div>
+                    <div class="card-header bg-success text-white fw-bold py-1 small">Journeys (15%)</div>
                     <div class="card-body py-2">
-                        <?php if ($unifiedResults['journey_score'] !== null): ?>
-                            <div class="h3 mb-0"><?= $unifiedResults['journey_score'] ?></div>
-                            <small class="text-muted">Flow Depth</small>
-                        <?php else: ?>
-                            <div class="text-muted italic small py-1">Untested</div>
-                        <?php endif; ?>
+                        <div class="h3 mb-0"><?= $unifiedResults['journey_score'] ?? '--' ?></div>
                     </div>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="card bg-white border-info h-100">
-                    <div class="card-header bg-info text-dark fw-bold">Metadata & Social (15%)</div>
+                    <div class="card-header bg-info text-dark fw-bold py-1 small">Metadata (15%)</div>
                     <div class="card-body py-2">
-                        <?php if ($unifiedResults['metadata_score'] !== null): ?>
-                            <div class="h3 mb-0"><?= $unifiedResults['metadata_score'] ?></div>
-                            <small class="text-muted">SEO/Rich Results</small>
-                        <?php else: ?>
-                            <div class="text-muted italic small py-1">Untested</div>
-                        <?php endif; ?>
+                        <div class="h3 mb-0"><?= $unifiedResults['metadata_score'] ?? '--' ?></div>
                     </div>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="card bg-white border-primary h-100">
-                    <div class="card-header bg-primary text-white fw-bold">Content Insights (15%)</div>
+                    <div class="card-header bg-primary text-white fw-bold py-1 small">Content (15%)</div>
                     <div class="card-body py-2">
-                        <?php if ($unifiedResults['content_score'] !== null): ?>
-                            <div class="h3 mb-0"><?= $unifiedResults['content_score'] ?></div>
-                            <small class="text-muted">Quality/Readability</small>
-                        <?php else: ?>
-                            <div class="text-muted italic small py-1">Untested</div>
-                        <?php endif; ?>
+                        <div class="h3 mb-0"><?= $unifiedResults['content_score'] ?? '--' ?></div>
                     </div>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="card bg-white border-dark h-100">
-                    <div class="card-header bg-dark text-white fw-bold">Insights (10%)</div>
+                    <div class="card-header bg-dark text-white fw-bold py-1 small">Insights (10%)</div>
                     <div class="card-body py-2">
-                        <?php if ($unifiedResults['insights_score'] !== null): ?>
-                            <div class="h3 mb-0"><?= $unifiedResults['insights_score'] ?></div>
-                            <small class="text-muted">Lighthouse</small>
-                        <?php else: ?>
-                            <div class="text-muted italic small py-1">Untested</div>
-                        <?php endif; ?>
+                        <div class="h3 mb-0"><?= $unifiedResults['insights_score'] ?? '--' ?></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white border rounded p-3">
+            <h6 class="text-uppercase text-muted small fw-bold mb-3">Individual Engine Algorithm</h6>
+            <div class="row align-items-center">
+                <div class="col-md-7">
+                    <div class="font-monospace small p-2 bg-light rounded text-center mb-2">
+                        EngineScore = (Density × 0.6) + (Breadth × 0.2) + (Excellence × 0.2)
+                    </div>
+                    <ul class="small text-muted mb-0 mt-2">
+                        <li><strong>Smart Density (60%):</strong> Weighted by failure severity (A/AA/AAA).</li>
+                        <li><strong>Criteria Breadth (20%):</strong> variety of WCAG criteria failed.</li>
+                        <li><strong>Excellence (20%):</strong> adherence to AAA and Best Practices.</li>
+                    </ul>
+                </div>
+                <div class="col-md-5 border-start">
+                    <div class="small">
+                        <div class="fw-bold text-primary mb-1">The 80/20 Rule</div>
+                        <p class="text-muted mb-0" style="font-size: 0.8rem;">To reward fixing template-level issues, <strong>80%</strong> of penalty comes from unique types, and <strong>20%</strong> from total instances.</p>
                     </div>
                 </div>
             </div>
