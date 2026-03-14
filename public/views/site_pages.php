@@ -143,14 +143,17 @@ if (!($isAjax ?? false)): ?>
                                 Target URL <?= getSortIcon('url', $sort, $dir) ?>
                             </a>
                         </th>
-                        <th class="text-center border-start bg-light" style="width: 8%">Issues <span class="small opacity-50 fw-normal">U/I</span></th>
-                        <th class="text-center border-start" style="width: 8%">Static <span class="small opacity-50 fw-normal">U/I</span></th>
-                        <th class="text-center border-start text-warning" style="width: 8%">Heuristic <span class="small opacity-50 fw-normal">U/I</span></th>
-                        <th class="text-center border-start text-dark" style="width: 8%">Insights <span class="small opacity-50 fw-normal">U/I</span></th>
-                        
+                        <th class="text-center border-start bg-light" style="width: 7%">Issues <span class="small opacity-50 fw-normal">U/I</span></th>
+                        <th class="text-center border-start text-danger" style="width: 7%">Static <span class="small opacity-50 fw-normal">U/I</span></th>
+                        <th class="text-center border-start text-teal" style="width: 7%">Journey <span class="small opacity-50 fw-normal">U/I</span></th>
+                        <th class="text-center border-start text-warning" style="width: 7%">Heuristic <span class="small opacity-50 fw-normal">U/I</span></th>
+                        <th class="text-center border-start text-dark" style="width: 7%">Insights <span class="small opacity-50 fw-normal">U/I</span></th>
+                        <th class="text-center border-start text-indigo" style="width: 7%">Metadata <span class="small opacity-50 fw-normal">U/I</span></th>
+                        <th class="text-center border-start text-purple" style="width: 7%">Content <span class="small opacity-50 fw-normal">U/I</span></th>
+
                         <th data-sortable="true" class="border-start">
                             <a href="javascript:void(0)" onclick="refreshPages({sort: 'interactivity_score', dir: '<?= ($sort === 'interactivity_score' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-dark">
-                                Interactivity score <?= getSortIcon('interactivity_score', $sort, $dir) ?>
+                                Interactivity <?= getSortIcon('interactivity_score', $sort, $dir) ?>
                             </a>
                         </th>
                         <th class="text-center">Duration</th>
@@ -188,7 +191,12 @@ if (!($isAjax ?? false)): ?>
                                 <span class="fs-5 fw-bold"><?= $p['count_static_unique'] ?? 0 ?></span>
                                 <span class="small text-muted">/ <?= $p['count_static_instances'] ?? 0 ?></span>
                             </td>
-                            
+
+                            <!-- JOURNEY -->
+                            <td class="text-center border-start">
+                                <span class="fs-5 fw-bold"><?= $p['count_journey_unique'] ?? 0 ?></span>
+                                <span class="small text-muted">/ <?= $p['count_journey_instances'] ?? 0 ?></span>
+                            </td>
                             
                             <!-- HEURISTIC -->
                             <td class="text-center border-start">
@@ -200,6 +208,18 @@ if (!($isAjax ?? false)): ?>
                             <td class="text-center border-start">
                                 <span class="fs-5 fw-bold"><?= $p['count_insights_unique'] ?? 0 ?></span>
                                 <span class="small text-muted">/ <?= $p['count_insights_instances'] ?? 0 ?></span>
+                            </td>
+
+                            <!-- METADATA -->
+                            <td class="text-center border-start">
+                                <span class="fs-5 fw-bold"><?= $p['count_metadata_unique'] ?? 0 ?></span>
+                                <span class="small text-muted">/ <?= $p['count_metadata_instances'] ?? 0 ?></span>
+                            </td>
+
+                            <!-- CONTENT -->
+                            <td class="text-center border-start">
+                                <span class="fs-5 fw-bold"><?= $p['count_content_unique'] ?? 0 ?></span>
+                                <span class="small text-muted">/ <?= $p['count_content_instances'] ?? 0 ?></span>
                             </td>
                             
                             <td class="text-center border-start">
@@ -230,7 +250,7 @@ if (!($isAjax ?? false)): ?>
                         <?php endforeach; ?>
                     <?php else: ?>
                         <tr>
-                            <td colspan="<?= $currentFilter === 'discovered' ? 10 : 9 ?>" class="text-center py-4 text-muted">
+                            <td colspan="<?= $currentFilter === 'discovered' ? 13 : 12 ?>" class="text-center py-4 text-muted">
                                 <?php if ($currentFilter === 'discovered'): ?>
                                     No discovered pages waiting for approval.
                                 <?php else: ?>

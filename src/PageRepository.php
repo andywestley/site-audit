@@ -74,6 +74,14 @@ class PageRepository {
                 (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND (i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse')) AND i.status IN ('active', 'needs_review')) as count_insights_instances,
                 (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND (i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse')) AND i.status IN ('active', 'needs_review')) as count_insights_unique,
 
+                -- ENGINE 5: METADATA
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'metadata' AND i.status IN ('active', 'needs_review')) as count_metadata_instances,
+                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'metadata' AND i.status IN ('active', 'needs_review')) as count_metadata_unique,
+
+                -- ENGINE 6: CONTENT
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'content' AND i.status IN ('active', 'needs_review')) as count_content_instances,
+                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'content' AND i.status IN ('active', 'needs_review')) as count_content_unique,
+
                 (SELECT GROUP_CONCAT(wcag_criteria) FROM issues i WHERE i.page_id = p.id AND i.status IN ('active', 'needs_review')) as all_tags
                 FROM pages p 
                 LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
