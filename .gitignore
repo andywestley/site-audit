@@ -34,3 +34,13 @@ db/database - Copy.sqlite
 
 # database back-ups
 db/backups/*
+
+# Runtime / Local artifacts
+public/exports/*
+worker/public/data/screenshots/*
+build/
+tools/
+*.csv
+debug_console_*.txt
+post-refactor-debug_data.json
+pre-refactor-debug_data.json
