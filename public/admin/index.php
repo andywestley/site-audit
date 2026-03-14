@@ -47,9 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 
         // Scan Criteria
         $wcagLevel = $_POST['wcag_level'] ?? 'AA';
-        $bestPractices = (int) ($_POST['include_best_practices'] ?? 0);
         $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('wcag_level', ?)")->execute([$wcagLevel]);
-        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('include_best_practices', ?)")->execute([$bestPractices]);
 
         $success = "General configuration saved.";
     } elseif ($action === 'workers') {
@@ -355,52 +353,45 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                     </div>
                                 </div>
 
-                                <div class="mb-4">
-                                    <label class="form-label">Additional Extensions</label>
-                                    <input type="text" name="custom_exclusions" class="form-control" placeholder="e.g. xml, css, js" value="<?= htmlspecialchars($settings['excluded_extensions'] ?? '') ?>">
-                                </div>
-                                
-                                </div>
+                                 <div class="mb-4">
+                                     <label class="form-label fw-bold small text-uppercase">Additional Extensions</label>
+                                     <input type="text" name="custom_exclusions" class="form-control form-control-sm" placeholder="e.g. xml, css, js" value="<?= htmlspecialchars($settings['excluded_extensions'] ?? '') ?>">
+                                     <div class="form-text extra-small">Comma-separated list of file extensions to always ignore.</div>
+                                 </div>
                                 
                                 <hr>
                                 <h5>Reporting Thresholds</h5>
                                 <p class="text-muted small">Define when an issue is flagged as "Systemic / Template" vs "Isolated / Content".</p>
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Template Threshold (%)</label>
-                                        <div class="input-group">
+                                        <label class="form-label fw-bold small text-uppercase">Template Threshold (%)</label>
+                                        <div class="input-group input-group-sm">
                                             <input type="number" name="template_threshold" class="form-control" value="<?= $settings['template_threshold'] ?? 80 ?>" min="1" max="100">
-                                            <span class="input-group-text">%</span>
+                                            <span class="input-group-text px-2">%</span>
                                         </div>
-                                        <div class="form-text">Issues appearing on more than this % of pages/journeys.</div>
+                                        <div class="form-text extra-small">Issues appearing on more than this % of pages.</div>
                                     </div>
                                     <div class="col-md-6 mb-3">
-                                        <label class="form-label">Content Threshold (%)</label>
-                                        <div class="input-group">
+                                        <label class="form-label fw-bold small text-uppercase">Content Threshold (%)</label>
+                                        <div class="input-group input-group-sm">
                                             <input type="number" name="content_threshold" class="form-control" value="<?= $settings['content_threshold'] ?? 10 ?>" min="1" max="100">
-                                            <span class="input-group-text">%</span>
+                                            <span class="input-group-text px-2">%</span>
                                         </div>
-                                        <div class="form-text">Issues appearing on fewer than this % of pages/journeys.</div>
+                                        <div class="form-text extra-small">Issues appearing on fewer than this % of pages.</div>
                                     </div>
                                 </div>
 
                                 <hr>
                                 <h5>Scan Criteria</h5>
+                                <p class="text-muted small">Global defaults for all scans.</p>
                                 <div class="mb-3">
-                                    <label class="form-label">WCAG Level</label>
-                                    <select name="wcag_level" class="form-select">
+                                    <label class="form-label fw-bold small text-uppercase">WCAG Level</label>
+                                    <select name="wcag_level" class="form-select form-select-sm">
                                         <option value="AA" <?= ($settings['wcag_level'] ?? 'AA') === 'AA' ? 'selected' : '' ?>>Level AA (Standard)</option>
                                         <option value="AAA" <?= ($settings['wcag_level'] ?? 'AA') === 'AAA' ? 'selected' : '' ?>>Level AAA (Strict)</option>
                                     </select>
                                 </div>
                                 
-                                <div class="mb-3 form-check">
-                                    <input type="hidden" name="include_best_practices" value="0">
-                                    <input type="checkbox" name="include_best_practices" value="1" class="form-check-input" id="bpCheck" <?= ($settings['include_best_practices'] ?? 1) == 1 ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="bpCheck">Include Best Practice Insights (Lighthouse)</label>
-                                    <div class="form-text">Adds Performance, SEO, and Quality audits to Every scan. Adds ~20s per page.</div>
-                                </div>
-
                                 <button type="submit" class="btn btn-primary mt-2">Save Configuration</button>
                             </form>
                         </div>

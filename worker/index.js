@@ -159,7 +159,7 @@ async function run() {
         await db.resetStuckJobs();
 
         // 3. Get Settings
-        const includeBestPractices = await db.getSetting('include_best_practices', 1);
+        const includeBestPractices = 0; // Disabled by default as requested
         const scanDelay = parseInt(await db.getSetting('scan_delay', 0));
         workerLimit = parseInt(await db.getSetting('worker_limit', 5));
         const logSizeMB = await db.getSetting('log_size_mb', 50);

@@ -385,7 +385,7 @@ class WorkerRepository {
      */
     public function getExportHistory(int $limit = 50): array {
         $stmt = $this->pdo->prepare("
-            SELECT ej.*, s.name as site_name, s.url as site_url
+            SELECT ej.*, s.name as site_name, s.base_url as site_url
             FROM export_jobs ej
             JOIN sites s ON ej.site_id = s.id
             WHERE ej.status IN ('completed', 'error')
