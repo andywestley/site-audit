@@ -271,7 +271,7 @@ class ReportRepository {
             }
         }
 
-        return $this->scoringService->calculateScore($snapshot, $targetVersion, $targetLevel);
+        return $this->scoringService->calculateScore($snapshot, $targetVersion, $targetLevel, $snapshot['source_type'] ?? null);
     }
     
     // --- Helper Proxy ---

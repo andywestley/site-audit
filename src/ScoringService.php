@@ -111,7 +111,7 @@ class ScoringService {
      * @param string $targetLevel WCAG level (e.g. 'AA').
      * @return array Score breakdown and issue counts.
      */
-    public function calculateScore(array $snapshot, string $targetVersion = '2.2', string $targetLevel = 'AA'): array {
+    public function calculateScore(array $snapshot, string $targetVersion = '2.2', string $targetLevel = 'AA', ?string $engine = null): array {
         if (!$snapshot || ($snapshot['total_pages'] ?? 0) <= 0) {
             return [
                 'score' => 0, 
@@ -160,8 +160,14 @@ class ScoringService {
                 $uniqueReview += $uniqueCount;
             }
 
-            if ($classification === 'IN_SCOPE') {
+            $isInScopeEngine = in_array($engine, ['metadata', 'content', 'insights', 'heuristic']);
+            
+            if ($classification === 'IN_SCOPE' || $isInScopeEngine) {
                 $weight = $this->getTagWeight($tag);
+                // For non-WCAG engines, if we don't have a weight for the tag (like metadata keys), default to 1.0 or use BP weight
+                if ($isInScopeEngine && !str_contains($tag, 'wcag')) {
+                    $weight = 1.0; 
+                }
                 $inScopeTotal += (($uniqueCount * 0.8) + ($count * 0.2)) * $weight;
                 if ($uniqueCount > 0) $inScopeUniqueCriteria[] = $tag;
             } else {
