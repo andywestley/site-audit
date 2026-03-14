@@ -67,10 +67,15 @@ window.ExportMonitor = {
             return;
         }
 
+        // Capture currently expanded IDs
+        const expandedIds = Array.from(table.querySelectorAll('.collapse.show')).map(el => el.id);
+
         table.innerHTML = jobs.map(job => {
             const isProcessing = job.status === 'processing';
             const progress = job.progress || (isProcessing ? 'Waiting for worker...' : 'Queued');
             const engines = Array.isArray(job.engines) ? job.engines.join(', ') : 'All Engines';
+            const collapseId = `jobDetailsPending_${job.id}`;
+            const isExpanded = expandedIds.includes(collapseId);
             const orientation = (job.orientation === 'engine' || job.orientation === 'pillar' ? 'Engine' : 'Page') + '-by-' + (job.orientation === 'engine' || job.orientation === 'pillar' ? 'Engine' : 'Page');
 
             return `
@@ -82,10 +87,10 @@ window.ExportMonitor = {
                     <td>
                         <div class="badge bg-light text-dark border">${job.job_type.toUpperCase()}</div>
                         <div class="badge bg-secondary-subtle text-secondary border">${job.format.toUpperCase()}</div>
-                        <button class="btn btn-link btn-sm p-0 ms-2 text-decoration-none" type="button" data-bs-toggle="collapse" data-bs-target="#jobDetailsPending_${job.id}">
+                        <button class="btn btn-link btn-sm p-0 ms-2 text-decoration-none" type="button" data-bs-toggle="collapse" data-bs-target="#${collapseId}">
                             <i class="bi bi-info-circle"></i> Info
                         </button>
-                        <div class="collapse mt-2" id="jobDetailsPending_${job.id}">
+                        <div class="collapse mt-2 ${isExpanded ? 'show' : ''}" id="${collapseId}">
                             <div class="p-2 bg-light border rounded extra-small">
                                 <div><strong>Engines:</strong> ${engines}</div>
                                 <div><strong>Orientation:</strong> ${orientation}</div>
@@ -119,10 +124,15 @@ window.ExportMonitor = {
             return;
         }
 
+        // Capture currently expanded IDs
+        const expandedIds = Array.from(table.querySelectorAll('.collapse.show')).map(el => el.id);
+
         table.innerHTML = jobs.map(job => {
             const isError = job.status === 'error';
             const statusIcon = isError ? 'bi-exclamation-octagon text-danger' : 'bi-check-circle text-success';
             const engines = Array.isArray(job.engines) ? job.engines.join(', ') : 'All Engines';
+            const collapseId = `jobDetailsHistory_${job.id}`;
+            const isExpanded = expandedIds.includes(collapseId);
             const orientation = (job.orientation === 'engine' || job.orientation === 'pillar' ? 'Engine' : 'Page') + '-by-' + (job.orientation === 'engine' || job.orientation === 'pillar' ? 'Engine' : 'Page');
             
             return `
@@ -134,10 +144,10 @@ window.ExportMonitor = {
                     <td>
                         <div class="small fw-medium">${job.job_type.toUpperCase()} Report</div>
                         <div class="text-muted extra-small">${job.format.toUpperCase()} &bull; ${job.output_file ? 'File Produced' : 'No Output'}</div>
-                        <button class="btn btn-link btn-xs p-0 text-decoration-none extra-small" type="button" data-bs-toggle="collapse" data-bs-target="#jobDetailsHistory_${job.id}">
+                        <button class="btn btn-link btn-xs p-0 text-decoration-none extra-small" type="button" data-bs-toggle="collapse" data-bs-target="#${collapseId}">
                             View Specs
                         </button>
-                        <div class="collapse mt-2" id="jobDetailsHistory_${job.id}">
+                        <div class="collapse mt-2 ${isExpanded ? 'show' : ''}" id="${collapseId}">
                             <div class="p-2 bg-light border rounded extra-small">
                                 <div><strong>Engines:</strong> ${engines}</div>
                                 <div><strong>Orientation:</strong> ${orientation}</div>

@@ -4,6 +4,24 @@
 
 ---
 
+## Report Specifications
+- **Target Audience:** {{audience_label}}
+- **Report Orientation:** {{orientation_label}}
+- **Analysis Engines:** {{active_engines}} of 6 active
+- **Compliance Target:** {{audit_target}}
+
+---
+
+## Table of Contents
+1. [Executive Summary & Outlook](#1-executive-summary--outlook)
+2. [Consolidated Action Plan (CAP)](#2-consolidated-action-plan-cap)
+3. [Detailed Analysis Breakdown](#3-detailed-analysis-breakdown)
+{{#foreach sections}}
+   - [{{section_title}}](#{{section_title}})
+{{/foreach}}
+
+---
+
 ## 1. Executive Summary & Outlook
 The current site health is **{{compliance_status}} Compliant** against **{{audit_target}}**.
 
@@ -21,7 +39,7 @@ The following items have been prioritized based on impact and volume.
 
 {{#foreach cap}}
 ### {{index}}. {{message}}
-- **Engine:** {{engine}}
+- **Engine:** {{engine_id}}
 - **Issue Code:** `{{code}}`
 - **Impact:** {{page_count}} Pages / {{total_count}} Instances
 {{/foreach}}

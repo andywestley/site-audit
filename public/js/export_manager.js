@@ -129,6 +129,9 @@ window.ExportManager = {
                     parent.querySelectorAll('.export-item').forEach(el => el.remove());
                     list.style.display = 'none';
 
+                    // Capture currently expanded IDs
+                    const expandedIds = Array.from(parent.querySelectorAll('.collapse.show')).map(el => el.id);
+
                     data.jobs.forEach(job => {
                         const div = document.createElement('div');
                         div.className = 'export-item list-group-item list-group-item-action py-3';
@@ -154,6 +157,8 @@ window.ExportManager = {
                         const completedStr = job.completed_at ? this.formatDateTime(job.completed_at) : (job.status === 'processing' ? 'Processing...' : 'Pending');
 
                         const engines = Array.isArray(job.engines) ? job.engines.join(', ') : 'All Engines';
+                        const collapseId = `wizJobDetails_${job.id}`;
+                        const isExpanded = expandedIds.includes(collapseId);
                         const orientation = (job.orientation === 'engine' || job.orientation === 'pillar' ? 'Engine' : 'Page') + '-by-' + (job.orientation === 'engine' || job.orientation === 'pillar' ? 'Engine' : 'Page');
 
                         div.innerHTML = `
@@ -167,7 +172,7 @@ window.ExportManager = {
                                         <div class="extra-small text-muted">
                                             <span title="Created"><i class="bi bi-plus-circle me-1"></i>${createdStr}</span>
                                             <span class="ms-2" title="Finished"><i class="bi bi-flag-fill me-1"></i>${completedStr}</span>
-                                            <button class="btn btn-link btn-xs p-0 ms-2 text-decoration-none extra-small" type="button" data-bs-toggle="collapse" data-bs-target="#wizJobDetails_${job.id}">
+                                            <button class="btn btn-link btn-xs p-0 ms-2 text-decoration-none extra-small" type="button" data-bs-toggle="collapse" data-bs-target="#${collapseId}">
                                                 Details
                                             </button>
                                         </div>
@@ -178,7 +183,7 @@ window.ExportManager = {
                                     ${job.status === 'error' ? `<button onclick="window.location.href='/monitor/exports.php'" class="btn btn-sm btn-outline-danger py-1">View Error</button>` : ''}
                                 </div>
                             </div>
-                            <div class="collapse mt-2" id="wizJobDetails_${job.id}">
+                            <div class="collapse mt-2 ${isExpanded ? 'show' : ''}" id="${collapseId}">
                                 <div class="p-2 bg-light border rounded extra-small">
                                     <div class="row g-2">
                                         <div class="col-6"><strong>Engines:</strong> ${engines}</div>

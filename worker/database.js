@@ -966,7 +966,13 @@ class Database {
                         }
 
                         // 2. Fetch EXACTLY the job we just claimed
-                        const fetchSql = "SELECT * FROM export_jobs WHERE worker_id = ? AND status = 'processing' AND completed_at IS NULL LIMIT 1";
+                        const fetchSql = `
+                            SELECT ej.*, s.name as site_name 
+                            FROM export_jobs ej
+                            JOIN sites s ON ej.site_id = s.id
+                            WHERE ej.worker_id = ? AND ej.status = 'processing' AND ej.completed_at IS NULL 
+                            LIMIT 1
+                        `;
                         this.db.get(fetchSql, [this.workerId], (err2, row) => {
                             if (err2 || !row) {
                                 if (err2) logger.error("Export Fetch Error:", err2.message);

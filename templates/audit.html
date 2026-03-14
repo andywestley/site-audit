@@ -47,32 +47,15 @@
             font-family: Georgia, 'Times New Roman', serif;
             color: #000;
             font-weight: normal;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
 
-        h1 {
-            font-size: 2.8rem;
-            margin: 0;
-            line-height: 1.1;
-        }
+        h1 { font-size: 2.8rem; margin: 0; line-height: 1.1; }
+        h2 { font-size: 1.8rem; margin-top: 3.5rem; border-bottom: 1px solid var(--border-light); padding-bottom: 0.5rem; }
+        h3 { font-size: 1.4rem; font-weight: bold; color: var(--accent-blue); margin-top: 2.5rem; }
 
-        h2 {
-            font-size: 1.8rem;
-            margin-top: 3.5rem;
-            border-bottom: 1px solid var(--border-light);
-            padding-bottom: 0.5rem;
-        }
-
-        h3 {
-            font-size: 1.4rem;
-            font-weight: bold;
-            color: var(--accent-blue);
-            margin-top: 2.5rem;
-        }
-
-        .text-muted {
-            color: #666;
-        }
-
+        .text-muted { color: #666; }
         .badge {
             display: inline-block;
             padding: 2px 8px;
@@ -80,43 +63,19 @@
             font-weight: bold;
             border: 1px solid #000;
             text-transform: uppercase;
-            border-radius: 0; /* Professional sharp edges */
+            border-radius: 0;
         }
 
         .bg-danger { color: #b00; border-color: #b00; }
         .bg-warning { color: #666; border-color: #666; }
         .bg-info { color: #004a99; border-color: #004a99; }
 
-        /* Outlook Statistics Box */
-        .outlook-box {
-            border: 1px solid #000;
-            background: #fdfdfd;
-            margin: 2rem 0;
-            display: table;
-            width: 100%;
-        }
-
-        .outlook-item {
-            display: table-cell;
-            padding: 1.5rem;
-            text-align: center;
-            border-right: 1px solid var(--border-light);
-        }
-
-        .outlook-item:last-child { border-right: none; }
-
-        .outlook-value {
-            font-size: 2rem;
-            font-family: Georgia, serif;
-            color: var(--accent-blue);
-            display: block;
-        }
-
         .outlook-label {
             font-size: 0.75rem;
             text-transform: uppercase;
             letter-spacing: 0.1em;
             color: #999;
+            margin-top: 5px;
         }
 
         /* CAP Table - Financial Style */
@@ -124,6 +83,7 @@
             width: 100%;
             border-collapse: collapse;
             margin-top: 1.5rem;
+            table-layout: auto;
         }
 
         .cap-table th {
@@ -194,39 +154,61 @@
     <div class="page-header">
         <div style="float: right; text-align: right;">
             <div style="font-weight: 700; color: var(--primary); font-size: 1.2rem;">FourCore SixCore Report</div>
-            <div class="text-muted">Generated: {{date}}</div>
+            <div class="text-muted">ID: {{site_id}} | Generated: {{date}}</div>
         </div>
-        <div class="badge bg-info mb-2">{{orientation_label}} ORIENTED</div>
         <h1>Website Audit Report</h1>
-        <div class="text-muted" style="font-size: 1.2rem;">{{site_name}} &mdash; {{site_url}}</div>
+        <div class="text-muted" style="font-size: 1.2rem; margin-top: 0.5rem;">{{site_name}} &mdash; {{site_url}}</div>
     </div>
 
     <div class="content">
-        <h2>1. Executive Summary & Outlook</h2>
-        <p>Health is <strong>{{compliance_status}} Compliant</strong> vs <strong>{{audit_target}}</strong>.</p>
+        <!-- Report Specifications -->
+        <div style="margin-bottom: 3rem; padding: 1.5rem; background: #f9f9f9; border-left: 4px solid #000;">
+            <h4 style="margin-top: 0; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.1em; color: #666;">Report Specifications</h4>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; font-size: 0.9rem;">
+                <div><strong>Target Audience:</strong> {{audience_label}}</div>
+                <div><strong>Report Orientation:</strong> {{orientation_label}}</div>
+                <div><strong>Analysis Engines:</strong> {{active_engines}} of 6 active</div>
+                <div><strong>Compliance Target:</strong> {{audit_target}}</div>
+            </div>
+        </div>
+
+        <!-- Table of Contents -->
+        <div class="section-block" style="margin-bottom: 4rem;">
+            <h2 id="toc">Table of Contents</h2>
+            <ul style="list-style: none; padding-left: 0; font-size: 1.1rem; line-height: 2;">
+                <li><a href="#summary" style="color: inherit; text-decoration: none;">1. Executive Summary & Outlook</a></li>
+                <li><a href="#cap" style="color: inherit; text-decoration: none;">2. Consolidated Action Plan (CAP)</a></li>
+                <li><a href="#details" style="color: inherit; text-decoration: none;">3. Detailed Analysis Breakdown</a>
+                    <ul style="list-style: none; padding-left: 1.5rem; font-size: 0.95rem;">
+                        {{#foreach sections}}
+                        <li><a href="#section-{{@index}}" style="color: #666; text-decoration: none;">&bull; {{section_title}}</a></li>
+                        {{/foreach}}
+                    </ul>
+                </li>
+            </ul>
+        </div>
+
+        <h2 id="summary">1. Executive Summary & Outlook</h2>
+        <p>This report provides a comprehensive accessibility and performance evaluation of <strong>{{site_name}}</strong>. Based on our current scan data, the site health is classified as <strong>{{compliance_status}} Compliant</strong> against the <strong>{{audit_target}}</strong> standard.</p>
         
-        <div class="outlook-box">
-            <div class="outlook-item">
-                <span class="outlook-value">{{health_score}}%</span>
-                <span class="outlook-label">Score</span>
+        <div style="margin: 2rem 0; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 1.5rem 0; display: flex; justify-content: space-around; text-align: center;">
+            <div style="flex: 1;">
+                <div style="font-size: 2.2rem; font-family: Georgia, serif; color: var(--accent-blue);">{{health_score}}%</div>
+                <div class="outlook-label">Health Score</div>
             </div>
-            <div class="outlook-item">
-                <span class="outlook-value">{{total_issues}}</span>
-                <span class="outlook-label">Issues</span>
+            <div style="flex: 1; border-left: 1px solid #eee;">
+                <div style="font-size: 2.2rem; font-family: Georgia, serif;">{{total_issues}}</div>
+                <div class="outlook-label">Total Issues</div>
             </div>
-            <div class="outlook-item">
-                <span class="outlook-value">{{pages_scanned}}</span>
-                <span class="outlook-label">Engines</span>
-            </div>
-            <div class="outlook-item">
-                <span class="outlook-value">{{active_engines}}/6</span>
-                <span class="outlook-label">Engines</span>
+            <div style="flex: 1; border-left: 1px solid #eee;">
+                <div style="font-size: 2.2rem; font-family: Georgia, serif;">{{pages_scanned}}</div>
+                <div class="outlook-label">Pages Scanned</div>
             </div>
         </div>
 
         <!-- CAP -->
-        <h2 style="margin-top: 4rem;">2. Consolidated Action Plan (CAP)</h2>
-        <p class="text-muted">The following table prioritizes critical remediation steps based on impact and frequency.</p>
+        <h2 id="cap" style="margin-top: 4rem;">2. Consolidated Action Plan (CAP)</h2>
+        <p class="text-muted">Remediation efforts should prioritize the following high-impact requirements. The CAP scores indicate a weighted priority based on issue severity and site-wide frequency.</p>
         
         <table class="cap-table">
             <thead>
@@ -242,40 +224,40 @@
                 <tr>
                     <td class="cap-index">{{index}}</td>
                     <td>
-                        <strong>{{message}}</strong><br>
+                        <div style="font-weight: bold; margin-bottom: 4px; word-wrap: break-word;">{{message}}</div>
                         <span style="font-size: 0.8rem; color: #777;">Reference: {{code}}</span>
                     </td>
-                    <td>{{engine}}</td>
-                    <td style="text-align: right;">{{page_count}} Pages</td>
+                    <td><span style="text-transform: capitalize;">{{engine_id}}</span></td>
+                    <td style="text-align: right; white-space: nowrap;">{{page_count}} Pages</td>
                 </tr>
                 {{/foreach}}
             </tbody>
         </table>
 
-        <h2 style="margin-top: 5rem;">3. Detailed Analysis Breakdown</h2>
-        <p class="text-muted">Comprehensive engine-by-engine analysis for a <strong>{{audience_label}}</strong> audience.</p>
+        <h2 id="details" style="margin-top: 5rem;">3. Detailed Analysis Breakdown</h2>
+        <p class="text-muted">A technical breakdown of all discovered issues, categorized by <strong>{{orientation_label}}</strong> and filtered for a <strong>{{audience_label}}</strong> perspective.</p>
 
         {{#foreach sections}}
         <div class="section-block">
-            <h3>{{section_title}}</h3>
+            <h3 id="section-{{@index}}">{{section_title}}</h3>
             {{#foreach issues}}
-            <div class="issue-block">
-                <div class="issue-header">
+            <div class="issue-block" style="border: none; border-bottom: 1px solid #eee; padding: 1.5rem 0;">
+                <div class="issue-header" style="border: none; margin-bottom: 1rem;">
                     <span class="badge {{#if is_error}}bg-danger{{/if}}{{^is_error}}bg-warning{{/if}}">
                         {{type}}
                     </span>
-                    <span class="issue-title" style="margin-left: 10px;">{{message}}</span>
+                    <span class="issue-title" style="margin-left: 10px; font-size: 1.2rem; vertical-align: middle;">{{message}}</span>
                 </div>
-                <div style="font-size: 0.85rem; color: #555; margin-top: 10px;">
+                <div style="font-size: 0.85rem; color: #555; margin-bottom: 1rem;">
                     <strong>CODE:</strong> {{code}} | 
                     <strong>WCAG:</strong> {{wcag}} | 
                     <strong>FAILS:</strong> {{total_count}}
                 </div>
-                {{#if help}}<div class="issue-help">{{help}}</div>{{/if}}
+                {{#if help}}<div class="issue-help" style="background: #fcfcfc; border-left: 2px solid #ddd;">{{help}}</div>{{/if}}
                 {{#if page_list_html}}
-                <div style="margin-top: 1rem; font-size: 0.9rem;">
+                <div style="margin-top: 1.5rem; font-size: 0.9rem;">
                     <strong>Affected Sample URLs:</strong><br>
-                    <div style="margin-top: 5px; color: #666; font-family: monospace;">{{page_list_html}}</div>
+                    <div style="margin-top: 8px; color: #666; font-family: 'Courier New', Courier, monospace; word-break: break-all; line-height: 1.4;">{{page_list_html}}</div>
                 </div>
                 {{/if}}
             </div>
@@ -284,7 +266,7 @@
         {{/foreach}}
 
         <div style="margin-top: 5rem; text-align: center; border-top: 1px solid var(--border-light); padding-top: 3rem; color: #999; font-size: 0.8rem; font-style: italic;">
-            End of Audit Report. Generated by FourCore SixCore Analysis Engine.
+            End of Audit Report. Generated by FourCore SixCore Analysis Engine. &copy; {{date}}
         </div>
     </div>
 </body>

@@ -133,9 +133,16 @@ async function processNextExportJob(phpBinary = 'php', nodeBinary = 'node') {
             const exportDir = path.resolve(__dirname, '../public/exports');
             if (!fs.existsSync(exportDir)) fs.mkdirSync(exportDir, { recursive: true });
 
-            const timestamp = Date.now();
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19); // YYYY-MM-DDTHH-mm-ss
             const ext = (job.format === 'pdf' ? 'pdf' : (job.format === 'word' ? 'docx' : (job.format === 'md' ? 'md' : 'html')));
-            const fileName = `${job.job_type}_${job.site_id}_${timestamp}.${ext}`;
+            
+            // "Audit - [SiteName] - [Orientation] - [Audience] - [DateTime].[ext]"
+            const siteNameClean = (job.site_name || 'Site').replace(/[^a-z0-9]/gi, '_');
+            const jobTypeClean = job.job_type.charAt(0).toUpperCase() + job.job_type.slice(1);
+            const orientationClean = (job.orientation === 'engine' || job.orientation === 'pillar' ? 'Engine' : 'Page');
+            const audienceClean = (job.audience || 'Management').charAt(0).toUpperCase() + (job.audience || 'Management').slice(1);
+            
+            const fileName = `${jobTypeClean} - ${siteNameClean} - ${orientationClean} - ${audienceClean} - ${timestamp}.${ext}`;
             const outPath = path.join(exportDir, fileName);
 
             if (job.format === 'html' || job.format === 'md') {
