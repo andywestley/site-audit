@@ -17,86 +17,87 @@ $pdo = $db->getPdo();
 
 $success = false;
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['action'])) {
-    $limit = (int) ($_POST['worker_limit'] ?? 10);
-    $maxScanner = (int) ($_POST['max_scanner_workers'] ?? 3);
-    $maxExporter = (int) ($_POST['max_exporter_workers'] ?? 1);
-    $delay = (int) ($_POST['scan_delay'] ?? 1);
-    $wcagLevel = $_POST['wcag_level'] ?? 'AA';
-    $bestPractices = (int) ($_POST['include_best_practices'] ?? 0);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    $action = $_POST['action'];
 
-    // Exclusions
-    $exclusions = [];
-    if (isset($_POST['exclude_docs'])) $exclusions = array_merge($exclusions, ['pdf','doc','docx','xls','xlsx','ppt','pptx']);
-    if (isset($_POST['exclude_images'])) $exclusions = array_merge($exclusions, ['jpg','jpeg','png','gif','svg','webp','ico','tif','tiff']);
-    if (isset($_POST['exclude_media'])) $exclusions = array_merge($exclusions, ['mp3','mp4','wav','avi','mov']);
-    if (isset($_POST['exclude_archives'])) $exclusions = array_merge($exclusions, ['zip','rar','7z','tar','gz']);
-    
-    // Custom
-    if (!empty($_POST['custom_exclusions'])) {
-        $custom = explode(',', $_POST['custom_exclusions']);
-        $custom = array_map('trim', $custom);
-        $custom = array_map('strtolower', $custom);
-        $exclusions = array_merge($exclusions, $custom);
-    }
-    
-    $exclusionString = implode(',', array_unique($exclusions));
-
-    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_limit', ?)")->execute([$limit]);
-    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('max_scanner_workers', ?)")->execute([$maxScanner]);
-    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('max_exporter_workers', ?)")->execute([$maxExporter]);
-    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('scan_delay', ?)")->execute([$delay]);
-    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('wcag_level', ?)")->execute([$wcagLevel]);
-    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('include_best_practices', ?)")->execute([$bestPractices]);
-    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('excluded_extensions', ?)")->execute([$exclusionString]);
-    
-    $logSize = (int) ($_POST['log_max_size'] ?? 5);
-    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('log_max_size', ?)")->execute([$logSize]);
-    
-    $nodePath = trim($_POST['node_binary_path'] ?? '');
-    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('node_binary_path', ?)")->execute([$nodePath]);
-    
-    $phpPath = trim($_POST['php_binary_path'] ?? '');
-    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('php_binary_path', ?)")->execute([$phpPath]);
-    
-    // Heuristic Thresholds
-    $tmplThresh = (int) ($_POST['template_threshold'] ?? 80);
-    $contThresh = (int) ($_POST['content_threshold'] ?? 10);
-    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('template_threshold', ?)")->execute([$tmplThresh]);
-    $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('content_threshold', ?)")->execute([$contThresh]);
-    
-    // Password Update
-    $pw = $_POST['new_password'] ?? '';
-    $cpw = $_POST['confirm_password'] ?? '';
-    if (!empty($pw)) {
-        if ($pw === $cpw) {
-            $auth = new \App\Auth($db); // Re-instantiate or assume autoloaded
-            // We assume session is active and username is set
-            $username = $_SESSION['username'] ?? 'admin';
-            if ($auth->changePassword($username, $pw)) {
-                $success = "Settings and password saved successfully.";
-            } else {
-                $error = "Failed to update password.";
-            }
-        } else {
-            $error = "Passwords do not match. Settings saved (except password).";
+    if ($action === 'config') {
+        // Exclusions
+        $exclusions = [];
+        if (isset($_POST['exclude_docs'])) $exclusions = array_merge($exclusions, ['pdf','doc','docx','xls','xlsx','ppt','pptx']);
+        if (isset($_POST['exclude_images'])) $exclusions = array_merge($exclusions, ['jpg','jpeg','png','gif','svg','webp','ico','tif','tiff']);
+        if (isset($_POST['exclude_media'])) $exclusions = array_merge($exclusions, ['mp3','mp4','wav','avi','mov']);
+        if (isset($_POST['exclude_archives'])) $exclusions = array_merge($exclusions, ['zip','rar','7z','tar','gz']);
+        
+        // Custom
+        if (!empty($_POST['custom_exclusions'])) {
+            $custom = explode(',', $_POST['custom_exclusions']);
+            $custom = array_map('trim', $custom);
+            $custom = array_map('strtolower', $custom);
+            $exclusions = array_merge($exclusions, $custom);
         }
-    } else {
-        $success = "Settings saved successfully.";
-    }
-}
+        
+        $exclusionString = implode(',', array_unique($exclusions));
+        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('excluded_extensions', ?)")->execute([$exclusionString]);
 
-// Handle Worker Repair
-$repairOutput = null;
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'repair_worker') {
-    set_time_limit(300); // Allow 5 minutes for NPM Install
-    $root = realpath(__DIR__ . '/../../'); // FIXED: Point to project root where package.json lives
-    $nodePath = '/opt/plesk/node/24/bin'; // Adjust based on server
-    $pathEnv = "export PATH=$nodePath:\$PATH;";
-    
-    $cmd = "cd $root && $pathEnv rm -rf node_modules package-lock.json && $pathEnv npm install 2>&1";
-    $repairOutput = shell_exec($cmd);
-    $success = "Worker repair command executed. Check output below.";
+        // Heuristic Thresholds
+        $tmplThresh = (int) ($_POST['template_threshold'] ?? 80);
+        $contThresh = (int) ($_POST['content_threshold'] ?? 10);
+        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('template_threshold', ?)")->execute([$tmplThresh]);
+        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('content_threshold', ?)")->execute([$contThresh]);
+
+        // Scan Criteria
+        $wcagLevel = $_POST['wcag_level'] ?? 'AA';
+        $bestPractices = (int) ($_POST['include_best_practices'] ?? 0);
+        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('wcag_level', ?)")->execute([$wcagLevel]);
+        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('include_best_practices', ?)")->execute([$bestPractices]);
+
+        $success = "General configuration saved.";
+    } elseif ($action === 'workers') {
+        $limit = (int) ($_POST['worker_limit'] ?? 10);
+        $maxScanner = (int) ($_POST['max_scanner_workers'] ?? 3);
+        $maxExporter = (int) ($_POST['max_exporter_workers'] ?? 1);
+        $delay = (int) ($_POST['scan_delay'] ?? 1);
+        $logSize = (int) ($_POST['log_max_size'] ?? 5);
+
+        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_limit', ?)")->execute([$limit]);
+        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('max_scanner_workers', ?)")->execute([$maxScanner]);
+        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('max_exporter_workers', ?)")->execute([$maxExporter]);
+        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('scan_delay', ?)")->execute([$delay]);
+        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('log_max_size', ?)")->execute([$logSize]);
+        
+        $nodePath = trim($_POST['node_binary_path'] ?? '');
+        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('node_binary_path', ?)")->execute([$nodePath]);
+        
+        $phpPath = trim($_POST['php_binary_path'] ?? '');
+        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('php_binary_path', ?)")->execute([$phpPath]);
+
+        $success = "Worker settings updated.";
+    } elseif ($action === 'password') {
+        // Password Update
+        $pw = $_POST['new_password'] ?? '';
+        $cpw = $_POST['confirm_password'] ?? '';
+        if (!empty($pw)) {
+            if ($pw === $cpw) {
+                $auth = new \App\Auth($db);
+                $username = $_SESSION['username'] ?? 'admin';
+                if ($auth->changePassword($username, $pw)) {
+                    $success = "Password updated successfully.";
+                } else {
+                    $error = "Failed to update password.";
+                }
+            } else {
+                $error = "Passwords do not match.";
+            }
+        }
+    } elseif ($action === 'repair_worker') {
+        set_time_limit(300);
+        $root = realpath(__DIR__ . '/../../');
+        $nodeBinPath = '/opt/plesk/node/24/bin';
+        $pathEnv = "export PATH=$nodeBinPath:\$PATH;";
+        $cmd = "cd $root && $pathEnv rm -rf node_modules package-lock.json && $pathEnv npm install 2>&1";
+        $repairOutput = shell_exec($cmd);
+        $success = "Worker repair command executed.";
+    }
 }
 
 // Handle Worker Debug Test
@@ -319,6 +320,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         <!-- TAB 1: CONFIGURATION (As Is) -->
                         <div class="tab-pane fade show active" id="config" role="tabpanel">
                             <form method="post">
+                                <input type="hidden" name="action" value="config">
                                 <h5>Global Exclusions</h5>
                                 <p class="text-muted small">Select file types to automatically exclude from all scans.</p>
                                 
@@ -358,37 +360,6 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                     <input type="text" name="custom_exclusions" class="form-control" placeholder="e.g. xml, css, js" value="<?= htmlspecialchars($settings['excluded_extensions'] ?? '') ?>">
                                 </div>
                                 
-                                <hr>
-                                <h5>The Quaternity: Worker & Insight Settings</h5>
-                                <p class="text-muted small">Configure how the background workers handle accessibility and quality audits.</p>
-                                <div class="mb-3">
-                                    <label class="form-label">Node Executable Path (Optional)</label>
-                                    <input type="text" name="node_binary_path" class="form-control" placeholder="e.g. /opt/plesk/node/24/bin/node" value="<?= htmlspecialchars($settings['node_binary_path'] ?? '') ?>">
-                                    <div class="form-text">Leave blank to attempt auto-detection. Specify full path if export fails.</div>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">PHP Executable Path (Optional)</label>
-                                    <input type="text" name="php_binary_path" class="form-control" placeholder="e.g. /usr/bin/php" value="<?= htmlspecialchars($settings['php_binary_path'] ?? '') ?>">
-                                    <div class="form-text">Required if 'php' command is not found by web server.</div>
-                                </div>
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Batch Limit (per worker run)</label>
-                                        <input type="number" name="worker_limit" class="form-control" value="<?= $settings['worker_limit'] ?>" min="1" max="100">
-                                        <div class="form-text">Pages processed per worker instance.</div>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label class="form-label">Scan Delay (sec)</label>
-                                        <input type="number" name="scan_delay" class="form-control" value="<?= $settings['scan_delay'] ?>" min="0" max="10">
-                                    </div>
-                                    <div class="col-md-12 mb-3">
-                                        <label class="form-label">Max Log Size (MB)</label>
-                                        <div class="input-group">
-                                            <input type="number" name="log_max_size" class="form-control" value="<?= $settings['log_max_size'] ?>" min="1" max="100">
-                                            <span class="input-group-text">MB</span>
-                                        </div>
-                                        <div class="form-text">Logs larger than this will be rotated (renamed to .bak) automatically.</div>
-                                    </div>
                                 </div>
                                 
                                 <hr>
@@ -437,8 +408,22 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         <!-- TAB: WORKERS -->
                         <div class="tab-pane fade" id="workers" role="tabpanel">
                             <form method="post">
+                                <input type="hidden" name="action" value="workers">
                                 <h5>Worker Orchestration</h5>
                                 <p class="text-muted small">Configure concurrency limits for scanners and exporters. These are global limits across the system.</p>
+
+                                <div class="row mb-4">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold small text-uppercase">Node Executable Path</label>
+                                        <input type="text" name="node_binary_path" class="form-control" placeholder="e.g. /usr/bin/node" value="<?= htmlspecialchars($settings['node_binary_path'] ?? '') ?>">
+                                        <div class="form-text extra-small">Specify full path if 'node' command is not in path.</div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold small text-uppercase">PHP Executable Path</label>
+                                        <input type="text" name="php_binary_path" class="form-control" placeholder="e.g. /usr/bin/php" value="<?= htmlspecialchars($settings['php_binary_path'] ?? '') ?>">
+                                        <div class="form-text extra-small">Required if background scripts fail to launch.</div>
+                                    </div>
+                                </div>
                                 
                                 <div class="row mb-4">
                                     <div class="col-md-6">
@@ -467,10 +452,31 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                     </div>
                                 </div>
 
+                                <div class="row mb-4">
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label fw-bold small text-uppercase">Batch Limit</label>
+                                        <input type="number" name="worker_limit" class="form-control" value="<?= $settings['worker_limit'] ?>" min="1" max="100">
+                                        <div class="form-text extra-small">Pages per scanner instance.</div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label fw-bold small text-uppercase">Scan Delay (sec)</label>
+                                        <input type="number" name="scan_delay" class="form-control" value="<?= $settings['scan_delay'] ?>" min="0" max="10">
+                                        <div class="form-text extra-small">Pause between pages.</div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label fw-bold small text-uppercase">Max Log Size</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="number" name="log_max_size" class="form-control" value="<?= $settings['log_max_size'] ?>" min="1" max="100">
+                                            <span class="input-group-text px-2">MB</span>
+                                        </div>
+                                        <div class="form-text extra-small">Auto-rotate logs at this size.</div>
+                                    </div>
+                                </div>
+
                                 <div class="alert alert-info small d-flex align-items-center">
                                     <i class="bi bi-info-circle-fill fs-4 me-3"></i>
                                     <div>
-                                        <strong>Note on Parallelism:</strong> Scanners and Exporters run in separate pools. Increasing these limits requires sufficient server RAM (approx 500MB per active scanner).
+                                        <strong>Note on Parallelism:</strong> Scanners and Exporters run in separate pools. Increasing these limits requires sufficient server RAM (approx 500MB+ per active scanner).
                                     </div>
                                 </div>
 

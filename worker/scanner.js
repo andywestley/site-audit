@@ -220,7 +220,9 @@ class Scanner {
 
                         // 3. Settling Phase (Motion, Vanishing Content)
                         // 4.5 seconds to ensure we catch 2.5s motion and 4s vanishing toasts
-                        await new Promise(r => setTimeout(r, 4500));
+                        const baseSettling = 4500;
+                        const addedDelay = (options.scanDelay || 0) * 1000;
+                        await new Promise(r => setTimeout(r, baseSettling + addedDelay));
 
                     } catch (workoutErr) {
                         logger.warn(`Interactivity workout failed: ${workoutErr.message}`);

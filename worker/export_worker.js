@@ -29,6 +29,9 @@ async function run() {
 
     // Assignment: 1 slot for exports (can be increased via settings if needed)
     const maxWorkers = parseInt(await db.getSetting('max_exporter_workers', 1));
+    const phpBinary = await db.getSetting('php_binary_path', 'php');
+    const nodeBinary = await db.getSetting('node_binary_path', 'node');
+
     const claimRes = await db.claimWorkerSlot(hostname, maxWorkers, 'exporter');
 
     if (!claimRes) {
@@ -66,7 +69,7 @@ async function run() {
                 break;
             }
 
-            const processed = await processNextExportJob();
+            const processed = await processNextExportJob(phpBinary, nodeBinary);
             if (processed) {
                 idleCycles = 0;
             } else {
@@ -92,7 +95,7 @@ async function run() {
     process.exit(0);
 }
 
-async function processNextExportJob() {
+async function processNextExportJob(phpBinary = 'php', nodeBinary = 'node') {
     try {
         const job = await db.getQueuedExportJob();
         if (!job) return false;
@@ -114,7 +117,7 @@ async function processNextExportJob() {
             
             await db.updateExportProgress(job.id, `Stage 1/${totalStages}: Rendering report content...`);
             const renderScript = path.resolve(__dirname, '../bin/render_report.php');
-            const cmdRender = `php ${renderScript} --job_id=${job.id}`;
+            const cmdRender = `${phpBinary} ${renderScript} --job_id=${job.id}`;
             const { stdout, stderr } = await execAsync(cmdRender);
             const htmlContent = stdout;
 
@@ -146,7 +149,7 @@ async function processNextExportJob() {
                 const formatLabel = job.format === 'pdf' ? "PDF" : "Word";
                 await db.updateExportProgress(job.id, `Stage 2/${totalStages}: Converting to ${formatLabel} document...`);
 
-                const cmdConvert = `node ${scriptPath} ${tempHtml} ${outPath}`;
+                const cmdConvert = `${nodeBinary} ${scriptPath} ${tempHtml} ${outPath}`;
 
                 try {
                     await execAsync(cmdConvert);

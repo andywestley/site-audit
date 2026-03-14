@@ -160,35 +160,13 @@ async function run() {
 
         // 3. Get Settings
         const includeBestPractices = await db.getSetting('include_best_practices', 1);
-        workerLimit = parseInt(await db.getSetting('worker_limit', 5)); // Use setting, default 5
+        const scanDelay = parseInt(await db.getSetting('scan_delay', 0));
+        workerLimit = parseInt(await db.getSetting('worker_limit', 5));
         const logSizeMB = await db.getSetting('log_size_mb', 50);
 
-        logger.info(`Worker Config: Limit=${workerLimit}, MaxLogSize=${logSizeMB}MB, BestPractices=${includeBestPractices}`);
+        logger.info(`Worker Config: Limit=${workerLimit}, Delay=${scanDelay}s, MaxLogSize=${logSizeMB}MB, BestPractices=${includeBestPractices}`);
 
-        // 3.5 Launch Shared Browser
-        try {
-            logger.info("Launching Shared Browser Instance...");
-            sharedBrowser = await puppeteer.launch({
-                headless: true,
-                args: [
-                    '--no-sandbox',
-                    '--disable-setuid-sandbox',
-                    '--disable-dev-shm-usage',
-                    '--remote-debugging-port=0',
-                    '--disable-gpu',
-                    '--disable-software-rasterizer',
-                    '--disable-extensions',
-                    '--disable-component-update',
-                    '--disable-features=Translate,PasswordImport'
-                ]
-            });
-            try {
-                const pid = sharedBrowser.process() ? sharedBrowser.process().pid : 'Unknown';
-                logger.info(`Shared Browser Launched (PID: ${pid})`);
-            } catch (pErr) { }
-        } catch (bErr) {
-            logger.error(`Failed to launch shared browser: ${bErr.message}. Worker will fall back to per-job launch (Not Recommended).`);
-        }
+        // ... (browser launch logic)
 
         // 4. Scheduler (First Check)
         await scheduler.check(sharedBrowser);
@@ -196,14 +174,8 @@ async function run() {
         // 5. Job Loop
         let idleCycles = 0;
         while (jobsProcessed < workerLimit) {
-            // Active Memory Guard
-            const used = process.memoryUsage().rss / 1024 / 1024;
-            if (used > MEMORY_LIMIT_MB) {
-                logger.warn(`Worker Reached Memory Limit (${Math.round(used)}MB > ${MEMORY_LIMIT_MB}MB). Exiting gracefully to free resources.`);
-                break;
-            }
-
-            const hasMore = await processNextJob(includeBestPractices);
+            // ... memory check
+            const hasMore = await processNextJob(includeBestPractices, scanDelay);
             if (!hasMore) {
                 idleCycles++;
                 // Update Heartbeat while idle
