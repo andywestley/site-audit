@@ -61,51 +61,90 @@ document.addEventListener('DOMContentLoaded', function() {
       </div>
       <div class="modal-body p-4">
         <div class="d-flex align-items-center justify-content-center mb-4">
-             <div class="display-1 fw-bold text-dark"><?= $unifiedScore['score'] ?></div>
+             <div class="display-1 fw-bold text-dark"><?= $unifiedResults['score'] ?? 'N/A' ?></div>
              <div class="ms-3 text-start border-start ps-3">
                  <div class="small fw-bold text-uppercase text-muted">Combined Score</div>
-                 <div class="badge bg-secondary"><?= $unifiedScore['label'] ?></div>
+                 <div class="badge bg-secondary"><?= $unifiedResults['label'] ?? 'Unknown' ?></div>
              </div>
         </div>
         <h6 class="border-bottom pb-2 mb-3">Formula Breakdown</h6>
-        <div class="row g-4 text-center">
+        <div class="row g-3 text-center">
             <div class="col-md-4">
-                <div class="card bg-white border-success h-100">
-                    <div class="card-header bg-success text-white fw-bold">Static Page Compliance (60%)</div>
-                    <div class="card-body">
-                        <div class="display-6"><?= $staticStats['score'] ?></div>
-                        <small>Compliance Breadth</small>
+                <div class="card bg-white border-danger h-100">
+                    <div class="card-header bg-danger text-white fw-bold">Static Compliance (30%)</div>
+                    <div class="card-body py-2">
+                        <div class="h3 mb-0"><?= $unifiedResults['static_score'] ?></div>
+                        <small class="text-muted">Standard Audit</small>
                     </div>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="card bg-white border-warning h-100">
-                    <div class="card-header bg-warning text-dark fw-bold">Interaction heuristics (20%)</div>
-                    <div class="card-body">
-                        <?php if ($unifiedScore['heuristic_score'] !== null): ?>
-                            <div class="display-6"><?= $unifiedScore['heuristic_score'] ?></div>
-                            <small>Pattern Stability</small>
+                    <div class="card-header bg-warning text-dark fw-bold">Heuristics (15%)</div>
+                    <div class="card-body py-2">
+                        <?php if ($unifiedResults['heuristic_score'] !== null): ?>
+                            <div class="h3 mb-0"><?= $unifiedResults['heuristic_score'] ?></div>
+                            <small class="text-muted">Pattern Analysis</small>
                         <?php else: ?>
-                            <div class="text-muted italic py-2">Untested</div>
+                            <div class="text-muted italic small py-1">Untested</div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-white border-success h-100">
+                    <div class="card-header bg-success text-white fw-bold">User Journeys (15%)</div>
+                    <div class="card-body py-2">
+                        <?php if ($unifiedResults['journey_score'] !== null): ?>
+                            <div class="h3 mb-0"><?= $unifiedResults['journey_score'] ?></div>
+                            <small class="text-muted">Flow Depth</small>
+                        <?php else: ?>
+                            <div class="text-muted italic small py-1">Untested</div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-white border-info h-100">
+                    <div class="card-header bg-info text-dark fw-bold">Metadata & Social (15%)</div>
+                    <div class="card-body py-2">
+                        <?php if ($unifiedResults['metadata_score'] !== null): ?>
+                            <div class="h3 mb-0"><?= $unifiedResults['metadata_score'] ?></div>
+                            <small class="text-muted">SEO/Rich Results</small>
+                        <?php else: ?>
+                            <div class="text-muted italic small py-1">Untested</div>
                         <?php endif; ?>
                     </div>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="card bg-white border-primary h-100">
-                    <div class="card-header bg-primary text-white fw-bold">User journey analysis (20%)</div>
-                    <div class="card-body">
-                        <?php if ($unifiedScore['journey_score'] !== null): ?>
-                            <div class="display-6"><?= $unifiedScore['journey_score'] ?></div>
-                            <small>Critical Flow Depth</small>
+                    <div class="card-header bg-primary text-white fw-bold">Content Insights (15%)</div>
+                    <div class="card-body py-2">
+                        <?php if ($unifiedResults['content_score'] !== null): ?>
+                            <div class="h3 mb-0"><?= $unifiedResults['content_score'] ?></div>
+                            <small class="text-muted">Quality/Readability</small>
                         <?php else: ?>
-                            <div class="text-muted italic py-2">Untested</div>
+                            <div class="text-muted italic small py-1">Untested</div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-white border-dark h-100">
+                    <div class="card-header bg-dark text-white fw-bold">Insights (10%)</div>
+                    <div class="card-body py-2">
+                        <?php if ($unifiedResults['insights_score'] !== null): ?>
+                            <div class="h3 mb-0"><?= $unifiedResults['insights_score'] ?></div>
+                            <small class="text-muted">Lighthouse</small>
+                        <?php else: ?>
+                            <div class="text-muted italic small py-1">Untested</div>
                         <?php endif; ?>
                     </div>
                 </div>
             </div>
         </div>
-        <?php if ($unifiedScore['heuristic_score'] !== null || $unifiedScore['journey_score'] !== null): ?>
+        <?php if ((isset($unifiedResults['heuristic_score']) && $unifiedResults['heuristic_score'] !== null) || (isset($unifiedResults['journey_score']) && $unifiedResults['journey_score'] !== null)): ?>
             <div class="alert alert-warning mt-4 d-flex align-items-start border">
                 <i class="bi bi-shield-lock-fill fs-4 me-3 text-warning"></i>
                 <div>

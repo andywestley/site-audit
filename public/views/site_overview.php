@@ -88,7 +88,7 @@
                                         <?= $totalPages ?> Pages / <?= $journeySnapshot['total_pages'] ?? 0 ?> Journeys
                                     </td>
                                     <td class="text-center pe-4 py-3">
-                                        <span class="badge bg-info">Trinity v2.2</span>
+                                        <span class="badge bg-info" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#compositeScoreModal">Trinity v2.2</span>
                                     </td>
                                 </tr>
                             </tfoot>
@@ -133,11 +133,19 @@
                         </div>
                         
                         <div class="d-flex justify-content-between mb-1">
-                            <span>Journey/Heuristics</span>
-                            <span class="fw-bold">30%</span>
+                            <span>Interactive Heuristics</span>
+                            <span class="fw-bold">15%</span>
                         </div>
                         <div class="progress mb-2" style="height: 6px;">
-                            <div class="progress-bar bg-warning" style="width: 30%"></div>
+                            <div class="progress-bar bg-warning" style="width: 15%"></div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>User Journeys</span>
+                            <span class="fw-bold">15%</span>
+                        </div>
+                        <div class="progress mb-2" style="height: 6px;">
+                            <div class="progress-bar bg-success" style="width: 15%"></div>
                         </div>
                         
                         <div class="d-flex justify-content-between mb-1">
