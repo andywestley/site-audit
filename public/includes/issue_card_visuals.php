@@ -273,7 +273,7 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
         <div class="issue-viewport-container border rounded overflow-hidden shadow-sm" style="height: 300px; position: relative; background: #f8f9fa;">
             <div class="issue-pan-zoom-target" style="position: absolute; width: <?= 100 * $zoom ?>%; height: auto; left: 50%; top: 50%; transform: translate(-<?= $offX ?>%, -<?= $offY ?>%); transition: transform 0.3s ease;">
                 <img src="<?= $screenshotPath ?>" alt="Issue Context" style="width: 100%; display: block;">
-                <div style="position: absolute; left: <?= $l ?>%; top: <?= $t ?>%; width: <?= $w ?>%; height: <?= $h ?>%; border: 4px solid #dc3545; background-color: rgba(220, 53, 69, 0.15); box-shadow: 0 0 0 10000px rgba(0,0,0,0.4); pointer-events: none; box-sizing: border-box;"></div>
+                <div style="position: absolute; left: <?= $l ?>%; top: <?= $t ?>%; width: <?= $w ?>%; height: <?= $h ?>%; border: 4px solid #dc3545; background-color: rgba(220, 53, 69, 0.1); box-shadow: 0 0 0 10000px rgba(0,0,0,0.25); pointer-events: none; box-sizing: border-box;"></div>
                 
                 <?php if ($code === 'target-size' || $code === 'target-size-minimum'): 
                     $targetPx = ($code === 'target-size') ? 44 : 24;
@@ -289,9 +289,38 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
                     </div>
                 <?php endif; ?>
             </div>
-            <a href="<?= $screenshotPath ?>" target="_blank" class="btn btn-sm btn-light position-absolute top-0 end-0 m-2 shadow-sm">
+            <!-- Fullscreen Button triggers Modal -->
+            <button type="button" class="btn btn-sm btn-light position-absolute top-0 end-0 m-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modal-visual-<?= $uniqueId ?>">
                 <i class="bi bi-fullscreen"></i>
-            </a>
+            </button>
+        </div>
+
+        <!-- Visual Location Modal -->
+        <div class="modal fade" id="modal-visual-<?= $uniqueId ?>" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg">
+                    <div class="modal-header bg-dark text-white border-bottom-0">
+                        <h5 class="modal-title h6 text-uppercase fw-bold"><i class="bi bi-eye me-2"></i> Full Visual Context</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-0 bg-light">
+                        <div class="position-relative overflow-auto" style="max-height: 80vh;">
+                            <img src="<?= $screenshotPath ?>" alt="Full Screenshot" style="display: block; width: 100%; height: auto;">
+                            <!-- Highlight Overlay (No Zoom, lower shadow for clarity) -->
+                            <div style="position: absolute; left: <?= $l ?>%; top: <?= $t ?>%; width: <?= $w ?>%; height: <?= $h ?>%; border: 4px solid #dc3545; background-color: rgba(220, 53, 69, 0.1); box-shadow: 0 0 0 10000px rgba(0,0,0,0.3); pointer-events: none; box-sizing: border-box;"></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-white border-top-0 py-2">
+                        <div class="text-muted small me-auto">
+                            <i class="bi bi-info-circle me-1"></i> Showing exact location on the full page container.
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                        <a href="<?= $screenshotPath ?>" target="_blank" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-download me-1"></i> Download Raw
+                        </a>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
