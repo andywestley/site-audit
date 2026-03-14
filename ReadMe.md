@@ -165,7 +165,7 @@ To prevent "alert fatigue" during user journeys, the scanner employs sophisticat
 
 ### The SixCore Analysis Model
 
-The tool employs a six-pillared approach ("SixCore") to ensure comprehensive coverage, combining static code analysis, dynamic behavioral testing, exploratory discovery, and cognitive language analysis.
+The tool employs a six-engine approach ("SixCore") to ensure comprehensive coverage, combining static code analysis, dynamic behavioral testing, exploratory discovery, and cognitive language analysis.
 
 #### 1. Static Page Compliance (Breadth)
 *   **Method**: Crawls public pages and parses the DOM state.
@@ -201,7 +201,7 @@ The tool employs a six-pillared approach ("SixCore") to ensure comprehensive cov
 
 ### Scoring Algorithm (The "Composite Score")
 
-The final score is a weighted average of these three pillars (configurable), prioritizing the **Static Score (60%)** as the baseline, with **Journey (20%)** and **Exploratory (20%)** scores rewarding functional robustness and interactivity.
+The final score is a weighted average of these three engines (configurable), prioritizing the **Static Score (60%)** as the baseline, with **Journey (20%)** and **Exploratory (20%)** scores rewarding functional robustness and interactivity.
 
 #### 1. Component Scoring (Smart Density)
 Both Static and Interactive analyses produce a score (0-100) based on three factors:

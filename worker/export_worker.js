@@ -14,6 +14,8 @@ const { exec } = require('child_process');
 const { promisify } = require('util');
 const execAsync = promisify(exec);
 
+const MAX_BUFFER = 100 * 1024 * 1024; // 100MB for large reports
+
 const IDLE_TIMEOUT_CYCLES = 12; // Exit after 60s idle (12 * 5s) to support cron recycling
 const MEMORY_LIMIT_MB = 800;
 
@@ -118,7 +120,7 @@ async function processNextExportJob(phpBinary = 'php', nodeBinary = 'node') {
             await db.updateExportProgress(job.id, `Stage 1/${totalStages}: Rendering report content...`);
             const renderScript = path.resolve(__dirname, '../bin/render_report.php');
             const cmdRender = `${phpBinary} ${renderScript} --job_id=${job.id}`;
-            const { stdout, stderr } = await execAsync(cmdRender);
+            const { stdout, stderr } = await execAsync(cmdRender, { maxBuffer: MAX_BUFFER });
             const htmlContent = stdout;
 
             if (stderr) logger.warn(`Render StdErr: ${stderr}`);
@@ -152,7 +154,7 @@ async function processNextExportJob(phpBinary = 'php', nodeBinary = 'node') {
                 const cmdConvert = `${nodeBinary} ${scriptPath} ${tempHtml} ${outPath}`;
 
                 try {
-                    await execAsync(cmdConvert);
+                    await execAsync(cmdConvert, { maxBuffer: MAX_BUFFER });
                 } catch (convErr) {
                     logger.error(`Conversion failed: ${convErr.message}`);
                     throw new Error(`Document conversion failed (${formatLabel}). Check if Puppeteer/Pandoc is installed correctly.`);

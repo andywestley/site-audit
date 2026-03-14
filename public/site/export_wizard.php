@@ -35,7 +35,7 @@ require __DIR__ . '/../views/section_header.php';
                         <input type="hidden" name="id" value="<?= $site_id ?>">
 
                         <!-- 1. ENGINE SELECTION -->
-                        <h5 class="fw-bold mb-3"><i class="bi bi-cpu me-2"></i>1. Analysis Pillars</h5>
+                        <h5 class="fw-bold mb-3"><i class="bi bi-cpu me-2"></i>1. Analysis Engines</h5>
                         <p class="text-muted small">Select the analysis engines to include in this report.</p>
                         
                         <div class="row g-3 mb-4">
@@ -66,10 +66,10 @@ require __DIR__ . '/../views/section_header.php';
                         <!-- 2. ORIENTATION -->
                         <h5 class="fw-bold mb-3"><i class="bi bi-layout-text-sidebar-reverse me-2"></i>2. Report Orientation</h5>
                         <div class="btn-group w-100 mb-4" role="group">
-                            <input type="radio" class="btn-check" name="orientation" id="orient_pillar" value="pillar" checked>
-                            <label class="btn btn-outline-primary p-3" for="orient_pillar">
+                            <input type="radio" class="btn-check" name="orientation" id="orient_engine" value="engine" checked>
+                            <label class="btn btn-outline-primary p-3" for="orient_engine">
                                 <i class="bi bi-columns-gap d-block fs-4 mb-2"></i>
-                                <strong>Pillar-by-Pillar</strong>
+                                <strong>Engine-by-Engine</strong>
                                 <div class="small opacity-75">Group issues by Engine (Agency standard)</div>
                             </label>
 
@@ -151,43 +151,6 @@ require __DIR__ . '/../views/section_header.php';
             </div>
         </div>
     </div>
-<!-- Progress Modal -->
-<div class="modal fade" id="exportModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <!-- Close button for user control -->
-            <button type="button" class="btn-close position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
-            
-            <div class="modal-body p-5 text-center">
-                <div id="exportLoader">
-                    <div class="spinner-border text-primary mb-4" style="width: 3rem; height: 3rem;" role="status"></div>
-                    <h4 class="fw-bold">Generating Report</h4>
-                    <p class="text-muted">Preparing report content and assets...</p>
-                    <button type="button" class="btn btn-sm btn-outline-secondary mt-3" data-bs-dismiss="modal">Run in Background</button>
-                </div>
-
-                <div id="exportSuccess" style="display: none;">
-                    <div class="mb-4 text-success display-1"><i class="bi bi-check-circle-fill"></i></div>
-                    <h4 class="fw-bold">Export Complete!</h4>
-                    <p class="text-muted">Your document is ready for download.</p>
-                    <div class="d-grid gap-2 mt-4">
-                        <a href="#" id="downloadBtn" class="btn btn-primary btn-lg" target="_blank">Download Now</a>
-                        <button type="button" class="btn btn-link text-muted" data-bs-dismiss="modal">Close</button>
-                    </div>
-                </div>
-
-                <div id="exportError" style="display: none;">
-                    <div class="mb-4 text-danger display-1"><i class="bi bi-exclamation-circle-fill"></i></div>
-                    <h4 class="fw-bold">Export Failed</h4>
-                    <p class="text-muted" id="errorMsg">An error occurred during report generation.</p>
-                    <div class="d-grid gap-2 mt-4">
-                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {

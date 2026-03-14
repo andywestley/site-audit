@@ -377,7 +377,11 @@ class WorkerRepository {
             WHERE ej.status IN ('queued', 'processing')
             ORDER BY ej.created_at DESC
         ");
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $jobs = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($jobs as &$job) {
+            if (isset($job['engines'])) $job['engines'] = json_decode($job['engines'], true);
+        }
+        return $jobs;
     }
 
     /**
@@ -394,7 +398,11 @@ class WorkerRepository {
         ");
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
         $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $jobs = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($jobs as &$job) {
+            if (isset($job['engines'])) $job['engines'] = json_decode($job['engines'], true);
+        }
+        return $jobs;
     }
 
     /**

@@ -145,7 +145,7 @@ try {
 
         // --- Sections ---
         $templateSections = [];
-        if ($orientation === 'pillar') {
+        if ($orientation === 'engine' || $orientation === 'pillar') {
             $grouped = [];
             foreach ($allIssues as $i) { $grouped[$i['engine']][] = $i; }
             foreach ($grouped as $name => $issues) {
@@ -184,7 +184,7 @@ try {
             'health_score' => $snap['score'] ?? 0,
             'total_issues' => $snap['total_issues'] ?? 0,
             'pages_scanned' => $snap['total_pages'] ?? 0,
-            'active_pillars' => count($selectedEngines),
+            'active_engines' => count($selectedEngines),
             'compliance_status' => ($snap['total_issues'] == 0) ? 'Fully' : 'Partially',
             'audit_target' => "WCAG $targetV $targetL",
             'orientation_label' => strtoupper($orientation),

@@ -26,7 +26,7 @@ class ExportRepository {
             ':site_id' => $data['site_id'],
             ':engines' => isset($data['engines']) ? json_encode($data['engines']) : '[]',
             ':format' => $data['format'],
-            ':orientation' => $data['orientation'] ?? 'pillar',
+            ':orientation' => $data['orientation'] ?? 'engine',
             ':audience' => $data['audience'] ?? 'management',
             ':job_type' => $data['job_type'] ?? 'audit'
         ]);

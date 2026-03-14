@@ -12,7 +12,7 @@ The current site health is **{{compliance_status}} Compliant** against **{{audit
 | **Health Score** | {{health_score}}% |
 | **Total Issues** | {{total_issues}} |
 | **Pages Scanned** | {{pages_scanned}} |
-| **Active Pillars** | {{active_pillars}}/6 |
+| **Active Engines** | {{active_engines}}/6 |
 
 ---
 
@@ -21,7 +21,7 @@ The following items have been prioritized based on impact and volume.
 
 {{#foreach cap}}
 ### {{index}}. {{message}}
-- **Pillar:** {{engine}}
+- **Engine:** {{engine}}
 - **Issue Code:** `{{code}}`
 - **Impact:** {{page_count}} Pages / {{total_count}} Instances
 {{/foreach}}

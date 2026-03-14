@@ -27,8 +27,20 @@ if (!url || !outputPath) {
 
         const page = await browser.newPage();
 
-        // Go to URL
-        await page.goto(url, { waitUntil: 'networkidle0' });
+        // Go to URL - Handle local file paths robustly
+        let finalUrl = url;
+        if (!url.startsWith('http') && !url.startsWith('file://')) {
+            // If it's an absolute path, prepend file://
+            if (path.isAbsolute(url)) {
+                finalUrl = 'file://' + url;
+            } else {
+                // If it's relative, make it absolute first
+                finalUrl = 'file://' + path.resolve(url);
+            }
+        }
+
+        console.log(`Navigating to: ${finalUrl}`);
+        await page.goto(finalUrl, { waitUntil: 'networkidle0' });
 
         // Ensure styling is forced for print if needed, though pure CSS media queries usually handle it.
         await page.emulateMediaType('print');

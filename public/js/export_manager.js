@@ -131,7 +131,7 @@ window.ExportManager = {
 
                     data.jobs.forEach(job => {
                         const div = document.createElement('div');
-                        div.className = 'export-item list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3';
+                        div.className = 'export-item list-group-item list-group-item-action py-3';
 
                         let statusColor = 'text-warning';
                         let icon = 'bi-clock-history';
@@ -153,22 +153,40 @@ window.ExportManager = {
                         const createdStr = this.formatDateTime(job.created_at);
                         const completedStr = job.completed_at ? this.formatDateTime(job.completed_at) : (job.status === 'processing' ? 'Processing...' : 'Pending');
 
+                        const engines = Array.isArray(job.engines) ? job.engines.join(', ') : 'All Engines';
+                        const orientation = (job.orientation === 'engine' || job.orientation === 'pillar' ? 'Engine' : 'Page') + '-by-' + (job.orientation === 'engine' || job.orientation === 'pillar' ? 'Engine' : 'Page');
+
                         div.innerHTML = `
-                            <div class="d-flex align-items-center" style="max-width: 70%;">
-                                <div class="me-3 fs-4 ${statusColor}">
-                                    <i class="bi ${icon}"></i>
-                                </div>
-                                <div class="text-truncate">
-                                    <div class="fw-bold">${typeLabel} (${formatLabel})</div>
-                                    <div class="extra-small text-muted">
-                                        <span title="Created"><i class="bi bi-plus-circle me-1"></i>${createdStr}</span>
-                                        <span class="ms-2" title="Finished"><i class="bi bi-flag-fill me-1"></i>${completedStr}</span>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center" style="max-width: 70%;">
+                                    <div class="me-3 fs-4 ${statusColor}">
+                                        <i class="bi ${icon}"></i>
+                                    </div>
+                                    <div class="text-truncate">
+                                        <div class="fw-bold">${typeLabel} (${formatLabel})</div>
+                                        <div class="extra-small text-muted">
+                                            <span title="Created"><i class="bi bi-plus-circle me-1"></i>${createdStr}</span>
+                                            <span class="ms-2" title="Finished"><i class="bi bi-flag-fill me-1"></i>${completedStr}</span>
+                                            <button class="btn btn-link btn-xs p-0 ms-2 text-decoration-none extra-small" type="button" data-bs-toggle="collapse" data-bs-target="#wizJobDetails_${job.id}">
+                                                Details
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
+                                <div class="d-flex gap-2 align-items-center">
+                                    ${job.status === 'completed' ? `<a href="/${job.output_file}" target="_blank" class="btn btn-sm btn-success px-3 shadow-sm"><i class="bi bi-download me-1"></i>Download</a>` : ''}
+                                    ${job.status === 'error' ? `<button onclick="window.location.href='/monitor/exports.php'" class="btn btn-sm btn-outline-danger py-1">View Error</button>` : ''}
+                                </div>
                             </div>
-                            <div class="d-flex gap-2 align-items-center">
-                                ${job.status === 'completed' ? `<a href="/${job.output_file}" target="_blank" class="btn btn-sm btn-success px-3 shadow-sm"><i class="bi bi-download me-1"></i>Download</a>` : ''}
-                                ${job.status === 'error' ? `<button onclick="window.location.href='/monitor/exports.php'" class="btn btn-sm btn-outline-danger py-1">View Error</button>` : ''}
+                            <div class="collapse mt-2" id="wizJobDetails_${job.id}">
+                                <div class="p-2 bg-light border rounded extra-small">
+                                    <div class="row g-2">
+                                        <div class="col-6"><strong>Engines:</strong> ${engines}</div>
+                                        <div class="col-6"><strong>Orientation:</strong> ${orientation}</div>
+                                        <div class="col-6"><strong>Audience:</strong> ${job.audience}</div>
+                                        <div class="col-6"><strong>Status:</strong> ${job.status.toUpperCase()}</div>
+                                    </div>
+                                </div>
                             </div>
                         `;
                         parent.appendChild(div);
