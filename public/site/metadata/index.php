@@ -43,8 +43,8 @@ foreach ($historyData as $h) {
 
 if (!empty($historyData)) {
     $chartDatasets = [
-        ['label' => 'Score', 'data' => $dataScore, 'borderColor' => '#6f42c1', 'backgroundColor' => 'rgba(111, 66, 193, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 3, 'pointRadius' => 0],
-        ['label' => 'Instances', 'data' => $dataTotal, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(33, 37, 41, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => true],
+        ['label' => 'Score', 'data' => $dataScore, 'borderColor' => '#6610f2', 'backgroundColor' => 'rgba(102, 16, 242, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 3, 'pointRadius' => 0],
+        ['label' => 'Instances', 'data' => $dataTotal, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => true],
         ['label' => 'Unique', 'data' => $dataUnique, 'borderColor' => '#fd7e14', 'borderDash' => [5, 5], 'tension' => 0.1, 'yAxisID' => 'y1']
     ];
 }

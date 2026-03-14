@@ -57,6 +57,9 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
         
         /* Custom Colors */
         .bg-purple { background-color: #6f42c1 !important; }
+        .bg-indigo { background-color: #6610f2 !important; }
+        .bg-teal   { background-color: #20c997 !important; }
+        .bg-orange { background-color: #fd7e14 !important; }
     </style>
     <script src="/js/export_manager.js"></script>
     <script>document.addEventListener('DOMContentLoaded', () => ExportManager.init());</script>

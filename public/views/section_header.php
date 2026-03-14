@@ -32,15 +32,15 @@ $engineBranding = [
         'desc' => 'A comprehensive list of all scanned pages and their multi-engine issue breakdown.'
     ],
     'issues' => [
-        'bg' => 'bg-danger',
+        'bg' => 'bg-orange',
         'text' => 'text-white',
         'icon' => 'bi-exclamation-triangle',
         'label' => 'Issues',
         'desc' => 'Detailed breakdown of accessibility failures grouped by WCAG criteria.'
     ],
     'journeys' => [
-        'bg' => 'bg-info',
-        'text' => 'text-dark',
+        'bg' => 'bg-teal',
+        'text' => 'text-white',
         'icon' => 'bi-diagram-3-fill',
         'label' => 'Journey accessibility',
         'desc' => 'Interactive flow analysis ensuring complex user tasks remain accessible.'
@@ -60,14 +60,14 @@ $engineBranding = [
         'desc' => 'Optimisation, SEO, and performance audits that improve overall interaction hygiene.'
     ],
     'metadata' => [
-        'bg' => 'bg-purple',
+        'bg' => 'bg-indigo',
         'text' => 'text-white',
         'icon' => 'bi-share',
         'label' => 'Metadata and social insights',
         'desc' => 'Analysis of Open Graph, Twitter cards, and semantic metadata for search and social sharing.'
     ],
     'content' => [
-        'bg' => 'bg-primary',
+        'bg' => 'bg-purple',
         'text' => 'text-white',
         'icon' => 'bi-file-text',
         'label' => 'Content insights',

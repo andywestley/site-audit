@@ -364,11 +364,11 @@ require __DIR__ . '/../../views/section_header.php';
                                 
                                 $engineLabels = [
                                     'static' => ['label' => 'Static accessibility', 'class' => 'bg-danger'],
-                                    'journey' => ['label' => 'Journey accessibility', 'class' => 'bg-info text-dark'],
+                                    'journey' => ['label' => 'Journey accessibility', 'class' => 'bg-teal'],
                                     'heuristic' => ['label' => 'Heuristic accessibility', 'class' => 'bg-warning text-dark'],
                                     'insights' => ['label' => 'Lighthouse insights', 'class' => 'bg-dark'],
-                                    'metadata' => ['label' => 'Metadata and social insights', 'class' => 'bg-purple', 'style' => 'background-color: #6f42c1 !important;'],
-                                    'content' => ['label' => 'Content insights', 'class' => 'bg-primary']
+                                    'metadata' => ['label' => 'Metadata and social insights', 'class' => 'bg-indigo'],
+                                    'content' => ['label' => 'Content insights', 'class' => 'bg-purple']
                                 ];
                                 $l = $engineLabels[$engine];
                                 $style = isset($l['style']) ? "style='{$l['style']}'" : "";
