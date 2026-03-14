@@ -178,110 +178,111 @@ document.addEventListener('DOMContentLoaded', function() {
 <div class="modal fade" id="staticScoreModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
-      <div class="modal-header bg-success text-white">
-        <h5 class="modal-title"><i class="bi bi-file-earmark-text me-2"></i>Static Page Compliance Score</h5>
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title"><i class="bi bi-file-earmark-text me-2"></i>Static Audit Breakdown</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
           <div class="text-center mb-4">
-             <div class="display-2 fw-bold text-success"><?= $staticStats['score'] ?></div>
-             <p class="mb-0 text-muted">Measures target compliance (<strong>WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?></strong>) across <strong><?= number_format($staticStats['total_pages']) ?></strong> pages.</p>
+             <div class="display-2 fw-bold text-danger"><?= $staticStats['score'] ?></div>
+             <p class="mb-0 text-muted">Core WCAG audit across <strong><?= number_format($staticStats['total_pages']) ?></strong> scannable pages.</p>
          </div>
-         <div class="row g-3 mb-4">
-            <div class="col-md-6">
-                <div class="card bg-light border-0 text-center p-3">
-                    <div class="text-uppercase text-muted small fw-bold">The 80/20 Rule</div>
-                    <div class="h5 mb-0">Weighted Variety</div>
-                    <small class="text-muted mt-1">Unique violation types contribute **80%** to the penalty, while frequency contributes only **20%**.</small>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card bg-light border-0 text-center p-3">
-                    <div class="text-uppercase text-muted small fw-bold">Weighted Impact</div>
-                    <div class="h5 mb-0">Severity Multipliers</div>
-                    <small class="text-muted mt-1">Level **A** (3x), Level **AA** (2x), Level **AAA** (1x), Best Practice (0.5x).</small>
-                </div>
-            </div>
-         </div>
-         <div class="table-responsive">
-             <table class="table table-bordered align-middle">
-                 <thead class="bg-light">
-                     <tr>
-                         <th>Component</th>
-                         <th width="15%" class="text-center">Weight</th>
-                         <th width="15%" class="text-center">Your Score</th>
-                         <th>Description</th>
-                     </tr>
-                 </thead>
-                 <tbody>
-                     <tr>
-                         <td><strong>1. Issue Density</strong></td>
-                         <td class="text-center">60%</td>
-                         <td class="text-center fw-bold text-primary"><?= $staticStats['breakdown']['compliance'] ?></td>
-                         <td><small>Calculated using <strong>Smart Density</strong>. This rewards fixing template-level issues that affect many pages.</small></td>
-                     </tr>
-                     <tr>
-                         <td><strong>2. Criteria Breadth</strong></td>
-                         <td class="text-center">20%</td>
-                         <td class="text-center fw-bold text-primary"><?= $staticStats['breakdown']['breadth'] ?></td>
-                         <td><small>Penalizes the variety of WCAG criteria failed.</small></td>
-                     </tr>
-                     <tr>
-                         <td><strong>3. Excellence</strong></td>
-                         <td class="text-center">20%</td>
-                         <td class="text-center fw-bold text-primary"><?= $staticStats['breakdown']['excellence'] ?></td>
-                         <td><small>Bonus points for adhering to **WCAG AAA** standards and **Best Practices**.</small></td>
-                     </tr>
-                 </tbody>
-             </table>
-         </div>
+         <?php $stats = $staticStats; include __DIR__ . '/../views/engine_formula_card.php'; ?>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Interactive/Heuristic/Journey Modal -->
-<div class="modal fade" id="journeyScoreModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header bg-primary text-white">
-        <h5 class="modal-title"><i class="bi bi-diagram-3 me-2"></i>Interactive Score</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body p-4">
-         <div class="text-center mb-4">
-             <div class="display-2 fw-bold text-primary"><?= $journeyStats['score'] ?></div>
-             <p class="mb-0 text-muted">Measures interaction quality against target <strong>WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?></strong>.</p>
-         </div>
-         <div class="table-responsive">
-             <table class="table table-bordered align-middle">
-                 <thead class="bg-light">
-                     <tr><th>Component</th><th width="15%" class="text-center">Weight</th><th width="15%" class="text-center">Your Score</th><th>Description</th></tr>
-                 </thead>
-                 <tbody>
-                     <tr><td><strong>1. Interaction Density</strong></td><td class="text-center">60%</td><td class="text-center fw-bold text-primary"><?= $journeyStats['breakdown']['compliance'] ?></td><td><small>Penalizes functional blockers like traps and focus loss.</small></td></tr>
-                     <tr><td><strong>2. Journey Health</strong></td><td class="text-center">20%</td><td class="text-center fw-bold text-primary"><?= $journeyStats['breakdown']['breadth'] ?></td><td><small>Success rate of critical flows.</small></td></tr>
-                     <tr><td><strong>3. Pattern Analysis</strong></td><td class="text-center">20%</td><td class="text-center fw-bold text-primary"><?= $journeyStats['breakdown']['excellence'] ?></td><td><small>Excellence score for advanced heuristics.</small></td></tr>
-                 </tbody>
-             </table>
-         </div>
-      </div>
-    </div>
-  </div>
-</div>
-
+<!-- Heuristic Score Modal -->
 <div class="modal fade" id="heuristicScoreModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header bg-warning text-dark">
-        <h5 class="modal-title"><i class="bi bi-eye me-2"></i>Heuristic Score</h5>
+        <h5 class="modal-title"><i class="bi bi-eye me-2"></i>Heuristic Analysis Breakdown</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
          <div class="text-center mb-4">
              <div class="display-2 fw-bold text-warning"><?= $heuristicStats['score'] ?></div>
-             <p class="mb-0 text-muted">Measures heuristic compliance against target <strong>WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?></strong>.</p>
+             <p class="mb-0 text-muted">UX & Interaction heuristics across <strong><?= number_format($heuristicStats['total_pages']) ?></strong> patterns.</p>
          </div>
+         <?php $stats = $heuristicStats; include __DIR__ . '/../views/engine_formula_card.php'; ?>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Journey Score Modal -->
+<div class="modal fade" id="journeyScoreModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title"><i class="bi bi-diagram-3 me-2"></i>User Journey Breakdown</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+         <div class="text-center mb-4">
+             <div class="display-2 fw-bold text-success"><?= $journeyStats['score'] ?></div>
+             <p class="mb-0 text-muted">Critical flow analysis across <strong><?= number_format($journeyStats['total_pages']) ?></strong> journeys.</p>
+         </div>
+         <?php $stats = $journeyStats; include __DIR__ . '/../views/engine_formula_card.php'; ?>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Insights Modal -->
+<div class="modal fade" id="insightsScoreModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title"><i class="bi bi-lightbulb me-2"></i>Lighthouse Insights Breakdown</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+         <div class="text-center mb-4">
+             <div class="display-2 fw-bold text-dark"><?= $insightStats['score'] ?></div>
+             <p class="mb-0 text-muted">Core Web Vitals and Best Practices across <strong><?= number_format($insightStats['total_pages']) ?></strong> pages.</p>
+         </div>
+         <?php $stats = $insightStats; include __DIR__ . '/../views/engine_formula_card.php'; ?>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Metadata Modal -->
+<div class="modal fade" id="metadataScoreModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-info text-dark">
+        <h5 class="modal-title"><i class="bi bi-search me-2"></i>Metadata & Social Breakdown</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+         <div class="text-center mb-4">
+             <div class="display-2 fw-bold text-info"><?= $metadataStats['score'] ?></div>
+             <p class="mb-0 text-muted">SEO and Social graph integrity across <strong><?= number_format($metadataStats['total_pages']) ?></strong> pages.</p>
+         </div>
+         <?php $stats = $metadataStats; include __DIR__ . '/../views/engine_formula_card.php'; ?>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Content Modal -->
+<div class="modal fade" id="contentScoreModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title"><i class="bi bi-fonts me-2"></i>Content Insights Breakdown</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+         <div class="text-center mb-4">
+             <div class="display-2 fw-bold text-primary"><?= $contentStats['score'] ?></div>
+             <p class="mb-0 text-muted">Readability and semantic quality across <strong><?= number_format($contentStats['total_pages']) ?></strong> pages.</p>
+         </div>
+         <?php $stats = $contentStats; include __DIR__ . '/../views/engine_formula_card.php'; ?>
       </div>
     </div>
   </div>
