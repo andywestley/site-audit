@@ -108,7 +108,7 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
                             <a class="nav-link <?= $view === 'overview' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/">Overview</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link <?= $view === 'issues' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/issues/">Issues</a>
+                            <a class="nav-link <?= $view === 'issues' || $view === 'remediated' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/issues/">Issues</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link <?= $view === 'pages' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/pages/">Pages</a>
@@ -137,6 +137,10 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
                             <?php endif; ?>
                             <li><a class="dropdown-item" href="/monitor/index.php"><i class="bi bi-speedometer2 me-2"></i>System Monitor</a></li>
                             <li><a class="dropdown-item" href="/admin/index.php"><i class="bi bi-shield-lock me-2"></i>Admin Area</a></li>
+                            <?php if (isset($site_id) && $site_id): ?>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item <?= $view === 'remediated' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/issues/remediated.php"><i class="bi bi-shield-check me-2"></i>Remediated Log</a></li>
+                            <?php endif; ?>
                         </ul>
                     </li>
                 </div>

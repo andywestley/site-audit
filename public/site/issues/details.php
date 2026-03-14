@@ -71,8 +71,8 @@ if ($engine === 'heuristics') {
 }
 
 // Get Issue Metadata (type and wcag) from any instance
-$stmtMeta = $db->getPdo()->prepare("SELECT type, wcag_criteria FROM issues WHERE code = ? LIMIT 1");
-$stmtMeta->execute([$code]);
+$stmtMeta = $db->getPdo()->prepare("SELECT type, wcag_criteria, match_hash FROM issues WHERE code = ? AND page_id IN (SELECT id FROM pages WHERE site_id = ?) AND match_hash IS NOT NULL AND match_hash != '' LIMIT 1");
+$stmtMeta->execute([$code, $id]);
 $meta = $stmtMeta->fetch(PDO::FETCH_ASSOC);
 
 $totalSiteInstances = array_sum(array_column($pages, 'instance_count'));
@@ -207,6 +207,22 @@ require __DIR__ . '/../../views/section_header.php';
         </div>
     </div>
 
+    <!-- REMEDIATION ACTION BAR -->
+    <div class="card shadow-sm border-0 mb-4 bg-white">
+        <div class="card-body d-flex justify-content-between align-items-center">
+            <div>
+                <h6 class="mb-0 fw-bold">Remediation Status</h6>
+                <p class="text-muted small mb-0">Is this issue a false positive or part of a shared template?</p>
+            </div>
+            <div>
+                <button type="button" class="btn btn-outline-primary" 
+                        onclick="openRemediationModal('<?= $site['id'] ?>', '<?= addslashes($code) ?>', '<?= addslashes($meta['match_hash'] ?? '') ?>', '', 'site')">
+                    <i class="bi bi-shield-check me-1"></i> Remediate Site-wide
+                </button>
+            </div>
+        </div>
+    </div>
+
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white">
             <h5 class="mb-0">Pages with this Issue</h5>
@@ -247,4 +263,5 @@ require __DIR__ . '/../../views/section_header.php';
         </div>
     </div>
 
+<?php require_once __DIR__ . '/../../includes/remediation_modal.php'; ?>
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

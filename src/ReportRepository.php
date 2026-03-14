@@ -162,6 +162,10 @@ class ReportRepository {
         return $this->violationRepo->getPagesWithViolation($siteId, $code, $includeJourneys);
     }
 
+    public function getRemediatedIssues(int $siteId): array {
+        return $this->violationRepo->getRemediatedIssues($siteId);
+    }
+
     public function getPagesWithLighthouse(int $siteId): array {
         return $this->violationRepo->getPagesWithLighthouse($siteId);
     }

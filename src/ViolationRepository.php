@@ -539,14 +539,50 @@ class ViolationRepository {
             $updateSql = "UPDATE issues SET status = ? WHERE match_hash = ?";
             $updateParams = [$data['new_status'], $data['match_hash']];
 
-            if ($data['scope'] === 'page' || $data['scope'] === 'instance') {
+            if ($data['scope'] === 'page') {
                 $updateSql .= " AND page_id IN (SELECT id FROM pages WHERE url = ?)";
                 $updateParams[] = $data['page_url'];
+            } elseif ($data['scope'] === 'instance') {
+                $updateSql .= " AND page_id IN (SELECT id FROM pages WHERE url = ?)";
+                $updateParams[] = $data['page_url'];
+                // Instance might need more specificity if there are multiple same issues on one page, 
+                // but match_hash already includes selector/context.
             }
             
             $this->pdo->prepare($updateSql)->execute($updateParams);
         }
 
+        return $success;
+    }
+
+    public function removeRemediationRule(int $siteId, string $hash, ?string $scope = null, ?string $pageUrl = null): bool {
+        $sql = "DELETE FROM remediation_rules WHERE site_id = ? AND match_hash = ?";
+        $params = [$siteId, $hash];
+        if ($scope) {
+            $sql .= " AND scope = ?";
+            $params[] = $scope;
+        }
+        if ($pageUrl) {
+            $sql .= " AND page_url = ?";
+            $params[] = $pageUrl;
+        }
+        $stmt = $this->pdo->prepare($sql);
+        $success = $stmt->execute($params);
+
+        if ($success) {
+            // Restore issues to active/needs_review
+            // Note: Since we don't know the exact original status, we default to 'active'
+            // or 'needs_review' if it was a review item.
+            $updateSql = "UPDATE issues SET status = 'active' WHERE match_hash = ? AND page_id IN (SELECT id FROM pages WHERE site_id = ?)";
+            $updateParams = [$hash, $siteId];
+
+            if ($scope === 'page' || $scope === 'instance') {
+                $updateSql .= " AND page_id IN (SELECT id FROM pages WHERE url = ?)";
+                $updateParams[] = $pageUrl;
+            }
+
+            $this->pdo->prepare($updateSql)->execute($updateParams);
+        }
         return $success;
     }
 

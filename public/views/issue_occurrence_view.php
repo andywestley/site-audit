@@ -254,7 +254,13 @@ $explanation = $heuristicExplanations[$code] ?? null;
         <?php foreach ($issues as $index => $issue): ?>
         <div class="card mb-4 border-0 shadow-sm" id="instance-<?= $index ?>">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">Instance #<?= $index + 1 ?></h5>
+                <div>
+                    <h5 class="mb-0 d-inline-block">Instance #<?= $index + 1 ?></h5>
+                    <button type="button" class="btn btn-sm btn-link text-decoration-none ms-2" 
+                            onclick="openRemediationModal('<?= $page['site_id'] ?>', '<?= addslashes($code) ?>', '<?= addslashes($issue['match_hash']) ?>', '<?= addslashes($page['url']) ?>', 'instance')">
+                        <i class="bi bi-shield-check"></i> Remediate
+                    </button>
+                </div>
                 <?php if (!empty($issue['line_number'])): ?>
                     <span class="badge bg-primary">Line <?= (int)$issue['line_number'] ?></span>
                 <?php else: ?>
