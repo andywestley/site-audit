@@ -13,6 +13,7 @@ const logger = new Logger();
 // Managers
 const BrowserManager = require('./managers/BrowserManager');
 const ConsentManager = require('./managers/ConsentManager');
+const ScreenshotManager = require('./managers/ScreenshotManager');
 
 // Engines
 const Crawler = require('./engines/Crawler');
@@ -338,6 +339,7 @@ class Scanner {
 
     /**
      * Capture desktop, mobile, and accessibility-specific (spacing) screenshots.
+     * Delegates to ScreenshotManager.
      * 
      * @async
      * @param {Page} page - Puppeteer page instance.
@@ -345,45 +347,7 @@ class Scanner {
      * @param {Object} options
      */
     async captureVisuals(page, pageId, options = {}) {
-        try {
-            const dir = path.join(__dirname, '..', 'public', 'data', 'screenshots', 'pages', pageId.toString());
-            if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-
-            const log = (msg) => {
-                logger.info(`[Visuals] ${msg}`);
-                if (options.scanLog) options.scanLog.push(msg);
-            };
-
-            // 1. Desktop Screenshot
-            await page.setViewport({ width: 1280, height: 1024 });
-            await page.screenshot({ path: path.join(dir, 'desktop.webp'), type: 'webp', quality: 60 });
-            log(`Desktop screenshot captured(1280px)`);
-
-            // 2. Mobile Screenshot (Reflow)
-            await page.setViewport({ width: 320, height: 800 });
-            await page.screenshot({ path: path.join(dir, 'mobile.webp'), type: 'webp', quality: 60 });
-            log(`Mobile screenshot captured(320px)`);
-
-            // 3. Spacing Screenshot (WCAG 1.4.12)
-            await page.setViewport({ width: 1280, height: 1024 }); // Back to desktop
-            await page.addStyleTag({
-                content: `
-                                * { line- height: 1.5!important;
-                            }
-                p { margin- bottom: 2em!important;
-                        }
-                * { letter- spacing: 0.12em!important;
-                    }
-                * { word- spacing: 0.16em!important;
-                }
-                `});
-            await page.screenshot({ path: path.join(dir, 'spacing.webp'), type: 'webp', quality: 60 });
-            log(`Text - spacing screenshot captured`);
-
-        } catch (err) {
-            logger.warn(`Visual capture failed for page ${pageId}: ${err.message} `);
-            if (options.scanLog) options.scanLog.push(`Warning: Visual capture failed: ${err.message} `);
-        }
+        return await ScreenshotManager.captureVisuals(page, pageId, options);
     }
 
     async scanJourney(journey, options = {}) {

@@ -50,7 +50,9 @@ class StaticScanner {
                             x: rect.x + window.scrollX,
                             y: rect.y + window.scrollY,
                             width: rect.width,
-                            height: rect.height
+                            height: rect.height,
+                            docW: document.documentElement.scrollWidth,
+                            docH: document.documentElement.scrollHeight
                         };
                     }
                 }

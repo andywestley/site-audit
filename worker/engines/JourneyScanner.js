@@ -5,6 +5,7 @@ const logger = new Logger();
 const StaticScanner = require('./StaticScanner');
 const HeuristicsScanner = require('./HeuristicsScanner');
 const ConsentManager = require('../managers/ConsentManager');
+const ScreenshotManager = require('../managers/ScreenshotManager');
 const axeCore = require('axe-core');
 
 class JourneyScanner {
@@ -38,18 +39,7 @@ class JourneyScanner {
         await ConsentManager.setupPage(page, options);
 
         if (journey.id) {
-            try {
-                const dir = path.join(__dirname, '..', '..', 'public', 'data', 'screenshots', journey.id.toString());
-                if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-                // Slight wait to allow initial cookies/overlays to settle
-                await new Promise(r => setTimeout(r, 500));
-                await page.screenshot({ path: path.join(dir, 'step_0.webp'), type: 'webp', quality: 60 });
-                logger.info(`Screenshot captured: step_0.webp`);
-                if (options.scanLog) options.scanLog.push(`Screenshot captured: step_0.webp`);
-            } catch (snapErr) {
-                logger.warn(`Could not capture screenshot for Initial Load: ${snapErr.message}`);
-                if (options.scanLog) options.scanLog.push(`Warning: Screenshot failed for Initial Load: ${snapErr.message}`);
-            }
+            await ScreenshotManager.captureStep(page, journey.id, 0, options);
         }
 
         const interactionLogs = [];
@@ -138,16 +128,7 @@ class JourneyScanner {
                 }
 
                 if (journey.id) {
-                    try {
-                        const dir = path.join(__dirname, '..', '..', 'public', 'data', 'screenshots', journey.id.toString());
-                        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-                        await page.screenshot({ path: path.join(dir, `step_${i + 1}.webp`), type: 'webp', quality: 60 });
-                        logger.info(`Screenshot captured: step_${i + 1}.webp`);
-                        if (options.scanLog) options.scanLog.push(`Screenshot captured: step_${i + 1}.webp`);
-                    } catch (snapErr) {
-                        logger.warn(`Could not capture screenshot for Step ${i + 1}: ${snapErr.message}`);
-                        if (options.scanLog) options.scanLog.push(`Warning: Screenshot failed for Step ${i + 1}: ${snapErr.message}`);
-                    }
+                    await ScreenshotManager.captureStep(page, journey.id, i + 1, options);
                 }
 
                 // Memory Burden Check (After action settles)
