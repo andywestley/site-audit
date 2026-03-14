@@ -367,20 +367,23 @@ Each site can be configured with a specific scan frequency and preferred time.
 *   **Conflict Detection**: Real-time indicators show how many jobs are already scheduled in a specific slot.
 
 **Scanner Worker (Queue & Schedules):**
-Run every 10-15 minutes.
+Run every 10-15 minutes. The application automatically manages detailed logs in `logs/worker.log`. We redirect shell output to `cron-scanner.log` to catch startup errors.
 ```bash
-/path/to/node /path/to/project/worker/index.js >> /path/to/project/logs/worker.log 2>&1
+/path/to/node /path/to/project/worker/index.js >> /path/to/project/logs/cron-scanner.log 2>&1
 ```
 
 **Export Worker (Report Generation):**
-Run every 1-5 minutes for responsive report generation.
+Run every 1-5 minutes. Application logs are stored in `logs/worker-exporter-X.log`.
 ```bash
-/path/to/node /path/to/project/worker/export_worker.js >> /path/to/project/logs/export_worker.log 2>&1
+/path/to/node /path/to/project/worker/export_worker.js >> /path/to/project/logs/cron-export.log 2>&1
 ```
 
+> [!TIP]
+> **Why two log files?** The application uses an internal `Logger` class to create structured, rotated logs in the `logs/` directory. The shell redirection (`>>`) in your cron job is a "safety net" that catches system-level errors (like "Node not found") that occur before the application can even start its own logger.
+
 *Example (Plesk):*
-*   **Scanner**: `/opt/plesk/node/24/bin/node /var/www/vhosts/example.com/httpdocs/worker/index.js` (Every 10 mins)
-*   **Exporter**: `/opt/plesk/node/24/bin/node /var/www/vhosts/example.com/httpdocs/worker/export_worker.js` (Every 2 mins)
+*   **Scanner**: `/opt/plesk/node/24/bin/node /var/www/vhosts/example.com/httpdocs/worker/index.js` (Redirect to `logs/cron-scanner.log`)
+*   **Exporter**: `/opt/plesk/node/24/bin/node /var/www/vhosts/example.com/httpdocs/worker/export_worker.js` (Redirect to `logs/cron-export.log`)
 
 ## Troubleshooting
 
