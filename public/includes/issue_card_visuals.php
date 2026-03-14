@@ -194,7 +194,8 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
         <div class="position-relative d-inline-block border rounded overflow-hidden shadow-sm" style="max-width: 100%;">
             <img src="<?= $screenshotPath ?>" alt="Screenshot" style="display: block; max-width: 100%; height: auto;">
             <?php
-                $vpW = 1280; $vpH = 1024;
+                $vpW = $occlusionData['activeRect']['docW'] ?? 1280; 
+                $vpH = $occlusionData['activeRect']['docH'] ?? 1024;
                 $a = $occlusionData['activeRect'];
                 $ax = ($a['x'] / $vpW) * 100;
                 $ay = ($a['y'] / $vpH) * 100;
@@ -255,7 +256,8 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
     <div class="card-body p-3">
         <h6 class="text-uppercase text-muted fw-bold small mb-2">Visual Location</h6>
         <?php
-            $vpW = 1280; $vpH = 1024;
+            $vpW = $boundingBox['docW'] ?? 1280; 
+            $vpH = $boundingBox['docH'] ?? 1024;
             $targetDisplayW = 600; 
             $zoom = 1.0;
             if ($boundingBox['width'] > 0 && $boundingBox['width'] < ($vpW * 0.5)) {
