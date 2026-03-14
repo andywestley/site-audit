@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const Logger = require('../Logger');
+const Logger = require('../../Logger');
 const logger = new Logger();
 
 /**
@@ -19,7 +19,7 @@ class ScreenshotManager {
      */
     async captureVisuals(page, pageId, options = {}) {
         try {
-            const dir = path.join(__dirname, '..', 'public', 'data', 'screenshots', 'pages', pageId.toString());
+            const dir = path.join(__dirname, '..', '..', 'public', 'data', 'screenshots', 'pages', pageId.toString());
             if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 
             const log = (msg) => {
@@ -67,7 +67,7 @@ class ScreenshotManager {
      */
     async captureStep(page, journeyId, stepIdx, options = {}) {
         try {
-            const dir = path.join(__dirname, '..', 'public', 'data', 'screenshots', journeyId.toString());
+            const dir = path.join(__dirname, '..', '..', 'public', 'data', 'screenshots', journeyId.toString());
             if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 
             await page.screenshot({ 
