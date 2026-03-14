@@ -40,47 +40,96 @@ class TemplateRenderer {
         }
 
         $content = file_get_contents($path);
+        return $this->renderString($content, $data);
+    }
 
+    /**
+     * Internal recursive renderer for strings.
+     */
+    private function renderString($content, $data) {
         // 1. Handle Loops: {{#foreach items}} ... {{/foreach}}
-        // Regex to find blocks. Note: Simple implementation, doesn't support nested loops.
-        $content = preg_replace_callback('/\{\{#foreach\s+(\w+)\}\}(.*?)\{\{\/foreach\}\}/s', function($matches) use ($data) {
-            $key = $matches[1];
-            $block = $matches[2];
+        // Using balanced matching for loops as they are most likely to nest
+        while (($startPos = strpos($content, '{{#foreach')) !== false) {
+            $tagEnd = strpos($content, '}}', $startPos);
+            if ($tagEnd === false) break;
+            $header = substr($content, $startPos, $tagEnd + 2 - $startPos);
+            $key = trim(substr($header, 10, -2));
+            
+            $match = $this->findBalancedTag($content, $startPos, '{{#foreach', '{{/foreach}}');
+            if (!$match) break;
+            
+            $block = $match['block'];
+            $fullTag = $match['full'];
+            
             $output = '';
-
             if (isset($data[$key]) && is_array($data[$key])) {
                 foreach ($data[$key] as $item) {
-                    $itemOutput = $block;
-                    // Replace simple variables within the loop
-                    foreach ($item as $k => $v) {
-                        if (is_scalar($v)) {
-                            $itemOutput = str_replace('{{' . $k . '}}', (string)$v, $itemOutput);
-                        }
-                    }
-                    $output .= $itemOutput;
+                    $output .= $this->renderString($block, array_merge($data, $item));
                 }
             }
-            return $output;
-        }, $content);
+            $content = substr_replace($content, $output, $startPos, strlen($fullTag));
+        }
 
-        // 2. Handle Conditionals: {{#if variable}} ... {{/if}}
+        // 2. Handle Conditionals: {{#if ...}} ... {{/if}}
+        // We use non-greedy regex here as we don't have nested IFs in the current templates
         $content = preg_replace_callback('/\{\{#if\s+(\w+)\}\}(.*?)\{\{\/if\}\}/s', function($matches) use ($data) {
             $key = $matches[1];
             $block = $matches[2];
-            // Check if variable exists and is truthy (not empty array, not false, etc)
             if (!empty($data[$key])) {
-                return $block;
+                return $this->renderString($block, $data);
             }
             return '';
         }, $content);
 
-        // 3. Handle Simple Variables: {{variable}}
+        // 3. Handle Inverse Conditionals: {{^...}} ... {{/if}}
+        $content = preg_replace_callback('/\{\{\^(\w+)\}\}(.*?)\{\{\/if\}\}/s', function($matches) use ($data) {
+            $key = $matches[1];
+            $block = $matches[2];
+            if (empty($data[$key])) {
+                return $this->renderString($block, $data);
+            }
+            return '';
+        }, $content);
+
+        // 4. Handle Simple Variables: {{variable}}
         foreach ($data as $key => $value) {
-            if (!is_array($value)) {
-                $content = str_replace('{{' . $key . '}}', $value, $content);
+            if (is_scalar($value)) {
+                $content = str_replace('{{' . $key . '}}', (string)$value, $content);
             }
         }
 
         return $content;
+    }
+
+    /**
+     * Finds a balanced tag block (optimized for foreach).
+     */
+    private function findBalancedTag($content, $startPos, $openTag, $closeTag) {
+        $depth = 1;
+        $headerEnd = strpos($content, '}}', $startPos);
+        if ($headerEnd === false) return null;
+        
+        $currentPos = $headerEnd + 2;
+        while ($depth > 0) {
+            $nextOpen = strpos($content, $openTag, $currentPos);
+            $nextClose = strpos($content, $closeTag, $currentPos);
+            
+            if ($nextClose === false) return null;
+            
+            if ($nextOpen !== false && $nextOpen < $nextClose) {
+                $depth++;
+                $currentPos = $nextOpen + strlen($openTag);
+            } else {
+                $depth--;
+                if ($depth === 0) {
+                    return [
+                        'block' => substr($content, $headerEnd + 2, $nextClose - ($headerEnd + 2)),
+                        'full' => substr($content, $startPos, $nextClose + strlen($closeTag) - $startPos)
+                    ];
+                }
+                $currentPos = $nextClose + strlen($closeTag);
+            }
+        }
+        return null;
     }
 }
