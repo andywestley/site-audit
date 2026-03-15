@@ -444,12 +444,6 @@ require __DIR__ . '/../../views/section_header.php';
                                         require __DIR__ . '/../../includes/issue_card_visuals.php';
                                         ?>
 
-                                        <!-- Advice -->
-                                        <div class="mt-2 text-end">
-                                             <a href="https://dequeuniversity.com/rules/axe/4.8/<?= $issue['code'] ?>" target="_blank" class="text-decoration-none small text-info">
-                                                <i class="bi bi-info-circle me-1"></i> Fix Advice (Deque)
-                                             </a>
-                                        </div>
 
                                     </div>
                                 </div>

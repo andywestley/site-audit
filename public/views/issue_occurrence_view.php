@@ -73,15 +73,9 @@ $firstIssue = $issues[0];
 </script>
 
 <?php
-// Display Message & Extraction of Axe URL
-$displayMessage = $firstIssue['message'];
-$axeHelpUrl = null;
-
 // Pattern: Message (https://dequeuniversity.com/...)
-if (preg_match('/^(.*?)\s*\((https?:\/\/dequeuniversity\.com[^\)]+)\)$/i', $displayMessage, $m)) {
-    $displayMessage = trim($m[1]);
-    $axeHelpUrl = trim($m[2]);
-}
+// Extraction logic removed - supersceded by remediation dictionary
+$displayMessage = $firstIssue['message'];
 
 // Fetch Enhanced Remediation Help
 $remediationService = new \App\RemediationService();
@@ -95,31 +89,9 @@ $references = $remData['references'] ?? [];
 <div class="d-flex justify-content-between align-items-center mb-4 mt-2">
     <div>
         <h1 class="mb-0 text-break h3"><?= htmlspecialchars($displayMessage) ?></h1>
-        <div class="text-muted mb-1 small mt-2">
-            Site: <a href="/site/<?= (int)$page['site_id'] ?>/" class="text-decoration-none fw-bold text-dark"><?= htmlspecialchars($page['site_name']) ?></a>
-            <span class="mx-1">&bull;</span> <?= htmlspecialchars(getDisplayHostname($page['base_url'])) ?>
-        </div>
-        <p class="text-muted mb-0 small">
-            Page: <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="text-decoration-none fw-bold text-primary"><?= htmlspecialchars(formatUrlPath($page['url'], $page['base_url'])) ?> <i class="bi bi-box-arrow-up-right small"></i></a>
-        </p>
     </div>
     <div class="d-flex gap-2">
         <a href="<?= $backUrl ?>" class="btn btn-secondary shadow-sm">Back to <?= $lensLabel ?></a>
-        <?php if ($axeHelpUrl || str_starts_with($code, 'wcag')): ?>
-        <div class="btn-group">
-            <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
-               Actions
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-                <li><h6 class="dropdown-header">External Resources</h6></li>
-                <li>
-                    <a href="<?= htmlspecialchars($axeHelpUrl ?: "https://dequeuniversity.com/rules/axe/4.8/" . $code) ?>" target="_blank" class="dropdown-item">
-                       <i class="bi bi-info-circle me-1"></i> Fix Advice (Deque)
-                    </a>
-                </li>
-            </ul>
-        </div>
-        <?php endif; ?>
     </div>
 </div>
 
