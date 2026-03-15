@@ -145,6 +145,10 @@ Maintains clean, actionable reports by allowing practitioners to flag issues tha
     *   **Scoring Integrity**: Remediated items are automatically excluded from Weighted Scores and "To-Do" counts. The UI maintains transparency by showing both the "Raw Score" and the "Target Score".
     *   **Audit Trail**: A dedicated "Remediated & Ignored" log allows compliance officers to review and revoke decisions.
 *   **Status Types**: Supports `False Positive`, `Won't Fix`, `Misidentified`, `Needs Review`, and `Third-Party Issue`.
+*   **Centralized Remediation Dictionary**:
+    *   **Unified Support**: A central registry (`config/remediation_dictionary.json`) provides technical descriptions and fix advice for all engines (Static, Heuristic, Metadata, and Content).
+    *   **Failure Examples**: Integrated links to real-world "Compliance Failure Examples" (e.g., via `inaccessible.andrewwestley.co.uk`) to help developers visualize the triggers for specific violations.
+    *   **Structured References**: Includes direct links to WCAG Success Criteria and Deque University for in-depth technical guidance.
 
 ### Advanced Scanning Logic
 
@@ -306,6 +310,10 @@ This separation ensures that business logic (Scoring), data access (Repositories
                 *   **Quantcast Choice**
                 *   **Generic** implementations (using `#cookie-consent`, `.cookie-banner`, `[aria-label="cookie"]`, etc.)
         *   **Extra CSS**: Inject custom CSS to hide sticky headers, chatbots, or overlays that might block accessibility checks.
+
+    *   **Remediation Management**:
+        *   **Dictionary Admin**: (`/admin/remediation/index.php`) A searchable interface to manage the 180+ accessibility rules, descriptions, and reference links across all scanning engines.
+        *   **Rich Text Editor**: Update technical guidance and remediation steps directly via the UI, with support for formatted code blocks and internal/external references.
 
     *   **Journey-Specific Overrides**:
         *   **Default**: Uses the site-wide Cookie Consent settings (clicks "Accept").
