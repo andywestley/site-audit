@@ -51,6 +51,14 @@ if (str_starts_with(trim($failureDetails), '{')) {
     $failureDetails = $issue['message'];
 }
 
+// STRIP LINK NOISE: Remove Deque/Axe links if they leaked into the message
+$patterns = [
+    '/\s*\(\s*https?:\/\/.*?(?:dequeuniversity\.com|deque\.com).*?\)\s*$/i',
+    '/Learn more:.*?dequeuniversity\.com.*?$/i'
+];
+$failureDetails = preg_replace($patterns, '', $failureDetails);
+$failureDetails = trim($failureDetails, " \t\n\r\0\x0B-:");
+
 // CLEAN THE SNIPPET: Remove [Step X: ...] prefix if present
 $htmlSnippet = preg_replace('/^\[Step \d+:.*?\]\s*/', '', $htmlSnippet);
 
