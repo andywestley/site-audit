@@ -57,7 +57,7 @@ echo json_encode([
     'worker_last_run' => $lastRun,
     'worker_limit' => (int)$workerLimit,
     'max_workers' => (int)($pdo->query("SELECT value FROM settings WHERE key = 'max_scanner_workers'")->fetchColumn() ?: 3),
-    'active_workers' => $repo->getActiveWorkers(),
+    'active_workers' => $repo->getActiveWorkers('scanner'),
     'performance_stats' => $performanceStats,
     'queued_list' => $queuedList,
     'queued_pagination' => [

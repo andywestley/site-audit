@@ -364,6 +364,13 @@ The Node.js worker runs in the background to process scans.
     *   Go to **Admin -> Maintenance** and click **"Test Worker Configuration"**.
     *   Ensure it says "Syntax: OK" and connects to the DB.
 
+#### Worker Concurrency & Multi-Instance Support
+The system is designed for high-throughput concurrency. While a single cron job launches one worker, you can run multiple instances simultaneously to process the queue faster. 
+
+- **Manual Spawning**: Use the **"Spawn Worker"** button on the [Monitor Dashboard](/monitor/) to launch additional instances instantly.
+- **Concurrency Limit**: Managed in **Admin -> Workers**. The system will automatically prevent more than the configured number of instances from claiming slots.
+- **Auto-Recycling**: Workers are designed to process a batch of jobs (Default: 10) and then exit gracefully to prevent memory leaks. Cron jobs will pick up the next batch.
+
 ## Background Scheduling (Cron)
 
 Set up a **Cron Job** (Linux) or **Scheduled Task** (Plesk) to run the worker **every 10 minutes**. The worker handles batch processing efficiently and avoids overlapping runs.

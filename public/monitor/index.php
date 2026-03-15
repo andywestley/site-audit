@@ -58,6 +58,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                     <span>Active Worker Persistent Instances</span>
                     <div class="d-flex align-items-center gap-3">
                         <a href="/admin_logs.php?log=worker" class="btn btn-sm btn-outline-light" style="font-size: 0.7em;">Logs</a>
+                        <button class="btn btn-sm btn-outline-success" onclick="spawnWorker()" style="font-size: 0.7em;">Spawn Worker</button>
                         <span id="workerCountBadge" class="badge bg-light text-dark">- / -</span>
                     </div>
                 </div>
@@ -350,6 +351,22 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 }
             })
             .catch(err => alert('Failed: ' + err));
+        }
+
+        function spawnWorker() {
+            if (!confirm("Launch an additional scanner worker instance? This will increase server load but clear the queue faster.")) return;
+            
+            fetch('/api/worker_spawn.php', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        updateStats();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                })
+                .catch(err => alert('Failed: ' + err));
         }
 
         function killWorkers() {
