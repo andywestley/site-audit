@@ -226,13 +226,17 @@ $references = $remData['references'] ?? [];
                     <?php 
                     $mHash = $issue['match_hash'] ?? '';
                     if (empty($mHash)) {
-                        // Fallback hash generation (consistent with system fingerprinting)
+                        // Fallback hash generation
                         $normalizedContext = preg_replace('/\s+/', ' ', trim($issue['context'] ?? ''));
-                        $mHash = hash('sha256', ($issue['code'] ?? $code) . '|' . ($issue['selector'] ?? '') . '|' . $normalizedContext);
+                        $rawCode = $issue['code'] ?? $code;
+                        // Consistently try to match the scanner's uppercase/underscore logic if it looks like a PhpAlly code
+                        $normalizedCode = strpos($rawCode, '-') === false ? str_replace(' ', '_', strtoupper($rawCode)) : $rawCode;
+                        $mHash = hash('sha256', $normalizedCode . '|' . ($issue['selector'] ?? '') . '|' . $normalizedContext);
                     }
                     ?>
                     <button type="button" class="btn btn-sm btn-link text-decoration-none ms-2" 
-                            onclick="openRemediationModal('<?= $page['site_id'] ?>', '<?= $page['id'] ?>', '<?= addslashes($code) ?>', '<?= addslashes($mHash) ?>', '<?= addslashes($page['url']) ?>', 'instance')">
+                            data-hash="<?= htmlspecialchars($mHash) ?>"
+                            onclick="console.log('Remediating instance with hash:', this.dataset.hash); openRemediationModal('<?= $page['site_id'] ?>', '<?= $page['id'] ?>', '<?= addslashes($code) ?>', '<?= addslashes($mHash) ?>', '<?= addslashes($page['url']) ?>', 'instance')">
                         <i class="bi bi-shield-check"></i> Remediate
                     </button>
                 </div>

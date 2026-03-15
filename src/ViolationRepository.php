@@ -536,8 +536,8 @@ class ViolationRepository {
         ]);
 
         if ($success) {
-            $updateSql = "UPDATE issues SET status = ? WHERE match_hash = ?";
-            $updateParams = [$data['new_status'], $data['match_hash']];
+            $updateSql = "UPDATE issues SET status = ? WHERE match_hash = ? AND page_id IN (SELECT id FROM pages WHERE site_id = ?)";
+            $updateParams = [$data['new_status'], $data['match_hash'], $data['site_id']];
 
             if ($data['scope'] === 'page' || $data['scope'] === 'instance') {
                 if (!empty($data['page_id'])) {
@@ -549,11 +549,10 @@ class ViolationRepository {
                 }
             }
             
-            error_log("Remediation Update: SQL=$updateSql, params=" . json_encode($updateParams));
             $updStmt = $this->pdo->prepare($updateSql);
             $updStmt->execute($updateParams);
             $affected = $updStmt->rowCount();
-            error_log("Remediation Complete: site_id={$data['site_id']}, scope={$data['scope']}, hash={$data['match_hash']}, rows_updated=$affected");
+            error_log("Remediation Complete: site_id={$data['site_id']}, scope={$data['scope']}, hash={$data['match_hash']}, rows_updated=$affected, SQL=$updateSql");
         }
 
         return $success;

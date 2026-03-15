@@ -84,13 +84,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const formData = new FormData(this);
             const siteId = formData.get('site_id');
+            const pageId = formData.get('page_id');
             const hash = formData.get('hash');
 
             console.log('Remediation Submission:', {
                 site_id: siteId,
+                page_id: pageId,
                 hash: hash,
                 issue_code: formData.get('issue_code'),
-                scope: formData.get('scope')
+                scope: formData.get('scope'),
+                status: formData.get('status')
             });
 
             if (!siteId || !hash) {
