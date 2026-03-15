@@ -494,8 +494,8 @@ class ViolationRepository {
         }
         
         $patterns = [
-            '/\s*\(\s*https?:\/\/.*?(?:dequeuniversity\.com|deque\.com).*?\)\s*$/i',
-            '/Learn more:.*?dequeuniversity\.com.*?$/i'
+            '/\s*\(\s*https?:\/\/(?:www\.)?(?:dequeuniversity\.com|deque\.com)\/.*?\)\s*/i',
+            '/Learn more:.*?dequeuniversity\.com.*?/i'
         ];
         $message = preg_replace($patterns, '', $message);
         $message = trim($message, " \t\n\r\0\x0B-:");

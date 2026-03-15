@@ -222,7 +222,7 @@ $references = $remData['references'] ?? [];
         <div class="card mb-4 border-0 shadow-sm" id="instance-<?= $index ?>">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <div>
-                    <h5 class="mb-0 d-inline-block">Instance #<?= $index + 1 ?></h5>
+                    <h3 class="mb-0 d-inline-block h5">Instance #<?= $index + 1 ?></h3>
                     <button type="button" class="btn btn-sm btn-link text-decoration-none ms-2" 
                             onclick="openRemediationModal('<?= $page['site_id'] ?>', '<?= addslashes($code) ?>', '<?= addslashes($issue['match_hash']) ?>', '<?= addslashes($page['url']) ?>', 'instance')">
                         <i class="bi bi-shield-check"></i> Remediate

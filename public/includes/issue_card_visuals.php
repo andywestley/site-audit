@@ -54,10 +54,10 @@ if (str_starts_with(trim($failureDetails), '{')) {
 // 2. PRE-STRIP PARSING (Contrast, ARIA, etc.)
 // We must parse these technical details BEFORE we strip "noise" or links from failureDetails
 $fgColor = null; $bgColor = null; $ratio = null; $expected = null;
-if ($code === 'color-contrast' || $code === 'color-contrast-enhanced') {
+if (str_contains($code, 'color-contrast')) {
     // Robust parsing for Colors (HEX, RGB, RGBA)
-    // We check BOTH failureDetails (instance specific) and issue['message'] (rule generic)
-    $searchString = $failureDetails . " " . ($issue['message'] ?? '');
+    // We check failureDetails, issue['message'], AND the rawContext (for legacy records)
+    $searchString = $failureDetails . " " . ($issue['message'] ?? '') . " " . $rawContext;
     
     if (preg_match('/foreground color: (#[0-9a-fA-F]{3,6}|rgba?\([^)]+\))/i', $searchString, $match)) $fgColor = $match[1];
     if (preg_match('/background color: (#[0-9a-fA-F]{3,6}|rgba?\([^)]+\))/i', $searchString, $match)) $bgColor = $match[1];
@@ -74,8 +74,8 @@ $ariaDetails = ($code === 'aria-integrity') ? json_decode($metaJson ?? '{}', tru
 
 // 3. STRIP LINK NOISE: Remove Deque/Axe links if they leaked into the message
 $patterns = [
-    '/\s*\(\s*https?:\/\/.*?(?:dequeuniversity\.com|deque\.com).*?\)\s*$/i',
-    '/Learn more:.*?dequeuniversity\.com.*?$/i'
+    '/\s*\(\s*https?:\/\/(?:www\.)?(?:dequeuniversity\.com|deque\.com)\/.*?\)\s*/i',
+    '/Learn more:.*?dequeuniversity\.com.*?/i'
 ];
 $failureDetails = preg_replace($patterns, '', $failureDetails);
 $failureDetails = trim($failureDetails, " \t\n\r\0\x0B-:");
@@ -227,16 +227,7 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 <?php if (($fgColor && $bgColor) || str_contains($code, 'color-contrast')): ?>
 <div class="card mb-3 border-start border-4 border-warning shadow-sm">
     <div class="card-body p-3">
-        <label class="text-muted small fw-bold text-uppercase mb-2">Contrast Analysis (Verified)</label>
-        
-        <?php if (true): // Temporary Debug Dump ?>
-            <pre class="small text-muted bg-white border p-2" style="font-size: 10px;">
-CODE: <?= htmlspecialchars($code) ?>
-MSG: <?= htmlspecialchars($issue['message'] ?? 'NULL') ?>
-DETAILS: <?= htmlspecialchars($failureDetails ?? 'NULL') ?>
-CONTEXT: <?= htmlspecialchars($issue['context'] ?? 'NULL') ?>
-            </pre>
-        <?php endif; ?>
+        <h6 class="text-muted small fw-bold text-uppercase mb-2">Contrast Analysis</h6>
         
         <?php if ($fgColor && $bgColor): ?>
         <div class="row align-items-center">
