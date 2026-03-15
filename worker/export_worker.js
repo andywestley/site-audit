@@ -142,7 +142,8 @@ async function processNextExportJob(phpBinary = 'php', nodeBinary = 'node') {
             const orientationClean = (job.orientation === 'engine' || job.orientation === 'pillar' ? 'Engine' : 'Page');
             const audienceClean = (job.audience || 'Management').charAt(0).toUpperCase() + (job.audience || 'Management').slice(1);
             
-            const fileName = `${jobTypeClean} - ${siteNameClean} - ${orientationClean} - ${audienceClean} - ${timestamp}.${ext}`;
+            // "Audit_MySite_Engine_Management_2026-03-15T09-02-03.pdf" (Web Safe)
+            const fileName = `${jobTypeClean}_${siteNameClean}_${orientationClean}_${audienceClean}_${timestamp}.${ext}`;
             const outPath = path.join(exportDir, fileName);
 
             if (job.format === 'html' || job.format === 'md') {
