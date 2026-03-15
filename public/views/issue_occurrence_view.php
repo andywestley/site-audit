@@ -19,7 +19,8 @@
 
 $firstIssue = $issues[0];
 ?>
-<!-- PrismJS for inline snippet (Coy theme) -->
+<!-- ChartJS and PrismJS for inline snippet (Coy theme) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" rel="stylesheet" />
 <style> 
     /* Override Prism pre margin in cards */
