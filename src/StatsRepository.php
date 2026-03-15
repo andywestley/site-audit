@@ -312,7 +312,7 @@ class StatsRepository {
         }
 
         return [
-            'site_id' => $site_id,
+            'site_id' => $siteId,
             'total_issues' => $total_issues,
             'total_pages' => $total_pages,
             'total_unique_issues' => count($globalUniqueTracker),
