@@ -6,6 +6,7 @@
 
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
+const crypto = require('crypto');
 const Logger = require('../Logger');
 const logger = new Logger();
 
@@ -289,6 +290,13 @@ class Database {
         });
     }
 
+    generateMatchHash(code, selector, context) {
+        // Normalize context to be resilient to minor whitespace changes (consistent with PHP implementation)
+        const normalizedContext = (context || '').trim().replace(/\s+/g, ' ');
+        // Use a combination of code, selector and normalized context
+        return crypto.createHash('sha256').update(`${code}|${selector}|${normalizedContext}`).digest('hex');
+    }
+
     /**
      * Batch save accessibility issues found on a page.
      * 
@@ -305,9 +313,14 @@ class Database {
                 const stmt = this.db.prepare(`INSERT INTO issues (page_id, code, message, context, selector, type, wcag_criteria, line_number, source_type, status, match_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
 
                 issues.forEach(issue => {
-                    const status = issue.status || (issue.type === 'info' ? 'active' : 'active'); // Default to active
-                    const hash = issue.match_hash || "";
-                    stmt.run(pageId, issue.code, issue.message, issue.context, issue.selector, issue.type, issue.wcag, issue.lineNumber, issue.source_type || 'static', status, hash);
+                    const status = issue.status || 'active';
+                    let hash = issue.match_hash || "";
+                    
+                    if (!hash && issue.code) {
+                        hash = this.generateMatchHash(issue.code, issue.selector || "", issue.context || "");
+                    }
+
+                    stmt.run(pageId, issue.code, issue.message, issue.context, issue.selector, issue.type, issue.wcag, issue.lineNumber || issue.line_number, issue.source_type || 'static', status, hash);
                 });
 
                 stmt.finalize(() => resolve());
