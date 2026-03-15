@@ -229,6 +229,15 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
     <div class="card-body p-3">
         <label class="text-muted small fw-bold text-uppercase mb-2">Contrast Analysis (Verified)</label>
         
+        <?php if (true): // Temporary Debug Dump ?>
+            <pre class="small text-muted bg-white border p-2" style="font-size: 10px;">
+CODE: <?= htmlspecialchars($code) ?>
+MSG: <?= htmlspecialchars($issue['message'] ?? 'NULL') ?>
+DETAILS: <?= htmlspecialchars($failureDetails ?? 'NULL') ?>
+CONTEXT: <?= htmlspecialchars($issue['context'] ?? 'NULL') ?>
+            </pre>
+        <?php endif; ?>
+        
         <?php if ($fgColor && $bgColor): ?>
         <div class="row align-items-center">
             <div class="col-md-5">
