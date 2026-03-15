@@ -20,6 +20,7 @@ $repo = new ViolationRepository($db->getPdo());
 
 $action = $_POST['action'] ?? 'add';
 $siteId = (int)($_POST['site_id'] ?? 0);
+$pageId = (int)($_POST['page_id'] ?? 0);
 $hash = $_POST['hash'] ?? '';
 $scope = $_POST['scope'] ?? 'site'; // site, page, instance
 $pageUrl = $_POST['page_url'] ?? null;
@@ -29,14 +30,18 @@ $justification = $_POST['justification'] ?? '';
 $userId = $_SESSION['user_id'] ?? null;
 
 if (!$siteId || !$hash) {
+    error_log("Remediate API Error: Missing siteId ($siteId) or hash ($hash)");
     echo json_encode(['success' => false, 'error' => 'Missing required fields']);
     exit;
 }
+
+error_log("Remediate API Call: siteId=$siteId, action=$action, hash=$hash, scope=$scope, url=$pageUrl");
 
 try {
     if ($action === 'add') {
         $success = $repo->addRemediationRule([
             'site_id' => $siteId,
+            'page_id' => $pageId,
             'scope' => $scope,
             'match_hash' => $hash,
             'page_url' => $pageUrl,

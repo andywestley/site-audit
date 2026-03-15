@@ -402,7 +402,7 @@ class ViolationRepository {
     }
     
     public function getIssueInstances(int $pageId, string $code): array {
-        $stmt = $this->pdo->prepare("SELECT * FROM issues WHERE page_id = ? AND code = ?");
+        $stmt = $this->pdo->prepare("SELECT * FROM issues WHERE page_id = ? AND code = ? AND status IN ('active', 'needs_review')");
         $stmt->execute([$pageId, $code]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -539,17 +539,21 @@ class ViolationRepository {
             $updateSql = "UPDATE issues SET status = ? WHERE match_hash = ?";
             $updateParams = [$data['new_status'], $data['match_hash']];
 
-            if ($data['scope'] === 'page') {
-                $updateSql .= " AND page_id IN (SELECT id FROM pages WHERE url = ?)";
-                $updateParams[] = $data['page_url'];
-            } elseif ($data['scope'] === 'instance') {
-                $updateSql .= " AND page_id IN (SELECT id FROM pages WHERE url = ?)";
-                $updateParams[] = $data['page_url'];
-                // Instance might need more specificity if there are multiple same issues on one page, 
-                // but match_hash already includes selector/context.
+            if ($data['scope'] === 'page' || $data['scope'] === 'instance') {
+                if (!empty($data['page_id'])) {
+                    $updateSql .= " AND page_id = ?";
+                    $updateParams[] = $data['page_id'];
+                } else {
+                    $updateSql .= " AND page_id IN (SELECT id FROM pages WHERE url = ?)";
+                    $updateParams[] = $data['page_url'];
+                }
             }
             
-            $this->pdo->prepare($updateSql)->execute($updateParams);
+            error_log("Remediation Update: SQL=$updateSql, params=" . json_encode($updateParams));
+            $updStmt = $this->pdo->prepare($updateSql);
+            $updStmt->execute($updateParams);
+            $affected = $updStmt->rowCount();
+            error_log("Remediation Complete: site_id={$data['site_id']}, scope={$data['scope']}, hash={$data['match_hash']}, rows_updated=$affected");
         }
 
         return $success;

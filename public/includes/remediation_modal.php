@@ -9,6 +9,7 @@
         <div class="modal-content">
             <form id="remediationForm">
                 <input type="hidden" name="site_id" id="rem_site_id">
+                <input type="hidden" name="page_id" id="rem_page_id">
                 <input type="hidden" name="hash" id="rem_hash">
                 <input type="hidden" name="page_url" id="rem_page_url">
                 <input type="hidden" name="issue_code" id="rem_issue_code">
@@ -124,8 +125,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-function openRemediationModal(siteId, code, hash, url, scope = 'instance') {
+function openRemediationModal(siteId, pageId, code, hash, url, scope = 'instance') {
     document.getElementById('rem_site_id').value = siteId;
+    document.getElementById('rem_page_id').value = pageId;
     document.getElementById('rem_issue_code').value = code;
     document.getElementById('rem_hash').value = hash;
     document.getElementById('rem_page_url').value = url;

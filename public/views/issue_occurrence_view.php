@@ -232,7 +232,7 @@ $references = $remData['references'] ?? [];
                     }
                     ?>
                     <button type="button" class="btn btn-sm btn-link text-decoration-none ms-2" 
-                            onclick="openRemediationModal('<?= $page['site_id'] ?>', '<?= addslashes($code) ?>', '<?= addslashes($mHash) ?>', '<?= addslashes($page['url']) ?>', 'instance')">
+                            onclick="openRemediationModal('<?= $page['site_id'] ?>', '<?= $page['id'] ?>', '<?= addslashes($code) ?>', '<?= addslashes($mHash) ?>', '<?= addslashes($page['url']) ?>', 'instance')">
                         <i class="bi bi-shield-check"></i> Remediate
                     </button>
                 </div>
