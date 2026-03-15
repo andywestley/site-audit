@@ -98,7 +98,7 @@ $references = $remData['references'] ?? [];
 <?php if ($issueDesc || $issueHelp): ?>
 <div class="card shadow-sm border-0 mb-4 bg-light">
     <div class="card-body">
-        <h6 class="text-uppercase text-muted small fw-bold mb-2">Issue Reference</h6>
+        <h2 class="text-uppercase text-muted small fw-bold mb-2">Issue Reference</h2>
         <?php if ($issueDesc): ?>
             <p class="mb-3 fs-5"><?= htmlspecialchars($issueDesc) ?></p>
         <?php endif; ?>
@@ -128,7 +128,7 @@ $references = $remData['references'] ?? [];
     <div class="col-md-3">
         <div class="card h-100 shadow-sm border-0 border-start border-4 border-info">
             <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h6 class="card-title text-muted text-uppercase small">Instances on Page</h6>
+                <h2 class="card-title text-muted text-uppercase small">Instances on Page</h2>
                 <div class="display-4 fw-bold text-dark my-2"><?= count($issues) ?></div>
                 <small class="text-muted">Total occurrences</small>
             </div>
@@ -139,7 +139,7 @@ $references = $remData['references'] ?? [];
     <div class="col-md-3">
         <div class="card h-100 shadow-sm border-0">
             <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h6 class="card-title text-muted text-uppercase small">Severity</h6>
+                <h2 class="card-title text-muted text-uppercase small">Severity</h2>
                 <?php 
                     $isError = ($firstIssue['type'] === 'error');
                     $badgeClass = $isError ? 'bg-danger' : 'bg-warning text-dark';
@@ -158,7 +158,7 @@ $references = $remData['references'] ?? [];
     <div class="col-md-3">
         <div class="card h-100 shadow-sm border-0">
             <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h6 class="card-title text-muted text-uppercase small">WCAG Level</h6>
+                <h2 class="card-title text-muted text-uppercase small">WCAG Level</h2>
                 <?php
                     $level = 'N/A';
                     $levelClass = 'bg-secondary';
@@ -180,7 +180,7 @@ $references = $remData['references'] ?? [];
     <div class="col-md-3">
         <div class="card h-100 shadow-sm border-0">
             <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h6 class="card-title text-muted text-uppercase small">Issue Code</h6>
+                <h2 class="card-title text-muted text-uppercase small">Issue Code</h2>
                 <div class="fs-5 fw-bold text-dark my-2 font-monospace text-truncate px-2" title="<?= htmlspecialchars($code) ?>"><?= htmlspecialchars($code) ?></div>
                 <small class="text-muted">Engine Identifier</small>
             </div>
@@ -197,7 +197,7 @@ $references = $remData['references'] ?? [];
             </p>
 
             <!-- Table of Contents -->
-            <h6 class="text-uppercase text-muted fw-bold small mb-2">Instances</h6>
+            <h2 class="text-uppercase text-muted fw-bold small mb-2">Instances</h2>
             <div class="list-group list-group-flush border rounded overflow-auto" style="max-height: 400px;">
                 <?php foreach ($issues as $idx => $iss): ?>
                     <a href="#instance-<?= $idx ?>" class="list-group-item list-group-item-action py-2">

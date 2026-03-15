@@ -108,7 +108,7 @@ $site_id = (int)$site['id'];
                             <i class="bi <?= $b['icon'] ?> fs-3"></i>
                         </div>
                         <div>
-                            <h1 class="h3 mb-0"><?= htmlspecialchars($site['name'] ?? 'Site') ?></h1>
+                            <div class="h3 mb-0"><?= htmlspecialchars($site['name'] ?? 'Site') ?></div>
                             <div class="small opacity-75 mb-1"><?= htmlspecialchars(getDisplayHostname($site['base_url'] ?? '')) ?></div>
                             <span class="badge bg-white bg-opacity-25 fw-normal <?= $b['text'] ?>">
                                 Target: WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?>
@@ -131,7 +131,7 @@ $site_id = (int)$site['id'];
                 
                 <div class="d-flex justify-content-between align-items-end mt-2">
                     <div>
-                        <h5 class="mb-1"><?= htmlspecialchars($headerTitle) ?></h5>
+                        <h2 class="h5 mb-1"><?= htmlspecialchars($headerTitle) ?></h2>
                         <p class="mb-0 opacity-75"><?= htmlspecialchars($headerDesc) ?></p>
                     </div>
                     <?php if (isset($bottomContent)): ?>
