@@ -46,4 +46,5 @@ $journeyId = null;
 require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../views/section_header.php';
 require __DIR__ . '/../../views/issue_occurrence_view.php';
+require_once __DIR__ . '/../../includes/remediation_modal.php';
 require_once __DIR__ . '/../../includes/footer.php';
