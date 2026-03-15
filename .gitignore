@@ -46,3 +46,4 @@ post-refactor-debug_data.json
 pre-refactor-debug_data.json
 *.pdf
 *.docx  
+tmp*
