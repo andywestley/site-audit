@@ -56,68 +56,48 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             $repo = new \App\ReportRepository($db);
                             $journeyRepo = new \App\JourneyRepository($pdo);
                             foreach ($sites as $site): 
-                                $sSnap = $repo->getLiveSnapshot($site['id']);
+                                // Fetch Snapshots for all 6 engines
+                                $sSnap = $repo->getLiveSnapshot($site['id'], 'static');
                                 $hSnap = $repo->getLiveHeuristicSnapshot($site['id']);
                                 $jSnap = $repo->getLiveJourneySnapshot($site['id']);
+                                $iSnap = $repo->getLiveSnapshot($site['id'], 'insights');
+                                $mSnap = $repo->getLiveMetadataSnapshot($site['id']);
+                                $cSnap = $repo->getLiveContentSnapshot($site['id']);
                                 
+                                // Calculate Scores for each
                                 $sStats = $repo->calculateScore($sSnap);
                                 $hStats = $repo->calculateScore($hSnap);
                                 $jStats = $repo->calculateScore($jSnap);
+                                $iStats = $repo->calculateScore($iSnap);
+                                $mStats = $repo->calculateScore($mSnap);
+                                $cStats = $repo->calculateScore($cSnap);
                                 
-                                $uStats = $repo->calculateUnifiedScore($sStats, $hStats, $jStats);
+                                // Unified Score
+                                $uStats = $repo->calculateUnifiedScore($sStats, $hStats, $jStats, $mStats, $cStats, $iStats);
                                 
                                 $lastScan = $repo->getLastScanTime($site['id']);
                                 $score = $uStats['score'];
                                 $scoreLabel = $uStats['label'];
                                 
-                                $snapshot = $sSnap; // For "Pages Scanned" detail
-                                
-                                // Fetch Violations for Details
-                                $violations = $repo->getSiteViolations($site['id']);
-                                
-                                // Initialize Breakdown
-                                $cats = ['A' => ['u'=>0, 'i'=>0], 'AA' => ['u'=>0, 'i'=>0], 'AAA' => ['u'=>0, 'i'=>0], '508' => ['u'=>0, 'i'=>0], 'BP' => ['u'=>0, 'i'=>0], 'Review' => ['u'=>0, 'i'=>0]];
-                                
-                                foreach ($violations as $v) {
-                                    $tags = explode(',', $v['wcag_criteria'] ?? '');
-                                    $is_a = $is_aa = $is_aaa = $is_508 = $is_bp = $is_rev = false;
-                                    
-                                    // Tag Analysis
-                                    foreach($tags as $t) {
-                                        $t = trim($t);
-                                        if (preg_match('/wcag2\d?a$/', $t)) $is_a = true;
-                                        if (preg_match('/wcag2\d?aa$/', $t)) $is_aa = true;
-                                        if (preg_match('/wcag2\d?aaa$/', $t)) $is_aaa = true;
-                                        if (str_starts_with($t, 'section508')) $is_508 = true;
-                                        if ($t === 'best-practice') $is_bp = true;
-                                        if ($t === 'review-item') $is_rev = true;
-                                    }
-                                    
-                                    // Increment Counts
-                                    $instances = $v['total_count'];
-                                    if ($is_a) { $cats['A']['u']++; $cats['A']['i'] += $instances; }
-                                    if ($is_aa) { $cats['AA']['u']++; $cats['AA']['i'] += $instances; }
-                                    if ($is_aaa) { $cats['AAA']['u']++; $cats['AAA']['i'] += $instances; }
-                                    if ($is_508) { $cats['508']['u']++; $cats['508']['i'] += $instances; }
-                                    if ($is_bp) { $cats['BP']['u']++; $cats['BP']['i'] += $instances; }
-                                    if ($is_rev) { $cats['Review']['u']++; $cats['Review']['i'] += $instances; }
-                                }
-
-                                // Interactive Stats
-                                $journeys = $journeyRepo->getAllForSite($site['id']);
-                                $jCount = count($journeys);
-                                $jViolations = $repo->getJourneyViolations($site['id']);
-                                $jIssuesTotal = 0;
-                                foreach ($jViolations as $jv) $jIssuesTotal += $jv['total_count'];
-                                $jIssuesUnique = count($jViolations);
+                                $totalPages = $sSnap['total_pages'] ?? 0;
                                 
                                 $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger');
+
+                                // Define engines for grid
+                                $engines = [
+                                    ['label' => 'Static accessibility', 'stats' => $sStats, 'color' => 'text-primary', 'icon' => 'bi-code-square'],
+                                    ['label' => 'Journey accessibility', 'stats' => $jStats, 'color' => 'text-indigo', 'icon' => 'bi-cursor-fill'],
+                                    ['label' => 'Heuristic accessibility', 'stats' => $hStats, 'color' => 'text-purple', 'icon' => 'bi-search'],
+                                    ['label' => 'Lighthouse insights', 'stats' => $iStats, 'color' => 'text-orange', 'icon' => 'bi-lightning-fill'],
+                                    ['label' => 'Metadata and social insights', 'stats' => $mStats, 'color' => 'text-teal', 'icon' => 'bi-share-fill'],
+                                    ['label' => 'Content insights', 'stats' => $cStats, 'color' => 'text-success', 'icon' => 'bi-chat-left-text-fill']
+                                ];
                             ?>
-                            <div class="card shadow-sm border-0">
+                            <div class="card shadow-sm border-0 mb-3">
                                 <div class="card-body p-4">
                                     <div class="row g-4 align-items-center">
                                         <!-- Header: Name & Score -->
-                                        <div class="col-md-3 border-end">
+                                        <div class="col-md-3 border-end text-center text-md-start">
                                             <div class="d-flex align-items-center justify-content-between mb-2">
                                                 <h5 class="mb-0 text-truncate" style="max-width: 90%;">
                                                     <a href="/site/<?= $site['id'] ?>/" class="text-dark text-decoration-none fw-bold stretched-link">
@@ -134,123 +114,70 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                             </div>
                                             
                                             <div class="mb-3">
-                                                <div class="d-flex align-items-baseline gap-2">
-                                                    <?php if($snapshot['total_pages'] > 0 || $jSnap['total_pages'] > 0): ?>
-                                                        <div class="text-center">
-                                                            <span class="display-6 fw-bold <?= $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger') ?>"
-                                                                  data-bs-toggle="tooltip" 
-                                                                  data-bs-html="true"
-                                                                  title="Stat: <?= $uStats['static_score'] ?> | Int: <?= $uStats['interactive_score'] ?? 'N/A' ?>">
-                                                                <?= $score ?>
-                                                            </span>
-                                                            <?php if(str_contains($scoreLabel, 'Capped')): ?>
-                                                                <i class="bi bi-exclamation-triangle-fill text-danger small" title="<?= $scoreLabel ?>"></i>
-                                                            <?php endif; ?>
+                                                <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-3">
+                                                    <?php if($totalPages > 0 || ($jSnap['total_pages'] ?? 0) > 0): ?>
+                                                        <div class="display-5 fw-bold <?= $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger') ?>"
+                                                              data-bs-toggle="tooltip" 
+                                                              data-bs-html="true"
+                                                              title="Unified Health Score">
+                                                            <?= $score ?>
                                                         </div>
-                                                        <span class="badge rounded-pill <?= $badgeClass ?> small">
-                                                            <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
-                                                        </span>
+                                                        <div>
+                                                            <span class="badge rounded-pill <?= $badgeClass ?> d-block mb-1">
+                                                                <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
+                                                            </span>
+                                                            <div class="text-muted small"><?= $scoreLabel ?></div>
+                                                        </div>
                                                     <?php else: ?>
                                                         <span class="badge bg-light text-muted border">Pending Scan</span>
                                                     <?php endif; ?>
                                                 </div>
-                                                <div class="text-muted small mt-1">
-                                                    <?= number_format($snapshot['total_pages'] ?? 0) ?> Pages Scanned
-                                                </div>
                                             </div>
 
                                             <div class="text-muted small mt-1">
+                                                <strong><?= number_format($totalPages) ?></strong> Pages Scanned<br>
                                                 Updated: <?= $lastScan ? date('M d, H:i', strtotime($lastScan)) : 'Never' ?>
                                             </div>
                                         </div>
 
-                                        <!-- Body: Stats Grid -->
-                                        <div class="col-md-7">
-                                            <div class="row g-3">
-                                                <!-- Row 1: High Impact -->
-                                                <div class="col-4">
-                                                    <div class="p-2 bg-light rounded border text-center h-100">
-                                                        <div class="small fw-bold text-danger mb-1">WCAG A</div>
-                                                        <div class="d-flex justify-content-center gap-3 small">
-                                                            <div><span class="fw-bold"><?= $cats['A']['u'] ?></span> <span class="text-muted" style="font-size:0.75em">UNIQ</span></div>
-                                                            <div class="border-start ps-3"><span class="fw-bold"><?= $cats['A']['i'] ?></span> <span class="text-muted" style="font-size:0.75em">INST</span></div>
+                                        <!-- Body: Engines Grid -->
+                                        <div class="col-md-9">
+                                            <div class="row g-2">
+                                                <?php foreach ($engines as $eng): 
+                                                    $eScore = $eng['stats']['score'] ?? 0;
+                                                    $eUnique = array_sum($eng['stats']['unique_counts'] ?? []);
+                                                    $eTotal = array_sum($eng['stats']['counts'] ?? []);
+                                                    $ePages = $eng['stats']['total_pages'] ?? 0;
+                                                    $eBadgeClass = $eScore >= 80 ? 'bg-success' : ($eScore >= 50 ? 'bg-warning' : 'bg-danger');
+                                                ?>
+                                                <div class="col-md-4">
+                                                    <div class="p-2 border rounded bg-white h-100 shadow-none hover-shadow" style="transition: all 0.2s ease;">
+                                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                                            <i class="bi <?= $eng['icon'] ?> <?= $eng['color'] ?>"></i>
+                                                            <div class="small fw-bold text-truncate" title="<?= $eng['label'] ?>"><?= $eng['label'] ?></div>
+                                                        </div>
+                                                        <div class="d-flex justify-content-between align-items-center">
+                                                            <?php if ($ePages > 0): ?>
+                                                                <div class="h5 mb-0 fw-bold <?= $eScore >= 80 ? 'text-success' : ($eScore >= 50 ? 'text-warning' : 'text-danger') ?>">
+                                                                    <?= $eScore ?>
+                                                                </div>
+                                                                <div class="d-flex gap-2">
+                                                                    <div class="text-center" style="min-width: 45px;">
+                                                                        <div class="fw-bold small"><?= $eUnique ?></div>
+                                                                        <div class="text-muted" style="font-size: 0.65rem; text-transform: uppercase;">Uniq</div>
+                                                                    </div>
+                                                                    <div class="text-center border-start ps-2" style="min-width: 45px;">
+                                                                        <div class="fw-bold small"><?= $eTotal ?></div>
+                                                                        <div class="text-muted" style="font-size: 0.65rem; text-transform: uppercase;">Inst</div>
+                                                                    </div>
+                                                                </div>
+                                                            <?php else: ?>
+                                                                <div class="text-muted small py-1">No data</div>
+                                                            <?php endif; ?>
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div class="col-4">
-                                                    <div class="p-2 bg-light rounded border text-center h-100">
-                                                        <div class="small fw-bold text-warning text-dark mb-1">WCAG AA</div>
-                                                        <div class="d-flex justify-content-center gap-3 small">
-                                                            <div><span class="fw-bold"><?= $cats['AA']['u'] ?></span> <span class="text-muted" style="font-size:0.75em">UNIQ</span></div>
-                                                            <div class="border-start ps-3"><span class="fw-bold"><?= $cats['AA']['i'] ?></span> <span class="text-muted" style="font-size:0.75em">INST</span></div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-4">
-                                                    <div class="p-2 bg-light rounded border text-center h-100">
-                                                        <div class="small fw-bold text-primary mb-1">WCAG AAA</div>
-                                                        <div class="d-flex justify-content-center gap-3 small">
-                                                            <div><span class="fw-bold"><?= $cats['AAA']['u'] ?></span> <span class="text-muted" style="font-size:0.75em">UNIQ</span></div>
-                                                            <div class="border-start ps-3"><span class="fw-bold"><?= $cats['AAA']['i'] ?></span> <span class="text-muted" style="font-size:0.75em">INST</span></div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                
-                                                <!-- Row 2: Secondary -->
-                                                <div class="col-4">
-                                                    <div class="p-2 bg-light rounded border text-center h-100">
-                                                        <div class="small fw-bold text-success mb-1">Best Practice</div>
-                                                        <div class="d-flex justify-content-center gap-3 small">
-                                                            <div><span class="fw-bold"><?= $cats['BP']['u'] ?></span> <span class="text-muted" style="font-size:0.75em">UNIQ</span></div>
-                                                            <div class="border-start ps-3"><span class="fw-bold"><?= $cats['BP']['i'] ?></span> <span class="text-muted" style="font-size:0.75em">INST</span></div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-4">
-                                                    <div class="p-2 bg-light rounded border text-center h-100">
-                                                        <div class="small fw-bold text-secondary mb-1">Section 508</div>
-                                                        <div class="d-flex justify-content-center gap-3 small">
-                                                            <div><span class="fw-bold"><?= $cats['508']['u'] ?></span> <span class="text-muted" style="font-size:0.75em">UNIQ</span></div>
-                                                            <div class="border-start ps-3"><span class="fw-bold"><?= $cats['508']['i'] ?></span> <span class="text-muted" style="font-size:0.75em">INST</span></div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="col-4">
-                                                    <div class="p-2 bg-warning bg-opacity-10 rounded border text-center h-100">
-                                                        <div class="small fw-bold text-dark mb-1">Needs Review</div>
-                                                        <div class="d-flex justify-content-center gap-3 small">
-                                                            <div><span class="fw-bold"><?= $cats['Review']['u'] ?></span> <span class="text-muted" style="font-size:0.75em">UNIQ</span></div>
-                                                            <div class="border-start ps-3"><span class="fw-bold"><?= $cats['Review']['i'] ?></span> <span class="text-muted" style="font-size:0.75em">INST</span></div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Interactive Column -->
-                                        <div class="col-md-2 border-start">
-                                            <div class="text-center h-100 d-flex flex-column justify-content-center">
-                                                <div class="small text-muted text-uppercase fw-bold mb-2" style="font-size: 0.7rem; letter-spacing: 0.5px;">Interactive</div>
-                                                <div class="mb-3">
-                                                    <span class="h4 fw-bold"><?= $jCount ?></span>
-                                                    <div class="small text-muted">Journeys</div>
-                                                </div>
-                                                <?php if ($jIssuesTotal > 0): ?>
-                                                    <div class="p-2 bg-light rounded border">
-                                                        <div class="small fw-bold text-danger mb-1">Issues</div>
-                                                        <div class="d-flex justify-content-center gap-2 small">
-                                                            <div><span class="fw-bold"><?= $jIssuesUnique ?></span> <span class="text-muted" style="font-size:0.7em">UNIQ</span></div>
-                                                            <div class="border-start ps-2"><span class="fw-bold"><?= $jIssuesTotal ?></span> <span class="text-muted" style="font-size:0.7em">INST</span></div>
-                                                        </div>
-                                                    </div>
-                                                <?php elseif ($jCount > 0): ?>
-                                                    <div class="badge bg-success text-wrap text-start w-100 d-flex align-items-center justify-content-center gap-2 p-2">
-                                                        <i class="bi bi-check-circle-fill"></i>
-                                                        <span>Clean</span>
-                                                    </div>
-                                                <?php else: ?>
-                                                    <div class="text-muted small">-</div>
-                                                <?php endif; ?>
+                                                <?php endforeach; ?>
                                             </div>
                                         </div>
                                     </div>
