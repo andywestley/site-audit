@@ -224,10 +224,10 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 <?php endif; ?>
 
 <!-- Contrast Preview -->
-<?php if (($fgColor && $bgColor) || ($code === 'color-contrast' || $code === 'color-contrast-enhanced')): ?>
+<?php if (($fgColor && $bgColor) || str_contains($code, 'color-contrast')): ?>
 <div class="card mb-3 border-start border-4 border-warning shadow-sm">
     <div class="card-body p-3">
-        <label class="text-muted small fw-bold text-uppercase mb-2">Contrast Analysis</label>
+        <label class="text-muted small fw-bold text-uppercase mb-2">Contrast Analysis (Verified)</label>
         
         <?php if ($fgColor && $bgColor): ?>
         <div class="row align-items-center">
