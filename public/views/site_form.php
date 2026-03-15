@@ -128,8 +128,11 @@
                                         <div id="scheduleGrid" style="display: grid; grid-template-columns: 50px repeat(7, 1fr); gap: 2px; font-size: 0.75rem;">
                                             <div class="text-muted p-3" style="grid-column: 1 / -1;">Loading schedule...</div>
                                         </div>
-                                        <div class="mt-2 text-end">
+                                        <div class="mt-3 d-flex justify-content-between align-items-center">
                                             <small class="text-muted fst-italic" id="scheduleMeta">Select a day/time to see conflicts.</small>
+                                            <button type="submit" name="action" value="<?= $isNew ? 'create' : 'update' ?>" class="btn btn-success btn-sm px-3 shadow-sm">
+                                                <i class="bi bi-check-circle me-1"></i> Save Schedule Changes
+                                            </button>
                                         </div>
                                     </div>
                                 </div>

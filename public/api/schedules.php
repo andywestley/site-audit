@@ -16,6 +16,33 @@ try {
     $db = new Database(__DIR__ . '/../../db/database.sqlite');
     $pdo = $db->getPdo();
 
+    // POST actions for updating schedules
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $action = $_GET['action'] ?? '';
+        
+        if ($action === 'update') {
+            // Support both JSON and URL-encoded POST data
+            $input = json_decode(file_get_contents('php://input'), true);
+            if (!$input) {
+                $input = $_POST;
+            }
+
+            $id = $input['id'] ?? null;
+            $day = isset($input['day']) ? (int)$input['day'] : null;
+            $time = $input['time'] ?? null;
+
+            if (!$id || $day === null || !$time) {
+                throw new Exception("Missing required parameters for update: id, day, time");
+            }
+
+            $stmt = $pdo->prepare("UPDATE sites SET scan_day = ?, scan_time = ? WHERE id = ?");
+            $stmt->execute([$day, $time, $id]);
+
+            echo json_encode(['success' => true, 'message' => 'Schedule updated successfully']);
+            exit;
+        }
+    }
+
     // Fetch enabled sites with scheduling info
     // scan_day: 0=Sun, 1=Mon, ..., 6=Sat
     $stmt = $pdo->query("
