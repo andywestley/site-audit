@@ -51,7 +51,28 @@ if (str_starts_with(trim($failureDetails), '{')) {
     $failureDetails = $issue['message'];
 }
 
-// STRIP LINK NOISE: Remove Deque/Axe links if they leaked into the message
+// 2. PRE-STRIP PARSING (Contrast, ARIA, etc.)
+// We must parse these technical details BEFORE we strip "noise" or links from failureDetails
+$fgColor = null; $bgColor = null; $ratio = null; $expected = null;
+if ($code === 'color-contrast' || $code === 'color-contrast-enhanced') {
+    // Robust parsing for Colors (HEX, RGB, RGBA)
+    // We check BOTH failureDetails (instance specific) and issue['message'] (rule generic)
+    $searchString = $failureDetails . " " . ($issue['message'] ?? '');
+    
+    if (preg_match('/foreground color: (#[0-9a-fA-F]{3,6}|rgba?\([^)]+\))/i', $searchString, $match)) $fgColor = $match[1];
+    if (preg_match('/background color: (#[0-9a-fA-F]{3,6}|rgba?\([^)]+\))/i', $searchString, $match)) $bgColor = $match[1];
+    
+    // Robust parsing for Ratios
+    if (preg_match('/contrast ratio of ([\d\.]+)/i', $searchString, $match)) $ratio = $match[1];
+    elseif (preg_match('/contrast of ([\d\.]+)/i', $searchString, $match)) $ratio = $match[1];
+    
+    if (preg_match('/expected (?:contrast ratio of )?([\d\.]+)/i', $searchString, $match)) $expected = $match[1];
+}
+
+// ARIA Integrity Details
+$ariaDetails = ($code === 'aria-integrity') ? json_decode($metaJson ?? '{}', true) : null;
+
+// 3. STRIP LINK NOISE: Remove Deque/Axe links if they leaked into the message
 $patterns = [
     '/\s*\(\s*https?:\/\/.*?(?:dequeuniversity\.com|deque\.com).*?\)\s*$/i',
     '/Learn more:.*?dequeuniversity\.com.*?$/i'
@@ -59,12 +80,11 @@ $patterns = [
 $failureDetails = preg_replace($patterns, '', $failureDetails);
 $failureDetails = trim($failureDetails, " \t\n\r\0\x0B-:");
 
+// 4. SNIPPET & METADATA CLEANUP
 // CLEAN THE SNIPPET: Remove [Step X: ...] prefix if present
 $htmlSnippet = preg_replace('/^\[Step \d+:.*?\]\s*/', '', $htmlSnippet);
 
-// For Lighthouse, if the snippet looks like a display value (e.g. "3.5s") 
-// and not HTML, we'll use it as displayValue later, but clear it from "Snippet" 
-// to avoid duplication in the primary view.
+// For Lighthouse, handled specially later
 if (($issue['source_type'] ?? '') === 'lighthouse' && !str_contains($htmlSnippet, '<')) {
     $lhDisplayValue = $htmlSnippet;
     $htmlSnippet = ''; // Hide from "Affected Text" area
@@ -78,34 +98,13 @@ $occlusionData = null;
 
 if ($metaJson) {
     $decoded = json_decode($metaJson, true);
-    
     if (is_array($decoded)) {
-        // Standard Bounding Box
         if (isset($decoded['x']) && isset($decoded['width'])) {
             $boundingBox = $decoded;
-        }
-        // Focus Occlusion Data
-        elseif (isset($decoded['activeRect']) && isset($decoded['occludingRect'])) {
+        } elseif (isset($decoded['activeRect']) && isset($decoded['occludingRect'])) {
             $occlusionData = $decoded;
         }
     }
-}
-
-// ARIA Integrity Details
-$ariaDetails = ($code === 'aria-integrity') ? json_decode($metaJson ?? '{}', true) : null;
-
-// Contrast Parsing
-$fgColor = null; $bgColor = null; $ratio = null; $expected = null;
-if ($code === 'color-contrast' || $code === 'color-contrast-enhanced') {
-    // Robust parsing for Colors (HEX, RGB, RGBA)
-    if (preg_match('/foreground color: (#[0-9a-fA-F]{3,6}|rgba?\([^)]+\))/i', $failureDetails, $match)) $fgColor = $match[1];
-    if (preg_match('/background color: (#[0-9a-fA-F]{3,6}|rgba?\([^)]+\))/i', $failureDetails, $match)) $bgColor = $match[1];
-    
-    // Robust parsing for Ratios
-    if (preg_match('/contrast ratio of ([\d\.]+)/i', $failureDetails, $match)) $ratio = $match[1];
-    elseif (preg_match('/contrast of ([\d\.]+)/i', $failureDetails, $match)) $ratio = $match[1];
-    
-    if (preg_match('/expected (?:contrast ratio of )?([\d\.]+)/i', $failureDetails, $match)) $expected = $match[1];
 }
 
 // 0. Engine Mapping
