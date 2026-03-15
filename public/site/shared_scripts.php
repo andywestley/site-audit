@@ -288,26 +288,4 @@ document.addEventListener('DOMContentLoaded', function() {
   </div>
 </div>
 
-
-<script type="text/javascript">
-    const queueBtn = document.getElementById('queueScan');
-    if(queueBtn) {
-        queueBtn.addEventListener('click', function() {
-            if (!confirm('This will reset all pages to "queued" and the background worker will re-scan them. Continue?')) return;
-            this.disabled = true; this.textContent = 'Queuing...';
-            fetch('/api/queue_scan.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ site_id: <?= $site_id ?> })
-            })
-            .then(async response => {
-                const isJson = response.headers.get('content-type')?.includes('application/json');
-                const data = isJson ? await response.json() : null;
-                if (!response.ok) throw new Error(`API Error (${response.status})`);
-                if (data && data.success) { alert('Manual scan requested!'); location.reload(); }
-                else throw new Error(data.error || 'Unknown server error');
-            })
-            .catch(error => { alert('Error queuing scan: ' + error.message); this.disabled = false; this.textContent = 'Request Manual Scan'; });
-        });
-    }
 </script>

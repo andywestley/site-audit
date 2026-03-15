@@ -19,7 +19,7 @@ $showActions = true;
 $actions = [
     ['label' => 'Settings', 'icon' => 'bi-gear', 'href' => "/site/$site_id/settings.php"],
     ['divider' => true],
-    ['label' => 'Request Manual Scan', 'icon' => 'bi-arrow-clockwise', 'id' => 'queueScan', 'class' => 'text-warning']
+    ['label' => 'Request Manual Scan', 'icon' => 'bi-arrow-clockwise', 'class' => 'text-warning queue-scan-btn', 'data-site-id' => $site_id]
 ];
 
 // Default Export Items
@@ -76,6 +76,7 @@ if ($view === 'pages') {
                                 <?= isset($item['href']) ? 'href="' . $item['href'] . '"' : '' ?>
                                 <?= isset($item['id']) ? 'id="' . $item['id'] . '"' : '' ?>
                                 <?= isset($item['target']) ? 'target="' . $item['target'] . '"' : '' ?>
+                                <?= isset($item['data-site-id']) ? 'data-site-id="' . $item['data-site-id'] . '"' : '' ?>
                             >
                                 <?php if (isset($item['icon'])): ?><i class="bi <?= $item['icon'] ?> me-2"></i><?php endif; ?>
                                 <?= $item['label'] ?>
