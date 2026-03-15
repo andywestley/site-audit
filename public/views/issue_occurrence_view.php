@@ -223,8 +223,16 @@ $references = $remData['references'] ?? [];
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <div>
                     <h3 class="mb-0 d-inline-block h5">Instance #<?= $index + 1 ?></h3>
+                    <?php 
+                    $mHash = $issue['match_hash'] ?? '';
+                    if (empty($mHash)) {
+                        // Fallback hash generation (consistent with system fingerprinting)
+                        $normalizedContext = preg_replace('/\s+/', ' ', trim($issue['context'] ?? ''));
+                        $mHash = hash('sha256', ($issue['code'] ?? $code) . '|' . ($issue['selector'] ?? '') . '|' . $normalizedContext);
+                    }
+                    ?>
                     <button type="button" class="btn btn-sm btn-link text-decoration-none ms-2" 
-                            onclick="openRemediationModal('<?= $page['site_id'] ?>', '<?= addslashes($code) ?>', '<?= addslashes($issue['match_hash']) ?>', '<?= addslashes($page['url']) ?>', 'instance')">
+                            onclick="openRemediationModal('<?= $page['site_id'] ?>', '<?= addslashes($code) ?>', '<?= addslashes($mHash) ?>', '<?= addslashes($page['url']) ?>', 'instance')">
                         <i class="bi bi-shield-check"></i> Remediate
                     </button>
                 </div>

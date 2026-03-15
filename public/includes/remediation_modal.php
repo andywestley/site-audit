@@ -82,6 +82,23 @@ document.addEventListener('DOMContentLoaded', function() {
             btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...';
 
             const formData = new FormData(this);
+            const siteId = formData.get('site_id');
+            const hash = formData.get('hash');
+
+            console.log('Remediation Submission:', {
+                site_id: siteId,
+                hash: hash,
+                issue_code: formData.get('issue_code'),
+                scope: formData.get('scope')
+            });
+
+            if (!siteId || !hash) {
+                alert('Client-side Error: site_id or hash is missing. Please contact support or check the console.');
+                btn.disabled = false;
+                btn.innerHTML = 'Confirm Remediation';
+                return;
+            }
+
             fetch('/api/remediate.php', {
                 method: 'POST',
                 body: formData
@@ -91,6 +108,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (data.success) {
                     location.reload();
                 } else {
+                    console.error('Server Remediation Error:', data);
                     alert('Error: ' + (data.error || 'Unknown error'));
                     btn.disabled = false;
                     btn.innerHTML = 'Confirm Remediation';
