@@ -35,6 +35,7 @@ if (!$siteId || !$hash) {
     exit;
 }
 
+error_log("Remediate API Call RAW POST: " . var_export($_POST, true));
 error_log("Remediate API Call: siteId=$siteId, action=$action, hash=$hash, scope=$scope, url=$pageUrl");
 
 try {
@@ -50,11 +51,14 @@ try {
             'justification' => $justification,
             'user_id' => $userId
         ]);
+        error_log("Remediate API: addRemediationRule result: " . ($success ? 'true' : 'false'));
     } else {
         $success = $repo->removeRemediationRule($siteId, $hash, $scope, $pageUrl);
+        error_log("Remediate API: removeRemediationRule result: " . ($success ? 'true' : 'false'));
     }
 
     echo json_encode(['success' => $success]);
 } catch (\Exception $e) {
+    error_log("Remediate API Exception: " . $e->getMessage());
     echo json_encode(['success' => false, 'error' => $e->getMessage()]);
 }
