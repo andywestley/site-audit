@@ -27,6 +27,8 @@ class ReportRepository {
     private $pageRepo;
     /** @var ScoringService */
     public $scoringService;
+    /** @var RemediationService */
+    private $remediationService;
 
     /**
      * ReportRepository constructor.
@@ -40,6 +42,7 @@ class ReportRepository {
         $this->statsRepo = new StatsRepository($this->pdo);
         $this->violationRepo = new ViolationRepository($this->pdo);
         $this->pageRepo = new PageRepository($this->pdo);
+        $this->remediationService = new RemediationService();
     }
     
     // --- Delegation Methods ---
@@ -319,5 +322,12 @@ class ReportRepository {
 
     public function getSiteScanDurationHistory(int $siteId, string $mode = 'pages', int $limit = 30): array {
         return $this->statsRepo->getSiteScanDurationHistory($siteId, $mode, $limit);
+    }
+
+    /**
+     * Get enhanced remediation data for an issue.
+     */
+    public function getRemediationData(string $engine, string $code): ?array {
+        return $this->remediationService->getRemediation($engine, $code);
     }
 }

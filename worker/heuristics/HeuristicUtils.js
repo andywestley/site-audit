@@ -9,9 +9,10 @@ const path = require('path');
 class HeuristicUtils {
     static getDefinitions() {
         try {
-            const configPath = path.resolve(__dirname, '../../config/heuristics.json');
+            const configPath = path.resolve(__dirname, '../../config/remediation_dictionary.json');
             if (fs.existsSync(configPath)) {
-                return JSON.parse(fs.readFileSync(configPath, 'utf8'));
+                const data = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+                return data.heuristic || {};
             }
         } catch (e) {
             console.error('[HeuristicUtils] Error loading definitions:', e.message);

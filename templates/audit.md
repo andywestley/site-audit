@@ -59,8 +59,11 @@ The following items have been prioritized based on impact and volume.
 - **Code:** `{{code}}`
 - **WCAG:** {{wcag}}
 - **Instances:** {{total_count}}
-{{#if help}}
-> **Remediation:** {{help}}
+{{#if has_remediation}}
+
+> **Why it matters:** {{rem_impact}}
+>
+> **How to fix:** {{rem_fix}}
 {{/if}}
 
 {{#if page_list_html}}

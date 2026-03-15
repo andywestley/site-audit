@@ -34,40 +34,14 @@ $issueName = $repo->getIssueMessage($code);
 $issueDesc = '';
 $issueHelp = '';
 
-// Load metadata configuration if engine is metadata
-if ($engine === 'metadata') {
-    $metadataConfigPath = __DIR__ . '/../../../config/metadata.json';
-    if (file_exists($metadataConfigPath)) {
-        $metadataGroups = json_decode(file_get_contents($metadataConfigPath), true);
-        if (is_array($metadataGroups)) {
-            foreach ($metadataGroups as $group => $items) {
-                if (isset($items[$code])) {
-                    $issueName = $items[$code]['label'] ?? $issueName;
-                    $issueDesc = $items[$code]['desc'] ?? '';
-                    $issueHelp = $items[$code]['help'] ?? '';
-                    break;
-                }
-            }
-        }
-    }
-}
+// Fetch Enhanced Remediation Help
+$remediationService = new \App\RemediationService();
+$remData = $remediationService->getRemediation($engine, $code);
 
-// Load heuristic configuration if engine is heuristics
-if ($engine === 'heuristics') {
-    $heuristicConfigPath = __DIR__ . '/../../includes/heuristics_config.php';
-    if (file_exists($heuristicConfigPath)) {
-        $heuristicGroups = require $heuristicConfigPath;
-        if (is_array($heuristicGroups)) {
-            foreach ($heuristicGroups as $group => $items) {
-                if (isset($items[$code])) {
-                    $issueName = $items[$code]['label'] ?? $issueName;
-                    $issueDesc = $items[$code]['desc'] ?? '';
-                    $issueHelp = $items[$code]['help'] ?? ''; // Some heuristics might have help
-                    break;
-                }
-            }
-        }
-    }
+if ($remData) {
+    if (isset($remData['description'])) $issueDesc = $remData['description'];
+    if (isset($remData['remediation'])) $issueHelp = $remData['remediation'];
+    $references = $remData['references'] ?? [];
 }
 
 // Get Issue Metadata (type and wcag) from any instance
@@ -136,6 +110,10 @@ require __DIR__ . '/../../views/section_header.php';
                         ?>
                     </div>
                 </div>
+            <?php endif; ?>
+            
+            <?php if (!empty($references)): ?>
+                <?php require __DIR__ . '/../../views/remediation_references.php'; ?>
             <?php endif; ?>
         </div>
     </div>

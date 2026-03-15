@@ -114,13 +114,13 @@ try {
         }
     }
     if (in_array('metadata', $selectedEngines)) {
-        $metaConfig = json_decode(file_get_contents(__DIR__ . '/../../config/metadata.json'), true);
+        $remediationService = new \App\RemediationService();
         foreach ($repo->getMetadataViolations($site_id) as $r) {
-            $info = null;
-            foreach($metaConfig as $cat => $rules) { if (isset($rules[$r['code']])) { $info = $rules[$r['code']]; break; } }
+            $remData = $remediationService->getRemediation('metadata', $r['code']);
             $allIssues[] = [
                 'engine' => 'Metadata and social insights', 'engine_id' => 'metadata', 'code' => $r['code'],
-                'message' => $info ? $info['label'] : $r['message'], 'help' => $info ? $info['help'] : '',
+                'message' => $remData ? ($remData['description'] ?? $r['message']) : $r['message'], 
+                'help' => $remData ? ($remData['remediation'] ?? '') : '',
                 'type' => $r['type'], 'wcag' => $r['wcag_criteria'], 'severity' => ($r['type'] === 'error' ? 2 : 1),
                 'total_count' => $r['total_count'], 'page_count' => $r['page_count']
             ];

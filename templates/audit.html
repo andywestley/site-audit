@@ -248,16 +248,32 @@
                     </span>
                     <span class="issue-title" style="margin-left: 10px; font-size: 1.2rem; vertical-align: middle;">{{message}}</span>
                 </div>
-                <div style="font-size: 0.85rem; color: #555; margin-bottom: 1rem;">
-                    <strong>CODE:</strong> {{code}} | 
-                    <strong>WCAG:</strong> {{wcag}} | 
-                    <strong>FAILS:</strong> {{total_count}}
+                
+                <div style="font-size: 0.85rem; color: #555; margin-bottom: 1.5rem;">
+                    <strong>ID:</strong> {{code}} | <strong>CRITERIA:</strong> {{wcag}} | <strong>INSTANCES:</strong> {{total_count}}
                 </div>
-                {{#if help}}<div class="issue-help" style="background: #fcfcfc; border-left: 2px solid #ddd;">{{help}}</div>{{/if}}
+
+                {{#if has_remediation}}
+                <div class="remediation-block" style="margin-bottom: 1.5rem;">
+                    <div style="margin-bottom: 0.8rem;">
+                        <strong style="text-transform: uppercase; font-size: 0.75rem; color: #888;">Why it matters</strong><br>
+                        <div style="margin-top: 4px;">{{rem_impact}}</div>
+                    </div>
+                    <div>
+                        <strong style="text-transform: uppercase; font-size: 0.75rem; color: #888;">How to fix</strong><br>
+                        <div style="margin-top: 4px; border-left: 2px solid #004a99; padding-left: 1rem; font-style: italic;">
+                            {{rem_fix}}
+                        </div>
+                    </div>
+                </div>
+                {{/if}}
+
                 {{#if page_list_html}}
-                <div style="margin-top: 1.5rem; font-size: 0.9rem;">
+                <div style="margin-top: 1rem; font-size: 0.9rem;">
                     <strong>Affected Sample URLs:</strong><br>
-                    <div style="margin-top: 8px; color: #666; font-family: 'Courier New', Courier, monospace; word-break: break-all; line-height: 1.4;">{{page_list_html}}</div>
+                    <div style="margin-top: 8px; color: #666; font-family: 'Courier New', Courier, monospace; word-break: break-all; line-height: 1.4; font-size: 0.85rem;">
+                        {{{page_list_html}}}
+                    </div>
                 </div>
                 {{/if}}
             </div>

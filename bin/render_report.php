@@ -153,10 +153,20 @@ try {
                 foreach ($issues as $iss) {
                     $pages = $repo->getPagesWithViolation($siteId, $iss['code']);
                     $urlList = "";
-                    foreach(array_slice($pages, 0, 5) as $p) { $urlList .= "• " . ($p['display_url'] ?? $p['url']) . "<br>"; }
-                    if (count($pages) > 5) $urlList .= "• ... and " . (count($pages)-5) . " more.";
+                    foreach(array_slice($pages, 0, 5) as $p) { $urlList .= "&bull; " . ($p['display_url'] ?? $p['url']) . "<br>"; }
+                    if (count($pages) > 5) $urlList .= "&bull; ... and " . (count($pages)-5) . " more.";
                     $iss['page_list_html'] = $urlList;
                     $iss['is_error'] = (($iss['type'] ?? '') === 'error' ? 1 : 0);
+
+                    // Add Remediation Support
+                    $rem = $repo->getRemediationData($name, $iss['code']);
+                    if ($rem) {
+                        $iss['has_remediation'] = 1;
+                        $iss['rem_description'] = $rem['description'];
+                        $iss['rem_impact'] = $rem['impact'];
+                        $iss['rem_fix'] = $rem['remediation'];
+                    }
+
                     $itemIssues[] = $iss;
                 }
                 $templateSections[] = ['section_title' => $name, 'issues' => $itemIssues];
