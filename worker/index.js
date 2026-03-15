@@ -26,7 +26,7 @@ let jobsProcessed = 0;
 let sharedBrowser = null;
 const MEMORY_LIMIT_MB = 800; // Worker RSS limit
 const SYSTEM_FREE_MIN_MB = 500; // Minimum free system RAM to start a job
-const IDLE_TIMEOUT_CYCLES = 0; // Disable idle timeout to keep export worker online
+const IDLE_TIMEOUT_CYCLES = 60; // 5 minute idle timeout (60 cycles * 5s) for natural recycling
 
 /**
  * Main execution loop for the worker.
@@ -112,19 +112,9 @@ async function run() {
         // Cleanup old PID-based logs
         cleanupOldLogs();
 
-        try {
-            const lastRun = await db.getSetting('worker_last_run', 0);
-            const nowSec = Math.floor(Date.now() / 1000);
-            const diff = nowSec - lastRun;
-
-            // Relaxed lock: Only warn if heartbeat is extremely recent, but don't exit
-            // This allows multiple workers to start simultaneously.
-            if (diff < 5) {
-                logger.debug(`Concurrent worker detected (last heartbeat ${diff}s ago). Proceeding in multi-worker mode.`);
-            }
-        } catch (e) {
-            logger.warn(`Worker Check Failed (Proceeding): ${e.message}`);
-        }
+        // Multi-worker checks are handled by claimWorkerSlot atomically.
+        // We pulse a legacy global heartbeat for monitoring tools that expect it.
+        db.updateHeartbeat();
 
         // 2. Heartbeat (Startup) & Cleanup
         await db.clearDeadWorkers(); // New: Clear PIDs that aren't on this host or are dead
@@ -159,10 +149,13 @@ async function run() {
         await db.resetStuckJobs();
 
         // 3. Get Settings
-        const includeBestPractices = 0; // Disabled by default as requested
+        const includeBestPractices = 1; // Core engine now always enabled
         const scanDelay = parseInt(await db.getSetting('scan_delay', 0));
         workerLimit = parseInt(await db.getSetting('worker_limit', 5));
-        const logSizeMB = await db.getSetting('log_size_mb', 50);
+        const logSizeMB = parseInt(await db.getSetting('log_max_size', 5));
+
+        // Configure Global Logger Limit
+        Logger.setMaxSize(logSizeMB * 1024 * 1024);
 
         logger.info(`Worker Config: Limit=${workerLimit}, Delay=${scanDelay}s, MaxLogSize=${logSizeMB}MB, BestPractices=${includeBestPractices}`);
 
@@ -261,7 +254,7 @@ function getSystemFreeMemory() {
  * @param {boolean} includeBestPractices - Whether to run Lighthouse/Insights.
  * @returns {Promise<boolean>} True if a job was processed or if loop should continue; false if idle.
  */
-async function processNextJob(includeBestPractices) {
+async function processNextJob(includeBestPractices, scanDelay) {
     try {
         // 0. Safety Check: Total System Memory
         const systemFree = getSystemFreeMemory();
@@ -303,6 +296,7 @@ async function processNextJob(includeBestPractices) {
                     extraCss: journey.extra_css,
                     cookieStrategy: (journey.cookie_strategy && journey.cookie_strategy !== 'default') ? journey.cookie_strategy : (journey.site_cookie_strategy || 'default'),
                     browser: sharedBrowser,
+                    scanDelay: scanDelay,
                     onCookieDetected: async (platform, selector) => {
                         logger.info(`Job [${page.id}] Journey detected cookie platform: ${platform}`);
                         await db.updateSiteCookieDetection(journey.site_id, platform, selector);
@@ -320,6 +314,7 @@ async function processNextJob(includeBestPractices) {
                     extraCss: page.extra_css,
                     cookieStrategy: page.cookie_strategy,
                     browser: sharedBrowser,
+                    scanDelay: scanDelay,
                     forcePassive: !!page.force_passive,
                     includeBestPractices: !!includeBestPractices,
                     onCookieDetected: async (platform, selector) => {

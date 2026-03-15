@@ -710,7 +710,7 @@ class Database {
                     const pid = process.pid;
                     const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
-                    // 4. Register immediately
+                    // 4. Register immediately (Unique index on ID handles race conditions)
                     const insertSql = `INSERT OR REPLACE INTO workers (id, hostname, pid, last_heartbeat, started_at, role) VALUES (?, ?, ?, ?, ?, ?)`;
                     this.db.run(insertSql, [workerId, hostname, pid, NOW, NOW, role], (insErr) => {
                         if (insErr) {
@@ -733,7 +733,9 @@ class Database {
             process.kill(pid, 0);
             return true;
         } catch (e) {
-            return false;
+            // If error is EPERM, the process exists but we don't have permission to signal it.
+            // In either case, for worker management, EPERM means it's ALIVE.
+            return e.code === 'EPERM';
         }
     }
 

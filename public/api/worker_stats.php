@@ -56,7 +56,7 @@ echo json_encode([
     'recent_jobs' => $recentJobs,
     'worker_last_run' => $lastRun,
     'worker_limit' => (int)$workerLimit,
-    'max_workers' => (int)($pdo->query("SELECT value FROM settings WHERE key = 'max_workers'")->fetchColumn() ?: 3),
+    'max_workers' => (int)($pdo->query("SELECT value FROM settings WHERE key = 'max_scanner_workers'")->fetchColumn() ?: 3),
     'active_workers' => $repo->getActiveWorkers(),
     'performance_stats' => $performanceStats,
     'queued_list' => $queuedList,
