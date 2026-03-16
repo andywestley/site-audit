@@ -71,6 +71,8 @@
 </div>
 
 <script>
+console.log('Remediation Modal Script Loaded');
+alert('Remediation Modal JS Is Active - v2');
 document.addEventListener('DOMContentLoaded', function() {
     const remediationModal = document.getElementById('remediationModal');
     const remediationForm = document.getElementById('remediationForm');
@@ -110,6 +112,7 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
+                    alert('Success! Rule added. Server says: ' + JSON.stringify(data));
                     location.reload();
                 } else {
                     console.error('Server Remediation Error:', data);

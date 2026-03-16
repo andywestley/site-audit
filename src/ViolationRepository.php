@@ -536,8 +536,9 @@ class ViolationRepository {
         ]);
 
         if ($success) {
-            $updateSql = "UPDATE issues SET status = ? WHERE match_hash = ? AND page_id IN (SELECT id FROM pages WHERE site_id = ?)";
-            $updateParams = [$data['new_status'], $data['match_hash'], $data['site_id']];
+            // Support matching legacy issues with empty hashes by falling back to code matching
+            $updateSql = "UPDATE issues SET status = ? WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND (match_hash = ? OR (match_hash = '' AND code = ?))";
+            $updateParams = [$data['new_status'], $data['site_id'], $data['match_hash'], $data['issue_code']];
 
             if ($data['scope'] === 'page' || $data['scope'] === 'instance') {
                 if (!empty($data['page_id'])) {
