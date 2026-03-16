@@ -37,8 +37,7 @@ foreach ($historyData as $h) {
     $histStats = $repo->calculateScore($h);
     $dataScore[] = $histStats['score'];
     
-    $bd = json_decode($h['issue_breakdown'] ?? '{}', true);
-    $dataUnique[] = is_array($bd) ? count($bd) : 0;
+    $dataUnique[] = (int)($h['total_unique_issues'] ?? 0);
 }
 
 if (!empty($historyData)) {

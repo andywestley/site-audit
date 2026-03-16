@@ -33,8 +33,7 @@ foreach ($historyData as $h) {
     $c = $histStats['counts'];
     $dataA[] = $c['A']; $dataAA[] = $c['AA']; $dataAAA[] = $c['AAA'];
     
-    $bd = json_decode($h['issue_breakdown'] ?? '{}', true);
-    $dataUnique[] = is_array($bd) ? count($bd) : 0;
+    $dataUnique[] = (int)($h['total_unique_issues'] ?? 0);
 }
 
 if (!empty($historyData)) {

@@ -79,8 +79,7 @@ foreach ($historyData as $h) {
     $dataA[] = $c['A']; $dataAA[] = $c['AA']; $dataAAA[] = $c['AAA'];
     $dataBP[] = $c['BP']; $data508[] = $c['508']; $dataReview[] = $c['Review'];
     
-    $bd = json_decode($h['issue_breakdown'] ?? '{}', true);
-    $dataUnique[] = is_array($bd) ? count($bd) : 0;
+    $dataUnique[] = (int)($h['total_unique_issues'] ?? 0);
     
     // Calculate Heuristic Pass Rate for this snapshot
     $failedCount = 0;

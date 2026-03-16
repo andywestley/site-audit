@@ -131,6 +131,7 @@ class StatsRepository {
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
             WHERE p.site_id = ? AND p.status = 'scanned' AND $urlFilter AND $engineSql
+            AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
         ");
         $stmtIssue->execute([$siteId]);
         $total_issues = (int)$stmtIssue->fetchColumn();
@@ -166,6 +167,7 @@ class StatsRepository {
              FROM issues i 
              JOIN pages p ON i.page_id = p.id 
              WHERE p.site_id = ? AND p.status = 'scanned' AND $urlFilter AND $engineSql
+             AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
         ");
         $stmtAll->execute([$siteId]);
         $rowsAll = $stmtAll->fetchAll(PDO::FETCH_ASSOC);
