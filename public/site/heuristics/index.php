@@ -82,25 +82,29 @@ foreach ($historyData as $h) {
     $dataUnique[] = (int)($h['total_unique_issues'] ?? 0);
     
     // Calculate Heuristic Pass Rate for this snapshot
+    $bd = json_decode($h['issue_breakdown'] ?? '{}', true);
     $failedCount = 0;
     if (is_array($bd)) {
         foreach ($heuristicCodes as $code) {
-            // Check if the code itself is tracked (new logic) or if it's the latest record (fallback to live data for chart parity)
-            if (isset($bd[$code])) $failedCount++;
+             if (isset($bd[$code])) $failedCount++;
         }
     }
+    $passedCount = $totalPossibleHeuristics - $failedCount;
+    $dataHeuristicPassRate[] = $totalPossibleHeuristics > 0 ? round(($passedCount / $totalPossibleHeuristics) * 100) : 100;
+    $dataHeuristicInstances[] = (int)$h['total_issues'];
+}
 
-    // FALLBACK: If this is the latest history record AND we have live results, 
-    // use the live values to ensure the chart is up-to-date.
-    if ($h === end($historyData)) {
-        if (isset($passRate)) $dataHeuristicPassRate[] = $passRate;
-        if (isset($totalInstances)) $dataHeuristicInstances[] = $totalInstances;
-    } else {
-        $passedCount = $totalPossibleHeuristics - $failedCount;
-        $dataHeuristicPassRate[] = $totalPossibleHeuristics > 0 ? round(($passedCount / $totalPossibleHeuristics) * 100) : 100;
-        
-        // Only plot instances if we think this is a heuristic snapshot (failedCount exists in breakdown)
-        $dataHeuristicInstances[] = ($failedCount > 0) ? (int)$h['total_issues'] : null;
+// Live Injection: Only if there is a discrepancy with the last snapshot
+if (!empty($historyData)) {
+    $lastH = end($historyData);
+    $lastInstances = (int)$lastH['total_issues'];
+    $lastUnique = (int)($lastH['total_unique_issues'] ?? 0);
+    $lastPassRate = $dataHeuristicPassRate[count($dataHeuristicPassRate)-1];
+
+    if ($totalInstances !== $lastInstances || $dashUnique !== $lastUnique || $passRate !== $lastPassRate) {
+        $chartLabels[] = 'Live';
+        $dataHeuristicPassRate[] = (int)$passRate;
+        $dataHeuristicInstances[] = (int)$totalInstances;
     }
 }
 

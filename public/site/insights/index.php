@@ -40,6 +40,21 @@ foreach ($historyData as $h) {
     $dataUnique[] = (int)($h['total_unique_issues'] ?? 0);
 }
 
+// Live Injection: Only if there is a discrepancy with the last snapshot
+if (!empty($historyData)) {
+    $lastH = end($historyData);
+    $lastInstances = (int)$lastH['total_issues'];
+    $lastUnique = (int)($lastH['total_unique_issues'] ?? 0);
+    $lastScore = $repo->calculateScore($lastH)['score'];
+
+    if ($dashInstances !== $lastInstances || $dashUnique !== $lastUnique || $currentStats['score'] !== $lastScore) {
+        $chartLabels[] = 'Live';
+        $dataTotal[] = (int)$dashInstances;
+        $dataUnique[] = (int)$dashUnique;
+        $dataScore[] = (int)$currentStats['score'];
+    }
+}
+
 if (!empty($historyData)) {
     $chartDatasets = [
         ['label' => 'Score', 'data' => $dataScore, 'borderColor' => '#20c997', 'backgroundColor' => 'rgba(32, 201, 151, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 3, 'pointRadius' => 0],

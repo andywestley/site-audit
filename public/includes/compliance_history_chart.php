@@ -46,15 +46,49 @@ document.addEventListener('DOMContentLoaded', function() {
     new Chart(ctx, {
         type: 'line',
         data: {
-            labels: <?= json_encode($labels) ?>,
-            datasets: <?= json_encode($datasets) ?>
+    const labels = <?= json_encode($labels) ?>;
+    const datasets = <?= json_encode($datasets) ?>;
+    
+    // Check if the last label is 'Live'
+    const isLive = labels[labels.length - 1] === 'Live';
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: datasets.map(ds => {
+                if (isLive) {
+                    // Make the last point distinct
+                    ds.pointStyle = labels.map(l => l === 'Live' ? 'rectRot' : 'circle');
+                    ds.pointRadius = labels.map(l => l === 'Live' ? 6 : 3);
+                    ds.pointHoverRadius = labels.map(l => l === 'Live' ? 8 : 5);
+                    
+                    // Make the line dashed for the last segment
+                    ds.segment = {
+                        borderDash: ctx => ctx.p1DataIndex === labels.length - 1 ? [5, 5] : undefined
+                    };
+                }
+                return ds;
+            })
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
                 legend: { display: true, position: 'bottom' },
-                tooltip: { mode: 'index', intersect: false }
+                tooltip: { 
+                    mode: 'index', 
+                    intersect: false,
+                    callbacks: {
+                        label: function(context) {
+                            let label = context.dataset.label || '';
+                            if (label) label += ': ';
+                            if (context.parsed.y !== null) label += context.parsed.y;
+                            if (context.label === 'Live') label += ' (Real-time)';
+                            return label;
+                        }
+                    }
+                }
             },
             scales: {
                 y: { 
@@ -80,4 +114,13 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 </script>
+
+<?php if (in_array('Live', $labels)): ?>
+<div class="px-3 pb-2">
+    <div class="alert alert-light border-0 small py-1 px-2 mb-0 d-inline-flex align-items-center text-muted">
+        <i class="bi bi-info-circle me-2"></i>
+        <span>The final point on this chart represents **real-time data** since the last recorded scan.</span>
+    </div>
+</div>
+<?php endif; ?>
 <?php endif; ?>
