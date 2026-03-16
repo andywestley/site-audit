@@ -537,9 +537,14 @@ class ViolationRepository {
 
         if ($success) {
             // For site-wide or page-wide remediation, we allow matching by code if the hash is missing or inconsistent.
-            // This is vital for Lighthouse/Metadata where snippets (and thus hashes) might vary per page.
-            $updateSql = "UPDATE issues SET status = ? WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND (match_hash = ? OR code = ?)";
-            $updateParams = [$data['new_status'], $data['site_id'], $data['match_hash'], $data['issue_code']];
+            // For instance-specific remediation, we MUST stick to the hash for precision.
+            if ($data['scope'] === 'site' || $data['scope'] === 'page') {
+                $updateSql = "UPDATE issues SET status = ? WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND (match_hash = ? OR code = ?)";
+                $updateParams = [$data['new_status'], $data['site_id'], $data['match_hash'], $data['issue_code']];
+            } else {
+                $updateSql = "UPDATE issues SET status = ? WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND match_hash = ?";
+                $updateParams = [$data['new_status'], $data['site_id'], $data['match_hash']];
+            }
 
             if ($data['scope'] === 'page' || $data['scope'] === 'instance') {
                 if (!empty($data['page_id'])) {
@@ -596,9 +601,13 @@ class ViolationRepository {
             SELECT i.*, p.url, r.justification, r.new_status as rule_status
             FROM issues i
             JOIN pages p ON i.page_id = p.id
-            LEFT JOIN remediation_rules r ON i.match_hash = r.match_hash 
-                AND (r.scope = 'site' OR (r.scope IN ('page', 'instance') AND r.page_url = p.url))
+            JOIN remediation_rules r ON (
+                (r.scope = 'site' AND r.match_hash = i.match_hash) OR 
+                (r.scope = 'page' AND r.match_hash = i.match_hash AND r.page_url = p.url) OR
+                (r.scope = 'instance' AND r.match_hash = i.match_hash AND r.page_url = p.url)
+            )
             WHERE p.site_id = ? AND i.status NOT IN ('active', 'needs_review')
+            GROUP BY i.code, p.url, i.match_hash
             ORDER BY i.id DESC
         ";
         $stmt = $this->pdo->prepare($sql);
