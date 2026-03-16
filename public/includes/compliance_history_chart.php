@@ -43,9 +43,6 @@ $title = $chartTitle ?? 'Compliance history';
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const ctx = document.getElementById('<?= htmlspecialchars($chartId) ?>').getContext('2d');
-    new Chart(ctx, {
-        type: 'line',
-        data: {
     const labels = <?= json_encode($labels) ?>;
     const datasets = <?= json_encode($datasets) ?>;
     
