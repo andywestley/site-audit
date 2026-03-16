@@ -131,24 +131,23 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
                                 <li><a class="dropdown-item <?= $view === 'content' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/content/">Content insights</a></li>
                             </ul>
                         </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Site admin</a>
+                            <ul class="dropdown-menu shadow-sm">
+                                <li><a class="dropdown-item" href="/site/<?= $site_id ?>/settings.php"><i class="bi bi-gear me-2"></i>Site settings</a></li>
+                                <li><a class="dropdown-item <?= $view === 'remediated' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/issues/remediated.php"><i class="bi bi-shield-check me-2"></i>Remediation log</a></li>
+                            </ul>
+                        </li>
                     </ul>
                 <?php endif; ?>
                 <div class="navbar-nav ms-auto">
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Admin</a>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                            <?php if (isset($site_id) && $site_id): ?>
-                                <li><a class="dropdown-item" href="/site/<?= $site_id ?>/settings.php"><i class="bi bi-gear me-2"></i>Site Settings</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                            <?php endif; ?>
                             <li><a class="dropdown-item" href="/monitor/index.php"><i class="bi bi-speedometer2 me-2"></i>System Monitor</a></li>
                             <li><a class="dropdown-item" href="/monitor/exports.php"><i class="bi bi-file-earmark-pdf me-2"></i>Export Monitor</a></li>
                             <li><a class="dropdown-item" href="/admin/remediation/index.php"><i class="bi bi-journal-medical me-2"></i>Remediation Dictionary</a></li>
                             <li><a class="dropdown-item" href="/admin/index.php"><i class="bi bi-shield-lock me-2"></i>Admin Area</a></li>
-                            <?php if (isset($site_id) && $site_id): ?>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item <?= $view === 'remediated' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/issues/remediated.php"><i class="bi bi-shield-check me-2"></i>Remediated Log</a></li>
-                            <?php endif; ?>
                         </ul>
                     </li>
                 </div>
