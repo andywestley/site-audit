@@ -35,7 +35,12 @@ foreach ($issues as $issue) {
     // Normalize context to match Scanner logic
     $normalizedContext = preg_replace('/\s+/', ' ', trim($issue['context'] ?? ''));
     
-    // Generate hash: code|selector|normalizedContext
+    // Generate hash: code|selector|normalizedContext (Matches worker/database.js and Scanner.php)
+    // EXCEPTION: Metadata/Lighthouse metric issues often have variable JSON in context; we keep those as code-only or unique.
+    if (str_starts_with($issue['code'], 'METRIC_')) {
+        continue;
+    }
+
     $hash = hash('sha256', ($issue['code'] ?? '') . '|' . ($issue['selector'] ?? '') . '|' . $normalizedContext);
     
     $updateStmt->execute([$hash, $issue['id']]);

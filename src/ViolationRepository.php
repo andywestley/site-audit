@@ -536,8 +536,9 @@ class ViolationRepository {
         ]);
 
         if ($success) {
-            // Support matching legacy issues with empty hashes by falling back to code matching
-            $updateSql = "UPDATE issues SET status = ? WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND (match_hash = ? OR (match_hash = '' AND code = ?))";
+            // For site-wide or page-wide remediation, we allow matching by code if the hash is missing or inconsistent.
+            // This is vital for Lighthouse/Metadata where snippets (and thus hashes) might vary per page.
+            $updateSql = "UPDATE issues SET status = ? WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND (match_hash = ? OR code = ?)";
             $updateParams = [$data['new_status'], $data['site_id'], $data['match_hash'], $data['issue_code']];
 
             if ($data['scope'] === 'page' || $data['scope'] === 'instance') {

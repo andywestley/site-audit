@@ -37,7 +37,10 @@ foreach ($allIssues as $iss) {
     }
 }
 
-if (count($issues) === 0) die("No issues found for this code in this step.");
+if (count($issues) === 0) {
+    header("Location: $backUrl");
+    exit;
+}
 
 $view = 'journeys';
 $lensLabel = 'Journey Step';

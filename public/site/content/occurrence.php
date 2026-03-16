@@ -17,7 +17,11 @@ $page = $repo->getPage($page_id);
 if (!$page) die("Page not found");
 
 $issues = $repo->getIssueInstances($page_id, $code);
-if (count($issues) === 0) die("No content insights found for this code.");
+if (count($issues) === 0) {
+    $redirect = "/site/" . $site['id'] . "/content/" . urlencode($code) . "/";
+    header("Location: $redirect");
+    exit;
+}
 
 $historyData = $repo->getIssueHistory((int)$page['site_id'], $code);
 $chartLabels = []; $dataInstances = [];

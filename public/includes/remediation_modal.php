@@ -71,8 +71,6 @@
 </div>
 
 <script>
-console.log('Remediation Modal Script Loaded');
-alert('Remediation Modal JS Is Active - v2');
 document.addEventListener('DOMContentLoaded', function() {
     const remediationModal = document.getElementById('remediationModal');
     const remediationForm = document.getElementById('remediationForm');
@@ -98,7 +96,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 status: formData.get('status')
             });
 
-            if (!siteId || !hash) {
+            const scope = formData.get('scope');
+            if (!siteId || (scope === 'instance' && !hash)) {
                 alert('Client-side Error: site_id or hash is missing. Please contact support or check the console.');
                 btn.disabled = false;
                 btn.innerHTML = 'Confirm Remediation';
@@ -112,18 +111,15 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    alert('Success! Rule added. Server says: ' + JSON.stringify(data));
                     location.reload();
                 } else {
                     console.error('Server Remediation Error:', data);
-                    alert('Error: ' + (data.error || 'Unknown error'));
                     btn.disabled = false;
                     btn.innerHTML = 'Confirm Remediation';
                 }
             })
             .catch(error => {
-                console.error('Error:', error);
-                alert('An unexpected error occurred.');
+                console.error('An unexpected error occurred:', error);
                 btn.disabled = false;
                 btn.innerHTML = 'Confirm Remediation';
             });
