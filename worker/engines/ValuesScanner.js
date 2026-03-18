@@ -82,28 +82,44 @@ class ValuesScanner {
                  metadata.values_metrics = file.data.valuesAnalysis.rawScores;
             } else {
                 // Manual aggregation from markers/messages
-                file.messages.forEach(msg => {
-                    const ruleParts = (msg.ruleId || '').split(':');
-                    const category = ruleParts.length > 1 ? ruleParts[1] : null;
-                    if (category && metadata.values_metrics[category]) {
-                        metadata.values_metrics[category].occurrences++;
-                        // Matches = unique phrases. We'll handle unique in the UI or just count all for now.
-                        // For simplicity, we increment 'matches' per unique phrase found in this scan
-                    }
-                });
+            const categoriesDefs = {}; // category -> Set of definitions matched
+            file.messages.forEach(msg => {
+                const category = msg.ruleId || 'Value';
+                if (!metadata.values_metrics[category]) return;
                 
-                // Calculate simple scores based on occurrences vs total text length (placeholder logic)
-                Object.keys(metadata.values_metrics).forEach(cat => {
-                    const m = metadata.values_metrics[cat];
-                    if (m.occurrences > 0) {
-                        m.score = Math.min(100, Math.round((m.occurrences / (rawText.split(/\s+/).length / 100)) * 10)); 
-                        // Note: actual score logic might depend on user preference, but we need something > 0
-                        if (m.score === 0) m.score = 10; // floor at 10 if found
-                    }
-                });
+                metadata.values_metrics[category].occurrences++;
+                
+                // Track unique definitions (keyword/phrase from the dictionary)
+                if (!categoriesDefs[category]) categoriesDefs[category] = new Set();
+                if (msg.expected && msg.expected[0]) {
+                    categoriesDefs[category].add(msg.expected[0]);
+                }
+            });
+
+            // Set final unique definition counts (matches)
+            Object.keys(categoriesDefs).forEach(cat => {
+                if (metadata.values_metrics[cat]) {
+                    metadata.values_metrics[cat].matches = categoriesDefs[cat].size;
+                }
+            });
+            
+            // Calculate scores based on unique definitions depth and density
+            Object.keys(metadata.values_metrics).forEach(cat => {
+                const m = metadata.values_metrics[cat];
+                if (m.occurrences > 0) {
+                    const wordCount = rawText.split(/\s+/).length;
+                    // Score = (unique_defs_found / dictionary_size) * 60 + (density_bonus) * 40
+                    const dictCount = pluginDictionary[cat] ? pluginDictionary[cat].length : 1;
+                    const coverage = Math.min(100, (m.matches / dictCount) * 100);
+                    const density = Math.min(100, (m.occurrences / (wordCount / 100)) * 10);
+                    
+                    m.score = Math.round((coverage * 0.7) + (density * 0.3));
+                    if (m.score === 0) m.score = 5; // floor at 5 if anything found
+                }
+            });
             }
 
-            if (options.scanLog) options.scanLog.push(`NLP Values processing complete. Found ${file.messages.length} value occurrences.`);
+            if (options.scanLog) options.scanLog.push(`NLP Values processing complete. Found ${file.messages.length} occurrences across ${Object.values(categoriesDefs).reduce((a,b)=>a+b.size,0)} unique definitions.`);
 
             // 2b. Map snippets to bounding boxes for highlights
             const seenIssues = new Set();
@@ -112,9 +128,9 @@ class ValuesScanner {
             for (const msg of file.messages) {
                 if (seenIssues.size >= MAX_NLP_ISSUES) break;
 
-                // Extract category from ruleId (e.g. "retext-values:Human Warmth")
-                const ruleParts = (msg.ruleId || '').split(':');
-                const category = ruleParts.length > 1 ? ruleParts[1] : 'Value';
+                // Extract category (ruleId is the category name in vfile when origin is "source:ruleId")
+                const category = msg.ruleId || 'Value';
+                const definition = (msg.expected && msg.expected[0]) ? msg.expected[0] : null;
                 
                 const matchString = msg.actual || '';
                 const lineNum = (sourceHtml && matchString) ? HeuristicUtils.identifyLineNumber(sourceHtml, matchString) : 0;
@@ -125,11 +141,6 @@ class ValuesScanner {
                 seenIssues.add(dupKey);
 
                 if (!matchString) continue;
-
-                // Update matches count for unique phrases found
-                if (metadata.values_metrics[category]) {
-                    metadata.values_metrics[category].matches = (metadata.values_metrics[category].matches || 0) + 1;
-                }
 
                 msg.boundingBox = await page.evaluate((snippet) => {
                     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);

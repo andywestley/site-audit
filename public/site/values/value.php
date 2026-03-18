@@ -114,7 +114,7 @@ require __DIR__ . '/../../includes/site_header.php';
                     <thead class="table-light">
                         <tr>
                             <th class="ps-4">Page URL</th>
-                            <th class="text-center">Matches</th>
+                            <th class="text-center">Definitions</th>
                             <th class="text-center">Occurrences</th>
                             <th class="text-center">Resonance Score</th>
                             <th class="text-end pe-4">Action</th>
@@ -124,7 +124,7 @@ require __DIR__ . '/../../includes/site_header.php';
                         <?php foreach ($pageScores as $ps): 
                             $vScore = $ps['score'];
                             $vClass = $vScore > 75 ? 'text-success' : ($vScore > 40 ? 'text-warning text-dark' : 'text-danger');
-                            $vBg = $vScore > 75 ? 'bg-success' : ($vScore > 40 ? 'bg-warning' : 'bg-danger');
+                            $vBg = $score > 75 ? 'bg-success' : ($score > 40 ? 'bg-warning' : 'bg-danger');
                         ?>
                         <tr>
                             <td class="ps-4">
@@ -135,7 +135,9 @@ require __DIR__ . '/../../includes/site_header.php';
                                     <span class="badge bg-teal ms-2 pb-1">Journey</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="text-center"><?= number_format($ps['matches']) ?></td>
+                            <td class="text-center">
+                                <span class="badge bg-light text-dark border"><?= number_format($ps['matches']) ?></span>
+                            </td>
                             <td class="text-center"><?= number_format($ps['occurrences']) ?></td>
                             <td class="text-center" style="width: 200px;">
                                 <div class="d-flex align-items-center justify-content-center">

@@ -182,13 +182,68 @@ require __DIR__ . '/../../views/section_header.php';
 </style>
 
 <div class="card shadow-sm mb-4">
-    <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">Value Misalignment Hints</h5>
+    <div class="card-header bg-white">
+        <h5 class="mb-0">Brand Values Summary</h5>
     </div>
-    <?php 
-    $hideEngine = true;
-    require __DIR__ . '/../../views/site_issues.php'; 
-    ?>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Brand Value</th>
+                        <th class="text-center">Resonance</th>
+                        <th class="text-center">Pages Matched</th>
+                        <th class="text-center">Total Occurrences</th>
+                        <th class="text-end pe-4">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php 
+                    // Sort valueAggregates by score (desc) then name
+                    uksort($valueAggregates, function($a, $b) use ($valueAggregates) {
+                        $diff = $valueAggregates[$b]['avg_score'] <=> $valueAggregates[$a]['avg_score'];
+                        return $diff !== 0 ? $diff : strcasecmp($a, $b);
+                    });
+
+                    foreach ($valueAggregates as $valName => $agg): 
+                        $score = $agg['avg_score'];
+                        $vClass = $score > 75 ? 'text-success' : ($score > 40 ? 'text-warning text-dark' : 'text-danger');
+                        $vBg = $score > 75 ? 'bg-success' : ($score > 40 ? 'bg-warning' : 'bg-danger');
+                    ?>
+                    <tr>
+                        <td class="ps-4">
+                            <a href="/site/<?= $site_id ?>/values/value.php?v=<?= urlencode($valName) ?>" class="text-decoration-none fw-bold text-dark">
+                                <?= htmlspecialchars($valName) ?>
+                            </a>
+                            <?php 
+                            $valEntry = $dictionary[$valName] ?? null;
+                            $notes = is_array($valEntry) ? ($valEntry['notes'] ?? '') : '';
+                            if ($notes): 
+                            ?>
+                                <div class="small text-muted fw-normal"><?= htmlspecialchars($notes) ?></div>
+                            <?php endif; ?>
+                        </td>
+                        <td class="text-center" style="width: 200px;">
+                            <div class="d-flex align-items-center justify-content-center">
+                                <span class="fw-bold <?= $vClass ?> me-2" style="min-width: 45px;"><?= $score ?>%</span>
+                                <div class="progress flex-grow-1" style="height: 6px; max-width: 100px;">
+                                    <div class="progress-bar <?= $vBg ?>" style="width: <?= min($score, 100) ?>%"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="text-center"><?= number_format($agg['count']) ?></td>
+                        <td class="text-center"><?= number_format($agg['total_occurrences']) ?></td>
+                        <td class="text-end pe-4">
+                            <a href="/site/<?= $site_id ?>/values/value.php?v=<?= urlencode($valName) ?>" class="btn btn-sm btn-outline-primary">
+                                View Detail
+                            </a>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
 
 <?php require __DIR__ . '/../shared_scripts.php'; ?>
