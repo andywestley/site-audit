@@ -80,15 +80,29 @@ class ValuesScanner {
             if (options.scanLog) options.scanLog.push(`NLP Values processing complete. Found ${file.messages.length} value occurrences.`);
 
             // 2b. Map snippets to bounding boxes for highlights
+            const seenIssues = new Set();
+            
             for (const msg of file.messages) {
-                if (!msg.actual) continue;
+                if (seenIssues.size >= MAX_NLP_ISSUES) break;
+
+                const mappedCategory = msg.ruleId || 'value';
+                const matchString = msg.actual || '';
+                const lineNum = (sourceHtml && matchString) ? HeuristicUtils.identifyLineNumber(sourceHtml, matchString) : 0;
+                
+                // Deduplicate: same category + same snippet + same line
+                const dupKey = `${mappedCategory}|${matchString}|${lineNum}`;
+                if (seenIssues.has(dupKey)) continue;
+                seenIssues.add(dupKey);
+
+                if (!matchString) continue;
+
                 msg.boundingBox = await page.evaluate((snippet) => {
                     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
                     let node;
                     while (node = walker.nextNode()) {
-                        if (node.textContent.includes(snippet)) {
+                        if (node.textContent.toLowerCase().includes(snippet.toLowerCase())) {
                             const range = document.createRange();
-                            const start = node.textContent.indexOf(snippet);
+                            const start = node.textContent.toLowerCase().indexOf(snippet.toLowerCase());
                             range.setStart(node, start);
                             range.setEnd(node, start + snippet.length);
                             const rect = range.getBoundingClientRect();
@@ -103,39 +117,25 @@ class ValuesScanner {
                         }
                     }
                     return null;
-                }, msg.actual);
-            }
-
-            // Extract issues up to a max limit to prevent DB bloat
-            const MAX_NLP_ISSUES = 100;
-            let nlpIssueCount = 0;
-
-            file.messages.forEach(msg => {
-                if (nlpIssueCount >= MAX_NLP_ISSUES) return;
-
-                // Typical ruleId might be the value category itself e.g., "innovation"
-                const mappedCategory = msg.ruleId || 'value';
+                }, matchString);
 
                 // Standard format: Snippet ||| Explanation ||| MetaJSON
-                let context = (msg.actual || '') + "|||" + msg.reason;
+                let context = matchString + "|||" + msg.reason;
                 if (msg.boundingBox) {
                     context += "|||" + JSON.stringify(msg.boundingBox);
                 }
 
-                const lineNum = (sourceHtml && msg.actual) ? HeuristicUtils.identifyLineNumber(sourceHtml, msg.actual) : 0;
-                
                 issues.push({
-                    code: 'brand-value-' + mappedCategory,
-                    type: 'info', // These are not errors, they are additive infos
+                    code: 'brand-value-' + mappedCategory.toLowerCase().replace(/\s+/g, '-'),
+                    type: 'info',
                     message: msg.reason || `Mentions core value: ${mappedCategory}`,
                     context: context,
                     selector: 'body',
-                    wcag: 'best-practice', // Used to denote non-wcag items
-                    source_type: 'values', // distinct source type for this engine
+                    wcag: 'best-practice',
+                    source_type: 'values',
                     line_number: lineNum
                 });
-                nlpIssueCount++;
-            });
+            }
 
         } catch (err) {
             const diag = `Node: ${process.version}, CWD: ${process.cwd()}`;
