@@ -44,8 +44,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $target_version = $_POST['target_version'] ?? '2.2';
         $target_level = $_POST['target_level'] ?? 'AA';
 
-        // Values engine settings
-        $values_enabled = isset($_POST['values_enabled']) ? 1 : 0;
+        // Values engine settings (always enabled if dictionary is managed)
+        $values_enabled = 1;
         $values_dictionary = !empty($_POST['values_dictionary']) ? $_POST['values_dictionary'] : null;
         if ($values_dictionary) {
             $decoded = json_decode($values_dictionary, true);

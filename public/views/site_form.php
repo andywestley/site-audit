@@ -313,15 +313,6 @@
                                 Define your brand's core values and associated keywords. The custom scanning engine will analyze your content's sentiment and resonance against these values.
                             </div>
                             
-                            <div class="mb-3">
-                                <div class="form-check form-switch mt-2">
-                                    <input class="form-check-input" type="checkbox" id="values_enabled" name="values_enabled" <?= !empty($site['values_enabled']) ? 'checked' : '' ?>>
-                                    <label class="form-check-label" for="values_enabled"><strong>Enable Brand Values Analysis</strong></label>
-                                </div>
-                            </div>
-                            
-                            <hr class="my-4">
-
                             <div id="valuesListContainer">
                                 <!-- Dynamic Values List -->
                                 <div id="valuesList" class="row g-3"></div>
@@ -733,6 +724,9 @@
                         <div class="d-flex align-items-center">
                             <i class="bi bi-star-fill text-warning me-2" style="font-size: 0.8rem;"></i>
                             <h6 class="mb-0 fw-bold text-dark">${term}</h6>
+                            <button type="button" class="btn btn-link btn-sm text-muted p-0 ms-2 text-decoration-none" onclick="window.renameValue('${term.replace(/'/g, "\\'")}')" title="Rename Value">
+                                <i class="bi bi-pencil-square" style="font-size: 0.75rem;"></i>
+                            </button>
                         </div>
                         <button type="button" class="btn btn-link text-danger p-0 text-decoration-none" onclick="window.removeValue('${term.replace(/'/g, "\\'")}')" title="Delete Value">
                             <i class="bi bi-trash3"></i>
@@ -794,6 +788,20 @@
     window.removeValue = function(term) {
         if (confirm(`Remove the brand value "${term}" and all its keywords?`)) {
             delete dictionary[term];
+            renderValues();
+        }
+    };
+
+    window.renameValue = function(oldTerm) {
+        const newTerm = prompt(`Enter a new name for "${oldTerm}":`, oldTerm);
+        if (newTerm && newTerm.trim() && newTerm.trim() !== oldTerm) {
+            const trimmed = newTerm.trim();
+            if (dictionary[trimmed]) {
+                alert("A value with this name already exists.");
+                return;
+            }
+            dictionary[trimmed] = dictionary[oldTerm];
+            delete dictionary[oldTerm];
             renderValues();
         }
     };
