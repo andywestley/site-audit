@@ -65,10 +65,14 @@ class ContentScanner {
             const retextPassive = (await import('retext-passive')).default;
             const retextEquality = (await import('retext-equality')).default;
             const retextProfanities = (await import('retext-profanities')).default;
-            const retextSentiment = (await import('retext-sentiment')).default;
             const retextKeywords = (await import('retext-keywords')).default;
             const retextOveruse = (await import('retext-overuse')).default;
             const retextPos = (await import('retext-pos')).default;
+            const retextIntensify = (await import('retext-intensify')).default;
+            const { polarity } = await import('polarity');
+            const { visit } = await import('unist-util-visit');
+            const { toString: nlcstToString } = await import('nlcst-to-string');
+            const clichesMatcher = (await import('no-cliches')).default;
             const { franc } = await import('franc');
             const { fleschKincaid } = await import('flesch-kincaid');
             const { syllable } = await import('syllable');
@@ -131,15 +135,37 @@ class ContentScanner {
                 .use(retextProfanities)
                 .use(retextPos)
                 .use(retextKeywords)
-                .use(retextSentiment)
+                .use(retextIntensify)
+                .use(() => (tree, file) => {
+                    const rawText = file.toString();
+                    const matches = clichesMatcher(rawText);
+                    matches.forEach(match => {
+                        const message = file.message('Avoid clichés like “' + match.match + '”.', {
+                            start: { offset: match.index },
+                            end: { offset: match.index + match.match.length }
+                        });
+                        message.ruleId = 'cliche';
+                        message.source = 'retext-cliches';
+                        message.actual = match.match;
+                        message.reason = message.message;
+                    });
+                })
                 .use(() => (tree, file) => {
                     // Shim for older plugins like retext-overuse that use file.warn instead of file.message
                     if (typeof file.warn !== 'function') file.warn = file.message.bind(file);
                 })
                 .use(retextOveruse)
                 .use(() => (tree, file) => {
-                    file.data.sentimentPolarity = tree.data && tree.data.polarity ? tree.data.polarity : 0;
-                    file.data.sentimentValence = tree.data && tree.data.valence ? tree.data.valence : 'neutral';
+                    let totalPolarity = 0;
+                    visit(tree, 'WordNode', (node) => {
+                        const value = nlcstToString(node).toLowerCase();
+                        const result = polarity([value]);
+                        if (result.polarity !== 0) {
+                            totalPolarity += result.polarity;
+                        }
+                    });
+                    file.data.sentimentPolarity = totalPolarity;
+                    file.data.sentimentValence = totalPolarity > 0 ? 'positive' : (totalPolarity < 0 ? 'negative' : 'neutral');
                 });
 
             if (options.scanLog) options.scanLog.push(`Running NLP pipelines (Readability, Equality, Sentiment, etc)...`);
@@ -148,7 +174,21 @@ class ContentScanner {
 
             // Append new metadata from plugins
             metadata.sentiment_polarity = file.data.sentimentPolarity || 0;
-            metadata.keywords = file.data.keywords ? file.data.keywords.map(k => k.stem) : [];
+            
+            // Extract Keywords and Keyphrases correctly
+            const keywords = [];
+            if (file.data.keywords) {
+                file.data.keywords.forEach(word => {
+                    keywords.push(nlcstToString(word.matches[0].nodes));
+                });
+            }
+            if (file.data.keyphrases) {
+                file.data.keyphrases.forEach(phrase => {
+                    keywords.push(nlcstToString(phrase.matches[0].nodes));
+                });
+            }
+            // Dereplicate keywords manually since keyphrases might overlap
+            metadata.keywords = [...new Set(keywords)];
 
             // 2b. Map snippets to bounding boxes for highlights
             for (const msg of file.messages) {
@@ -224,6 +264,16 @@ class ContentScanner {
                     wcag = 'wcag313aaa';
                     code = 'coga-overuse';
                     message = 'Avoid repetitive use of the same word';
+                } else if (src.includes('intensify') || rid.includes('intensify') || rid.includes('weasel') || rid.includes('filler') || rid.includes('hedge') || rid.includes('weasel')) {
+                    type = 'info';
+                    wcag = 'wcag313aaa';
+                    code = 'coga-intensify';
+                    message = 'Avoid weak, mitigating, or filler wording';
+                } else if (src.includes('cliche') || rid.includes('cliche')) {
+                    type = 'info';
+                    wcag = 'wcag313aaa';
+                    code = 'coga-cliches';
+                    message = 'Avoid clichés to improve clarity';
                 }
 
                 // Standard format: Snippet ||| Explanation ||| MetaJSON

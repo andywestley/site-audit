@@ -1738,6 +1738,28 @@
                     "url": "https://www.w3.org/WAI/cognitive/"
                 }
             ]
+        },
+        "coga-intensify": {
+            "description": "Weak, mitigating, or filler wording detected.",
+            "impact": "Reduces clarity and makes the text sound less confident or harder to definitively understand for users with cognitive impairments.",
+            "remediation": "Remove filler words and replace vague statements with clear, objective terms.",
+            "references": [
+                {
+                    "title": "WAI: Cognitive Accessibility",
+                    "url": "https://www.w3.org/WAI/cognitive/"
+                }
+            ]
+        },
+        "coga-cliches": {
+            "description": "Cliché idiom or phrase detected.",
+            "impact": "Idioms and clichés are subjective and culturally bound, making them difficult to understand for non-native speakers or individuals with cognitive/learning disabilities.",
+            "remediation": "Replace the cliché with a direct, literal explanation of the meaning.",
+            "references": [
+                {
+                    "title": "WAI: Cognitive Accessibility",
+                    "url": "https://www.w3.org/WAI/cognitive/"
+                }
+            ]
         }
     },
     "insights": {
