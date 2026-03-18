@@ -48,9 +48,11 @@ if (empty($issues)) {
 
 $historyData = [];
 $chartDatasets = [];
+$chartLabels = [];
+$dataInstances = [];
+
 if (!empty($issues)) {
     $historyData = $repo->getIssueHistory((int)$page['site_id'], $issues[0]['code']);
-    $chartLabels = []; $dataInstances = [];
     foreach ($historyData as $h) {
         if (!$h['recorded_at']) continue;
         $chartLabels[] = date('M d', strtotime($h['recorded_at']));

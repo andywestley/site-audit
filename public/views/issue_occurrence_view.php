@@ -16,6 +16,23 @@
  * @var array|null  $chartLabels
  * @var array|null  $chartDatasets
  */
+if (empty($issues)) {
+    ?>
+    <div class="row justify-content-center mt-5">
+        <div class="col-md-8 text-center">
+            <div class="card shadow-sm border-0 p-5">
+                <i class="bi bi-search display-1 text-muted mb-4"></i>
+                <h2 class="h4">No occurrences found</h2>
+                <p class="text-muted">We couldn't find any specific matching issues for "<?= htmlspecialchars($code) ?>" on this page.</p>
+                <div class="mt-4">
+                    <a href="<?= $backUrl ?>" class="btn btn-primary">Back to <?= $lensLabel ?></a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php
+    return;
+}
 
 $firstIssue = $issues[0];
 ?>
