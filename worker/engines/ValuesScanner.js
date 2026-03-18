@@ -81,6 +81,7 @@ class ValuesScanner {
 
             // 2b. Map snippets to bounding boxes for highlights
             const seenIssues = new Set();
+            const MAX_NLP_ISSUES = 100;
             
             for (const msg of file.messages) {
                 if (seenIssues.size >= MAX_NLP_ISSUES) break;
