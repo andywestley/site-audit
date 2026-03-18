@@ -43,6 +43,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         $target_version = $_POST['target_version'] ?? '2.2';
         $target_level = $_POST['target_level'] ?? 'AA';
+
+        // Values engine settings
+        $values_enabled = isset($_POST['values_enabled']) ? 1 : 0;
+        $values_dictionary = !empty($_POST['values_dictionary']) ? $_POST['values_dictionary'] : null;
+        if ($values_dictionary) {
+            $decoded = json_decode($values_dictionary, true);
+            if (json_last_error() === JSON_ERROR_NONE) {
+                // Re-encode to ensure safe storage/formatting
+                $values_dictionary = json_encode($decoded, JSON_PRETTY_PRINT);
+            } else {
+                $values_dictionary = null; // invalid JSON is discarded. Could show an error instead.
+            }
+        }
         
         $sql = "UPDATE sites SET 
                 name = ?, enabled = ?, frequency = ?, scan_time = ?, scan_day = ?,
@@ -50,7 +63,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 statement_response_days = ?, statement_feedback_contact = ?, statement_fix_date = ?,
                 cookie_selector = ?, cookie_strategy = ?, extra_css = ?,
                 discovery_mode = ?, max_pages = ?, crawl_throttle = ?, run_crawl_on_import = ?,
-                target_version = ?, target_level = ?
+                target_version = ?, target_level = ?,
+                values_enabled = ?, values_dictionary = ?
                 WHERE id = ?";
                 
         $stmt = $db->getPdo()->prepare($sql);
@@ -61,6 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $cookie_selector, $cookie_strategy, $extra_css,
             $discovery_mode, $max_pages, $crawl_throttle, $run_crawl_on_import,
             $target_version, $target_level,
+            $values_enabled, $values_dictionary,
             $id
         ]);
         

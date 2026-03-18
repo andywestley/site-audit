@@ -290,11 +290,15 @@ async function processNextJob(includeBestPractices, scanDelay) {
 
                 journey.id = journeyId;
 
+                let parsedDict = {};
+                try { if (journey.values_dictionary) parsedDict = JSON.parse(journey.values_dictionary); } catch(e){}
+                
                 const scanOptions = {
                     scanLog: scanLog,
                     cookieSelector: journey.cookie_selector,
                     extraCss: journey.extra_css,
                     cookieStrategy: (journey.cookie_strategy && journey.cookie_strategy !== 'default') ? journey.cookie_strategy : (journey.site_cookie_strategy || 'default'),
+                    valuesDictionary: parsedDict,
                     browser: sharedBrowser,
                     scanDelay: scanDelay,
                     onCookieDetected: async (platform, selector) => {
@@ -306,6 +310,9 @@ async function processNextJob(includeBestPractices, scanDelay) {
                 issues = await scanner.scanJourney(journey, scanOptions);
 
             } else {
+                let parsedDict = {};
+                try { if (page.values_dictionary) parsedDict = JSON.parse(page.values_dictionary); } catch(e){}
+
                 const scanOptions = {
                     scanLog: scanLog,
                     pageId: page.id,
@@ -313,6 +320,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
                     cookieSelector: page.cookie_selector,
                     extraCss: page.extra_css,
                     cookieStrategy: page.cookie_strategy,
+                    valuesDictionary: parsedDict,
                     browser: sharedBrowser,
                     scanDelay: scanDelay,
                     forcePassive: !!page.force_passive,

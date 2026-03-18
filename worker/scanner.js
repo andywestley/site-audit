@@ -25,6 +25,7 @@ const JsDomScanner = require('./engines/JsDomScanner');
 const OpenGraphScanner = require('./OpenGraphScanner');
 const PageHeuristics = require('./heuristics/PageHeuristics');
 const ContentScanner = require('./engines/ContentScanner');
+const ValuesScanner = require('./engines/ValuesScanner');
 
 const VERSION = '3.1.2-DEBUG';
 
@@ -322,9 +323,34 @@ class Scanner {
                     logger.warn(`Content Complexity scan failed: ${contentErr.message}`);
                 }
 
+                // --- VALUES ENGINE SCAN (7th Engine) ---
+                let valuesIssues = [];
+                try {
+                    log("[SevenCore] Analysis 6/7: Values / Brand adherence...");
+                    const html = await page.content();
+                    const valuesResult = await ValuesScanner.run(page, url, { ...options, sourceHtml: html });
+                    valuesIssues = valuesResult.issues;
+                    log(`[SevenCore] Values insights Complete: Found ${valuesIssues.length} insights.`);
+
+                    // Only push metric if valuesDictionary was actually present and scanned
+                    if (valuesResult.metadata && valuesResult.metadata.values_metrics && options.valuesDictionary && Object.keys(options.valuesDictionary).length > 0) {
+                        metadataIssues.push({
+                            code: 'METRIC_VALUES_ADHERENCE',
+                            message: valuesResult.metadata.values_metrics,
+                            type: 'info',
+                            context: 'Values Metric Data',
+                            selector: 'main',
+                            wcag: 'best-practice',
+                            source_type: 'values'
+                        });
+                    }
+                } catch (valuesErr) {
+                    logger.warn(`Values scan failed: ${valuesErr.message}`);
+                }
+
                 // --- MERGE RESULTS ---
                 if (options.scanLog) options.scanLog.push(`Merging results...Scan Complete.`);
-                return [...axeIssues, ...heuristicIssues, ...lighthouseIssues, ...metadataIssues, ...contentIssues];
+                return [...axeIssues, ...heuristicIssues, ...lighthouseIssues, ...metadataIssues, ...contentIssues, ...valuesIssues];
             })();
 
             const finalIssues = await Promise.race([workPromise, timeoutPromise]);

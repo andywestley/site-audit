@@ -710,6 +710,50 @@ require __DIR__ . '/../../views/section_header.php';
     </div>
     <?php endif; ?>
     
+    <!-- BRAND VALUES ADHERENCE ANALYSIS -->
+    <?php if (isset($page['values_metrics']) && !empty($page['values_metrics'])): ?>
+    <?php 
+        $valuesMetrics = json_decode($page['values_metrics'], true);
+    ?>
+    <div class="card mb-4 border-0 shadow-sm mt-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center" role="button" data-bs-toggle="collapse" data-bs-target="#valuesAdherenceCollapse">
+             <h5 class="mb-0"><i class="bi bi-heart-pulse me-2" style="color: #e83e8c;"></i>Brand Values Adherence</h5>
+             <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-chevron-down text-muted"></i>
+             </div>
+        </div>
+        <div class="collapse show" id="valuesAdherenceCollapse">
+            <div class="card-body">
+                <?php if (empty($valuesMetrics)): ?>
+                    <div class="text-muted text-center py-3">No values resonance detected on this page.</div>
+                <?php else: ?>
+                    <div class="row g-3">
+                        <?php foreach ($valuesMetrics as $valName => $metric): 
+                            $vScore = $metric['score'] ?? 0;
+                            // Add a little visual flair based on score
+                            $vClass = $vScore > 75 ? 'text-success' : ($vScore > 40 ? 'text-warning text-dark' : 'text-danger');
+                            $vBg = $vScore > 75 ? 'bg-success' : ($vScore > 40 ? 'bg-warning' : 'bg-danger');
+                        ?>
+                        <div class="col-md-4">
+                            <div class="border rounded p-3 h-100 text-center shadow-sm position-relative overflow-hidden">
+                                <h6 class="text-uppercase fw-bold text-muted mb-2"><?= htmlspecialchars($valName) ?></h6>
+                                <div class="display-6 fw-bold <?= $vClass ?> mb-2"><?= number_format($vScore, 1) ?>%</div>
+                                <div class="progress mb-2" style="height: 6px;">
+                                    <div class="progress-bar <?= $vBg ?>" role="progressbar" style="width: <?= min($vScore, 100) ?>%"></div>
+                                </div>
+                                <div class="text-muted small">
+                                    Resonance Score
+                                </div>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+    
     <!-- VISUAL ANALYSIS -->
     <?php
     $screenshotDir = __DIR__ . '/../../../public/data/screenshots/pages/' . $page['id'];

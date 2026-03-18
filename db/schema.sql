@@ -17,7 +17,9 @@ CREATE TABLE IF NOT EXISTS sites (
     statement_feedback_contact TEXT,
     statement_fix_date TEXT,
     cookie_selector TEXT,
-    extra_css TEXT
+    extra_css TEXT,
+    values_dictionary TEXT,
+    values_enabled INTEGER DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS pages (
@@ -41,6 +43,7 @@ CREATE TABLE IF NOT EXISTS pages (
     content_language TEXT,
     content_sentiment INTEGER,
     content_keywords TEXT,
+    values_metrics TEXT,
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE,
     UNIQUE(site_id, url)
 );

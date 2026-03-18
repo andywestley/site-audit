@@ -32,6 +32,9 @@
                     <li class="nav-item">
                         <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#statement" type="button">Statement</button>
                     </li>
+                    <li class="nav-item">
+                        <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#values" type="button">Brand Values</button>
+                    </li>
                     <?php if (!$isNew): ?>
                     <li class="nav-item">
                         <button class="nav-link fw-bold" id="site-storage-tab" data-bs-toggle="tab" data-bs-target="#site-storage" type="button"><i class="bi bi-hdd-fill me-1"></i> Storage</button>
@@ -295,6 +298,29 @@
                                      <label class="form-label">Feedback Contact (Dept/Role)</label>
                                      <input type="text" class="form-control" name="statement_feedback_contact" value="<?= htmlspecialchars($site['statement_feedback_contact'] ?? '') ?>">
                                 </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB: VALUES -->
+                        <div class="tab-pane fade" id="values">
+                            <h5 class="mb-3 text-secondary">Brand Values Dictionary</h5>
+                            <div class="alert alert-info small">
+                                Define your brand's core values and associated keywords. The custom scanning engine will analyze your content's sentiment and resonance against these values. <strong>Format as JSON where keys are values and arrays of strings are keywords.</strong>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <div class="form-check form-switch mt-2">
+                                    <input class="form-check-input" type="checkbox" id="values_enabled" name="values_enabled" <?= !empty($site['values_enabled']) ? 'checked' : '' ?>>
+                                    <label class="form-check-label" for="values_enabled"><strong>Enable Brand Values Analysis</strong></label>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label" for="values_dictionary">Values Dictionary (JSON)</label>
+                                <textarea class="form-control font-monospace" name="values_dictionary" id="values_dictionary" rows="10" placeholder='{
+  "Trust": ["reliable", "secure", "proven"],
+  "Innovation": ["cutting-edge", "new", "advanced"]
+}'><?= htmlspecialchars($site['values_dictionary'] ?? "{\n\n}") ?></textarea>
                             </div>
                         </div>
 

@@ -1,0 +1,152 @@
+<?php
+/**
+ * Brand Value Drilldown Dashboard.
+ *
+ * Shows the adherence score of all pages for a specific brand value.
+ */
+require_once __DIR__ . '/../boot.php';
+
+$valueTarget = $_GET['v'] ?? null;
+if (!$valueTarget) {
+    header("Location: /site/$site_id/values/");
+    exit;
+}
+
+$view = 'values';
+
+$stmt = $db->getPdo()->prepare("SELECT id, url, values_metrics FROM pages WHERE site_id = ? AND values_metrics IS NOT NULL");
+$stmt->execute([$site_id]);
+$pages = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+$pageScores = [];
+$totalScore = 0;
+$totalMatches = 0;
+$totalOccurrences = 0;
+
+foreach ($pages as $p) {
+    if (!$p['values_metrics']) continue;
+    $metrics = json_decode($p['values_metrics'], true);
+    if (!is_array($metrics) || !isset($metrics[$valueTarget])) continue;
+    
+    $m = $metrics[$valueTarget];
+    // Only include pages that have some text/content measurable or if score > 0.
+    // Actually, just include all scanned pages that had metrics decoded.
+    $score = $m['score'] ?? 0;
+    $pageScores[] = [
+        'id' => $p['id'],
+        'url' => $p['url'],
+        'score' => $score,
+        'matches' => $m['matches'] ?? 0,
+        'occurrences' => $m['occurrences'] ?? 0
+    ];
+    $totalScore += $score;
+    $totalMatches += ($m['matches'] ?? 0);
+    $totalOccurrences += ($m['occurrences'] ?? 0);
+}
+
+// Sort by score (descending)
+usort($pageScores, function($a, $b) {
+    return $b['score'] <=> $a['score'];
+});
+
+$avgScore = count($pageScores) > 0 ? round($totalScore / count($pageScores), 1) : 0;
+
+$breadcrumbs[] = ['label' => 'Brand Values', 'url' => "/site/$site_id/values/"];
+$breadcrumbs[] = ['label' => $valueTarget];
+
+require_once __DIR__ . '/../../includes/header.php';
+require __DIR__ . '/../../views/section_header.php'; 
+require __DIR__ . '/../../includes/site_header.php'; 
+?>
+
+<div class="row align-items-center mb-4">
+    <div class="col-md-8">
+        <h4 class="mb-1 text-dark">Value Analysis: <span class="text-primary"><?= htmlspecialchars($valueTarget) ?></span></h4>
+        <p class="text-muted mb-0">Review how well individual pages resonate with this specific brand value.</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="/site/<?= $site_id ?>/values/" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Values</a>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0 text-center p-3 h-100 border-start border-4 border-primary">
+            <div class="small text-muted mb-1">Average Resonance</div>
+            <div class="h2 fw-bold mb-0 text-primary"><?= $avgScore ?>%</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0 text-center p-3 h-100">
+             <div class="small text-muted mb-1">Total Occurrences Tracked</div>
+             <div class="h2 fw-bold mb-0 text-dark"><?= number_format($totalOccurrences) ?></div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0 text-center p-3 h-100">
+             <div class="small text-muted mb-1">Pages Contextualized</div>
+             <div class="h2 fw-bold mb-0 text-dark"><?= count($pageScores) ?></div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white">
+        <h6 class="mb-0 fw-bold">Page Adherence Ranking</h6>
+    </div>
+    <div class="card-body p-0">
+        <?php if (empty($pageScores)): ?>
+            <div class="text-center py-5 text-muted">No pages have been scored against this value.</div>
+        <?php else: ?>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Page URL</th>
+                            <th class="text-center">Matches</th>
+                            <th class="text-center">Occurrences</th>
+                            <th class="text-center">Resonance Score</th>
+                            <th class="text-end pe-4">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($pageScores as $ps): 
+                            $vScore = $ps['score'];
+                            $vClass = $vScore > 75 ? 'text-success' : ($vScore > 40 ? 'text-warning text-dark' : 'text-danger');
+                            $vBg = $vScore > 75 ? 'bg-success' : ($vScore > 40 ? 'bg-warning' : 'bg-danger');
+                        ?>
+                        <tr>
+                            <td class="ps-4">
+                                <a href="/site/<?= $site_id ?>/pages/details.php?id=<?= $ps['id'] ?>" class="text-decoration-none fw-bold text-dark">
+                                    <?= htmlspecialchars(formatUrlPath($ps['url'], $site['base_url'])) ?>
+                                </a>
+                                <?php if (str_starts_with($ps['url'], 'JOURNEY:')): ?>
+                                    <span class="badge bg-teal ms-2 pb-1">Journey</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-center"><?= number_format($ps['matches']) ?></td>
+                            <td class="text-center"><?= number_format($ps['occurrences']) ?></td>
+                            <td class="text-center" style="width: 200px;">
+                                <div class="d-flex align-items-center justify-content-center">
+                                    <span class="fw-bold <?= $vClass ?> me-2" style="min-width: 45px;"><?= $vScore ?>%</span>
+                                    <div class="progress flex-grow-1" style="height: 6px;">
+                                        <div class="progress-bar <?= $vBg ?>" style="width: <?= min($vScore, 100) ?>%"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-end pe-4">
+                                <!-- Link to issues occurrences for this page + this value if possible. Can filter by source_type='values' and code='brand-value' -->
+                                <a href="/site/<?= $site_id ?>/values/occurrence.php?page_id=<?= $ps['id'] ?>&v=<?= urlencode($valueTarget) ?>" class="btn btn-sm btn-outline-secondary">
+                                    View Hints
+                                </a>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<?php require_once __DIR__ . '/../../includes/footer.php'; ?>

@@ -46,14 +46,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $target_version = $_POST['target_version'] ?? '2.2';
     $target_level = $_POST['target_level'] ?? 'AA';
 
+    $values_enabled = isset($_POST['values_enabled']) ? 1 : 0;
+    $values_dictionary = !empty($_POST['values_dictionary']) ? $_POST['values_dictionary'] : null;
+    if ($values_dictionary) {
+        $decoded = json_decode($values_dictionary, true);
+        if (json_last_error() === JSON_ERROR_NONE) {
+            $values_dictionary = json_encode($decoded, JSON_PRETTY_PRINT);
+        } else {
+            $values_dictionary = null;
+        }
+    }
+
     $sql = "INSERT INTO sites (
                 name, base_url, enabled, frequency, scan_time, scan_day,
                 org_name, statement_contact_email, statement_contact_phone,
                 statement_response_days, statement_feedback_contact, statement_fix_date,
                 cookie_selector, cookie_strategy, extra_css,
                 discovery_mode, max_pages, crawl_throttle, run_crawl_on_import,
-                target_version, target_level
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                target_version, target_level, values_enabled, values_dictionary
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             
     $stmt = $pdo->prepare($sql);
     $stmt->execute([
@@ -62,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $statement_response_days, $statement_feedback_contact, $statement_fix_date,
         $cookie_selector, $cookie_strategy, $extra_css,
         $discovery_mode, $max_pages, $crawl_throttle, $run_crawl_on_import,
-        $target_version, $target_level
+        $target_version, $target_level, $values_enabled, $values_dictionary
     ]);
     
     $newId = $pdo->lastInsertId();
@@ -90,6 +101,7 @@ $site = [
     'run_crawl_on_import' => 1, 'target_version' => '2.2', 'target_level' => 'AA', 'org_name' => '',
     'statement_contact_email' => '', 'statement_contact_phone' => '', 'statement_response_days' => '',
     'statement_feedback_contact' => '', 'statement_fix_date' => '', 'cookie_selector' => '', 'extra_css' => '',
+    'values_enabled' => 0, 'values_dictionary' => '',
 ];
 
 $breadcrumbs = [

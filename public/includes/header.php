@@ -129,6 +129,7 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
                                 <li><a class="dropdown-item <?= $view === 'insights' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/insights/">Lighthouse insights</a></li>
                                 <li><a class="dropdown-item <?= $view === 'metadata' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/metadata/">Metadata and social insights</a></li>
                                 <li><a class="dropdown-item <?= $view === 'content' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/content/">Content insights</a></li>
+                                <li><a class="dropdown-item <?= $view === 'values' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/values/">Brand values</a></li>
                             </ul>
                         </li>
                         <li class="nav-item dropdown">
