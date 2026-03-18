@@ -148,8 +148,8 @@ require __DIR__ . '/../../includes/site_header.php';
                                 </div>
                             </td>
                             <td class="text-end pe-4">
-                                <!-- Link to issues occurrences for this page + this value if possible. Can filter by source_type='values' and code='brand-value' -->
-                                <a href="/site/<?= $site_id ?>/values/occurrence.php?page_id=<?= $ps['id'] ?>&v=<?= urlencode($valueTarget) ?>" class="btn btn-sm btn-outline-secondary">
+                                <!-- Link to issues occurrences for this page + this value using clean URL format -->
+                                <a href="/site/<?= $site_id ?>/values/<?= urlencode($valueTarget) ?>/<?= $ps['id'] ?>/" class="btn btn-sm btn-outline-secondary">
                                     View Hints
                                 </a>
                             </td>

@@ -137,7 +137,7 @@ require __DIR__ . '/../../views/section_header.php';
              if ($score <= 40) { $borderClass = 'border-danger'; } // ensure pure danger
         ?>
         <div class="col-md-4">
-            <a href="/site/<?= $site_id ?>/values/value.php?v=<?= urlencode($valName) ?>" class="text-decoration-none">
+            <a href="/site/<?= $site_id ?>/values/<?= urlencode($valName) ?>/" class="text-decoration-none">
                 <div class="card h-100 border-0 shadow-sm border-start border-4 <?= $borderClass ?> hover-lift">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -212,7 +212,7 @@ require __DIR__ . '/../../views/section_header.php';
                     ?>
                     <tr>
                         <td class="ps-4">
-                            <a href="/site/<?= $site_id ?>/values/value.php?v=<?= urlencode($valName) ?>" class="text-decoration-none fw-bold text-dark">
+                            <a href="/site/<?= $site_id ?>/values/<?= urlencode($valName) ?>/" class="text-decoration-none fw-bold text-dark">
                                 <?= htmlspecialchars($valName) ?>
                             </a>
                             <?php 
@@ -234,7 +234,7 @@ require __DIR__ . '/../../views/section_header.php';
                         <td class="text-center"><?= number_format($agg['count']) ?></td>
                         <td class="text-center"><?= number_format($agg['total_occurrences']) ?></td>
                         <td class="text-end pe-4">
-                            <a href="/site/<?= $site_id ?>/values/value.php?v=<?= urlencode($valName) ?>" class="btn btn-sm btn-outline-primary">
+                            <a href="/site/<?= $site_id ?>/values/<?= urlencode($valName) ?>/" class="btn btn-sm btn-outline-primary">
                                 View Detail
                             </a>
                         </td>
