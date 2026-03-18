@@ -102,6 +102,10 @@ class ReportRepository {
     public function getContentViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
         return $this->violationRepo->getContentViolations($siteId, $wcagFilter, $sort, $dir);
     }
+
+    public function getLiveValuesSnapshot(int $siteId): array {
+        return $this->statsRepo->getLiveValuesSnapshot($siteId);
+    }
     
     /**
      * Get all issues with their geographic locations (if available).

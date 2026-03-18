@@ -325,6 +325,43 @@ class StatsRepository {
         ];
     }
 
+    public function getLiveValuesSnapshot(int $siteId): array {
+        $stmt = $this->pdo->prepare("SELECT values_metrics FROM pages WHERE site_id = ? AND values_metrics IS NOT NULL");
+        $stmt->execute([$siteId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $aggregates = [];
+        $totalResonatingPages = 0;
+
+        foreach ($rows as $r) {
+            $metrics = json_decode($r['values_metrics'], true);
+            if (!is_array($metrics)) continue;
+            
+            $hasResonance = false;
+            foreach ($metrics as $valName => $m) {
+                if (!isset($aggregates[$valName])) {
+                    $aggregates[$valName] = ['total_score' => 0, 'count' => 0, 'total_occurrences' => 0];
+                }
+                $score = $m['score'] ?? 0;
+                $aggregates[$valName]['total_score'] += $score;
+                $aggregates[$valName]['count']++;
+                $aggregates[$valName]['total_occurrences'] += ($m['occurrences'] ?? 0);
+                if ($score > 0) $hasResonance = true;
+            }
+            if ($hasResonance) $totalResonatingPages++;
+        }
+
+        foreach ($aggregates as $name => &$agg) {
+            $agg['avg_score'] = $agg['count'] > 0 ? round($agg['total_score'] / $agg['count'], 1) : 0;
+        }
+
+        return [
+            'aggregates' => $aggregates,
+            'total_resonating_pages' => $totalResonatingPages,
+            'total_values' => count($aggregates)
+        ];
+    }
+
     /**
      * Persist a site snapshot to history.
      * 

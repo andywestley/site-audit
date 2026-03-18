@@ -697,6 +697,16 @@
     try {
         dictionary = JSON.parse(valuesHidden.value || '{}');
         if (Array.isArray(dictionary)) dictionary = {}; // Ensure object
+        
+        // Migration: Convert old array-based entries to object-based
+        Object.keys(dictionary).forEach(term => {
+            if (Array.isArray(dictionary[term])) {
+                dictionary[term] = {
+                    keywords: dictionary[term],
+                    notes: ''
+                };
+            }
+        });
     } catch (e) {
         dictionary = {};
     }
@@ -711,7 +721,10 @@
             }
 
             keys.forEach(term => {
-                const keywords = dictionary[term] || [];
+                const entry = dictionary[term];
+                const keywords = entry.keywords || [];
+                const notes = entry.notes || '';
+                
                 const col = document.createElement('div');
                 col.className = 'col-md-6';
                 col.innerHTML = `
@@ -726,19 +739,27 @@
                         </button>
                     </div>
                     <div class="card-body px-3 pb-3">
-                        <div class="keywords-list mb-3 d-flex flex-wrap gap-2">
-                             ${keywords.length > 0 ? keywords.map((kw, i) => `
-                                <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 d-flex align-items-center py-1 ps-2 pe-1">
-                                    <span class="me-1">${kw}</span>
-                                    <button type="button" class="btn-close" style="font-size: 0.5rem;" onclick="window.removeKeyword('${term.replace(/'/g, "\\'")}', ${i})"></button>
-                                </span>
-                            `).join('') : '<span class="text-muted small">No keywords added yet</span>'}
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted text-uppercase mb-1" style="font-size: 0.65rem;">Keywords & Phrases</label>
+                            <div class="keywords-list d-flex flex-wrap gap-2 mb-2">
+                                 ${keywords.length > 0 ? keywords.map((kw, i) => `
+                                    <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 d-flex align-items-center py-1 ps-2 pe-1">
+                                        <span class="me-1">${kw}</span>
+                                        <button type="button" class="btn-close" style="font-size: 0.5rem;" onclick="window.removeKeyword('${term.replace(/'/g, "\\'")}', ${i})"></button>
+                                    </span>
+                                `).join('') : '<span class="text-muted small">No keywords added yet</span>'}
+                            </div>
+                            <div class="input-group input-group-sm">
+                                <input type="text" class="form-control bg-light border-0 shadow-none py-2 px-3 rounded-start-2" placeholder="Add keyword/phrase..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); window.addKeyword('${term.replace(/'/g, "\\'")}', this.value); this.value=''; }">
+                                <button class="btn btn-primary px-3 rounded-end-2" type="button" onclick="const input=this.previousElementSibling; window.addKeyword('${term.replace(/'/g, "\\'")}', input.value); input.value='';">
+                                    <i class="bi bi-plus-lg"></i>
+                                </button>
+                            </div>
                         </div>
-                        <div class="input-group input-group-sm">
-                            <input type="text" class="form-control bg-light border-0 shadow-none py-2 px-3 rounded-start-2" placeholder="Add keyword/phrase..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); window.addKeyword('${term.replace(/'/g, "\\'")}', this.value); this.value=''; }">
-                            <button class="btn btn-primary px-3 rounded-end-2" type="button" onclick="const input=this.previousElementSibling; window.addKeyword('${term.replace(/'/g, "\\'")}', input.value); input.value='';">
-                                <i class="bi bi-plus-lg"></i>
-                            </button>
+                        
+                        <div class="mt-3">
+                            <label class="form-label small fw-bold text-muted text-uppercase mb-1" style="font-size: 0.65rem;">Brand Representation Notes</label>
+                            <textarea class="form-control form-control-sm bg-light border-0 shadow-none py-2 px-3 rounded-2" rows="2" placeholder="How should this value feel? Any non-language hints?" onchange="window.updateNotes('${term.replace(/'/g, "\\'")}', this.value)">${notes}</textarea>
                         </div>
                     </div>
                 </div>
@@ -751,24 +772,31 @@
     window.addKeyword = function(term, kw) {
         kw = kw.trim();
         if (!kw) return;
-        if (!dictionary[term]) dictionary[term] = [];
-        if (!dictionary[term].includes(kw)) {
-            dictionary[term].push(kw);
+        if (!dictionary[term]) dictionary[term] = { keywords: [], notes: '' };
+        if (!dictionary[term].keywords.includes(kw)) {
+            dictionary[term].keywords.push(kw);
             renderValues();
         }
     };
 
-        window.removeKeyword = function(term, index) {
-            dictionary[term].splice(index, 1);
-            renderValues();
-        };
+    window.removeKeyword = function(term, index) {
+        dictionary[term].keywords.splice(index, 1);
+        renderValues();
+    };
 
-        window.removeValue = function(term) {
-            if (confirm(`Remove the brand value "${term}" and all its keywords?`)) {
-                delete dictionary[term];
-                renderValues();
-            }
-        };
+    window.updateNotes = function(term, notes) {
+        if (dictionary[term]) {
+            dictionary[term].notes = notes;
+            syncHidden();
+        }
+    };
+
+    window.removeValue = function(term) {
+        if (confirm(`Remove the brand value "${term}" and all its keywords?`)) {
+            delete dictionary[term];
+            renderValues();
+        }
+    };
 
     btnConfirmAddValue?.addEventListener('click', () => {
         const term = newValueTermInput.value.trim();
@@ -777,7 +805,7 @@
             alert("This value term already exists.");
             return;
         }
-        dictionary[term] = [];
+        dictionary[term] = { keywords: [], notes: '' };
         newValueTermInput.value = '';
         addValueModal.hide();
         renderValues();

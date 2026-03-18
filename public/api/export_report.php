@@ -74,6 +74,25 @@ try {
             'count_complex' => ($counts['A'] ?? 0) + ($counts['AAA'] ?? 0) 
         ];
 
+        // Enrich with Brand Values
+        if ($site['values_enabled']) {
+            $valuesSnapshot = $repo->getLiveValuesSnapshot($site_id);
+            $dictionary = json_decode($site['values_dictionary'] ?? '{}', true);
+            
+            $brandValues = [];
+            foreach ($valuesSnapshot['aggregates'] as $name => $agg) {
+                $entry = $dictionary[$name] ?? null;
+                $brandValues[] = [
+                    'name' => $name,
+                    'score' => $agg['avg_score'],
+                    'occurrences' => $agg['total_occurrences'],
+                    'notes' => is_array($entry) ? ($entry['notes'] ?? '') : ''
+                ];
+            }
+            $data['brand_values'] = $brandValues;
+            $data['values_enabled'] = true;
+        }
+
         $renderer = new TemplateRenderer(__DIR__ . '/../../templates');
         echo $renderer->render('executive_summary.html', $data);
         exit;
@@ -107,6 +126,25 @@ try {
         'date' => date('Y-m-d'),
         'rows' => $rows
     ];
+
+    // Enrich with Brand Values for Markdown
+    if ($site['values_enabled']) {
+        $valuesSnapshot = $repo->getLiveValuesSnapshot($site_id);
+        $dictionary = json_decode($site['values_dictionary'] ?? '{}', true);
+        
+        $brandValues = [];
+        foreach ($valuesSnapshot['aggregates'] as $name => $agg) {
+            $entry = $dictionary[$name] ?? null;
+            $brandValues[] = [
+                'name' => $name,
+                'score' => $agg['avg_score'],
+                'occurrences' => $agg['total_occurrences'],
+                'notes' => is_array($entry) ? ($entry['notes'] ?? '') : ''
+            ];
+        }
+        $data['brand_values'] = $brandValues;
+        $data['values_enabled'] = true;
+    }
 
     $renderer = new TemplateRenderer(__DIR__ . '/../../templates');
     $content = $renderer->render('compliance_report.md', $data);

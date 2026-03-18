@@ -59,9 +59,16 @@ class ValuesScanner {
 
             if (options.scanLog) options.scanLog.push(`Running Values NLP pipeline...`);
             
+            // Reformat dictionary if it contains objects instead of arrays
+            const pluginDictionary = {};
+            Object.keys(valuesDictionary).forEach(term => {
+                const entry = valuesDictionary[term];
+                pluginDictionary[term] = Array.isArray(entry) ? entry : (entry.keywords || []);
+            });
+
             const processor = retext()
                 .use(retextEnglish)
-                .use(customRetextValues, { dictionary: valuesDictionary });
+                .use(customRetextValues, { dictionary: pluginDictionary });
 
             const file = await processor.process(rawText);
             

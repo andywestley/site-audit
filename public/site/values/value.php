@@ -54,6 +54,10 @@ $avgScore = count($pageScores) > 0 ? round($totalScore / count($pageScores), 1) 
 $breadcrumbs[] = ['label' => 'Brand Values', 'url' => "/site/$site_id/values/"];
 $breadcrumbs[] = ['label' => $valueTarget];
 
+$dictionary = json_decode($site['values_dictionary'] ?? '{}', true);
+$valEntry = is_array($dictionary) ? ($dictionary[$valueTarget] ?? null) : null;
+$valNotes = is_array($valEntry) ? ($valEntry['notes'] ?? '') : '';
+
 require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../views/section_header.php'; 
 require __DIR__ . '/../../includes/site_header.php'; 
@@ -62,7 +66,11 @@ require __DIR__ . '/../../includes/site_header.php';
 <div class="row align-items-center mb-4">
     <div class="col-md-8">
         <h4 class="mb-1 text-dark">Value Analysis: <span class="text-primary"><?= htmlspecialchars($valueTarget) ?></span></h4>
-        <p class="text-muted mb-0">Review how well individual pages resonate with this specific brand value.</p>
+        <?php if ($valNotes): ?>
+            <p class="text-muted mb-0"><i class="bi bi-info-circle me-1"></i> <?= htmlspecialchars($valNotes) ?></p>
+        <?php else: ?>
+            <p class="text-muted mb-0">Review how well individual pages resonate with this specific brand value.</p>
+        <?php endif; ?>
     </div>
     <div class="col-md-4 text-end">
         <a href="/site/<?= $site_id ?>/values/" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Values</a>

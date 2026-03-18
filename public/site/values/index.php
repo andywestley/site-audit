@@ -22,6 +22,9 @@ if (!isset($site['values_enabled']) || !$site['values_enabled']) {
     exit;
 }
 
+$dictionary = json_decode($site['values_dictionary'] ?? '{}', true);
+if (!is_array($dictionary)) $dictionary = [];
+
 // Fetch Values Engine issues directly
 $orderSql = ($sort === 'code') ? 'i.code' : 'total_count';
 $dirSql = strtoupper($dir) === 'ASC' ? 'ASC' : 'DESC';
@@ -133,6 +136,17 @@ require __DIR__ . '/../../views/section_header.php';
                         <div class="progress mb-3" style="height: 6px;">
                             <div class="progress-bar <?= $vBg ?>" role="progressbar" style="width: <?= min($score, 100) ?>%"></div>
                         </div>
+                        
+                        <?php 
+                        $valEntry = $dictionary[$valName] ?? null;
+                        $notes = is_array($valEntry) ? ($valEntry['notes'] ?? '') : '';
+                        if ($notes): 
+                        ?>
+                            <p class="small text-muted mb-3 border-start ps-2" style="font-size: 0.75rem; min-height: 2.3em;"><?= htmlspecialchars($notes) ?></p>
+                        <?php else: ?>
+                            <div class="mb-3" style="min-height: 2.3em;"></div>
+                        <?php endif; ?>
+
                         <div class="d-flex justify-content-between text-muted small">
                             <span><i class="bi bi-file-text me-1"></i><?= number_format($agg['count']) ?> Pages</span>
                             <span><i class="bi bi-chat-quote me-1"></i><?= number_format($agg['total_occurrences']) ?> Occur</span>
