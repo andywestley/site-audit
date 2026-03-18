@@ -702,6 +702,7 @@
     document.addEventListener('DOMContentLoaded', () => {
         // --- BRAND VALUES MANAGER LOGIC ---
         const valuesList = document.getElementById('valuesList');
+        const valuesHidden = document.getElementById('values_dictionary_hidden');
         const btnConfirmAddValue = document.getElementById('btnConfirmAddValue');
         const newValueTermInput = document.getElementById('newValueTerm');
         const newValueNotesInput = document.getElementById('newValueNotes');
