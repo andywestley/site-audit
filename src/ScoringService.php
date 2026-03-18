@@ -138,8 +138,8 @@ class ScoringService {
         $beyondScopeTotal = 0;
         $beyondScopeUniqueCount = 0;
 
-        $totalA = 0; $totalAA = 0; $totalAAA = 0; $total508 = 0; $totalBP = 0;
-        $uniqueA = 0; $uniqueAA = 0; $uniqueAAA = 0; $unique508 = 0; $uniqueBP = 0; $uniqueReview = 0;
+        $totalA = 0; $totalAA = 0; $totalAAA = 0; $total508 = 0; $totalBP = 0; $totalBV = 0;
+        $uniqueA = 0; $uniqueAA = 0; $uniqueAAA = 0; $unique508 = 0; $uniqueBP = 0; $uniqueReview = 0; $uniqueBV = 0;
 
         foreach ($bd as $tag => $count) {
             $uniqueCount = $uniqueBd[$tag] ?? 0;
@@ -156,6 +156,9 @@ class ScoringService {
             } elseif ($tag === 'best-practice') {
                 $totalBP += $count;
                 $uniqueBP += $uniqueCount;
+            } elseif ($tag === 'brand-value') {
+                $totalBV += $count;
+                $uniqueBV += $uniqueCount;
             } elseif ($tag === 'review-item') {
                 $uniqueReview += $uniqueCount;
             }
@@ -212,6 +215,7 @@ class ScoringService {
                 'AAA' => $totalAAA,
                 '508' => $total508,
                 'BP' => $totalBP,
+                'BV' => $totalBV,
                 'Review' => $bd['review-item'] ?? 0
             ],
             'unique_counts' => [
@@ -220,6 +224,7 @@ class ScoringService {
                 'AAA' => $uniqueAAA,
                 '508' => $unique508,
                 'BP' => $uniqueBP,
+                'BV' => $uniqueBV,
                 'Review' => $uniqueReview
             ],
             'total_pages' => $totalPages
@@ -274,6 +279,7 @@ class ScoringService {
         }
         if ($tag === 'section508') return 2.0;
         if ($tag === 'best-practice') return 0.5;
+        if ($tag === 'brand-value') return 0.5;
         return 1.0;
     }
 }

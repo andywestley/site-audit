@@ -131,7 +131,7 @@ class ValuesScanner {
                     message: msg.reason || `Mentions core value: ${mappedCategory}`,
                     context: context,
                     selector: 'body',
-                    wcag: 'best-practice',
+                    wcag: 'brand-value',
                     source_type: 'values',
                     line_number: lineNum
                 });

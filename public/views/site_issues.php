@@ -161,6 +161,8 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                             else continue;
                         } elseif ($t === 'best-practice') { 
                             $label = 'Best Practices'; $badgeClass = 'bg-success';
+                        } elseif ($t === 'brand-value') { 
+                            $label = 'Brand Values'; $badgeClass = 'bg-purple';
                         }
                         elseif ($t === 'Performance') { $label = 'Performance'; $badgeClass = 'bg-info text-dark'; }
                         elseif ($t === 'Best Practices') { $label = 'Best Practices'; $badgeClass = 'bg-success'; }
@@ -177,7 +179,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         $displayBadges[$label] = $badgeClass;
                     }
 
-                    $desiredOrder = ["Performance", "Best Practices", "SEO", "WCAG A", "WCAG AA", "WCAG AAA", "Section 508", "Needs Review", "Visual Stability", "Interaction Problem", "Journey Error"];
+                    $desiredOrder = ["Performance", "Brand Values", "Best Practices", "SEO", "WCAG A", "WCAG AA", "WCAG AAA", "Section 508", "Needs Review", "Visual Stability", "Interaction Problem", "Journey Error"];
                     $found = false;
                     foreach ($desiredOrder as $lbl) {
                             if (isset($displayBadges[$lbl])) {
@@ -209,7 +211,8 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                                 'heuristic' => ['label' => 'Heuristic accessibility', 'class' => 'bg-warning text-dark'],
                                 'insights' => ['label' => 'Lighthouse insights', 'class' => 'bg-dark'],
                                 'metadata' => ['label' => 'Metadata and social insights', 'class' => 'bg-purple'],
-                                'content' => ['label' => 'Content insights', 'class' => 'bg-primary']
+                                'content' => ['label' => 'Content insights', 'class' => 'bg-primary'],
+                                'values' => ['label' => 'Brand values analysis', 'class' => 'bg-purple']
                             ];
                             
                             $l = $lensLabels[$engine] ?? ['label' => ucfirst($engine), 'class' => 'bg-secondary'];

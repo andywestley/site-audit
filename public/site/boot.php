@@ -36,7 +36,8 @@ $wcagTags = [
     ['value' => 'wcag2aa', 'label' => 'WCAG AA'],
     ['value' => 'wcag2aaa', 'label' => 'WCAG AAA'],
     ['value' => 'section508', 'label' => 'Section 508'],
-    ['value' => 'best-practice', 'label' => 'Best Practice']
+    ['value' => 'best-practice', 'label' => 'Best Practice'],
+    ['value' => 'brand-value', 'label' => 'Brand Values']
 ];
 $tagLabelMap = [];
 foreach ($wcagTags as $tag) $tagLabelMap[$tag['value']] = $tag['label'];
