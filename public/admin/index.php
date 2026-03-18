@@ -223,6 +223,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     }
 
 
+    if ($_POST['action'] === 'fix_brand_values') {
+        $migrationScript = __DIR__ . '/../../db/updates/update_db_v49_brand_values_fix.php';
+        if (file_exists($migrationScript)) {
+            ob_start();
+            include $migrationScript;
+            $migrationOutput = ob_get_clean();
+            $success = "Brand Values data fix complete. Check output below.";
+        } else {
+            $error = "Migration script not found.";
+        }
+    }
+
     if ($_POST['action'] === 'prune_orphans') {
         $orphans = $pdo->query("SELECT COUNT(*) FROM issues WHERE page_id NOT IN (SELECT id FROM pages)")->fetchColumn();
         if ($orphans > 0) {
@@ -522,6 +534,10 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                 <form method="post" style="display:inline;">
                                     <input type="hidden" name="action" value="normalize_tags">
                                     <button type="submit" class="btn btn-outline-primary mb-2"><i class="bi bi-tag-fill me-2"></i> Normalize Score Tags</button>
+                                </form>
+                                <form method="post" style="display:inline;">
+                                    <input type="hidden" name="action" value="fix_brand_values">
+                                    <button type="submit" class="btn btn-outline-warning mb-2"><i class="bi bi-magic me-2"></i> Fix Legacy Brand Value IDs</button>
                                 </form>
                                 <a href="/migrate.php" class="btn btn-warning mb-2 fw-bold"><i class="bi bi-cloud-arrow-down-fill me-2"></i> Manage DB Migrations</a>
                             </div>
