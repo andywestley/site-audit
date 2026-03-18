@@ -179,12 +179,17 @@ class ContentScanner {
             const keywords = [];
             if (file.data.keywords) {
                 file.data.keywords.forEach(word => {
-                    keywords.push(nlcstToString(word.matches[0].nodes));
+                    if (word.matches && word.matches[0]) {
+                        const node = word.matches[0].node || word.matches[0].nodes;
+                        if (node) keywords.push(nlcstToString(node));
+                    }
                 });
             }
             if (file.data.keyphrases) {
                 file.data.keyphrases.forEach(phrase => {
-                    keywords.push(nlcstToString(phrase.matches[0].nodes));
+                    if (phrase.matches && phrase.matches[0] && phrase.matches[0].nodes) {
+                        keywords.push(nlcstToString(phrase.matches[0].nodes));
+                    }
                 });
             }
             // Dereplicate keywords manually since keyphrases might overlap
