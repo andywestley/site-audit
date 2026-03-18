@@ -128,7 +128,7 @@ require __DIR__ . '/../../includes/site_header.php';
                         ?>
                         <tr>
                             <td class="ps-4">
-                                <a href="/site/<?= $site_id ?>/pages/details.php?id=<?= $ps['id'] ?>" class="text-decoration-none fw-bold text-dark">
+                                <a href="/site/<?= $site_id ?>/values/<?= urlencode($valueTarget) ?>/<?= $ps['id'] ?>/" class="text-decoration-none fw-bold text-dark">
                                     <?= htmlspecialchars(formatUrlPath($ps['url'], $site['base_url'])) ?>
                                 </a>
                                 <?php if (str_starts_with($ps['url'], 'JOURNEY:')): ?>
