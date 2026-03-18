@@ -16,42 +16,50 @@ if (!$page_id || (!$valueTarget && !$code)) die("Page ID and Issue Code required
 $page = $repo->getPage($page_id);
 if (!$page) die("Page not found");
 
-// If $code is provided exactly, use it. Otherwise, fallback to the generic `source_type = 'values'` fallback
-if ($_GET['code']) {
-    $issues = $repo->getIssueInstances($page_id, $code);
+// 1. Resolve Issues (Modern Hyphenated -> Legacy Generic -> Any Values)
+if (isset($_GET['code'])) {
+    $issues = $repo->getIssueInstances($page_id, $_GET['code']);
 } else {
-    // We fetch all values on this page which have 'brand-value'
-    $formattedValue = preg_replace('/\s+/', '-', strtolower((string)$valueTarget));
+    // Stage A: Try exact hyphenated match (modern format)
+    $formattedValue = preg_replace('/\s+/', '-', strtolower(trim((string)$valueTarget)));
     $stmt = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values' AND code LIKE ?");
     $stmt->execute([$page_id, 'brand-value-' . $formattedValue . '%']);
     $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Stage B: Fallback to matching generic 'brand-value-value' if migration missed it
     if (empty($issues)) {
-        // Fallback to all values issues for this page to at least show something
-        $stmt = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values'");
+        $stmt = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values' AND (code = 'brand-value-value' OR message LIKE ?)");
+        $stmt->execute([$page_id, '%(' . trim((string)$valueTarget) . ')%']);
+        $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // Stage C: Last Resort - Any brand-value issue on this page
+    if (empty($issues)) {
+        $stmt = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values' LIMIT 50");
         $stmt->execute([$page_id]);
         $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }
 
-if (count($issues) === 0) {
-    $redirect = "/site/" . $site['id'] . "/values/";
-    if ($valueTarget) {
-        $redirect .= urlencode($valueTarget) . "/";
+// We no longer redirect to avoid "black hole" navigation.
+if (empty($issues)) {
+    $issues = [];
+}
+
+$historyData = [];
+$chartDatasets = [];
+if (!empty($issues)) {
+    $historyData = $repo->getIssueHistory((int)$page['site_id'], $issues[0]['code']);
+    $chartLabels = []; $dataInstances = [];
+    foreach ($historyData as $h) {
+        if (!$h['recorded_at']) continue;
+        $chartLabels[] = date('M d', strtotime($h['recorded_at']));
+        $dataInstances[] = (int)$h['instance_count'];
     }
-    header("Location: $redirect");
-    exit;
-}
 
-$historyData = $repo->getIssueHistory((int)$page['site_id'], $issues[0]['code']);
-$chartLabels = []; $dataInstances = [];
-foreach ($historyData as $h) {
-    if (!$h['recorded_at']) continue;
-    $chartLabels[] = date('M d', strtotime($h['recorded_at']));
-    $dataInstances[] = (int)$h['instance_count'];
-}
-
-if (!empty($historyData)) {
-    $chartDatasets = [['label' => 'Total Instances (Site Wide)', 'data' => $dataInstances, 'borderColor' => '#e83e8c', 'backgroundColor' => 'rgba(232, 62, 140, 0.05)', 'tension' => 0.4, 'fill' => true]];
+    if (!empty($historyData)) {
+        $chartDatasets = [['label' => 'Total Instances (Site Wide)', 'data' => $dataInstances, 'borderColor' => '#e83e8c', 'backgroundColor' => 'rgba(232, 62, 140, 0.05)', 'tension' => 0.4, 'fill' => true]];
+    }
 }
 
 $view = 'values';
