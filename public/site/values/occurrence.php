@@ -35,7 +35,7 @@ if ($_GET['code']) {
 if (count($issues) === 0) {
     $redirect = "/site/" . $site['id'] . "/values/";
     if ($valueTarget) {
-        $redirect .= "value.php?v=" . urlencode($valueTarget);
+        $redirect .= urlencode($valueTarget) . "/";
     }
     header("Location: $redirect");
     exit;
@@ -57,7 +57,7 @@ $view = 'values';
 $lensLabel = 'Brand Values';
 $backUrl = "/site/" . $site['id'] . "/values/";
 if ($valueTarget) {
-    $backUrl .= "value.php?v=" . urlencode($valueTarget);
+    $backUrl .= urlencode($valueTarget) . "/";
 }
 
 $breadcrumbs[] = ['label' => 'Brand Values', 'url' => "/site/" . $site['id'] . "/values/"];
