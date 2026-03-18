@@ -308,20 +308,19 @@
 
                         <!-- TAB: VALUES -->
                         <div class="tab-pane fade" id="values">
-                            <h5 class="mb-3 text-secondary">Brand Values Dictionary</h5>
-                            <div class="alert alert-info small">
-                                Define your brand's core values and associated keywords. The custom scanning engine will analyze your content's sentiment and resonance against these values.
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0 text-secondary">Brand Values Dictionary</h5>
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addValueModal">
+                                    <i class="bi bi-plus-circle me-1"></i> Add New Value
+                                </button>
+                            </div>
+                            <div class="alert alert-info small mb-4">
+                                Define your brand's core values. The custom scanning engine will analyze your content's resonance against these values.
                             </div>
                             
                             <div id="valuesListContainer">
                                 <!-- Dynamic Values List -->
                                 <div id="valuesList" class="row g-3"></div>
-                                
-                                <div class="mt-4 text-center">
-                                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addValueModal">
-                                        <i class="bi bi-plus-circle me-1"></i> Add New Brand Value Term
-                                    </button>
-                                </div>
                             </div>
 
                             <input type="hidden" name="values_dictionary" id="values_dictionary_hidden" value="<?= htmlspecialchars($site['values_dictionary'] ?? "{}") ?>">
@@ -461,14 +460,44 @@
             </div>
             <div class="modal-body">
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Value Term</label>
+                    <label class="form-label fw-bold small text-uppercase">Value Term</label>
                     <input type="text" id="newValueTerm" class="form-control" placeholder="e.g. Innovation, Trust, Sustainability">
-                    <div class="form-text">The name of the core brand value you want to track.</div>
+                </div>
+                <div class="mb-0">
+                    <label class="form-label fw-bold small text-uppercase">Brand Representation Notes</label>
+                    <textarea id="newValueNotes" class="form-control" rows="3" placeholder="How should this value feel? Any non-language hints?"></textarea>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" id="btnConfirmAddValue">Add Value</button>
+            <div class="modal-footer bg-light border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary px-4" id="btnConfirmAddValue">Add Value</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Value Modal -->
+<div class="modal fade" id="editValueModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2"></i>Edit Brand Value</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editOldTerm">
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-uppercase">Value Term</label>
+                    <input type="text" id="editValueTerm" class="form-control">
+                </div>
+                <div class="mb-0">
+                    <label class="form-label fw-bold small text-uppercase">Brand Representation Notes</label>
+                    <textarea id="editValueNotes" class="form-control" rows="3"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary px-4" id="btnConfirmEditValue">Save Changes</button>
             </div>
         </div>
     </div>
@@ -673,13 +702,19 @@
     document.addEventListener('DOMContentLoaded', () => {
         // --- BRAND VALUES MANAGER LOGIC ---
         const valuesList = document.getElementById('valuesList');
-        const valuesHidden = document.getElementById('values_dictionary_hidden');
         const btnConfirmAddValue = document.getElementById('btnConfirmAddValue');
         const newValueTermInput = document.getElementById('newValueTerm');
+        const newValueNotesInput = document.getElementById('newValueNotes');
         
-        let addValueModal;
+        const btnConfirmEditValue = document.getElementById('btnConfirmEditValue');
+        const editOldTermInput = document.getElementById('editOldTerm');
+        const editValueTermInput = document.getElementById('editValueTerm');
+        const editValueNotesInput = document.getElementById('editValueNotes');
+        
+        let addValueModal, editValueModal;
         try {
             addValueModal = new bootstrap.Modal(document.getElementById('addValueModal'));
+            editValueModal = new bootstrap.Modal(document.getElementById('editValueModal'));
         } catch (e) {
             console.error('Bootstrap Modal initialization failed:', e);
         }
@@ -724,7 +759,7 @@
                         <div class="d-flex align-items-center">
                             <i class="bi bi-star-fill text-warning me-2" style="font-size: 0.8rem;"></i>
                             <h6 class="mb-0 fw-bold text-dark">${term}</h6>
-                            <button type="button" class="btn btn-link btn-sm text-muted p-0 ms-2 text-decoration-none" onclick="window.renameValue('${term.replace(/'/g, "\\'")}')" title="Rename Value">
+                            <button type="button" class="btn btn-link btn-sm text-muted p-0 ms-2 text-decoration-none" onclick="window.openEditModal('${term.replace(/'/g, "\\'")}')" title="Edit Value & Notes">
                                 <i class="bi bi-pencil-square" style="font-size: 0.75rem;"></i>
                             </button>
                         </div>
@@ -733,7 +768,8 @@
                         </button>
                     </div>
                     <div class="card-body px-3 pb-3">
-                        <div class="mb-3">
+                        ${notes ? `<p class="text-muted small mb-3 border-start ps-2" style="font-size: 0.7rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4;">${notes}</p>` : ''}
+                        <div class="mb-0">
                             <label class="form-label small fw-bold text-muted text-uppercase mb-1" style="font-size: 0.65rem;">Keywords & Phrases</label>
                             <div class="keywords-list d-flex flex-wrap gap-2 mb-2">
                                  ${keywords.length > 0 ? keywords.map((kw, i) => `
@@ -749,11 +785,6 @@
                                     <i class="bi bi-plus-lg"></i>
                                 </button>
                             </div>
-                        </div>
-                        
-                        <div class="mt-3">
-                            <label class="form-label small fw-bold text-muted text-uppercase mb-1" style="font-size: 0.65rem;">Brand Representation Notes</label>
-                            <textarea class="form-control form-control-sm bg-light border-0 shadow-none py-2 px-3 rounded-2" rows="2" placeholder="How should this value feel? Any non-language hints?" onchange="window.updateNotes('${term.replace(/'/g, "\\'")}', this.value)">${notes}</textarea>
                         </div>
                     </div>
                 </div>
@@ -778,12 +809,7 @@
         renderValues();
     };
 
-    window.updateNotes = function(term, notes) {
-        if (dictionary[term]) {
-            dictionary[term].notes = notes;
-            syncHidden();
-        }
-    };
+
 
     window.removeValue = function(term) {
         if (confirm(`Remove the brand value "${term}" and all its keywords?`)) {
@@ -792,29 +818,49 @@
         }
     };
 
-    window.renameValue = function(oldTerm) {
-        const newTerm = prompt(`Enter a new name for "${oldTerm}":`, oldTerm);
-        if (newTerm && newTerm.trim() && newTerm.trim() !== oldTerm) {
-            const trimmed = newTerm.trim();
-            if (dictionary[trimmed]) {
-                alert("A value with this name already exists.");
-                return;
-            }
-            dictionary[trimmed] = dictionary[oldTerm];
-            delete dictionary[oldTerm];
-            renderValues();
-        }
+    window.openEditModal = function(term) {
+        if (!dictionary[term]) return;
+        editOldTermInput.value = term;
+        editValueTermInput.value = term;
+        editValueNotesInput.value = dictionary[term].notes || '';
+        editValueModal.show();
     };
+
+    btnConfirmEditValue?.addEventListener('click', () => {
+        const oldTerm = editOldTermInput.value;
+        const newTerm = editValueTermInput.value.trim();
+        const newNotes = editValueNotesInput.value.trim();
+        
+        if (!newTerm) return;
+        
+        if (newTerm !== oldTerm && dictionary[newTerm]) {
+            alert("A value with this name already exists.");
+            return;
+        }
+        
+        const entry = dictionary[oldTerm];
+        entry.notes = newNotes;
+        
+        if (newTerm !== oldTerm) {
+            dictionary[newTerm] = entry;
+            delete dictionary[oldTerm];
+        }
+        
+        editValueModal.hide();
+        renderValues();
+    });
 
     btnConfirmAddValue?.addEventListener('click', () => {
         const term = newValueTermInput.value.trim();
+        const notes = newValueNotesInput.value.trim();
         if (!term) return;
         if (dictionary[term]) {
             alert("This value term already exists.");
             return;
         }
-        dictionary[term] = { keywords: [], notes: '' };
+        dictionary[term] = { keywords: [], notes: notes };
         newValueTermInput.value = '';
+        newValueNotesInput.value = '';
         addValueModal.hide();
         renderValues();
     });
