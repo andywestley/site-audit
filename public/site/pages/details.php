@@ -346,8 +346,26 @@ require __DIR__ . '/../../views/section_header.php';
                         <?php foreach ($groupedIssues as $group): ?>
                         <tr>
                             <td>
+                                <?php
+                                $engine = 'static';
+                                if (str_starts_with($page['url'], 'JOURNEY:')) $engine = 'journey';
+                                elseif (str_starts_with($group['code'], 'BP.') || ($group['source_type'] ?? '') === 'insight' || ($group['source_type'] ?? '') === 'lighthouse') $engine = 'insights';
+                                elseif (($group['source_type'] ?? '') === 'heuristic') $engine = 'heuristic';
+                                elseif (($group['source_type'] ?? '') === 'metadata') $engine = 'metadata';
+                                elseif (($group['source_type'] ?? '') === 'content') $engine = 'content';
+                                
+                                $lensUrlMap = [
+                                    'static' => 'static',
+                                    'journey' => 'issues',
+                                    'insights' => 'insights',
+                                    'heuristic' => 'heuristics',
+                                    'metadata' => 'metadata',
+                                    'content' => 'content'
+                                ];
+                                $lensUrl = $lensUrlMap[$engine] ?? 'issues';
+                                ?>
                                 <div class="fw-bold">
-                                    <a href="/site/<?= $page['site_id'] ?>/pages/<?= $page['id'] ?>/issue/<?= urlencode($group['code']) ?>/index.php?engine=pages" class="text-decoration-none fw-bold text-dark">
+                                    <a href="/site/<?= $page['site_id'] ?>/<?= $lensUrl ?>/<?= urlencode($group['code']) ?>/<?= $page['id'] ?>/" class="text-decoration-none fw-bold text-dark">
                                         <?= htmlspecialchars($group['message']) ?>
                                     </a>
                                 </div>
@@ -355,13 +373,6 @@ require __DIR__ . '/../../views/section_header.php';
                             </td>
                             <td>
                                 <?php
-                                 $engine = 'static';
-                                if (str_starts_with($page['url'], 'JOURNEY:')) $engine = 'journey';
-                                elseif (str_starts_with($group['code'], 'BP.') || ($group['source_type'] ?? '') === 'insight' || ($group['source_type'] ?? '') === 'lighthouse') $engine = 'insights';
-                                elseif (($group['source_type'] ?? '') === 'heuristic') $engine = 'heuristic';
-                                elseif (($group['source_type'] ?? '') === 'metadata') $engine = 'metadata';
-                                elseif (($group['source_type'] ?? '') === 'content') $engine = 'content';
-                                
                                 $engineLabels = [
                                     'static' => ['label' => 'Static accessibility', 'class' => 'bg-danger'],
                                     'journey' => ['label' => 'Journey accessibility', 'class' => 'bg-teal'],
