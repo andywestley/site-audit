@@ -128,7 +128,7 @@ class ValuesScanner {
             for (const msg of file.messages) {
                 if (seenIssues.size >= MAX_NLP_ISSUES) break;
 
-                // Extract category (ruleId is the category name in vfile when origin is "source:ruleId")
+                // Extract category (ruleId should be the category name now)
                 const category = msg.ruleId || 'Value';
                 const definition = (msg.expected && msg.expected[0]) ? msg.expected[0] : null;
                 

@@ -21,7 +21,7 @@ if ($_GET['code']) {
     $issues = $repo->getIssueInstances($page_id, $code);
 } else {
     // We fetch all values on this page which have 'brand-value'
-    $formattedValue = str_replace(' ', '-', strtolower((string)$valueTarget));
+    $formattedValue = preg_replace('/\s+/', '-', strtolower((string)$valueTarget));
     $stmt = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values' AND code LIKE ?");
     $stmt->execute([$page_id, 'brand-value-' . $formattedValue . '%']);
     $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
