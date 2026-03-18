@@ -299,6 +299,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
                     extraCss: journey.extra_css,
                     cookieStrategy: (journey.cookie_strategy && journey.cookie_strategy !== 'default') ? journey.cookie_strategy : (journey.site_cookie_strategy || 'default'),
                     valuesDictionary: parsedDict,
+                    valuesThesaurus: !!journey.values_thesaurus,
                     browser: sharedBrowser,
                     scanDelay: scanDelay,
                     onCookieDetected: async (platform, selector) => {
@@ -321,6 +322,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
                     extraCss: page.extra_css,
                     cookieStrategy: page.cookie_strategy,
                     valuesDictionary: parsedDict,
+                    valuesThesaurus: !!page.values_thesaurus,
                     browser: sharedBrowser,
                     scanDelay: scanDelay,
                     forcePassive: !!page.force_passive,

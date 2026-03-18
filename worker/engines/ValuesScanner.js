@@ -68,7 +68,10 @@ class ValuesScanner {
 
             const processor = retext()
                 .use(retextEnglish)
-                .use(customRetextValues, { dictionary: pluginDictionary });
+                .use(customRetextValues, { 
+                    dictionary: pluginDictionary,
+                    expand: !!options.valuesThesaurus
+                });
 
             const file = await processor.process(rawText);
             

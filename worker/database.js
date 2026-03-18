@@ -101,7 +101,7 @@ class Database {
 
                         // 2. Fetch the claimed job
                         const fetchSql = `
-                            SELECT p.*, s.cookie_selector, s.extra_css, s.cookie_strategy, s.values_dictionary 
+                            SELECT p.*, s.cookie_selector, s.extra_css, s.cookie_strategy, s.values_dictionary, s.values_thesaurus 
                             FROM pages p
                             JOIN sites s ON p.site_id = s.id
                             WHERE p.worker_id = ? AND p.status = 'processing'
@@ -139,7 +139,7 @@ class Database {
         return new Promise((resolve, reject) => {
             // Updated to JOIN sites to get cookie settings
             const sql = `
-                SELECT j.id, j.site_id, j.name, j.steps, j.cookie_strategy, s.cookie_selector, s.extra_css, s.cookie_strategy AS site_cookie_strategy, s.values_dictionary 
+                SELECT j.id, j.site_id, j.name, j.steps, j.cookie_strategy, s.cookie_selector, s.extra_css, s.cookie_strategy AS site_cookie_strategy, s.values_dictionary, s.values_thesaurus 
                 FROM user_journeys j
                 JOIN sites s ON j.site_id = s.id
                 WHERE j.id = ?

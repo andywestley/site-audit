@@ -46,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // Values engine settings (always enabled if dictionary is managed)
         $values_enabled = 1;
+        $values_thesaurus = isset($_POST['values_thesaurus']) ? 1 : 0;
         $values_dictionary = !empty($_POST['values_dictionary']) ? $_POST['values_dictionary'] : null;
         if ($values_dictionary) {
             $decoded = json_decode($values_dictionary, true);
@@ -64,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 cookie_selector = ?, cookie_strategy = ?, extra_css = ?,
                 discovery_mode = ?, max_pages = ?, crawl_throttle = ?, run_crawl_on_import = ?,
                 target_version = ?, target_level = ?,
-                values_enabled = ?, values_dictionary = ?
+                values_enabled = ?, values_dictionary = ?, values_thesaurus = ?
                 WHERE id = ?";
                 
         $stmt = $db->getPdo()->prepare($sql);
@@ -75,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $cookie_selector, $cookie_strategy, $extra_css,
             $discovery_mode, $max_pages, $crawl_throttle, $run_crawl_on_import,
             $target_version, $target_level,
-            $values_enabled, $values_dictionary,
+            $values_enabled, $values_dictionary, $values_thesaurus,
             $id
         ]);
         
