@@ -679,12 +679,19 @@
     }
     <?php endif; ?>
 
-    // --- BRAND VALUES MANAGER LOGIC ---
-    const valuesList = document.getElementById('valuesList');
-    const valuesHidden = document.getElementById('values_dictionary_hidden');
-    const btnConfirmAddValue = document.getElementById('btnConfirmAddValue');
-    const newValueTermInput = document.getElementById('newValueTerm');
-    const addValueModal = new bootstrap.Modal(document.getElementById('addValueModal'));
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- BRAND VALUES MANAGER LOGIC ---
+        const valuesList = document.getElementById('valuesList');
+        const valuesHidden = document.getElementById('values_dictionary_hidden');
+        const btnConfirmAddValue = document.getElementById('btnConfirmAddValue');
+        const newValueTermInput = document.getElementById('newValueTerm');
+        
+        let addValueModal;
+        try {
+            addValueModal = new bootstrap.Modal(document.getElementById('addValueModal'));
+        } catch (e) {
+            console.error('Bootstrap Modal initialization failed:', e);
+        }
 
     let dictionary = {};
     try {
@@ -694,27 +701,27 @@
         dictionary = {};
     }
 
-    function renderValues() {
-        valuesList.innerHTML = '';
-        const keys = Object.keys(dictionary);
-        if (keys.length === 0) {
-            valuesList.innerHTML = '<div class="col-12 text-center py-4 text-muted fst-italic">No values defined. Click the button below to add your first brand value.</div>';
-            syncHidden();
-            return;
-        }
+        window.renderValues = function() {
+            valuesList.innerHTML = '';
+            const keys = Object.keys(dictionary);
+            if (keys.length === 0) {
+                valuesList.innerHTML = '<div class="col-12 text-center py-4 text-muted fst-italic">No values defined. Click the button below to add your first brand value.</div>';
+                syncHidden();
+                return;
+            }
 
-        keys.forEach(term => {
-            const keywords = dictionary[term] || [];
-            const col = document.createElement('div');
-            col.className = 'col-md-6';
-            col.innerHTML = `
+            keys.forEach(term => {
+                const keywords = dictionary[term] || [];
+                const col = document.createElement('div');
+                col.className = 'col-md-6';
+                col.innerHTML = `
                 <div class="card h-100 shadow-sm border-0 border-top border-3 border-primary bg-white rounded-3 hover-lift">
                     <div class="card-header bg-white d-flex justify-content-between align-items-center border-0 px-3 pt-3">
                         <div class="d-flex align-items-center">
                             <i class="bi bi-star-fill text-warning me-2" style="font-size: 0.8rem;"></i>
                             <h6 class="mb-0 fw-bold text-dark">${term}</h6>
                         </div>
-                        <button type="button" class="btn btn-link text-danger p-0 text-decoration-none" onclick="removeValue('${term.replace(/'/g, "\\'")}')" title="Delete Value">
+                        <button type="button" class="btn btn-link text-danger p-0 text-decoration-none" onclick="window.removeValue('${term.replace(/'/g, "\\'")}')" title="Delete Value">
                             <i class="bi bi-trash3"></i>
                         </button>
                     </div>
@@ -723,23 +730,23 @@
                              ${keywords.length > 0 ? keywords.map((kw, i) => `
                                 <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 d-flex align-items-center py-1 ps-2 pe-1">
                                     <span class="me-1">${kw}</span>
-                                    <button type="button" class="btn-close" style="font-size: 0.5rem;" onclick="removeKeyword('${term.replace(/'/g, "\\'")}', ${i})"></button>
+                                    <button type="button" class="btn-close" style="font-size: 0.5rem;" onclick="window.removeKeyword('${term.replace(/'/g, "\\'")}', ${i})"></button>
                                 </span>
                             `).join('') : '<span class="text-muted small">No keywords added yet</span>'}
                         </div>
                         <div class="input-group input-group-sm">
-                            <input type="text" class="form-control bg-light border-0 shadow-none py-2 px-3 rounded-start-2" placeholder="Add keyword/phrase..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); addKeyword('${term.replace(/'/g, "\\'")}', this.value); this.value=''; }">
-                            <button class="btn btn-primary px-3 rounded-end-2" type="button" onclick="const input=this.previousElementSibling; addKeyword('${term.replace(/'/g, "\\'")}', input.value); input.value='';">
+                            <input type="text" class="form-control bg-light border-0 shadow-none py-2 px-3 rounded-start-2" placeholder="Add keyword/phrase..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); window.addKeyword('${term.replace(/'/g, "\\'")}', this.value); this.value=''; }">
+                            <button class="btn btn-primary px-3 rounded-end-2" type="button" onclick="const input=this.previousElementSibling; window.addKeyword('${term.replace(/'/g, "\\'")}', input.value); input.value='';">
                                 <i class="bi bi-plus-lg"></i>
                             </button>
                         </div>
                     </div>
                 </div>
             `;
-            valuesList.appendChild(col);
-        });
-        syncHidden();
-    }
+                valuesList.appendChild(col);
+            });
+            syncHidden();
+        }
 
     window.addKeyword = function(term, kw) {
         kw = kw.trim();
@@ -751,17 +758,17 @@
         }
     };
 
-    window.removeKeyword = function(term, index) {
-        dictionary[term].splice(index, 1);
-        renderValues();
-    };
-
-    window.removeValue = function(term) {
-        if (confirm(`Remove the brand value "${term}" and all its keywords?`)) {
-            delete dictionary[term];
+        window.removeKeyword = function(term, index) {
+            dictionary[term].splice(index, 1);
             renderValues();
-        }
-    };
+        };
+
+        window.removeValue = function(term) {
+            if (confirm(`Remove the brand value "${term}" and all its keywords?`)) {
+                delete dictionary[term];
+                renderValues();
+            }
+        };
 
     btnConfirmAddValue?.addEventListener('click', () => {
         const term = newValueTermInput.value.trim();
@@ -780,6 +787,7 @@
         valuesHidden.value = JSON.stringify(dictionary, null, 2);
     }
 
-    // Initialize UI
-    renderValues();
+        // Initialize UI
+        renderValues();
+    });
 </script>
