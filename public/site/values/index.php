@@ -33,7 +33,7 @@ $stmt = $db->getPdo()->prepare("
     SELECT i.code, i.message, i.wcag_criteria, COUNT(i.id) as total_count, COUNT(DISTINCT p.id) as page_count
     FROM issues i 
     JOIN pages p ON i.page_id = p.id 
-    WHERE p.site_id = ? AND i.source_type = 'values' 
+    WHERE p.site_id = ? AND i.source_type = 'values' AND i.code NOT LIKE 'METRIC_%'
     GROUP BY i.code, i.message, i.wcag_criteria 
     ORDER BY $orderSql $dirSql
 ");
@@ -46,6 +46,12 @@ $stmt->execute([$site_id]);
 $pages = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $valueAggregates = [];
+
+// Initialize with all values from dictionary to ensure we show 0-match values
+foreach ($dictionary as $valName => $entry) {
+    $valueAggregates[$valName] = ['total_score' => 0, 'count' => 0, 'total_matches' => 0, 'total_occurrences' => 0];
+}
+
 $totalResonatingPages = 0;
 
 foreach ($pages as $p) {
@@ -58,11 +64,17 @@ foreach ($pages as $p) {
         if (!isset($valueAggregates[$valName])) {
             $valueAggregates[$valName] = ['total_score' => 0, 'count' => 0, 'total_matches' => 0, 'total_occurrences' => 0];
         }
-        $valueAggregates[$valName]['total_score'] += ($metric['score'] ?? 0);
+        
+        // Handle both old flat format (0) and new object format ({"score": 0, ...})
+        $mScore = is_array($metric) ? ($metric['score'] ?? 0) : (is_numeric($metric) ? $metric : 0);
+        $mMatches = is_array($metric) ? ($metric['matches'] ?? 0) : 0;
+        $mOccurrences = is_array($metric) ? ($metric['occurrences'] ?? 0) : 0;
+
+        $valueAggregates[$valName]['total_score'] += $mScore;
         $valueAggregates[$valName]['count']++;
-        $valueAggregates[$valName]['total_matches'] += ($metric['matches'] ?? 0);
-        $valueAggregates[$valName]['total_occurrences'] += ($metric['occurrences'] ?? 0);
-        if (($metric['score'] ?? 0) > 0) $hasResonance = true;
+        $valueAggregates[$valName]['total_matches'] += $mMatches;
+        $valueAggregates[$valName]['total_occurrences'] += $mOccurrences;
+        if ($mScore > 0) $hasResonance = true;
     }
     if ($hasResonance) $totalResonatingPages++;
 }

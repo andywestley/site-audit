@@ -49,7 +49,9 @@ class ValuesScanner {
         };
         
         // Initialize empty metrics map per value so each value shows up with at least 0
-        Object.keys(valuesDictionary).forEach(val => metadata.values_metrics[val] = 0);
+        Object.keys(valuesDictionary).forEach(val => {
+            metadata.values_metrics[val] = { score: 0, matches: 0, occurrences: 0 };
+        });
 
         try {
             // Dynamic Imports for ESM packages inside CommonJS
@@ -75,9 +77,30 @@ class ValuesScanner {
 
             const file = await processor.process(rawText);
             
-            // Map the parsed data back to metadata.
+            // 2a. Aggregrate results from messages if rawScores is missing (fallback/custom)
             if (file.data.valuesAnalysis && file.data.valuesAnalysis.rawScores) {
                  metadata.values_metrics = file.data.valuesAnalysis.rawScores;
+            } else {
+                // Manual aggregation from markers/messages
+                file.messages.forEach(msg => {
+                    const ruleParts = (msg.ruleId || '').split(':');
+                    const category = ruleParts.length > 1 ? ruleParts[1] : null;
+                    if (category && metadata.values_metrics[category]) {
+                        metadata.values_metrics[category].occurrences++;
+                        // Matches = unique phrases. We'll handle unique in the UI or just count all for now.
+                        // For simplicity, we increment 'matches' per unique phrase found in this scan
+                    }
+                });
+                
+                // Calculate simple scores based on occurrences vs total text length (placeholder logic)
+                Object.keys(metadata.values_metrics).forEach(cat => {
+                    const m = metadata.values_metrics[cat];
+                    if (m.occurrences > 0) {
+                        m.score = Math.min(100, Math.round((m.occurrences / (rawText.split(/\s+/).length / 100)) * 10)); 
+                        // Note: actual score logic might depend on user preference, but we need something > 0
+                        if (m.score === 0) m.score = 10; // floor at 10 if found
+                    }
+                });
             }
 
             if (options.scanLog) options.scanLog.push(`NLP Values processing complete. Found ${file.messages.length} value occurrences.`);
@@ -89,16 +112,24 @@ class ValuesScanner {
             for (const msg of file.messages) {
                 if (seenIssues.size >= MAX_NLP_ISSUES) break;
 
-                const mappedCategory = msg.ruleId || 'value';
+                // Extract category from ruleId (e.g. "retext-values:Human Warmth")
+                const ruleParts = (msg.ruleId || '').split(':');
+                const category = ruleParts.length > 1 ? ruleParts[1] : 'Value';
+                
                 const matchString = msg.actual || '';
                 const lineNum = (sourceHtml && matchString) ? HeuristicUtils.identifyLineNumber(sourceHtml, matchString) : 0;
                 
                 // Deduplicate: same category + same snippet + same line
-                const dupKey = `${mappedCategory}|${matchString}|${lineNum}`;
+                const dupKey = `${category}|${matchString}|${lineNum}`;
                 if (seenIssues.has(dupKey)) continue;
                 seenIssues.add(dupKey);
 
                 if (!matchString) continue;
+
+                // Update matches count for unique phrases found
+                if (metadata.values_metrics[category]) {
+                    metadata.values_metrics[category].matches = (metadata.values_metrics[category].matches || 0) + 1;
+                }
 
                 msg.boundingBox = await page.evaluate((snippet) => {
                     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
@@ -130,9 +161,9 @@ class ValuesScanner {
                 }
 
                 issues.push({
-                    code: 'brand-value-' + mappedCategory.toLowerCase().replace(/\s+/g, '-'),
+                    code: 'brand-value-' + category.toLowerCase().replace(/\s+/g, '-'),
                     type: 'info',
-                    message: msg.reason || `Mentions core value: ${mappedCategory}`,
+                    message: `Resonates with Brand Value: ${category} ("${matchString}")`,
                     context: context,
                     selector: 'body',
                     wcag: 'brand-value',

@@ -397,6 +397,21 @@ async function processNextJob(includeBestPractices, scanDelay) {
                 // Do not splice so it shows in issue summaries
             }
 
+            // Extract Values Adherence Metrics
+            const valuesMetricIndex = issues.findIndex(i => i.code === 'METRIC_VALUES_ADHERENCE');
+            if (valuesMetricIndex !== -1) {
+                const metric = issues[valuesMetricIndex];
+                try {
+                    const data = JSON.parse(metric.message);
+                    await db.updateValuesMetrics(page.id, data);
+                    logger.info(`Job [${page.id}] Values Adherence Metrics Saved.`);
+                } catch (e) {
+                    logger.warn(`Failed to parse Values Adherence Metric for [${page.id}]: ${e.message}`);
+                }
+                // Remove from standard issues list so it doesn't appear as a "hint"
+                issues.splice(valuesMetricIndex, 1);
+            }
+
             logger.info(`Final Issue List for [${page.id}]: ${issues.map(i => i.code).join(', ')}`);
             await db.saveIssues(page.id, issues);
             const duration = Date.now() - startTime;

@@ -29,19 +29,22 @@ foreach ($pages as $p) {
     if (!is_array($metrics) || !isset($metrics[$valueTarget])) continue;
     
     $m = $metrics[$valueTarget];
-    // Only include pages that have some text/content measurable or if score > 0.
-    // Actually, just include all scanned pages that had metrics decoded.
-    $score = $m['score'] ?? 0;
+    
+    // Handle both old flat format (numeric) and new object format
+    $score = is_array($m) ? ($m['score'] ?? 0) : (is_numeric($m) ? $m : 0);
+    $matches = is_array($m) ? ($m['matches'] ?? 0) : 0;
+    $occurrences = is_array($m) ? ($m['occurrences'] ?? 0) : 0;
+
     $pageScores[] = [
         'id' => $p['id'],
         'url' => $p['url'],
         'score' => $score,
-        'matches' => $m['matches'] ?? 0,
-        'occurrences' => $m['occurrences'] ?? 0
+        'matches' => $matches,
+        'occurrences' => $occurrences
     ];
     $totalScore += $score;
-    $totalMatches += ($m['matches'] ?? 0);
-    $totalOccurrences += ($m['occurrences'] ?? 0);
+    $totalMatches += $matches;
+    $totalOccurrences += $occurrences;
 }
 
 // Sort by score (descending)
