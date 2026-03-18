@@ -16,6 +16,11 @@
  */
 ?>
 <div class="row">
+    <style>
+        .hover-lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .hover-lift:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important; }
+        .cursor-pointer { cursor: pointer; }
+    </style>
     <div class="col-md-10 mx-auto">
         <div class="card shadow-sm">
             <div class="card-header bg-white p-0">
@@ -305,7 +310,7 @@
                         <div class="tab-pane fade" id="values">
                             <h5 class="mb-3 text-secondary">Brand Values Dictionary</h5>
                             <div class="alert alert-info small">
-                                Define your brand's core values and associated keywords. The custom scanning engine will analyze your content's sentiment and resonance against these values. <strong>Format as JSON where keys are values and arrays of strings are keywords.</strong>
+                                Define your brand's core values and associated keywords. The custom scanning engine will analyze your content's sentiment and resonance against these values.
                             </div>
                             
                             <div class="mb-3">
@@ -315,13 +320,20 @@
                                 </div>
                             </div>
                             
-                            <div class="mb-3">
-                                <label class="form-label" for="values_dictionary">Values Dictionary (JSON)</label>
-                                <textarea class="form-control font-monospace" name="values_dictionary" id="values_dictionary" rows="10" placeholder='{
-  "Trust": ["reliable", "secure", "proven"],
-  "Innovation": ["cutting-edge", "new", "advanced"]
-}'><?= htmlspecialchars($site['values_dictionary'] ?? "{\n\n}") ?></textarea>
+                            <hr class="my-4">
+
+                            <div id="valuesListContainer">
+                                <!-- Dynamic Values List -->
+                                <div id="valuesList" class="row g-3"></div>
+                                
+                                <div class="mt-4 text-center">
+                                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addValueModal">
+                                        <i class="bi bi-plus-circle me-1"></i> Add New Brand Value Term
+                                    </button>
+                                </div>
                             </div>
+
+                            <input type="hidden" name="values_dictionary" id="values_dictionary_hidden" value="<?= htmlspecialchars($site['values_dictionary'] ?? "{}") ?>">
                         </div>
 
                         <!-- TAB: STORAGE -->
@@ -447,6 +459,29 @@
     </div>
 </div>
 <?php endif; ?>
+
+<!-- Add Value Modal -->
+<div class="modal fade" id="addValueModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-patch-plus me-2"></i>Add Brand Value</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Value Term</label>
+                    <input type="text" id="newValueTerm" class="form-control" placeholder="e.g. Innovation, Trust, Sustainability">
+                    <div class="form-text">The name of the core brand value you want to track.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="btnConfirmAddValue">Add Value</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script>
     const freqSelect = document.getElementById('freqSelect');
@@ -643,4 +678,108 @@
         }
     }
     <?php endif; ?>
+
+    // --- BRAND VALUES MANAGER LOGIC ---
+    const valuesList = document.getElementById('valuesList');
+    const valuesHidden = document.getElementById('values_dictionary_hidden');
+    const btnConfirmAddValue = document.getElementById('btnConfirmAddValue');
+    const newValueTermInput = document.getElementById('newValueTerm');
+    const addValueModal = new bootstrap.Modal(document.getElementById('addValueModal'));
+
+    let dictionary = {};
+    try {
+        dictionary = JSON.parse(valuesHidden.value || '{}');
+        if (Array.isArray(dictionary)) dictionary = {}; // Ensure object
+    } catch (e) {
+        dictionary = {};
+    }
+
+    function renderValues() {
+        valuesList.innerHTML = '';
+        const keys = Object.keys(dictionary);
+        if (keys.length === 0) {
+            valuesList.innerHTML = '<div class="col-12 text-center py-4 text-muted fst-italic">No values defined. Click the button below to add your first brand value.</div>';
+            syncHidden();
+            return;
+        }
+
+        keys.forEach(term => {
+            const keywords = dictionary[term] || [];
+            const col = document.createElement('div');
+            col.className = 'col-md-6';
+            col.innerHTML = `
+                <div class="card h-100 shadow-sm border-0 border-top border-3 border-primary bg-white rounded-3 hover-lift">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center border-0 px-3 pt-3">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-star-fill text-warning me-2" style="font-size: 0.8rem;"></i>
+                            <h6 class="mb-0 fw-bold text-dark">${term}</h6>
+                        </div>
+                        <button type="button" class="btn btn-link text-danger p-0 text-decoration-none" onclick="removeValue('${term.replace(/'/g, "\\'")}')" title="Delete Value">
+                            <i class="bi bi-trash3"></i>
+                        </button>
+                    </div>
+                    <div class="card-body px-3 pb-3">
+                        <div class="keywords-list mb-3 d-flex flex-wrap gap-2">
+                             ${keywords.length > 0 ? keywords.map((kw, i) => `
+                                <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 d-flex align-items-center py-1 ps-2 pe-1">
+                                    <span class="me-1">${kw}</span>
+                                    <button type="button" class="btn-close" style="font-size: 0.5rem;" onclick="removeKeyword('${term.replace(/'/g, "\\'")}', ${i})"></button>
+                                </span>
+                            `).join('') : '<span class="text-muted small">No keywords added yet</span>'}
+                        </div>
+                        <div class="input-group input-group-sm">
+                            <input type="text" class="form-control bg-light border-0 shadow-none py-2 px-3 rounded-start-2" placeholder="Add keyword/phrase..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); addKeyword('${term.replace(/'/g, "\\'")}', this.value); this.value=''; }">
+                            <button class="btn btn-primary px-3 rounded-end-2" type="button" onclick="const input=this.previousElementSibling; addKeyword('${term.replace(/'/g, "\\'")}', input.value); input.value='';">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            valuesList.appendChild(col);
+        });
+        syncHidden();
+    }
+
+    window.addKeyword = function(term, kw) {
+        kw = kw.trim();
+        if (!kw) return;
+        if (!dictionary[term]) dictionary[term] = [];
+        if (!dictionary[term].includes(kw)) {
+            dictionary[term].push(kw);
+            renderValues();
+        }
+    };
+
+    window.removeKeyword = function(term, index) {
+        dictionary[term].splice(index, 1);
+        renderValues();
+    };
+
+    window.removeValue = function(term) {
+        if (confirm(`Remove the brand value "${term}" and all its keywords?`)) {
+            delete dictionary[term];
+            renderValues();
+        }
+    };
+
+    btnConfirmAddValue?.addEventListener('click', () => {
+        const term = newValueTermInput.value.trim();
+        if (!term) return;
+        if (dictionary[term]) {
+            alert("This value term already exists.");
+            return;
+        }
+        dictionary[term] = [];
+        newValueTermInput.value = '';
+        addValueModal.hide();
+        renderValues();
+    });
+
+    function syncHidden() {
+        valuesHidden.value = JSON.stringify(dictionary, null, 2);
+    }
+
+    // Initialize UI
+    renderValues();
 </script>
