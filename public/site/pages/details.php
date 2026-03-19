@@ -747,12 +747,22 @@ require __DIR__ . '/../../views/section_header.php';
                                 
                                 <?php 
                                 $vMatches = $metric['matches'] ?? 0;
+                                $vCore = $metric['matches_core'] ?? null;
+                                $vExpanded = $metric['matches_expanded'] ?? null;
                                 $vTotal = isset($dictionary[$valName]) ? count($dictionary[$valName]['keywords'] ?? []) : 0;
                                 if ($vTotal > 0): ?>
-                                    <div class="mt-2 small text-primary fw-bold border-top pt-2" data-bs-toggle="tooltip" title="Matched <?= $vMatches ?> unique keywords out of <?= $vTotal ?> possible in the '<?= htmlspecialchars($valName) ?>' dictionary.">
+                                    <div class="mt-2 small text-primary fw-bold border-top pt-2" data-bs-toggle="tooltip" title="Total unique keywords matched out of <?= $vTotal ?> possible.">
                                         Matched <?= $vMatches ?> of <?= $vTotal ?> keywords
                                         <i class="bi bi-info-circle ms-1 small"></i>
                                     </div>
+                                    
+                                    <?php if ($vCore !== null || $vExpanded !== null): ?>
+                                        <div class="d-flex justify-content-center gap-2 mt-2">
+                                            <span class="badge bg-light text-dark border small fw-normal" title="Core Matches (Direct dictionary hits)">Core: <?= $vCore ?? 0 ?></span>
+                                            <span class="badge bg-light text-info border small fw-normal" title="Expanded Matches (Thesaurus expansion hits)">Exp: <?= $vExpanded ?? 0 ?></span>
+                                        </div>
+                                    <?php endif; ?>
+
                                     <?php if ($vScore > 0 && $vMatches == 0): ?>
                                         <div class="mt-2 py-1 px-2 bg-light rounded text-info border border-info-subtle small d-inline-block" data-bs-toggle="tooltip" title="This resonance score is derived from context and related terms (Thesaurus expansion) as no exact keywords were found.">
                                             <i class="bi bi-magic me-1"></i> Contextual Match

@@ -40,6 +40,8 @@ foreach ($pages as $p) {
         'url' => $p['url'],
         'score' => $score,
         'matches' => $matches,
+        'matches_core' => is_array($m) ? ($m['matches_core'] ?? null) : null,
+        'matches_expanded' => is_array($m) ? ($m['matches_expanded'] ?? null) : null,
         'occurrences' => $occurrences
     ];
     $totalScore += $score;
@@ -115,8 +117,10 @@ require __DIR__ . '/../../includes/site_header.php';
                     <thead class="table-light">
                         <tr>
                             <th class="ps-4">Page URL</th>
-                            <th class="text-center" data-bs-toggle="tooltip" title="Unique Keywords Matched / Total Keywords defined in the dictionary for this value.">
-                                Definitions <i class="bi bi-info-circle small ms-1"></i>
+                            <th class="text-center" data-bs-toggle="tooltip" title="Direct matches against your explicit dictionary definitions.">Core</th>
+                            <th class="text-center" data-bs-toggle="tooltip" title="Matches found via Thesaurus expansions.">Expanded</th>
+                            <th class="text-center" data-bs-toggle="tooltip" title="Total unique keywords matched (Core + Expanded) / Total dictionary possible.">
+                                Total <i class="bi bi-info-circle small ms-1"></i>
                             </th>
                             <th class="text-center">Occurrences</th>
                             <th class="text-center" data-bs-toggle="tooltip" title="Resonance Score: The percentage of unique dictionary keywords found on this page for this value.">
@@ -138,6 +142,20 @@ require __DIR__ . '/../../includes/site_header.php';
                                 </a>
                                 <?php if (str_starts_with($ps['url'], 'JOURNEY:')): ?>
                                     <span class="badge bg-teal ms-2 pb-1">Journey</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-center">
+                                <?php if ($ps['matches_core'] !== null): ?>
+                                    <span class="badge bg-light text-dark border"><?= number_format($ps['matches_core']) ?></span>
+                                <?php else: ?>
+                                    <span class="text-muted small" title="Re-scan required for breakdown">-</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-center">
+                                <?php if ($ps['matches_expanded'] !== null): ?>
+                                    <span class="badge bg-light text-info border"><?= number_format($ps['matches_expanded']) ?></span>
+                                <?php else: ?>
+                                    <span class="text-muted small" title="Re-scan required for breakdown">-</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">

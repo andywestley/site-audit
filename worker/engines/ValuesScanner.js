@@ -83,6 +83,8 @@ class ValuesScanner {
             } else {
                 // Manual aggregation from markers/messages
             const categoriesDefs = {}; // category -> Set of definitions matched
+            const categoriesCore = {}; // category -> Set of direct dictionary definitions matched
+            const categoriesExpanded = {}; // category -> Set of expansion definitions matched
             file.messages.forEach(msg => {
                 const category = msg.ruleId || 'Value';
                 if (!metadata.values_metrics[category]) return;
@@ -91,15 +93,31 @@ class ValuesScanner {
                 
                 // Track unique definitions (keyword/phrase from the dictionary)
                 if (!categoriesDefs[category]) categoriesDefs[category] = new Set();
+                if (!categoriesCore[category]) categoriesCore[category] = new Set();
+                if (!categoriesExpanded[category]) categoriesExpanded[category] = new Set();
+                
+                const matchedPhrase = (msg.actual || '').toLowerCase();
+                const dictKeywords = (pluginDictionary[category] || []).map(k => k.toLowerCase());
+
                 if (msg.expected && msg.expected[0]) {
-                    categoriesDefs[category].add(msg.expected[0]);
+                    const primaryTerm = msg.expected[0];
+                    categoriesDefs[category].add(primaryTerm);
+                    
+                    if (dictKeywords.includes(matchedPhrase)) {
+                        categoriesCore[category].add(primaryTerm);
+                    } else {
+                        categoriesExpanded[category].add(primaryTerm);
+                    }
                 }
             });
 
             // Set final unique definition counts (matches)
             Object.keys(categoriesDefs).forEach(cat => {
-                if (metadata.values_metrics[cat]) {
-                    metadata.values_metrics[cat].matches = categoriesDefs[cat].size;
+                const m = metadata.values_metrics[cat];
+                if (m) {
+                    m.matches = categoriesDefs[cat] ? categoriesDefs[cat].size : 0;
+                    m.matches_core = categoriesCore[cat] ? categoriesCore[cat].size : 0;
+                    m.matches_expanded = categoriesExpanded[cat] ? categoriesExpanded[cat].size : 0;
                 }
             });
             
@@ -107,8 +125,8 @@ class ValuesScanner {
             Object.keys(metadata.values_metrics).forEach(cat => {
                 const m = metadata.values_metrics[cat];
                 if (m.occurrences > 0) {
-                    const wordCount = rawText.split(/\s+/).length;
-                    // Score = (unique_defs_found / dictionary_size) * 60 + (density_bonus) * 40
+                    const wordCount = Math.max(1, rawText.split(/\s+/).length);
+                    // Score = (unique_defs_found / dictionary_size) * 70 + (density_bonus) * 30
                     const dictCount = pluginDictionary[cat] ? pluginDictionary[cat].length : 1;
                     const coverage = Math.min(100, (m.matches / dictCount) * 100);
                     const density = Math.min(100, (m.occurrences / (wordCount / 100)) * 10);

@@ -165,6 +165,11 @@ require __DIR__ . '/../../views/section_header.php';
                             <span><i class="bi bi-file-text me-1"></i><?= number_format($agg['count']) ?> Pages</span>
                             <span><i class="bi bi-chat-quote me-1"></i><?= number_format($agg['total_occurrences']) ?> Occur</span>
                         </div>
+                        <?php if ($score > 0 && $agg['total_matches'] == 0): ?>
+                            <div class="mt-3 py-1 px-2 bg-light rounded text-info border border-info-subtle small d-inline-block w-100 text-center" data-bs-toggle="tooltip" title="All resonance for this value was found via Thesaurus expansions (contextual) rather than exact dictionary matches.">
+                                <i class="bi bi-magic me-1"></i> Contextual Match
+                            </div>
+                        <?php endif; ?>
                     </div>
                 </div>
             </a>
@@ -238,7 +243,14 @@ require __DIR__ . '/../../views/section_header.php';
                             </div>
                         </td>
                         <td class="text-center"><?= number_format($agg['count']) ?></td>
-                        <td class="text-center"><?= number_format($agg['total_occurrences']) ?></td>
+                        <td class="text-center">
+                            <?= number_format($agg['total_occurrences']) ?>
+                            <?php if ($score > 0 && $agg['total_matches'] == 0): ?>
+                                <div class="small text-info mt-1" data-bs-toggle="tooltip" title="Contextual match from related terms (Thesaurus expansion).">
+                                    <i class="bi bi-magic me-1"></i> Contextual
+                                </div>
+                            <?php endif; ?>
+                        </td>
                         <td class="text-end pe-4">
                             <a href="/site/<?= $site_id ?>/values/<?= urlencode($valName) ?>/" class="btn btn-sm btn-outline-primary">
                                 View Detail
