@@ -71,10 +71,12 @@ foreach ($pages as $p) {
         $mOccurrences = is_array($metric) ? ($metric['occurrences'] ?? 0) : 0;
 
         $valueAggregates[$valName]['total_score'] += $mScore;
-        $valueAggregates[$valName]['count']++;
+        if ($mScore > 0) {
+            $valueAggregates[$valName]['count']++;
+            $hasResonance = true;
+        }
         $valueAggregates[$valName]['total_matches'] += $mMatches;
         $valueAggregates[$valName]['total_occurrences'] += $mOccurrences;
-        if ($mScore > 0) $hasResonance = true;
     }
     if ($hasResonance) $totalResonatingPages++;
 }

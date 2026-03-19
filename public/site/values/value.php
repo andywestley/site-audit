@@ -16,6 +16,7 @@ $view = 'values';
 
 $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 25;
 $currentPage = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+$filter = $_GET['filter'] ?? 'matches'; // 'matches' or 'gaps'
 
 $stmt = $db->getPdo()->prepare("SELECT id, url, values_metrics FROM pages WHERE site_id = ? AND values_metrics IS NOT NULL");
 $stmt->execute([$site_id]);
@@ -38,7 +39,7 @@ foreach ($pages as $p) {
     $matches = is_array($m) ? ($m['matches'] ?? 0) : 0;
     $occurrences = is_array($m) ? ($m['occurrences'] ?? 0) : 0;
 
-    $pageScores[] = [
+    $pData = [
         'id' => $p['id'],
         'url' => $p['url'],
         'score' => $score,
@@ -47,9 +48,18 @@ foreach ($pages as $p) {
         'matches_expanded' => is_array($m) ? ($m['matches_expanded'] ?? null) : null,
         'occurrences' => $occurrences
     ];
-    $totalScore += $score;
-    $totalMatches += $matches;
-    $totalOccurrences += $occurrences;
+
+    if ($filter === 'gaps') {
+        if ($score == 0) $pageScores[] = $pData;
+    } else {
+        if ($score > 0) $pageScores[] = $pData;
+    }
+
+    if ($score > 0) {
+        $totalScore += $score;
+        $totalMatches += $matches;
+        $totalOccurrences += $occurrences;
+    }
 }
 
 // Sort by score (descending)
@@ -135,12 +145,26 @@ require __DIR__ . '/../../includes/site_header.php';
 </div>
 
 <div class="card shadow-sm border-0">
-    <div class="card-header bg-white">
-        <h6 class="mb-0 fw-bold">Page Adherence Ranking</h6>
-    </div>
     <div class="card-body p-0">
+        <div class="p-3 border-bottom d-flex align-items-center justify-content-between bg-light">
+            <div class="btn-group btn-group-sm">
+                <a href="?v=<?= urlencode($valueTarget) ?>&filter=matches" class="btn btn-outline-primary <?= $filter === 'matches' ? 'active' : '' ?>">
+                    Resonating Pages
+                </a>
+                <a href="?v=<?= urlencode($valueTarget) ?>&filter=gaps" class="btn btn-outline-danger <?= $filter === 'gaps' ? 'active' : '' ?>">
+                    Gap Analysis (0%)
+                </a>
+            </div>
+            <div class="small text-muted">
+                Showing <?= count($pageScores) ?> <?= $filter === 'gaps' ? 'non-matching' : 'matching' ?> pages.
+            </div>
+        </div>
+
         <?php if (empty($pageScores)): ?>
-            <div class="text-center py-5 text-muted">No pages have been scored against this value.</div>
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-info-circle fs-2 mb-3 d-block"></i>
+                No pages found for the current filter.
+            </div>
         <?php else: ?>
             <div class="p-2 bg-light border-bottom d-flex align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2 ps-3">
@@ -177,12 +201,12 @@ require __DIR__ . '/../../includes/site_header.php';
                         <?php endfor; ?>
 
                         <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $currentPage + 1 ?>&limit=<?= $limit ?>" aria-label="Next">
+                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $currentPage + 1 ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Next">
                                 <span aria-hidden="true">&raquo;</span>
                             </a>
                         </li>
                         <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $totalPagesCount ?>&limit=<?= $limit ?>" aria-label="Last">
+                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $totalPagesCount ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Last">
                                 <span aria-hidden="true">&raquo;&raquo;</span>
                             </a>
                         </li>
@@ -292,12 +316,12 @@ require __DIR__ . '/../../includes/site_header.php';
                         <?php endfor; ?>
 
                         <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $currentPage + 1 ?>&limit=<?= $limit ?>" aria-label="Next">
+                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $currentPage + 1 ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Next">
                                 <span aria-hidden="true">&raquo;</span>
                             </a>
                         </li>
                         <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $totalPagesCount ?>&limit=<?= $limit ?>" aria-label="Last">
+                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $totalPagesCount ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Last">
                                 <span aria-hidden="true">&raquo;&raquo;</span>
                             </a>
                         </li>
