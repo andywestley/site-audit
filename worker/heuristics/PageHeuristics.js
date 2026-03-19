@@ -10,26 +10,44 @@ class PageHeuristics {
 
     static async analyze(page, history = [], stepNum = 0, pageSource = '') {
         const issues = [];
-        try {
-            issues.push(...await this.checkFocusOcclusion(page, null, stepNum, pageSource));
-            issues.push(...await this.checkFocusVisibility(page, null, stepNum, pageSource));
-            issues.push(...await this.checkVisualHeuristics(page, stepNum, pageSource));
-            issues.push(...await this.checkColorDependency(page, stepNum));
-            issues.push(...await this.checkPointerGestures(page, stepNum));
-            issues.push(...await this.checkMotionActuation(page, stepNum));
-            issues.push(...await this.checkOverwhelmingVisuals(page, stepNum));
-            issues.push(...await this.checkTimedSession(page, stepNum));
-            issues.push(...await this.checkVisualCaptcha(page, stepNum));
+        const counts = {}; // Per-code issue counter for this page
+        const MAX_PER_CODE = 25;
 
-            // NEW: Multi-step focus order analysis
+        const addIssue = (issue) => {
+            if (!issue.code) return;
+            counts[issue.code] = (counts[issue.code] || 0) + 1;
+            if (counts[issue.code] <= MAX_PER_CODE) {
+                issues.push(issue);
+            }
+        };
+
+        try {
+            // 1. ACTIVE ANALYSIS: Check elements that actually received focus
             if (history && history.length > 0) {
-                issues.push(...this.checkFocusOrder(history, stepNum, pageSource));
+                const uniqueTargets = Array.from(new Set(history.map(h => h.target?.selector))).filter(Boolean);
+                for (const selector of uniqueTargets) {
+                    const focusIssues = await this.checkFocusVisibility(page, selector, stepNum, pageSource);
+                    const occlusionIssues = await this.checkFocusOcclusion(page, selector, stepNum, pageSource);
+                    focusIssues.forEach(addIssue);
+                    occlusionIssues.forEach(addIssue);
+                }
+            }
+            (await this.checkVisualHeuristics(page, stepNum, pageSource)).forEach(addIssue);
+            (await this.checkColorDependency(page, stepNum)).forEach(addIssue);
+            (await this.checkPointerGestures(page, stepNum)).forEach(addIssue);
+            (await this.checkMotionActuation(page, stepNum)).forEach(addIssue);
+            (await this.checkOverwhelmingVisuals(page, stepNum)).forEach(addIssue);
+            (await this.checkTimedSession(page, stepNum)).forEach(addIssue);
+            (await this.checkVisualCaptcha(page, stepNum)).forEach(addIssue);
+            if (history && history.length > 0) {
+                this.checkFocusOrder(history, stepNum, pageSource).forEach(addIssue);
             }
         } catch (e) {
             console.error('[PageHeuristics] Error during analyze:', e);
         }
         return issues;
     }
+
 
     static checkFocusOrder(historyObjects, stepNum, pageSource = '') {
         if (historyObjects.length < 2) return [];
@@ -112,24 +130,21 @@ class PageHeuristics {
         return issues;
     }
 
-    static async checkFocusOcclusion(page, activeState = null, stepNum = 0, pageSource = '') {
+    static async checkFocusOcclusion(page, targetSelector = null, stepNum = 0, pageSource = '') {
+        if (!targetSelector) return [];
         const issues = [];
-        const isPassive = !activeState;
-
-        const results = await page.evaluate((targetSelector) => {
+        const results = await page.evaluate((sel) => {
             const getOcclusion = (el) => {
                 if (!el || el.offsetParent === null) return null;
                 const r = el.getBoundingClientRect();
                 const center = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
                 const topEl = document.elementFromPoint(center.x, center.y);
-
                 if (topEl && !el.contains(topEl) && !topEl.contains(el)) {
                     let parent = topEl;
                     while (parent && parent !== document.body) {
                         const style = window.getComputedStyle(parent);
                         if (style.position === 'fixed' || style.position === 'sticky' || style.position === 'absolute') {
                             const or = parent.getBoundingClientRect();
-                            // Only count absolute if it has a high z-index and is not the element itself
                             const z = parseInt(style.zIndex, 10);
                             if (style.position === 'absolute' && (isNaN(z) || z < 10)) {
                                 parent = parent.parentElement;
@@ -146,41 +161,17 @@ class PageHeuristics {
                 }
                 return null;
             };
-
             const candidates = [];
-            if (targetSelector) {
-                const el = document.querySelector(targetSelector);
-                if (el) {
-                    const occ = getOcclusion(el);
-                    if (occ) candidates.push({
-                        selector: targetSelector,
-                        outerHTML: el.outerHTML,
-                        ...occ
-                    });
-                }
-            } else {
-                // PASSIVE SCAN: Check all buttons, links, inputs
-                const interactive = document.querySelectorAll('button, a[href], input, select, textarea, [role="button"]');
-                interactive.forEach(el => {
-                    const occ = getOcclusion(el);
-                    if (occ) {
-                        candidates.push({
-                            selector: (el.id ? '#' + el.id : (el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase())),
-                            outerHTML: el.outerHTML,
-                            ...occ
-                        });
-                    }
-                });
+            const el = document.querySelector(sel);
+            if (el) {
+                const occ = getOcclusion(el);
+                if (occ) candidates.push({ selector: sel, outerHTML: el.outerHTML, ...occ });
             }
             return candidates;
-        }, activeState ? activeState.selector : null);
-
+        }, targetSelector);
         for (const res of results) {
             let lineNumber = 0;
-            if (res.outerHTML && pageSource) {
-                lineNumber = HeuristicUtils.identifyLineNumber(pageSource, res.outerHTML);
-            }
-
+            if (res.outerHTML && pageSource) lineNumber = HeuristicUtils.identifyLineNumber(pageSource, res.outerHTML);
             issues.push({
                 code: 'focus-occlusion',
                 message: 'Focus/Interactive element is obscured by a sticky/fixed element.',
@@ -196,61 +187,33 @@ class PageHeuristics {
     }
 
 
-    static async checkFocusVisibility(page, activeState = null, stepNum = 0, pageSource = '') {
-        const issues = [];
 
+        static async checkFocusVisibility(page, targetSelector = null, stepNum = 0, pageSource = '') {
+        if (!targetSelector) return [];
+        const issues = [];
         try {
-            const results = await page.evaluate((targetSelector) => {
+            const results = await page.evaluate((sel) => {
                 const checkVisibility = (el) => {
                     if (!el || el.offsetParent === null) return null;
                     const s = window.getComputedStyle(el);
-                    // Check for outline: none AND no box-shadow
                     const noOutline = s.outlineStyle === 'none' || s.outlineWidth === '0px';
                     const noShadow = s.boxShadow === 'none';
-
-                    // Note: We are checking the BASE style. 
-                    // To be really thorough we'd need to trigger :focus but that causes layout shifts/side effects.
-                    // However, accessibility-conscious devs often put focus styles in a :focus block.
-                    // Heuristic: If they have explicitly set outline:none on the element itself, it's a huge red flag.
                     if (noOutline && noShadow) {
-                        return {
-                            outlineStyle: s.outlineStyle,
-                            outlineWidth: s.outlineWidth,
-                            boxShadow: s.boxShadow
-                        };
+                        return { outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth, boxShadow: s.boxShadow };
                     }
                     return null;
                 };
-
                 const candidates = [];
-                if (targetSelector) {
-                    const el = document.querySelector(targetSelector);
+                const el = document.querySelector(sel);
+                if (el) {
                     const res = checkVisibility(el);
-                    if (res) candidates.push({
-                        selector: targetSelector,
-                        outerHTML: el.outerHTML,
-                        ...res
-                    });
-                } else {
-                    const interactive = document.querySelectorAll('button, a[href], input, select, textarea, [role="button"]');
-                    interactive.forEach(el => {
-                        const res = checkVisibility(el);
-                        if (res) {
-                            candidates.push({
-                                selector: (el.id ? '#' + el.id : (el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase())),
-                                outerHTML: el.outerHTML,
-                                ...res
-                            });
-                        }
-                    });
+                    if (res) candidates.push({ selector: sel, outerHTML: el.outerHTML, ...res });
                 }
                 return candidates;
-            }, activeState ? activeState.selector : null);
-
+            }, targetSelector);
             for (const res of results) {
                 let ln = 0;
                 if (res.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, res.outerHTML);
-
                 issues.push({
                     code: 'focus-invisible',
                     message: 'Interactive element has no visible focus indicator (outline: none && box-shadow: none).',
