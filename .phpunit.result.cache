@@ -1,0 +1,1 @@
+{"version":1,"defects":{"Tests\\Unit\\ScoringServiceTest::testClassifyTag":7},"times":{"Tests\\Unit\\ScoringServiceTest::testClassifyTag":0.007,"Tests\\Unit\\ScoringServiceTest::testCalculateUnifiedScoreBasic":0,"Tests\\Unit\\ScoringServiceTest::testCalculateUnifiedScoreCriticalJourneyFail":0.002,"Tests\\Unit\\ScoringServiceTest::testCalculateScoreDensity":0}}
