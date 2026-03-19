@@ -9,7 +9,8 @@ require_once __DIR__ . '/../boot.php';
 
 $page_id = $_GET['page_id'] ?? null;
 $valueTarget = $_GET['v'] ?? null;
-$code = $_GET['code'] ?? ('brand-value-' . urlencode(strtolower((string)$valueTarget)));
+$fallbackCode = 'brand-value-' . preg_replace('/\s+/', '-', strtolower(trim((string)$valueTarget)));
+$code = $_GET['code'] ?? $fallbackCode;
 
 if (!$page_id || (!$valueTarget && !$code)) die("Page ID and Issue Code required");
 
@@ -44,6 +45,8 @@ if (isset($_GET['code'])) {
 // We no longer redirect to avoid "black hole" navigation.
 if (empty($issues)) {
     $issues = [];
+} else {
+    $code = (string)$issues[0]['code'];
 }
 
 $historyData = [];

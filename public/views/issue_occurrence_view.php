@@ -93,11 +93,11 @@ $firstIssue = $issues[0];
 <?php
 // Pattern: Message (https://dequeuniversity.com/...)
 // Extraction logic removed - supersceded by remediation dictionary
-$displayMessage = $repo->formatIssueTitle($firstIssue['message'], $firstIssue['wcag_criteria'] ?? '', $code);
+$displayMessage = $repo->formatIssueTitle((string)($firstIssue['message'] ?? ''), (string)($firstIssue['wcag_criteria'] ?? ''), (string)$code);
 
 // Fetch Enhanced Remediation Help
 $remediationService = new \App\RemediationService();
-$remData = $remediationService->getRemediation($view, $code);
+$remData = $remediationService->getRemediation((string)($view ?? ''), (string)$code);
 
 $issueDesc = $remData['description'] ?? null;
 $issueHelp = $remData['remediation'] ?? null;
