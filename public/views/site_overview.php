@@ -41,7 +41,7 @@
                                         ['id' => 'insights',  'label' => 'Lighthouse insights',   'color' => '#ffc107', 'snap' => $insightSnapshot,   'stats' => $insightStats, 'url' => "/site/$site_id/insights/", 'modal' => '#insightsScoreModal'],
                                         ['id' => 'metadata',  'label' => 'Metadata and social insights',       'color' => '#0dcaf0', 'snap' => $metadataSnapshot,  'stats' => $metadataStats, 'url' => "/site/$site_id/metadata/", 'modal' => '#metadataScoreModal'],
                                         ['id' => 'content',   'label' => 'Content insights',  'color' => '#6610f2', 'snap' => $contentSnapshot,   'stats' => $contentStats, 'url' => "/site/$site_id/content/", 'modal' => '#contentScoreModal'],
-                                        ['id' => 'values',    'label' => 'Brand values resonance', 'color' => '#d63384', 'snap' => $valuesSnapshot ?? [], 'stats' => $valuesStats ?? [], 'url' => "/site/$site_id/values/", 'modal' => null]
+                                        ['id' => 'values',    'label' => 'Brand values resonance', 'color' => '#d63384', 'snap' => $valuesSnapshot ?? [], 'stats' => $valuesStats ?? [], 'url' => "/site/$site_id/values/", 'modal' => '#valuesScoreModal']
                                     ];
 
                                     $grandTotalUnique = 0;
@@ -103,7 +103,7 @@
                                         <?= $totalPages ?> Pages / <?= $journeySnapshot['total_pages'] ?? 0 ?> Journeys
                                     </td>
                                     <td class="text-center pe-4 py-3">
-                                        <span class="badge bg-info" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#compositeScoreModal">SixCore Omni-Score</span>
+                                        <span class="badge bg-info" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#compositeScoreModal">SevenCore Omni-Score</span>
                                     </td>
                                 </tr>
                             </tfoot>
@@ -141,18 +141,18 @@
                     <div class="mt-2">
                         <div class="d-flex justify-content-between mb-1">
                             <span>Static Compliance</span>
-                            <span class="fw-bold">30%</span>
+                            <span class="fw-bold">25%</span>
                         </div>
                         <div class="progress mb-2" style="height: 6px;">
-                            <div class="progress-bar bg-danger" style="width: 30%"></div>
+                            <div class="progress-bar bg-danger" style="width: 25%"></div>
                         </div>
                         
                         <div class="d-flex justify-content-between mb-1">
                             <span>Interactive Heuristics</span>
-                            <span class="fw-bold">15%</span>
+                            <span class="fw-bold">10%</span>
                         </div>
                         <div class="progress mb-2" style="height: 6px;">
-                            <div class="progress-bar bg-warning" style="width: 15%"></div>
+                            <div class="progress-bar bg-warning" style="width: 10%"></div>
                         </div>
 
                         <div class="d-flex justify-content-between mb-1">
@@ -165,10 +165,10 @@
                         
                         <div class="d-flex justify-content-between mb-1">
                             <span>Metadata/Social</span>
-                            <span class="fw-bold">15%</span>
+                            <span class="fw-bold">10%</span>
                         </div>
                         <div class="progress mb-2" style="height: 6px;">
-                            <div class="progress-bar bg-info" style="width: 15%"></div>
+                            <div class="progress-bar bg-info" style="width: 10%"></div>
                         </div>
 
                         <div class="d-flex justify-content-between mb-1">
@@ -177,6 +177,14 @@
                         </div>
                         <div class="progress mb-2" style="height: 6px;">
                             <div class="progress-bar bg-primary" style="width: 15%"></div>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Brand Resonance</span>
+                            <span class="fw-bold">15%</span>
+                        </div>
+                        <div class="progress mb-2" style="height: 6px;">
+                            <div class="progress-bar bg-pink" style="width: 15%"></div>
                         </div>
 
                         <div class="d-flex justify-content-between mb-1">

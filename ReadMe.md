@@ -15,7 +15,7 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
     - [Issue Categories Glossary](#issue-categories-glossary)
     - [In-Tool Remediation & Flagging](#in-tool-remediation--flagging)
     - [Advanced Scanning Logic](#advanced-scanning-logic)
-    - [The SixCore Analysis Model](#the-sixcore-analysis-model)
+    - [The SevenCore Analysis Model](#the-sevencore-analysis-model)
     - [Scoring Algorithm](#scoring-algorithm-the-composite-score)
     - [Interaction Heuristics Engine](#interaction-heuristics-engine-implemented--planned)
     - [Modular PHP Architecture](#modular-php-architecture)
@@ -37,7 +37,8 @@ The Node.js worker processing the queue features a modular, separation-of-concer
 *   **StaticScanner**: Powered by **Axe-core**, it audits the DOM state exactly as users see it for static compliance (Contrast, ARIA, structure).
 *   **Heuristics Engine**: Pluggable modules (`InteractionHeuristics`) that passively monitor the page for complex dynamic issues like focus loss, ghost states, and layout shifts during interactions.
 *   **Content Complexity Engine**: An advanced NLP pipeline powered by `retext` and `Puppeteer` to evaluate readability, cognitive accessibility, sentiment, jargon, and language mismatches.
-*   **Hybrid Weighted Scoring**: Uses a sophisticated algorithm combining Compliance (60%), Best Practices (20%), and Excellence (20%).
+*   **Brand Resonance Engine**: A specialized NLP scanner (`ValuesScanner`) that identifies alignment with brand-specific keyword dictionaries. It uses thesaurus expansion and contextual fuzzy matching to evaluate how well page content resonates with defined core values.
+*   **Hybrid Weighted Scoring**: Uses a sophisticated SevenCore algorithm combining Static Compliance, Heuristics, Journeys, Metadata, Content, Insights, and Brand Resonance.
 *   **Self-Healing Worker**: Includes a real-time heartbeat to prevent pileups, auto-reset for zombie jobs, and an auto-restart **Memory Guard** if memory exceeds 800MB.
 *   **[Technical Deep Dive: Scan Lifecycle](SCAN_PATH.md)**: A detailed walkthrough of how jobs are processed from queue to completion by these engines.
 
@@ -130,6 +131,7 @@ FourCore classifies discovered issues into several core categories. These catego
 | **Visual Stability** | Heuristic Engine | Identifies unexpected visual movement (Cumulative Layout Shift) when content updates synchronously without warning, which can disorient users. |
 | **Interaction Problem** | Heuristic Engine | Covers issues like focus management failures, keyboard traps, unstoppable motion, vanishing content, and ARIA state mismatches. |
 | **Journey Error** | User Journeys | Logged when the scanner is entirely blocked from progressing (e.g., unable to find an expected button). Indicates severe functional blockers. |
+| **Brand Resonance** | Brand Values | Contextual matches found against defined brand value dictionaries. Uses NLP to identify alignment even with non-exact keyword matches. |
 
 ### In-Tool Remediation & Flagging
 
@@ -167,9 +169,9 @@ To prevent "alert fatigue" during user journeys, the scanner employs sophisticat
 *   **Signature Awareness**: If a user action (like a click) doesn't change the page structure (e.g., a tab switch), repeating issues are automatically suppressed.
 *   **Global vs Page Scope**: Systemic issues (like header errors) are identified and can be addressed site-wide.
 
-### The SixCore Analysis Model
+### The SevenCore Analysis Model
 
-The tool employs a six-engine approach ("SixCore") to ensure comprehensive coverage, combining static code analysis, dynamic behavioral testing, exploratory discovery, and cognitive language analysis.
+The tool employs a seven-engine approach ("SevenCore") to ensure comprehensive coverage, combining static code analysis, dynamic behavioral testing, exploratory discovery, cognitive language analysis, and brand value resonance.
 
 #### 1. Static Page Compliance (Breadth)
 *   **Method**: Crawls public pages and parses the DOM state.
@@ -203,9 +205,21 @@ The tool employs a six-engine approach ("SixCore") to ensure comprehensive cover
 *   **Coverage**: 100% of discovered page content.
 *   **Goal**: Calculate readability (Grade Level), detect unexpanded jargon, flag insensitive or profane language, ensure accurate `lang` attributes, and output keyword and sentiment metadata for cognitive accessibility adherence (WCAG 3.1.2, 3.1.3, 3.1.4, 3.1.5).
 
+#### 7. Brand Value Resonance (Alignment)
+*   **Method**: Specialized NLP pipeline (`ValuesScanner`) matching content against defined brand value dictionaries.
+*   **Technique**: Uses `retext-values` with thesaurus expansion to find both exact and contextual matches (e.g., matching "Human Warmth" via terms like "Empathy" or "Connection").
+*   **Goal**: Quantify how well the site's copy reflects the organization's core values, providing a percentage-based resonance score.
+
 ### Scoring Algorithm (The "Composite Score")
 
-The final score is a weighted average of these three engines (configurable), prioritizing the **Static Score (60%)** as the baseline, with **Journey (20%)** and **Exploratory (20%)** scores rewarding functional robustness and interactivity.
+The final score is a weighted average of the SevenCore engines, providing a holistic view of site health:
+- **Static Audit (25%)**: Baseline technical accessibility and WCAG 2.2 criteria.
+- **Interactive Heuristics (10%)**: Dynamic UX behaviors and focus management.
+- **User Journeys (15%)**: Completion of critical business flows.
+- **Metadata & Social (10%)**: External representation and SEO.
+- **Content Quality (15%)**: Readability, cognitive load, and language accuracy.
+- **Brand Resonance (15%)**: Alignment with predefined core values.
+- **Lighthouse Insights (10%)**: Performance and general web vitals.
 
 #### 1. Component Scoring (Smart Density)
 Both Static and Interactive analyses produce a score (0-100) based on three factors:

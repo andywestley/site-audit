@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header bg-dark text-white">
-        <h5 class="modal-title"><i class="bi bi-cpu me-2"></i>SixCore Analysis Engine</h5>
+        <h5 class="modal-title"><i class="bi bi-cpu me-2"></i>SevenCore Analysis Engine</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
@@ -69,33 +69,33 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
 
         <div class="card bg-light border-0 mb-4">
-            <div class="card-body py-3">
+            <div class="card-body py-3 text-center">
                 <h6 class="text-uppercase text-muted small fw-bold mb-2"><i class="bi bi-calculator-fill me-2"></i>Site Score Computation</h6>
                 <div class="font-monospace small">
-                    OmniScore = (Static × 0.30) + (Heuristic × 0.15) + (Journey × 0.15) + (Metadata × 0.15) + (Content × 0.15) + (Insights × 0.10)
+                    OmniScore = (Static × 0.25) + (Heuristic × 0.10) + (Journey × 0.15) + (Metadata × 0.10) + (Content × 0.15) + (Insights × 0.10) + (Values × 0.15)
                 </div>
             </div>
         </div>
 
         <h6 class="border-bottom pb-2 mb-3">Engine Performance</h6>
         <div class="row g-3 text-center mb-4">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="card bg-white border-danger h-100">
-                    <div class="card-header bg-danger text-white fw-bold py-1 small">Static (30%)</div>
+                    <div class="card-header bg-danger text-white fw-bold py-1 small">Static (25%)</div>
                     <div class="card-body py-2">
                         <div class="h3 mb-0"><?= $unifiedResults['static_score'] ?></div>
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="card bg-white border-warning h-100">
-                    <div class="card-header bg-warning text-dark fw-bold py-1 small">Heuristics (15%)</div>
+                    <div class="card-header bg-warning text-dark fw-bold py-1 small">Heuristics (10%)</div>
                     <div class="card-body py-2">
                         <div class="h3 mb-0"><?= $unifiedResults['heuristic_score'] ?? '--' ?></div>
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="card bg-white border-success h-100">
                     <div class="card-header bg-success text-white fw-bold py-1 small">Journeys (15%)</div>
                     <div class="card-body py-2">
@@ -103,9 +103,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="card bg-white border-info h-100">
-                    <div class="card-header bg-info text-dark fw-bold py-1 small">Metadata (15%)</div>
+                    <div class="card-header bg-info text-dark fw-bold py-1 small">Metadata (10%)</div>
                     <div class="card-body py-2">
                         <div class="h3 mb-0"><?= $unifiedResults['metadata_score'] ?? '--' ?></div>
                     </div>
@@ -116,6 +116,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="card-header bg-primary text-white fw-bold py-1 small">Content (15%)</div>
                     <div class="card-body py-2">
                         <div class="h3 mb-0"><?= $unifiedResults['content_score'] ?? '--' ?></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-white border-pink h-100">
+                    <div class="card-header bg-pink text-white fw-bold py-1 small">Brand Values (15%)</div>
+                    <div class="card-body py-2">
+                        <div class="h3 mb-0"><?= $unifiedResults['values_score'] ?? '--' ?></div>
                     </div>
                 </div>
             </div>
@@ -283,6 +291,59 @@ document.addEventListener('DOMContentLoaded', function() {
              <p class="mb-0 text-muted">Readability and semantic quality across <strong><?= number_format($contentStats['total_pages']) ?></strong> pages.</p>
          </div>
          <?php $stats = $contentStats; include __DIR__ . '/../views/engine_formula_card.php'; ?>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Brand Values Modal -->
+<div class="modal fade" id="valuesScoreModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-pink text-white">
+        <h5 class="modal-title"><i class="bi bi-heart me-2"></i>Brand Values Resonance</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+          <div class="text-center mb-4">
+             <div class="display-2 fw-bold text-pink"><?= $valuesStats['score'] ?></div>
+             <p class="mb-0 text-muted">Alignment with brand-specific keyword dictionaries across <strong><?= number_format($valuesStats['resonating_pages'] ?? 0) ?></strong> pages.</p>
+         </div>
+         
+         <div class="card bg-light border-0 mb-4">
+             <div class="card-body">
+                 <h6 class="text-uppercase text-muted small fw-bold mb-3">Resonance Logic</h6>
+                 <div class="d-flex align-items-center mb-3">
+                     <div class="bg-white rounded border p-3 text-center flex-grow-1 me-3">
+                         <div class="small text-muted mb-1">Average Site Resonance</div>
+                         <div class="h3 mb-0"><?= $valuesStats['resonance'] ?>%</div>
+                     </div>
+                     <div class="h2 text-muted me-3">× 2 =</div>
+                     <div class="bg-white rounded border p-3 text-center flex-grow-1 border-pink">
+                         <div class="small text-muted mb-1">Normalized Score</div>
+                         <div class="h3 mb-0 text-pink"><?= $valuesStats['score'] ?></div>
+                     </div>
+                 </div>
+                 <p class="small text-muted mb-0">
+                     The resonance score is calculated by averaging the percentage of brand-aligned keywords found across all scanned pages. This is then normalized on a 0-100 scale where 50% resonance equals a perfect score.
+                 </p>
+             </div>
+         </div>
+
+         <div class="row g-3 text-center">
+             <div class="col-md-6">
+                 <div class="bg-white border rounded p-3">
+                     <div class="h4 mb-0"><?= number_format($valuesStats['total_matches'] ?? 0) ?></div>
+                     <div class="small text-muted text-uppercase">Total Matches</div>
+                 </div>
+             </div>
+             <div class="col-md-6">
+                 <div class="bg-white border rounded p-3">
+                     <div class="h4 mb-0"><?= number_format($valuesStats['total_occurrences'] ?? 0) ?></div>
+                     <div class="small text-muted text-uppercase">Total Occurrences</div>
+                 </div>
+             </div>
+         </div>
       </div>
     </div>
   </div>

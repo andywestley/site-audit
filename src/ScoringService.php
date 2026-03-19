@@ -15,22 +15,24 @@ namespace App;
  */
 class ScoringService {
     
-    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = [], array $contentStats = [], array $insightStats = []): array {
+    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = [], array $contentStats = [], array $insightStats = [], array $valuesStats = []): array {
         $sScore = $staticStats['score'] ?? 0;
         $hScore = $heuristicStats['score'] ?? null;
         $jScore = $journeyStats['score'] ?? null;
         $mScore = $metadataStats['score'] ?? null;
         $cScore = $contentStats['score'] ?? null;
         $iScore = $insightStats['score'] ?? null;
+        $vScore = $valuesStats['score'] ?? null;
         
         $hasHeuristic = ($heuristicStats['total_pages'] ?? 0) > 0;
         $hasJourneys = ($journeyStats['total_pages'] ?? 0) > 0;
         $hasMetadata = ($metadataStats['total_pages'] ?? 0) > 0;
         $hasContent = ($contentStats['total_pages'] ?? 0) > 0;
         $hasInsights = ($insightStats['total_pages'] ?? 0) > 0;
+        $hasValues = !empty($valuesStats) && isset($valuesStats['score']);
         
         // Mode Determination
-        if (!$hasHeuristic && !$hasJourneys && !$hasMetadata && !$hasContent && !$hasInsights) {
+        if (!$hasHeuristic && !$hasJourneys && !$hasMetadata && !$hasContent && !$hasInsights && !$hasValues) {
             return [
                 'score' => $sScore,
                 'label' => 'Static Page Only',
@@ -39,19 +41,20 @@ class ScoringService {
                 'journey_score' => null,
                 'metadata_score' => null,
                 'content_score' => null,
-                'insights_score' => null
+                'insights_score' => null,
+                'values_score' => null
             ];
         }
         
-        // Composite Calculation: SixCore
-        // Weights: 30% Static, 15% Heuristic, 15% Journey, 15% Metadata, 15% Content, 10% Insights
+        // Composite Calculation: SevenCore
+        // Weights: 25% Static, 10% Heuristic, 15% Journey, 10% Metadata, 15% Content, 10% Insights, 15% Brand Values
         
-        $totalWeight = 0.3;
-        $weightedSum = ($sScore * 0.3);
+        $totalWeight = 0.25;
+        $weightedSum = ($sScore * 0.25);
         
         if ($hasHeuristic) {
-            $weightedSum += ($hScore * 0.15);
-            $totalWeight += 0.15;
+            $weightedSum += ($hScore * 0.10);
+            $totalWeight += 0.10;
         }
         
         if ($hasJourneys) {
@@ -60,8 +63,8 @@ class ScoringService {
         }
 
         if ($hasMetadata) {
-            $weightedSum += ($mScore * 0.15);
-            $totalWeight += 0.15;
+            $weightedSum += ($mScore * 0.10);
+            $totalWeight += 0.10;
         }
 
         if ($hasContent) {
@@ -73,9 +76,14 @@ class ScoringService {
             $weightedSum += ($iScore * 0.10);
             $totalWeight += 0.10;
         }
+
+        if ($hasValues) {
+            $weightedSum += ($vScore * 0.15);
+            $totalWeight += 0.15;
+        }
         
         $composite = $weightedSum / $totalWeight;
-        $label = 'SixCore unified model';
+        $label = 'SevenCore unified model';
         
         // --- SAFETY VALVES ---
         
@@ -99,7 +107,8 @@ class ScoringService {
             'journey_score' => $jScore,
             'metadata_score' => $mScore,
             'content_score' => $cScore,
-            'insights_score' => $iScore
+            'insights_score' => $iScore,
+            'values_score' => $vScore
         ];
     }
 

@@ -255,8 +255,8 @@ class ReportRepository {
         return $this->statsRepo->getIssueHistory($siteId, $code, $limit);
     }
 
-    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = [], array $contentStats = []): array {
-        return $this->scoringService->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats, $contentStats);
+    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = [], array $contentStats = [], array $insightStats = [], array $valuesStats = []): array {
+        return $this->scoringService->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats, $contentStats, $insightStats, $valuesStats);
     }
 
     /**

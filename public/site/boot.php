@@ -60,7 +60,9 @@ $journeyStats = $repo->calculateScore($journeySnapshot);
 $metadataStats = $repo->calculateScore($metadataSnapshot);
 $contentStats = $repo->calculateScore($contentSnapshot);
 $insightStats = $repo->calculateScore($insightSnapshot);
+$valuesSnapshot = $repo->getLiveValuesSnapshot($site_id);
+$valuesStats = $repo->scoringService->calculateValuesScore($valuesSnapshot);
 
-$unifiedResults = $repo->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats, $contentStats, $insightStats);
+$unifiedResults = $repo->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats, $contentStats, $insightStats, $valuesStats);
 $dashUnified = $unifiedResults['score'];
 $dashLabel = $unifiedResults['label'];
