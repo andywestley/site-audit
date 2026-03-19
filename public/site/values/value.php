@@ -26,6 +26,7 @@ $pageScores = [];
 $totalScore = 0;
 $totalMatches = 0;
 $totalOccurrences = 0;
+$matchingPageCount = 0;
 
 foreach ($pages as $p) {
     if (!$p['values_metrics']) continue;
@@ -56,6 +57,7 @@ foreach ($pages as $p) {
     }
 
     if ($score > 0) {
+        $matchingPageCount++;
         $totalScore += $score;
         $totalMatches += $matches;
         $totalOccurrences += $occurrences;
@@ -67,7 +69,7 @@ usort($pageScores, function($a, $b) {
     return $b['score'] <=> $a['score'];
 });
 
-$avgScore = count($pageScores) > 0 ? round($totalScore / count($pageScores), 1) : 0;
+$avgScore = $matchingPageCount > 0 ? round($totalScore / $matchingPageCount, 1) : 0;
 
 // Pagination
 $totalFilteredPagesCount = count($pageScores);
@@ -138,8 +140,8 @@ require __DIR__ . '/../../includes/site_header.php';
     </div>
     <div class="col-md-6">
         <div class="card shadow-sm border-0 text-center p-3 h-100">
-             <div class="small text-muted mb-1">Pages Contextualized</div>
-             <div class="h3 fw-bold mb-0 text-dark"><?= count($pageScores) ?></div>
+             <div class="small text-muted mb-1">Resonating Pages</div>
+             <div class="h3 fw-bold mb-0 text-dark"><?= number_format($matchingPageCount) ?></div>
         </div>
     </div>
 </div>
