@@ -104,6 +104,7 @@ $issueHelp = $remData['remediation'] ?? null;
 $references = $remData['references'] ?? [];
 ?>
 
+<?php if (!($hideTitle ?? false)): ?>
 <div class="d-flex justify-content-between align-items-center mb-4 mt-2">
     <div>
         <h1 class="mb-0 text-break h3"><?= htmlspecialchars($displayMessage) ?></h1>
@@ -112,6 +113,7 @@ $references = $remData['references'] ?? [];
         <a href="<?= $backUrl ?>" class="btn btn-secondary shadow-sm">Back to <?= $lensLabel ?></a>
     </div>
 </div>
+<?php endif; ?>
 
 <?php if ($issueDesc || $issueHelp): ?>
 <div class="card shadow-sm border-0 mb-4 bg-light">

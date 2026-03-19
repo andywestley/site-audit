@@ -88,6 +88,7 @@ require __DIR__ . '/../../views/section_header.php';
 </div>
 
 <?php
+$hideTitle = true;
 require __DIR__ . '/../../views/issue_occurrence_view.php';
 require_once __DIR__ . '/../../includes/remediation_modal.php';
 require_once __DIR__ . '/../../includes/footer.php';
