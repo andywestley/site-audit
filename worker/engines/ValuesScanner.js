@@ -77,14 +77,15 @@ class ValuesScanner {
 
             const file = await processor.process(rawText);
             
+            const categoriesDefs = {}; // category -> Set of definitions matched
+            const categoriesCore = {}; // category -> Set of direct dictionary definitions matched
+            const categoriesExpanded = {}; // category -> Set of expansion definitions matched
+
             // 2a. Aggregrate results from messages if rawScores is missing (fallback/custom)
             if (file.data.valuesAnalysis && file.data.valuesAnalysis.rawScores) {
                  metadata.values_metrics = file.data.valuesAnalysis.rawScores;
             } else {
                 // Manual aggregation from markers/messages
-            const categoriesDefs = {}; // category -> Set of definitions matched
-            const categoriesCore = {}; // category -> Set of direct dictionary definitions matched
-            const categoriesExpanded = {}; // category -> Set of expansion definitions matched
             file.messages.forEach(msg => {
                 const category = msg.ruleId || 'Value';
                 if (!metadata.values_metrics[category]) return;
