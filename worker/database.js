@@ -460,8 +460,8 @@ class Database {
     async captureSnapshot(siteId) {
         return new Promise(async (resolve, reject) => {
             try {
-                // Capture all six analysis engines
-                const engines = ['static', 'heuristic', 'journey', 'insights', 'metadata', 'content'];
+                // Capture all seven analysis engines
+                const engines = ['static', 'heuristic', 'journey', 'insights', 'metadata', 'content', 'values'];
                 for (const engine of engines) {
                     await this.captureTypedSnapshot(siteId, engine);
                 }
@@ -484,6 +484,7 @@ class Database {
                 case 'insights': engineSql = "(i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse'))"; break;
                 case 'metadata': engineSql = "i.source_type = 'metadata'"; break;
                 case 'content': engineSql = "i.source_type = 'content'"; break;
+                case 'values': engineSql = "i.source_type = 'values'"; break;
                 default: engineSql = "1=1";
             }
 

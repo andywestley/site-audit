@@ -123,6 +123,8 @@ class StatsRepository {
                 $engineSql = "i.source_type = 'metadata'"; break;
             case 'content':
                 $engineSql = "i.source_type = 'content'"; break;
+            case 'values':
+                $engineSql = "i.source_type = 'values'"; break;
             default: $engineSql = "1=1";
         }
 
