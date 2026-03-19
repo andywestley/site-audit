@@ -18,13 +18,14 @@ $page = $repo->getPage($page_id);
 if (!$page) die("Page not found");
 
 // 1. Resolve Issues (Modern Hyphenated -> Legacy Generic -> Any Values)
+$issues = [];
 if (isset($_GET['code'])) {
     $issues = $repo->getIssueInstances($page_id, $_GET['code']);
 } else {
     // Stage A: Try exact hyphenated match (modern format)
     $formattedValue = preg_replace('/\s+/', '-', strtolower(trim((string)$valueTarget)));
-    $stmt = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values' AND code LIKE ?");
-    $stmt->execute([$page_id, 'brand-value-' . $formattedValue . '%']);
+    $stmt = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values' AND (code LIKE ? OR code = ?)");
+    $stmt->execute([$page_id, 'brand-value-' . $formattedValue . '%', $fallbackCode]);
     $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     // Stage B: Fallback to matching generic 'brand-value-value' if migration missed it
@@ -40,6 +41,18 @@ if (isset($_GET['code'])) {
         $stmt->execute([$page_id]);
         $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+}
+
+// Get page metrics to check if this is "contextual only"
+$stmt = $db->getPdo()->prepare("SELECT values_metrics FROM pages WHERE id = ?");
+$stmt->execute([$page_id]);
+$pageData = $stmt->fetch(PDO::FETCH_ASSOC);
+$metrics = json_decode($pageData['values_metrics'] ?? '{}', true);
+$valMetrics = $metrics[$valueTarget] ?? null;
+
+$isContextualOnly = false;
+if (empty($issues) && is_array($valMetrics) && ($valMetrics['score'] ?? 0) > 0) {
+    $isContextualOnly = true;
 }
 
 // We no longer redirect to avoid "black hole" navigation.
@@ -84,10 +97,20 @@ $isJourney = false;
 $journeyId = null;
 
 require_once __DIR__ . '/../../includes/header.php';
-require __DIR__ . '/../../views/section_header.php';
-
 // Custom header for what we are looking at
-echo '<div class="alert alert-info border-0 shadow-sm mt-3"><i class="bi bi-info-circle me-2"></i> Viewing all language hints and sentiment resonance occurrences for the Brand Value target.</div>';
+?>
+<?php if ($isContextualOnly): ?>
+    <div class="alert alert-info border-0 shadow-sm mt-3 d-flex align-items-center">
+        <i class="bi bi-magic fs-4 me-3"></i>
+        <div>
+            <strong>Contextual Resonance Highlights</strong><br>
+            This page aligns with your brand value via related terms and synonyms. While specific keywords weren't highlighted, the overall language contributes to the resonance score.
+        </div>
+    </div>
+<?php else: ?>
+    <div class="alert alert-info border-0 shadow-sm mt-3"><i class="bi bi-info-circle me-2"></i> Viewing all language hints and sentiment resonance occurrences for the Brand Value target.</div>
+<?php endif; ?>
+<?php
 
 require __DIR__ . '/../../views/issue_occurrence_view.php';
 require_once __DIR__ . '/../../includes/remediation_modal.php';

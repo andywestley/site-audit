@@ -96,14 +96,12 @@ class ValuesScanner {
                 if (!categoriesCore[category]) categoriesCore[category] = new Set();
                 if (!categoriesExpanded[category]) categoriesExpanded[category] = new Set();
                 
-                const matchedPhrase = (msg.actual || '').toLowerCase();
-                const dictKeywords = (pluginDictionary[category] || []).map(k => k.toLowerCase());
-
                 if (msg.expected && msg.expected[0]) {
                     const primaryTerm = msg.expected[0];
                     categoriesDefs[category].add(primaryTerm);
                     
-                    if (dictKeywords.includes(matchedPhrase)) {
+                    const isExpanded = msg.data && msg.data.isExpanded;
+                    if (!isExpanded) {
                         categoriesCore[category].add(primaryTerm);
                     } else {
                         categoriesExpanded[category].add(primaryTerm);
@@ -144,61 +142,70 @@ class ValuesScanner {
             const MAX_NLP_ISSUES = 100;
             
             for (const msg of file.messages) {
-                if (seenIssues.size >= MAX_NLP_ISSUES) break;
+                try {
+                    if (seenIssues.size >= MAX_NLP_ISSUES) break;
 
-                // Extract category (ruleId should be the category name now)
-                const category = msg.ruleId || 'Value';
-                const definition = (msg.expected && msg.expected[0]) ? msg.expected[0] : null;
-                
-                const matchString = msg.actual || '';
-                const lineNum = (sourceHtml && matchString) ? HeuristicUtils.identifyLineNumber(sourceHtml, matchString) : 0;
-                
-                // Deduplicate: same category + same snippet + same line
-                const dupKey = `${category}|${matchString}|${lineNum}`;
-                if (seenIssues.has(dupKey)) continue;
-                seenIssues.add(dupKey);
+                    // Extract category (ruleId should be the category name now)
+                    const category = msg.ruleId || 'Value';
+                    const definition = (msg.expected && msg.expected[0]) ? msg.expected[0] : null;
+                    
+                    const matchString = msg.actual || '';
+                    if (!matchString) continue;
 
-                if (!matchString) continue;
+                    const lineNum = (sourceHtml && matchString) ? HeuristicUtils.identifyLineNumber(sourceHtml, matchString) : 0;
+                    
+                    // Deduplicate: same category + same snippet + same line
+                    const dupKey = `${category}|${matchString}|${lineNum}`;
+                    if (seenIssues.has(dupKey)) continue;
+                    seenIssues.add(dupKey);
 
-                msg.boundingBox = await page.evaluate((snippet) => {
-                    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
-                    let node;
-                    while (node = walker.nextNode()) {
-                        if (node.textContent.toLowerCase().includes(snippet.toLowerCase())) {
-                            const range = document.createRange();
-                            const start = node.textContent.toLowerCase().indexOf(snippet.toLowerCase());
-                            range.setStart(node, start);
-                            range.setEnd(node, start + snippet.length);
-                            const rect = range.getBoundingClientRect();
-                            return {
-                                x: rect.x + window.scrollX,
-                                y: rect.y + window.scrollY,
-                                width: rect.width,
-                                height: rect.height,
-                                docW: document.documentElement.scrollWidth,
-                                docH: document.documentElement.scrollHeight
-                            };
+                    msg.boundingBox = await page.evaluate((snippet) => {
+                        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+                        let node;
+                        while (node = walker.nextNode()) {
+                            if (node.textContent.toLowerCase().includes(snippet.toLowerCase())) {
+                                const range = document.createRange();
+                                const start = node.textContent.toLowerCase().indexOf(snippet.toLowerCase());
+                                range.setStart(node, start);
+                                range.setEnd(node, start + snippet.length);
+                                const rect = range.getBoundingClientRect();
+                                return {
+                                    x: rect.x + window.scrollX,
+                                    y: rect.y + window.scrollY,
+                                    width: rect.width,
+                                    height: rect.height,
+                                    docW: document.documentElement.scrollWidth,
+                                    docH: document.documentElement.scrollHeight
+                                };
+                            }
                         }
+                        return null;
+                    }, matchString);
+
+                    // Standard format: Snippet ||| Explanation ||| MetaJSON
+                    let context = matchString + "|||" + (msg.reason || `Matched Brand Value term: ${matchString}`);
+                    if (msg.boundingBox) {
+                        context += "|||" + JSON.stringify(msg.boundingBox);
                     }
-                    return null;
-                }, matchString);
 
-                // Standard format: Snippet ||| Explanation ||| MetaJSON
-                let context = matchString + "|||" + msg.reason;
-                if (msg.boundingBox) {
-                    context += "|||" + JSON.stringify(msg.boundingBox);
+                    const isExpanded = msg.data && msg.data.isExpanded;
+                    const primaryTerm = (msg.data && msg.data.primaryTerm) || definition || 'Value';
+
+                    issues.push({
+                        code: 'brand-value-' + category.toLowerCase().replace(/\s+/g, '-'),
+                        type: 'info',
+                        message: isExpanded 
+                            ? `Resonates with Brand Value: ${category} (Contextual match: "${matchString}" related to "${primaryTerm}")`
+                            : `Resonates with Brand Value: ${category} ("${matchString}")`,
+                        context: context,
+                        selector: 'body',
+                        wcag: 'brand-value',
+                        source_type: 'values',
+                        line_number: lineNum
+                    });
+                } catch (err) {
+                    logger.warn(`Failed to process individual value message: ${err.message}`);
                 }
-
-                issues.push({
-                    code: 'brand-value-' + category.toLowerCase().replace(/\s+/g, '-'),
-                    type: 'info',
-                    message: `Resonates with Brand Value: ${category} ("${matchString}")`,
-                    context: context,
-                    selector: 'body',
-                    wcag: 'brand-value',
-                    source_type: 'values',
-                    line_number: lineNum
-                });
             }
 
         } catch (err) {
