@@ -122,11 +122,11 @@ require __DIR__ . '/../../views/section_header.php';
                 <div class="text-muted small text-uppercase fw-bold mb-1">Resonance match</div>
                 <div class="h6 mb-0">
                     <i class="bi bi-heart-fill text-pink me-2"></i>
-                    Resonates with Brand Value: <span class="text-pink fw-bold"><?= htmlspecialchars($valueTarget) ?></span>
-                    <?php if ($isContextualOnly): ?>
-                        <span class="ms-2 text-muted fw-normal">(Contextual match via related terms and synonyms)</span>
+                    <?php if (!empty($issues)): ?>
+                        <?= htmlspecialchars($issues[0]['message']) ?>
                     <?php else: ?>
-                        <span class="ms-2 text-muted fw-normal">(Direct keyword and contextual matches found)</span>
+                        Resonates with Brand Value: <span class="text-pink fw-bold"><?= htmlspecialchars($valueTarget) ?></span>
+                        <span class="ms-2 text-muted fw-normal">(Contextual match via related terms and synonyms)</span>
                     <?php endif; ?>
                 </div>
             </div>
