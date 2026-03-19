@@ -304,49 +304,63 @@ document.addEventListener('DOMContentLoaded', function() {
         <h5 class="modal-title"><i class="bi bi-heart me-2"></i>Brand Values Resonance</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
-      <div class="modal-body p-4">
-          <div class="text-center mb-4">
-             <div class="display-2 fw-bold text-pink"><?= $valuesStats['score'] ?></div>
-             <p class="mb-0 text-muted">Alignment with brand-specific keyword dictionaries across <strong><?= number_format($valuesStats['resonating_pages'] ?? 0) ?></strong> pages.</p>
-         </div>
-         
-         <div class="card bg-light border-0 mb-4">
-             <div class="card-body">
-                 <h6 class="text-uppercase text-muted small fw-bold mb-3">Resonance Logic</h6>
-                 <div class="d-flex align-items-center mb-3">
-                     <div class="bg-white rounded border p-3 text-center flex-grow-1 me-3">
-                         <div class="small text-muted mb-1">Average Site Resonance</div>
-                         <div class="h3 mb-0"><?= $valuesStats['resonance'] ?>%</div>
-                     </div>
-                     <div class="h2 text-muted me-3">× 2 =</div>
-                     <div class="bg-white rounded border p-3 text-center flex-grow-1 border-pink">
-                         <div class="small text-muted mb-1">Normalized Score</div>
-                         <div class="h3 mb-0 text-pink"><?= $valuesStats['score'] ?></div>
-                     </div>
+         <div class="row g-3 mb-4">
+             <div class="col-md-6">
+                 <div class="card bg-light border-0 text-center p-3">
+                     <div class="text-uppercase text-muted small fw-bold">Penalization Logic</div>
+                     <div class="h5 mb-0">Thesaurus Expansion</div>
+                     <small class="text-muted mt-1">Matches include exact terms AND related contextual synonyms defined in the Brand Dictionary.</small>
                  </div>
-                 <p class="small text-muted mb-0">
-                     The resonance score is calculated by averaging the percentage of brand-aligned keywords found across all scanned pages. This is then normalized on a 0-100 scale where 50% resonance equals a perfect score.
-                 </p>
+             </div>
+             <div class="col-md-6">
+                 <div class="card bg-light border-0 text-center p-3">
+                     <div class="text-uppercase text-muted small fw-bold">Mathematical Model</div>
+                     <div class="h5 mb-0">Resonance Scaling</div>
+                     <small class="text-muted mt-1">The final score is a normalized value where <strong>50% site-wide resonance</strong> yields a perfect 100 score.</small>
+                 </div>
              </div>
          </div>
 
-         <div class="row g-3 text-center">
-             <div class="col-md-6">
-                 <div class="bg-white border rounded p-3">
-                     <div class="h4 mb-0"><?= number_format($valuesStats['total_matches'] ?? 0) ?></div>
-                     <div class="small text-muted text-uppercase">Total Matches</div>
-                 </div>
+         <div class="card bg-white border rounded p-3 mb-4">
+             <h6 class="text-uppercase text-muted small fw-bold mb-3">Formula Verification</h6>
+             <div class="font-monospace small p-2 bg-light rounded text-center mb-0">
+                 EngineScore = (AvgResonance % × 2) [Capped at 100]
              </div>
-             <div class="col-md-6">
-                 <div class="bg-white border rounded p-3">
-                     <div class="h4 mb-0"><?= number_format($valuesStats['total_occurrences'] ?? 0) ?></div>
-                     <div class="small text-muted text-uppercase">Total Occurrences</div>
-                 </div>
-             </div>
+         </div>
+
+         <div class="table-responsive">
+             <table class="table table-bordered align-middle">
+                 <thead class="bg-light">
+                     <tr>
+                         <th>Component</th>
+                         <th width="15%" class="text-center">Value</th>
+                         <th width="15%" class="text-center">Contribution</th>
+                         <th>Description</th>
+                     </tr>
+                 </thead>
+                 <tbody>
+                     <tr>
+                         <td><strong>1. Total Matches</strong></td>
+                         <td class="text-center"><?= number_format($valuesStats['total_matches'] ?? 0) ?></td>
+                         <td class="text-center fw-bold text-pink">--</td>
+                         <td><small>Total number of unique brand value keywords or synonyms identified on the site.</small></td>
+                     </tr>
+                     <tr>
+                         <td><strong>2. Site Resonance</strong></td>
+                         <td class="text-center"><?= $valuesStats['resonance'] ?>%</td>
+                         <td class="text-center fw-bold text-pink"><?= $valuesStats['score'] ?></td>
+                         <td><small>Average percentage of keywords encountered across all scanned pages.</small></td>
+                     </tr>
+                     <tr>
+                         <td><strong>3. Resonating Pages</strong></td>
+                         <td class="text-center"><?= number_format($valuesStats['resonating_pages'] ?? 0) ?></td>
+                         <td class="text-center fw-bold text-pink">--</td>
+                         <td><small>Total number of pages that contain at least one resonance match.</small></td>
+                     </tr>
+                 </tbody>
+             </table>
          </div>
       </div>
     </div>
   </div>
 </div>
-
-</script>

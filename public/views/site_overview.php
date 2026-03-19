@@ -71,25 +71,13 @@
                                     <td class="text-center text-muted"><?= $e['id'] === 'values' ? number_format($stats['total_occurrences'] ?? 0) : number_format($instanceCount) ?></td>
                                     <td class="text-center">
                                         <span class="small text-muted">
-                                            <?php 
-                                            if ($e['id'] === 'values') {
-                                                echo ($stats['resonating_pages'] ?? 0) . ' Resonating';
-                                            } else {
-                                                echo ($e['id'] === 'journey' ? $snap['total_pages'] . ' Journeys' : $snap['total_pages'] . ' Pages');
-                                            }
-                                            ?>
+                                            <?= ($e['id'] === 'journey' ? ($snap['total_pages'] ?? 0) . ' Journeys' : ($snap['total_pages'] ?? 0) . ' Pages') ?>
                                         </span>
                                     </td>
                                     <td class="text-center pe-4">
-                                        <?php if ($e['id'] === 'values'): ?>
-                                            <div class="fw-bold h5 mb-0 text-primary" data-bs-toggle="tooltip" title="Standardized Resonance Score. Site Avg Resonance: <?= $stats['resonance'] ?? 0 ?>%">
-                                                <?= $score ?? '--' ?>
-                                            </div>
-                                        <?php else: ?>
-                                            <div class="fw-bold h5 mb-0 <?= $scoreClass ?>" style="cursor: pointer;" data-bs-toggle="tooltip" title="Analysis Engine Score" data-bs-toggle="modal" data-bs-target="<?= $e['modal'] ?>">
-                                                <?= $score ?? '--' ?>
-                                            </div>
-                                        <?php endif; ?>
+                                        <div class="fw-bold h5 mb-0 <?= $scoreClass ?? '' ?>" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="<?= $e['modal'] ?>" title="Analysis Engine Score (<?= $score ?? '--' ?>)">
+                                            <?= $score ?? '--' ?>
+                                        </div>
                                     </td>
                                 </tr>
                                 <?php endforeach; ?>
