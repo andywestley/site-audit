@@ -122,62 +122,6 @@ require __DIR__ . '/../../views/section_header.php';
 
 <h5 class="mb-3 text-secondary">Site-Wide Brand Values Adherence</h5>
 
-<div class="row g-4 mb-4">
-    <?php if (empty($valueAggregates)): ?>
-        <div class="col-12 text-center text-muted py-5">
-            <i class="bi bi-heartbreak display-4 d-block mb-3"></i>
-            No brand values data collected yet. Ensure values are enabled in Settings and a scan has completed.
-        </div>
-    <?php else: ?>
-        <?php foreach ($valueAggregates as $valName => $agg): 
-             $score = $agg['avg_score'];
-             $vClass = $score > 75 ? 'text-success' : ($score > 40 ? 'text-warning text-dark' : 'text-danger');
-             $vBg = $score > 75 ? 'bg-success' : ($score > 40 ? 'bg-warning' : 'bg-danger');
-             $borderClass = str_replace('bg-', 'border-', $vBg);
-             if ($score <= 40) { $borderClass = 'border-danger'; } // ensure pure danger
-        ?>
-        <div class="col-md-4">
-            <a href="/site/<?= $site_id ?>/values/<?= urlencode($valName) ?>/" class="text-decoration-none">
-                <div class="card h-100 border-0 shadow-sm border-start border-4 <?= $borderClass ?> hover-lift">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="card-title mb-0 text-dark fw-bold"><?= htmlspecialchars($valName) ?></h5>
-                            <i class="bi bi-arrow-right-circle text-muted fs-4"></i>
-                        </div>
-                        <div class="display-6 fw-bold <?= $vClass ?> mb-2" data-bs-toggle="tooltip" title="Average Page Resonance: The mean percentage of unique dictionary keywords matched across all scanned pages for this value.">
-                            <?= $score ?>%
-                        </div>
-                        <div class="progress mb-3" style="height: 6px;">
-                            <div class="progress-bar <?= $vBg ?>" role="progressbar" style="width: <?= min($score, 100) ?>%"></div>
-                        </div>
-                        
-                        <?php 
-                        $valEntry = $dictionary[$valName] ?? null;
-                        $notes = is_array($valEntry) ? ($valEntry['notes'] ?? '') : '';
-                        if ($notes): 
-                        ?>
-                            <p class="small text-muted mb-3 border-start ps-2" style="font-size: 0.75rem; min-height: 2.3em;"><?= htmlspecialchars($notes) ?></p>
-                        <?php else: ?>
-                            <div class="mb-3" style="min-height: 2.3em;"></div>
-                        <?php endif; ?>
-
-                        <div class="d-flex justify-content-between text-muted small">
-                            <span><i class="bi bi-file-text me-1"></i><?= number_format($agg['count']) ?> Pages</span>
-                            <span><i class="bi bi-chat-quote me-1"></i><?= number_format($agg['total_occurrences']) ?> Occur</span>
-                        </div>
-                        <?php if ($score > 0 && $agg['total_matches'] == 0): ?>
-                            <div class="mt-3 py-1 px-2 bg-light rounded text-info border border-info-subtle small d-inline-block w-100 text-center" data-bs-toggle="tooltip" title="All resonance for this value was found via Thesaurus expansions (contextual) rather than exact dictionary matches.">
-                                <i class="bi bi-magic me-1"></i> Contextual Match
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </a>
-        </div>
-        <?php endforeach; ?>
-    <?php endif; ?>
-</div>
-
 <style>
 .hover-lift {
     transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -220,19 +164,34 @@ require __DIR__ . '/../../views/section_header.php';
                         $score = $agg['avg_score'];
                         $vClass = $score > 75 ? 'text-success' : ($score > 40 ? 'text-warning text-dark' : 'text-danger');
                         $vBg = $score > 75 ? 'bg-success' : ($score > 40 ? 'bg-warning' : 'bg-danger');
+                        $valEntry = $dictionary[$valName] ?? null;
+                        $notes = is_array($valEntry) ? ($valEntry['notes'] ?? '') : '';
+                        $keywords = is_array($valEntry) ? ($valEntry['keywords'] ?? []) : [];
+                        $safeId = 'val-' . preg_replace('/[^a-z0-9]/', '-', strtolower($valName));
                     ?>
                     <tr>
                         <td class="ps-4">
-                            <a href="/site/<?= $site_id ?>/values/<?= urlencode($valName) ?>/" class="text-decoration-none fw-bold text-dark">
-                                <?= htmlspecialchars($valName) ?>
-                            </a>
-                            <?php 
-                            $valEntry = $dictionary[$valName] ?? null;
-                            $notes = is_array($valEntry) ? ($valEntry['notes'] ?? '') : '';
-                            if ($notes): 
-                            ?>
-                                <div class="small text-muted fw-normal"><?= htmlspecialchars($notes) ?></div>
-                            <?php endif; ?>
+                            <div class="d-flex align-items-center">
+                                <a href="/site/<?= $site_id ?>/values/<?= urlencode($valName) ?>/" class="text-decoration-none fw-bold text-dark me-2">
+                                    <?= htmlspecialchars($valName) ?>
+                                </a>
+                                <button class="btn btn-link btn-sm p-0 border-0 text-muted" type="button" data-bs-toggle="collapse" data-bs-target="#<?= $safeId ?>" aria-expanded="false" title="View Definition">
+                                    <i class="bi bi-info-circle"></i>
+                                </button>
+                            </div>
+                            <div class="collapse mt-2" id="<?= $safeId ?>">
+                                <div class="card card-body bg-light border-0 py-2 px-3 small">
+                                    <?php if ($notes): ?>
+                                        <div class="mb-1"><strong>Notes:</strong> <?= htmlspecialchars($notes) ?></div>
+                                    <?php endif; ?>
+                                    <div>
+                                        <strong>Dictionary Keywords:</strong> 
+                                        <span class="text-muted">
+                                            <?= !empty($keywords) ? htmlspecialchars(implode(', ', $keywords)) : 'None defined' ?>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
                         </td>
                         <td class="text-center" style="width: 200px;">
                             <div class="d-flex align-items-center justify-content-center">

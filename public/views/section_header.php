@@ -86,6 +86,13 @@ $engineBranding = [
         'icon' => 'bi-gear',
         'label' => 'Site Settings',
         'desc' => 'Configure site-wide parameters, compliance targets, and scan scheduling.'
+    ],
+    'values' => [
+        'bg' => 'bg-pink',
+        'text' => 'text-white',
+        'icon' => 'bi-heart-fill',
+        'label' => 'Brand Values',
+        'desc' => 'NLP-driven analysis of how well your content aligns with defined brand values and personality.'
     ]
 ];
 
@@ -121,7 +128,6 @@ $site_id = (int)$site['id'];
                             <?= $rightContent ?>
                         <?php else: ?>
                             <?php 
-                            $view = $view; 
                             $btnStyle = $headerBtnStyle;
                             require __DIR__ . '/../includes/site_header_buttons.php'; 
                             ?>

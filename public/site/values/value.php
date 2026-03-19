@@ -78,37 +78,58 @@ require __DIR__ . '/../../views/section_header.php';
 require __DIR__ . '/../../includes/site_header.php'; 
 ?>
 
-<div class="row align-items-center mb-4">
-    <div class="col-md-8">
-        <h4 class="mb-1 text-dark">Value Analysis: <span class="text-primary"><?= htmlspecialchars($valueTarget) ?></span></h4>
-        <?php if ($valNotes): ?>
-            <p class="text-muted mb-0"><i class="bi bi-info-circle me-1"></i> <?= htmlspecialchars($valNotes) ?></p>
-        <?php else: ?>
-            <p class="text-muted mb-0">Review how well individual pages resonate with this specific brand value.</p>
-        <?php endif; ?>
+<div class="row mb-4">
+    <div class="col-md-9">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h5 class="card-title mb-0 fw-bold text-dark">
+                        Value Definition: <span class="text-pink"><?= htmlspecialchars($valueTarget) ?></span>
+                    </h5>
+                    <a href="/site/<?= $site_id ?>/values/" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Values</a>
+                </div>
+                
+                <?php if ($valNotes): ?>
+                    <p class="text-muted small mb-3"><?= htmlspecialchars($valNotes) ?></p>
+                <?php endif; ?>
+
+                <div class="bg-light rounded p-3">
+                    <h6 class="text-uppercase text-muted small fw-bold mb-2">Dictionary Keywords</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        <?php if (!empty($dictionary[$valueTarget]['keywords'])): ?>
+                            <?php foreach ($dictionary[$valueTarget]['keywords'] as $kw): ?>
+                                <span class="badge bg-white text-dark border fw-normal"><?= htmlspecialchars($kw) ?></span>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <span class="text-muted small italic">No explicit keywords defined.</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="col-md-4 text-end">
-        <a href="/site/<?= $site_id ?>/values/" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Values</a>
+    <div class="col-md-3">
+        <div class="card shadow-sm border-0 text-center p-3 h-100 border-start border-4 border-pink" data-bs-toggle="tooltip" title="Average Page Resonance: The mean adherence score for this specific brand value across all pages where it was detected.">
+            <div class="small text-muted mb-1">Average Resonance</div>
+            <div class="display-5 fw-bold mb-0 text-pink"><?= $avgScore ?>%</div>
+            <div class="progress mt-2" style="height: 4px;">
+                <div class="progress-bar bg-pink" style="width: <?= min($avgScore, 100) ?>%"></div>
+            </div>
+        </div>
     </div>
 </div>
 
 <div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card shadow-sm border-0 text-center p-3 h-100 border-start border-4 border-primary" data-bs-toggle="tooltip" title="Average Page Resonance: The mean adherence score for this specific brand value across all pages where it was detected.">
-            <div class="small text-muted mb-1">Average Resonance</div>
-            <div class="h2 fw-bold mb-0 text-primary"><?= $avgScore ?>% <i class="bi bi-info-circle small ms-1"></i></div>
-        </div>
-    </div>
-    <div class="col-md-4">
+    <div class="col-md-6">
         <div class="card shadow-sm border-0 text-center p-3 h-100">
              <div class="small text-muted mb-1">Total Occurrences Tracked</div>
-             <div class="h2 fw-bold mb-0 text-dark"><?= number_format($totalOccurrences) ?></div>
+             <div class="h3 fw-bold mb-0 text-dark"><?= number_format($totalOccurrences) ?></div>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-6">
         <div class="card shadow-sm border-0 text-center p-3 h-100">
              <div class="small text-muted mb-1">Pages Contextualized</div>
-             <div class="h2 fw-bold mb-0 text-dark"><?= count($pageScores) ?></div>
+             <div class="h3 fw-bold mb-0 text-dark"><?= count($pageScores) ?></div>
         </div>
     </div>
 </div>
