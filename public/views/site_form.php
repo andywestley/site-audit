@@ -310,9 +310,18 @@
                         <div class="tab-pane fade" id="values">
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h5 class="mb-0 text-secondary">Brand Values Dictionary</h5>
-                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addValueModal">
-                                    <i class="bi bi-plus-circle me-1"></i> Add New Value
-                                </button>
+                                <div class="d-flex gap-2">
+                                    <input type="file" id="importValuesFile" accept=".json" style="display:none;" onchange="window.importDictionary(this.files[0])">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('importValuesFile').click()">
+                                        <i class="bi bi-download me-1"></i> Import JSON
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.exportDictionary()">
+                                        <i class="bi bi-upload me-1"></i> Export JSON
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addValueModal">
+                                        <i class="bi bi-plus-circle me-1"></i> Add New Value
+                                    </button>
+                                </div>
                             </div>
                             <div class="alert alert-info small mb-3">
                                 Define your brand's core values. The custom scanning engine will analyze your content's resonance against these values.
@@ -879,6 +888,39 @@
         addValueModal.hide();
         renderValues();
     });
+
+    window.exportDictionary = function() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dictionary, null, 2));
+        const downloadAnchorNode = document.createElement('a');
+        downloadAnchorNode.setAttribute("href",     dataStr);
+        downloadAnchorNode.setAttribute("download", "brand_values_dictionary.json");
+        document.body.appendChild(downloadAnchorNode);
+        downloadAnchorNode.click();
+        downloadAnchorNode.remove();
+    };
+
+    window.importDictionary = function(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (typeof imported !== 'object' || imported === null) throw new Error("Invalid format");
+                
+                // Confirm replacement
+                if (confirm("Replace current dictionary with imported file? This will overwrite all existing values for this site.")) {
+                    dictionary = imported;
+                    // Reset file input so same file can be imported again if needed
+                    document.getElementById('importValuesFile').value = '';
+                    renderValues();
+                }
+            } catch (err) {
+                alert("Error importing JSON: " + err.message);
+                document.getElementById('importValuesFile').value = '';
+            }
+        };
+        reader.readAsText(file);
+    };
 
     function syncHidden() {
         valuesHidden.value = JSON.stringify(dictionary, null, 2);
