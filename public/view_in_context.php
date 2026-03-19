@@ -178,11 +178,12 @@ $script = <<<JS
                     el.scrollIntoView({behavior: 'smooth', block: 'center'});
                     el.classList.add('a11y-highlight-box');
                     
-                    // Add a tooltip/overlay?
+                    // Add a tooltip/overlay
+                    const isBrandValue = code && code.startsWith('brand-value');
                     const overlay = document.createElement('div');
-                    overlay.innerText = "ACCESSIBILITY ISSUE HERE";
+                    overlay.innerText = isBrandValue ? "BRAND RESONANCE" : "ACCESSIBILITY ISSUE HERE";
                     overlay.style.position = 'absolute';
-                    overlay.style.background = '#dc3545';
+                    overlay.style.background = isBrandValue ? '#e83e8c' : '#dc3545';
                     overlay.style.color = '#fff';
                     overlay.style.padding = '5px 10px';
                     overlay.style.borderRadius = '4px';

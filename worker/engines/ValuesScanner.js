@@ -160,7 +160,24 @@ class ValuesScanner {
                     if (seenIssues.has(dupKey)) continue;
                     seenIssues.add(dupKey);
 
-                    msg.boundingBox = await page.evaluate((snippet) => {
+                    const matchData = await page.evaluate((snippet) => {
+                        const getSelector = (el) => {
+                            if (!el || el.nodeType !== 1) return 'body';
+                            if (el.id) return '#' + el.id.replace(/(:|\.|\[|\]|,|=|@)/g, '\\$1');
+                            let path = [];
+                            while (el && el.nodeType === 1 && el.tagName !== 'BODY') {
+                                let tag = el.tagName.toLowerCase();
+                                let siblings = Array.from(el.parentNode.children).filter(s => s.tagName === el.tagName);
+                                if (siblings.length > 1) {
+                                    let index = siblings.indexOf(el) + 1;
+                                    tag += `:nth-of-type(${index})`;
+                                }
+                                path.unshift(tag);
+                                el = el.parentNode;
+                            }
+                            return path.length ? 'body > ' + path.join(' > ') : 'body';
+                        };
+
                         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
                         let node;
                         while (node = walker.nextNode()) {
@@ -170,18 +187,25 @@ class ValuesScanner {
                                 range.setStart(node, start);
                                 range.setEnd(node, start + snippet.length);
                                 const rect = range.getBoundingClientRect();
+                                
                                 return {
-                                    x: rect.x + window.scrollX,
-                                    y: rect.y + window.scrollY,
-                                    width: rect.width,
-                                    height: rect.height,
-                                    docW: document.documentElement.scrollWidth,
-                                    docH: document.documentElement.scrollHeight
+                                    selector: getSelector(node.parentElement),
+                                    boundingBox: {
+                                        x: rect.x + window.scrollX,
+                                        y: rect.y + window.scrollY,
+                                        width: rect.width,
+                                        height: rect.height,
+                                        docW: document.documentElement.scrollWidth,
+                                        docH: document.documentElement.scrollHeight
+                                    }
                                 };
                             }
                         }
                         return null;
                     }, matchString);
+
+                    msg.boundingBox = matchData ? matchData.boundingBox : null;
+                    const specificSelector = matchData ? matchData.selector : 'body';
 
                     // Standard format: Snippet ||| Explanation ||| MetaJSON
                     let context = matchString + "|||" + (msg.reason || `Matched Brand Value term: ${matchString}`);
@@ -199,7 +223,7 @@ class ValuesScanner {
                             ? `Resonates with Brand Value: ${category} (Contextual match: "${matchString}" related to "${primaryTerm}")`
                             : `Resonates with Brand Value: ${category} ("${matchString}")`,
                         context: context,
-                        selector: 'body',
+                        selector: specificSelector,
                         wcag: 'brand-value',
                         source_type: 'values',
                         line_number: lineNum
