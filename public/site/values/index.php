@@ -144,7 +144,9 @@ require __DIR__ . '/../../views/section_header.php';
                             <h5 class="card-title mb-0 text-dark fw-bold"><?= htmlspecialchars($valName) ?></h5>
                             <i class="bi bi-arrow-right-circle text-muted fs-4"></i>
                         </div>
-                        <div class="display-6 fw-bold <?= $vClass ?> mb-2"><?= $score ?>%</div>
+                        <div class="display-6 fw-bold <?= $vClass ?> mb-2" data-bs-toggle="tooltip" title="Average Page Resonance: The mean percentage of unique dictionary keywords matched across all scanned pages for this value.">
+                            <?= $score ?>%
+                        </div>
                         <div class="progress mb-3" style="height: 6px;">
                             <div class="progress-bar <?= $vBg ?>" role="progressbar" style="width: <?= min($score, 100) ?>%"></div>
                         </div>
@@ -191,7 +193,11 @@ require __DIR__ . '/../../views/section_header.php';
                 <thead class="table-light">
                     <tr>
                         <th class="ps-4">Brand Value</th>
-                        <th class="text-center">Resonance</th>
+                        <th class="text-center">
+                            <span data-bs-toggle="tooltip" title="Average Page Resonance: The mean percentage of unique keywords matched across all scanned pages for this specific brand value.">
+                                Resonance <i class="bi bi-info-circle small ms-1"></i>
+                            </span>
+                        </th>
                         <th class="text-center">Pages Matched</th>
                         <th class="text-center">Total Occurrences</th>
                         <th class="text-end pe-4">Action</th>

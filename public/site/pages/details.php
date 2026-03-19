@@ -714,12 +714,14 @@ require __DIR__ . '/../../views/section_header.php';
     <?php if (isset($page['values_metrics']) && !empty($page['values_metrics'])): ?>
     <?php 
         $valuesMetrics = json_decode($page['values_metrics'], true);
+        $dictionary = json_decode($site['values_dictionary'] ?? '{}', true);
     ?>
     <div class="card mb-4 border-0 shadow-sm mt-4">
         <div class="card-header bg-white d-flex justify-content-between align-items-center" role="button" data-bs-toggle="collapse" data-bs-target="#valuesAdherenceCollapse">
              <h5 class="mb-0"><i class="bi bi-heart-pulse me-2" style="color: #e83e8c;"></i>Brand Values Adherence</h5>
-             <div class="d-flex align-items-center gap-2">
-                <i class="bi bi-chevron-down text-muted"></i>
+             <div class="d-flex align-items-center gap-1">
+                <i class="bi bi-info-circle text-muted small ms-1" data-bs-toggle="tooltip" title="Resonance measures how well this page aligns with your defined brand values based on unique keyword matches."></i>
+                <i class="bi bi-chevron-down text-muted ms-2"></i>
              </div>
         </div>
         <div class="collapse show" id="valuesAdherenceCollapse">
@@ -735,15 +737,23 @@ require __DIR__ . '/../../views/section_header.php';
                             $vBg = $vScore > 75 ? 'bg-success' : ($vScore > 40 ? 'bg-warning' : 'bg-danger');
                         ?>
                         <div class="col-md-4">
-                            <div class="border rounded p-3 h-100 text-center shadow-sm position-relative overflow-hidden">
+                            <div class="border rounded p-3 h-100 text-center shadow-sm position-relative overflow-hidden hover-lift">
                                 <h6 class="text-uppercase fw-bold text-muted mb-2"><?= htmlspecialchars($valName) ?></h6>
-                                <div class="display-6 fw-bold <?= $vClass ?> mb-2"><?= number_format($vScore, 1) ?>%</div>
+                                <div class="display-6 fw-bold <?= $vClass ?> mb-2" data-bs-toggle="tooltip" title="Resonance Score: Percentage of unique dictionary keywords matched on this page."><?= number_format($vScore, 1) ?>%</div>
                                 <div class="progress mb-2" style="height: 6px;">
                                     <div class="progress-bar <?= $vBg ?>" role="progressbar" style="width: <?= min($vScore, 100) ?>%"></div>
                                 </div>
-                                <div class="text-muted small">
-                                    Resonance Score
-                                </div>
+                                <div class="text-muted small mb-2">Resonance Score</div>
+                                
+                                <?php 
+                                $vMatches = $metric['matches'] ?? 0;
+                                $vTotal = isset($dictionary[$valName]) ? count($dictionary[$valName]['keywords'] ?? []) : 0;
+                                if ($vTotal > 0): ?>
+                                    <div class="mt-2 small text-primary fw-bold border-top pt-2" data-bs-toggle="tooltip" title="Matched <?= $vMatches ?> unique keywords out of <?= $vTotal ?> possible in the '<?= htmlspecialchars($valName) ?>' dictionary.">
+                                        Matched <?= $vMatches ?> of <?= $vTotal ?> keywords
+                                        <i class="bi bi-info-circle ms-1 small"></i>
+                                    </div>
+                                <?php endif; ?>
                             </div>
                         </div>
                         <?php endforeach; ?>

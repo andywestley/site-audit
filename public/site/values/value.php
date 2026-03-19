@@ -60,6 +60,7 @@ $breadcrumbs[] = ['label' => $valueTarget];
 $dictionary = json_decode($site['values_dictionary'] ?? '{}', true);
 $valEntry = is_array($dictionary) ? ($dictionary[$valueTarget] ?? null) : null;
 $valNotes = is_array($valEntry) ? ($valEntry['notes'] ?? '') : '';
+$totalPossible = is_array($valEntry) ? count($valEntry['keywords'] ?? []) : 0;
 
 require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../views/section_header.php'; 
@@ -82,9 +83,9 @@ require __DIR__ . '/../../includes/site_header.php';
 
 <div class="row mb-4">
     <div class="col-md-4">
-        <div class="card shadow-sm border-0 text-center p-3 h-100 border-start border-4 border-primary">
+        <div class="card shadow-sm border-0 text-center p-3 h-100 border-start border-4 border-primary" data-bs-toggle="tooltip" title="Average Page Resonance: The mean adherence score for this specific brand value across all pages where it was detected.">
             <div class="small text-muted mb-1">Average Resonance</div>
-            <div class="h2 fw-bold mb-0 text-primary"><?= $avgScore ?>%</div>
+            <div class="h2 fw-bold mb-0 text-primary"><?= $avgScore ?>% <i class="bi bi-info-circle small ms-1"></i></div>
         </div>
     </div>
     <div class="col-md-4">
@@ -114,9 +115,13 @@ require __DIR__ . '/../../includes/site_header.php';
                     <thead class="table-light">
                         <tr>
                             <th class="ps-4">Page URL</th>
-                            <th class="text-center">Definitions</th>
+                            <th class="text-center" data-bs-toggle="tooltip" title="Unique Keywords Matched / Total Keywords defined in the dictionary for this value.">
+                                Definitions <i class="bi bi-info-circle small ms-1"></i>
+                            </th>
                             <th class="text-center">Occurrences</th>
-                            <th class="text-center">Resonance Score</th>
+                            <th class="text-center" data-bs-toggle="tooltip" title="Resonance Score: The percentage of unique dictionary keywords found on this page for this value.">
+                                Resonance Score <i class="bi bi-info-circle small ms-1"></i>
+                            </th>
                             <th class="text-end pe-4">Action</th>
                         </tr>
                     </thead>
@@ -136,7 +141,7 @@ require __DIR__ . '/../../includes/site_header.php';
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-light text-dark border"><?= number_format($ps['matches']) ?></span>
+                                <span class="badge bg-light text-dark border"><?= number_format($ps['matches']) ?> / <?= $totalPossible ?></span>
                             </td>
                             <td class="text-center"><?= number_format($ps['occurrences']) ?></td>
                             <td class="text-center" style="width: 200px;">
