@@ -142,6 +142,11 @@ require __DIR__ . '/../../includes/site_header.php';
                             </td>
                             <td class="text-center">
                                 <span class="badge bg-light text-dark border"><?= number_format($ps['matches']) ?> / <?= $totalPossible ?></span>
+                                <?php if ($vScore > 0 && $ps['matches'] == 0): ?>
+                                    <div class="small text-info mt-1" data-bs-toggle="tooltip" title="Resonance derived from related terms and context (Thesaurus expansion).">
+                                        <i class="bi bi-magic me-1"></i> Contextual
+                                    </div>
+                                <?php endif; ?>
                             </td>
                             <td class="text-center"><?= number_format($ps['occurrences']) ?></td>
                             <td class="text-center" style="width: 200px;">

@@ -753,6 +753,11 @@ require __DIR__ . '/../../views/section_header.php';
                                         Matched <?= $vMatches ?> of <?= $vTotal ?> keywords
                                         <i class="bi bi-info-circle ms-1 small"></i>
                                     </div>
+                                    <?php if ($vScore > 0 && $vMatches == 0): ?>
+                                        <div class="mt-2 py-1 px-2 bg-light rounded text-info border border-info-subtle small d-inline-block" data-bs-toggle="tooltip" title="This resonance score is derived from context and related terms (Thesaurus expansion) as no exact keywords were found.">
+                                            <i class="bi bi-magic me-1"></i> Contextual Match
+                                        </div>
+                                    <?php endif; ?>
                                 <?php endif; ?>
                             </div>
                         </div>
