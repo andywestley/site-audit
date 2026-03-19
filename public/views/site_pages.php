@@ -151,9 +151,9 @@ if (!($isAjax ?? false)): ?>
                         <th class="text-center border-start text-indigo" style="width: 7%">Metadata <span class="small opacity-50 fw-normal">U/I</span></th>
                         <th class="text-center border-start text-purple" style="width: 7%">Content <span class="small opacity-50 fw-normal">U/I</span></th>
 
-                        <th data-sortable="true" class="border-start">
-                            <a href="javascript:void(0)" onclick="refreshPages({sort: 'interactivity_score', dir: '<?= ($sort === 'interactivity_score' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-dark">
-                                Interactivity <?= getSortIcon('interactivity_score', $sort, $dir) ?>
+                        <th data-sortable="true" class="border-start text-pink">
+                            <a href="javascript:void(0)" onclick="refreshPages({sort: 'values_score', dir: '<?= ($sort === 'values_score' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-pink">
+                                Resonance <?= getSortIcon('values_score', $sort, $dir) ?>
                             </a>
                         </th>
                         <th class="text-center">Duration</th>
@@ -224,8 +224,8 @@ if (!($isAjax ?? false)): ?>
                             
                             <td class="text-center border-start">
                                 <?php 
-                                    $iScore = $p['interactivity_score'] ?? null;
-                                    echo ($iScore !== null) ? "<span class=\"fs-5 fw-bold\">$iScore</span>" : '<span class="text-muted small">-</span>';
+                                    $vScore = $p['values_score'] ?? null;
+                                    echo ($vScore !== null) ? "<span class=\"fs-5 fw-bold text-pink\">$vScore%</span>" : '<span class="text-muted small">-</span>';
                                 ?>
                             </td>
                             <td class="text-center small">

@@ -63,6 +63,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 $iSnap = $repo->getLiveSnapshot($site['id'], 'insights');
                                 $mSnap = $repo->getLiveMetadataSnapshot($site['id']);
                                 $cSnap = $repo->getLiveContentSnapshot($site['id']);
+                                $vSnap = $repo->getLiveValuesSnapshot($site['id']);
                                 
                                 // Calculate Scores for each
                                 $sStats = $repo->calculateScore($sSnap);
@@ -71,6 +72,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 $iStats = $repo->calculateScore($iSnap);
                                 $mStats = $repo->calculateScore($mSnap);
                                 $cStats = $repo->calculateScore($cSnap);
+                                $vStats = $repo->scoringService->calculateValuesScore($vSnap);
                                 
                                 // Unified Score
                                 $uStats = $repo->calculateUnifiedScore($sStats, $hStats, $jStats, $mStats, $cStats, $iStats);
@@ -82,15 +84,16 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 $totalPages = $sSnap['total_pages'] ?? 0;
                                 
                                 $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger');
-
+ 
                                 // Define engines for grid
                                 $engines = [
-                                    ['label' => 'Static accessibility', 'stats' => $sStats, 'color' => 'text-primary', 'icon' => 'bi-code-square'],
-                                    ['label' => 'Journey accessibility', 'stats' => $jStats, 'color' => 'text-indigo', 'icon' => 'bi-cursor-fill'],
-                                    ['label' => 'Heuristic accessibility', 'stats' => $hStats, 'color' => 'text-purple', 'icon' => 'bi-search'],
-                                    ['label' => 'Lighthouse insights', 'stats' => $iStats, 'color' => 'text-orange', 'icon' => 'bi-lightning-fill'],
-                                    ['label' => 'Metadata and social insights', 'stats' => $mStats, 'color' => 'text-teal', 'icon' => 'bi-share-fill'],
-                                    ['label' => 'Content insights', 'stats' => $cStats, 'color' => 'text-success', 'icon' => 'bi-chat-left-text-fill']
+                                    ['label' => 'Static accessibility', 'stats' => $sStats, 'color' => 'text-primary', 'icon' => 'bi-code-square', 'type' => 'wcag'],
+                                    ['label' => 'Journey accessibility', 'stats' => $jStats, 'color' => 'text-indigo', 'icon' => 'bi-cursor-fill', 'type' => 'wcag'],
+                                    ['label' => 'Heuristic accessibility', 'stats' => $hStats, 'color' => 'text-purple', 'icon' => 'bi-search', 'type' => 'wcag'],
+                                    ['label' => 'Lighthouse insights', 'stats' => $iStats, 'color' => 'text-orange', 'icon' => 'bi-lightning-fill', 'type' => 'other'],
+                                    ['label' => 'Metadata insights', 'stats' => $mStats, 'color' => 'text-teal', 'icon' => 'bi-share-fill', 'type' => 'other'],
+                                    ['label' => 'Content insights', 'stats' => $cStats, 'color' => 'text-success', 'icon' => 'bi-chat-left-text-fill', 'type' => 'other'],
+                                    ['label' => 'Brand resonance', 'stats' => $vStats, 'color' => 'text-danger', 'icon' => 'bi-heart-fill', 'type' => 'values']
                                 ];
                             ?>
                             <div class="card shadow-sm border-0 mb-3">
@@ -150,24 +153,30 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                                     $ePages = $eng['stats']['total_pages'] ?? 0;
                                                     $eBadgeClass = $eScore >= 80 ? 'bg-success' : ($eScore >= 50 ? 'bg-warning' : 'bg-danger');
                                                 ?>
-                                                <div class="col-md-4">
+                                                <div class="col-md-3">
                                                     <div class="p-2 border rounded bg-white h-100 shadow-none hover-shadow" style="transition: all 0.2s ease;">
                                                         <div class="d-flex align-items-center gap-2 mb-2">
                                                             <i class="bi <?= $eng['icon'] ?> <?= $eng['color'] ?>"></i>
                                                             <div class="small fw-bold text-truncate" title="<?= $eng['label'] ?>"><?= $eng['label'] ?></div>
                                                         </div>
                                                         <div class="d-flex justify-content-between align-items-center">
-                                                            <?php if ($ePages > 0): ?>
-                                                                <div class="h5 mb-0 fw-bold <?= $eScore >= 80 ? 'text-success' : ($eScore >= 50 ? 'text-warning' : 'text-danger') ?>">
-                                                                    <?= $eScore ?>
+                                                            <?php 
+                                                            $hasData = ($eng['type'] === 'values') ? (($eng['stats']['total_values'] ?? 0) > 0) : (($eng['stats']['total_pages'] ?? 0) > 0);
+                                                            if ($hasData): 
+                                                                $scoreValue = $eng['stats']['score'] ?? 0;
+                                                                $uVal = ($eng['type'] === 'values') ? ($eng['stats']['total_matches'] ?? 0) : array_sum($eng['stats']['unique_counts'] ?? []);
+                                                                $iVal = ($eng['type'] === 'values') ? ($eng['stats']['total_occurrences'] ?? 0) : array_sum($eng['stats']['counts'] ?? []);
+                                                            ?>
+                                                                <div class="h5 mb-0 fw-bold <?= $scoreValue >= 80 ? 'text-success' : ($scoreValue >= 50 ? 'text-warning' : 'text-danger') ?>">
+                                                                    <?= $scoreValue ?>
                                                                 </div>
                                                                 <div class="d-flex gap-2">
                                                                     <div class="text-center" style="min-width: 45px;">
-                                                                        <div class="fw-bold small"><?= $eUnique ?></div>
-                                                                        <div class="text-muted" style="font-size: 0.65rem; text-transform: uppercase;">Uniq</div>
+                                                                        <div class="fw-bold small"><?= $uVal ?></div>
+                                                                        <div class="text-muted" style="font-size: 0.65rem; text-transform: uppercase;"><?= $eng['type'] === 'values' ? 'Match' : 'Uniq' ?></div>
                                                                     </div>
                                                                     <div class="text-center border-start ps-2" style="min-width: 45px;">
-                                                                        <div class="fw-bold small"><?= $eTotal ?></div>
+                                                                        <div class="fw-bold small"><?= $iVal ?></div>
                                                                         <div class="text-muted" style="font-size: 0.65rem; text-transform: uppercase;">Inst</div>
                                                                     </div>
                                                                 </div>

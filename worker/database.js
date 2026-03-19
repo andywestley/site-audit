@@ -278,10 +278,21 @@ class Database {
 
     updateValuesMetrics(id, metrics) {
         return new Promise((resolve, reject) => {
-            const sql = `UPDATE pages SET values_metrics = ? WHERE id = ?`;
-            const metricsJson = typeof metrics === 'object' ? JSON.stringify(metrics) : metrics;
+            const metricsObj = typeof metrics === 'string' ? JSON.parse(metrics) : metrics;
+            const metricsJson = JSON.stringify(metricsObj);
+            
+            // Calculate aggregate score (mean of all value scores)
+            let avgScore = null;
+            if (metricsObj && typeof metricsObj === 'object') {
+                const vals = Object.values(metricsObj);
+                if (vals.length > 0) {
+                    const sum = vals.reduce((acc, curr) => acc + (curr.score || 0), 0);
+                    avgScore = Math.round(sum / vals.length);
+                }
+            }
 
-            this.db.run(sql, [metricsJson, id], (err) => {
+            const sql = `UPDATE pages SET values_metrics = ?, values_score = ? WHERE id = ?`;
+            this.db.run(sql, [metricsJson, avgScore, id], (err) => {
                 if (err) {
                     logger.error(`Failed to update Values Metrics for page ${id}: ${err.message}`);
                     resolve();

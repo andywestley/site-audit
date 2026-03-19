@@ -115,7 +115,7 @@ class PageRepository {
 
         
         // Validate sort and dir
-        $allowedSort = ['url', 'issue_count', 'distinct_issue_count', 'last_scan_duration', 'last_checked', 'interactivity_score'];
+        $allowedSort = ['url', 'issue_count', 'distinct_issue_count', 'last_scan_duration', 'last_checked', 'interactivity_score', 'values_score'];
         if (!in_array($sort, $allowedSort)) $sort = 'url';
         $dir = strtoupper($dir) === 'DESC' ? 'DESC' : 'ASC';
 

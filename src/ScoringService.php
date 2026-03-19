@@ -282,4 +282,34 @@ class ScoringService {
         if ($tag === 'brand-value') return 0.5;
         return 1.0;
     }
+
+    /**
+     * Calculate a site-wide resonance score (0-100) from a values snapshot.
+     */
+    public function calculateValuesScore(array $snapshot): array {
+        $aggregates = $snapshot['aggregates'] ?? [];
+        if (empty($aggregates)) {
+            return ['score' => 0, 'total_matches' => 0, 'total_occurrences' => 0, 'resonating_pages' => 0];
+        }
+
+        $totalAvgResonance = 0;
+        $allMatches = 0;
+        $allOccurrences = 0;
+        foreach ($aggregates as $agg) {
+            $totalAvgResonance += ($agg['avg_score'] ?? 0);
+            $allMatches += ($agg['total_matches'] ?? 0);
+            $allOccurrences += ($agg['total_occurrences'] ?? 0);
+        }
+
+        $siteResonance = count($aggregates) > 0 ? round($totalAvgResonance / count($aggregates), 1) : 0;
+        
+        return [
+            'score' => (int)min(100, round($siteResonance * 2)), // Normalized score (e.g. 10% resonance is 20/100)
+            'resonance' => $siteResonance,
+            'total_matches' => $allMatches,
+            'total_occurrences' => $allOccurrences,
+            'resonating_pages' => $snapshot['total_resonating_pages'] ?? 0,
+            'total_values' => $snapshot['total_values'] ?? 0
+        ];
+    }
 }

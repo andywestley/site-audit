@@ -40,7 +40,8 @@
                                         ['id' => 'journey',   'label' => 'Journey accessibility',      'color' => '#198754', 'snap' => $journeySnapshot,   'stats' => $journeyStats, 'url' => "/site/$site_id/journeys/", 'modal' => '#journeyScoreModal'],
                                         ['id' => 'insights',  'label' => 'Lighthouse insights',   'color' => '#ffc107', 'snap' => $insightSnapshot,   'stats' => $insightStats, 'url' => "/site/$site_id/insights/", 'modal' => '#insightsScoreModal'],
                                         ['id' => 'metadata',  'label' => 'Metadata and social insights',       'color' => '#0dcaf0', 'snap' => $metadataSnapshot,  'stats' => $metadataStats, 'url' => "/site/$site_id/metadata/", 'modal' => '#metadataScoreModal'],
-                                        ['id' => 'content',   'label' => 'Content insights',  'color' => '#6610f2', 'snap' => $contentSnapshot,   'stats' => $contentStats, 'url' => "/site/$site_id/content/", 'modal' => '#contentScoreModal']
+                                        ['id' => 'content',   'label' => 'Content insights',  'color' => '#6610f2', 'snap' => $contentSnapshot,   'stats' => $contentStats, 'url' => "/site/$site_id/content/", 'modal' => '#contentScoreModal'],
+                                        ['id' => 'values',    'label' => 'Brand values resonance', 'color' => '#d63384', 'snap' => $valuesSnapshot ?? [], 'stats' => $valuesStats ?? [], 'url' => "/site/$site_id/values/", 'modal' => null]
                                     ];
 
                                     $grandTotalUnique = 0;
@@ -66,17 +67,29 @@
                                             </a>
                                         </div>
                                     </td>
-                                    <td class="text-center fw-bold h4 mb-0"><?= $uniqueCount ?></td>
-                                    <td class="text-center text-muted"><?= number_format($instanceCount) ?></td>
+                                    <td class="text-center fw-bold h4 mb-0"><?= $e['id'] === 'values' ? ($stats['total_matches'] ?? 0) : $uniqueCount ?></td>
+                                    <td class="text-center text-muted"><?= $e['id'] === 'values' ? number_format($stats['total_occurrences'] ?? 0) : number_format($instanceCount) ?></td>
                                     <td class="text-center">
                                         <span class="small text-muted">
-                                            <?= ($e['id'] === 'journey' ? $snap['total_pages'] . ' Journeys' : $snap['total_pages'] . ' Pages') ?>
+                                            <?php 
+                                            if ($e['id'] === 'values') {
+                                                echo ($stats['resonating_pages'] ?? 0) . ' Resonating';
+                                            } else {
+                                                echo ($e['id'] === 'journey' ? $snap['total_pages'] . ' Journeys' : $snap['total_pages'] . ' Pages');
+                                            }
+                                            ?>
                                         </span>
                                     </td>
                                     <td class="text-center pe-4">
-                                        <div class="fw-bold h5 mb-0 <?= $scoreClass ?>" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="<?= $e['modal'] ?>">
-                                            <?= $score ?? '--' ?>
-                                        </div>
+                                        <?php if ($e['id'] === 'values'): ?>
+                                            <div class="fw-bold h5 mb-0 text-primary" data-bs-toggle="tooltip" title="Standardized Resonance Score. Site Avg Resonance: <?= $stats['resonance'] ?? 0 ?>%">
+                                                <?= $score ?? '--' ?>
+                                            </div>
+                                        <?php else: ?>
+                                            <div class="fw-bold h5 mb-0 <?= $scoreClass ?>" style="cursor: pointer;" data-bs-toggle="tooltip" title="Analysis Engine Score" data-bs-toggle="modal" data-bs-target="<?= $e['modal'] ?>">
+                                                <?= $score ?? '--' ?>
+                                            </div>
+                                        <?php endif; ?>
                                     </td>
                                 </tr>
                                 <?php endforeach; ?>
@@ -173,6 +186,14 @@
                         <div class="progress mb-3" style="height: 6px;">
                             <div class="progress-bar bg-dark" style="width: 10%"></div>
                         </div>
+
+                        <div class="d-flex justify-content-between mb-1 pt-2 border-top">
+                            <span class="text-pink fw-bold"><i class="bi bi-heart-fill me-1"></i> Brand Resonance</span>
+                            <span class="fw-bold"><?= $valuesStats['resonance'] ?? 0 ?>%</span>
+                        </div>
+                        <p class="text-muted mb-0" style="font-size: 0.75rem;">
+                            Overall brand alignment based on keyword dictionary adherence across all scanned pages.
+                        </p>
                     </div>
                     <p class="text-muted mb-0" style="font-size: 0.85rem;">
                         <em>Excellence bonus points are awarded for WCAG AAA compliance and adherence to accessibility best practices.</em>

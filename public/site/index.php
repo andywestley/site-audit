@@ -25,6 +25,10 @@ $hMetadata = $repo->getSiteHistory($site_id, 'metadata', $limit);
 $hContent = $repo->getSiteHistory($site_id, 'content', $limit);
 $hJourney = $repo->getJourneyHistory($site_id, $limit);
 
+// 1b. Fetch Brand Values Data
+$valuesSnapshot = $repo->getLiveValuesSnapshot($site_id);
+$valuesStats = $repo->scoringService->calculateValuesScore($valuesSnapshot);
+
 // 2. Prepare Chart Data (Unified Timeline)
 // We'll use the Static history as the baseline for the timeline (X-axis)
 $chartLabels = [];
