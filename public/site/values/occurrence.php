@@ -97,12 +97,12 @@ $isJourney = false;
 $journeyId = null;
 
 require_once __DIR__ . '/../../includes/header.php';
-// Custom header for what we are looking at
+require __DIR__ . '/../../views/section_header.php';
 ?>
 <div class="card shadow-sm border-0 mb-4 overflow-hidden">
     <div class="card-header bg-white py-3">
         <div class="d-flex align-items-center justify-content-between">
-            <h5 class="mb-0 fw-bold">Occurrence Context</h5>
+            <h5 class="mb-0 fw-bold">Issue occurrence context</h5>
             <span class="badge bg-light text-dark border fw-normal"><?= htmlspecialchars($valueTarget) ?></span>
         </div>
     </div>
@@ -143,8 +143,8 @@ require_once __DIR__ . '/../../includes/header.php';
         </div>
     </div>
 <?php endif; ?>
-<?php
 
+<?php
 require __DIR__ . '/../../views/issue_occurrence_view.php';
 require_once __DIR__ . '/../../includes/remediation_modal.php';
 require_once __DIR__ . '/../../includes/footer.php';
