@@ -14,6 +14,9 @@ if (!$valueTarget) {
 
 $view = 'values';
 
+$limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 25;
+$currentPage = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+
 $stmt = $db->getPdo()->prepare("SELECT id, url, values_metrics FROM pages WHERE site_id = ? AND values_metrics IS NOT NULL");
 $stmt->execute([$site_id]);
 $pages = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -55,6 +58,12 @@ usort($pageScores, function($a, $b) {
 });
 
 $avgScore = count($pageScores) > 0 ? round($totalScore / count($pageScores), 1) : 0;
+
+// Pagination
+$totalFilteredPagesCount = count($pageScores);
+$totalPagesCount = ceil($totalFilteredPagesCount / $limit);
+$offset = ($currentPage - 1) * $limit;
+$pageScoresPaged = array_slice($pageScores, $offset, $limit);
 
 $breadcrumbs[] = ['label' => 'Brand Values', 'url' => "/site/$site_id/values/"];
 $breadcrumbs[] = ['label' => $valueTarget];
@@ -112,6 +121,55 @@ require __DIR__ . '/../../includes/site_header.php';
         <?php if (empty($pageScores)): ?>
             <div class="text-center py-5 text-muted">No pages have been scored against this value.</div>
         <?php else: ?>
+            <div class="p-2 bg-light border-bottom d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 ps-3">
+                    <span class="small text-muted text-nowrap">Rows:</span>
+                    <select class="form-select form-select-sm" style="width: auto;" onchange="window.location.href='?v=<?= urlencode($valueTarget) ?>&limit='+this.value">
+                        <?php foreach ([10, 25, 50, 100, 250] as $l): ?>
+                            <option value="<?= $l ?>" <?= $limit == $l ? 'selected' : '' ?>><?= $l ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <?php if ($totalPagesCount > 1): ?>
+                <nav aria-label="Page navigation" class="pe-3">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
+                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=1&limit=<?= $limit ?>" aria-label="First">
+                                <span aria-hidden="true">&laquo;&laquo;</span>
+                            </a>
+                        </li>
+                        <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
+                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $currentPage - 1 ?>&limit=<?= $limit ?>" aria-label="Previous">
+                                <span aria-hidden="true">&laquo;</span>
+                            </a>
+                        </li>
+                        
+                        <?php 
+                        $startPage = max(1, $currentPage - 2);
+                        $endPage = min($totalPagesCount, $currentPage + 2);
+                        for ($i = $startPage; $i <= $endPage; $i++): 
+                        ?>
+                            <li class="page-item <?= $i == $currentPage ? 'active' : '' ?>">
+                                <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $i ?>&limit=<?= $limit ?>"><?= $i ?></a>
+                            </li>
+                        <?php endfor; ?>
+
+                        <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
+                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $currentPage + 1 ?>&limit=<?= $limit ?>" aria-label="Next">
+                                <span aria-hidden="true">&raquo;</span>
+                            </a>
+                        </li>
+                        <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
+                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $totalPagesCount ?>&limit=<?= $limit ?>" aria-label="Last">
+                                <span aria-hidden="true">&raquo;&raquo;</span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+                <?php endif; ?>
+            </div>
+
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
@@ -130,10 +188,10 @@ require __DIR__ . '/../../includes/site_header.php';
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($pageScores as $ps): 
+                        <?php foreach ($pageScoresPaged as $ps): 
                             $vScore = $ps['score'];
                             $vClass = $vScore > 75 ? 'text-success' : ($vScore > 40 ? 'text-warning text-dark' : 'text-danger');
-                            $vBg = $score > 75 ? 'bg-success' : ($score > 40 ? 'bg-warning' : 'bg-danger');
+                            $vBg = $vScore > 75 ? 'bg-success' : ($vScore > 40 ? 'bg-warning' : 'bg-danger');
                         ?>
                         <tr>
                             <td class="ps-4">
@@ -186,6 +244,46 @@ require __DIR__ . '/../../includes/site_header.php';
                     </tbody>
                 </table>
             </div>
+
+            <?php if ($totalPagesCount > 1): ?>
+            <div class="p-3 border-top d-flex justify-content-end">
+                <nav aria-label="Page navigation bottom">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
+                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=1&limit=<?= $limit ?>" aria-label="First">
+                                <span aria-hidden="true">&laquo;&laquo;</span>
+                            </a>
+                        </li>
+                        <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
+                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $currentPage - 1 ?>&limit=<?= $limit ?>" aria-label="Previous">
+                                <span aria-hidden="true">&laquo;</span>
+                            </a>
+                        </li>
+                        
+                        <?php 
+                        $startPage = max(1, $currentPage - 2);
+                        $endPage = min($totalPagesCount, $currentPage + 2);
+                        for ($i = $startPage; $i <= $endPage; $i++): 
+                        ?>
+                            <li class="page-item <?= $i == $currentPage ? 'active' : '' ?>">
+                                <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $i ?>&limit=<?= $limit ?>"><?= $i ?></a>
+                            </li>
+                        <?php endfor; ?>
+
+                        <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
+                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $currentPage + 1 ?>&limit=<?= $limit ?>" aria-label="Next">
+                                <span aria-hidden="true">&raquo;</span>
+                            </a>
+                        </li>
+                        <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
+                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $totalPagesCount ?>&limit=<?= $limit ?>" aria-label="Last">
+                                <span aria-hidden="true">&raquo;&raquo;</span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
 </div>
