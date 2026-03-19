@@ -6,10 +6,9 @@
  * @package FourCore\Core
  * @author  FourCore
  */
-$jsonPath = __DIR__ . '/../../config/remediation_dictionary.json';
+$jsonPath = __DIR__ . '/../../config/heuristics.json';
 if (!file_exists($jsonPath)) {
     return [];
 }
 
-$data = json_decode(file_get_contents($jsonPath), true);
-return $data['heuristic'] ?? [];
+return json_decode(file_get_contents($jsonPath), true);
