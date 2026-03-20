@@ -106,7 +106,7 @@ class WordRenderer {
 
     private function renderEngine($section, $data) {
         foreach ($data['engines'] as $engine) {
-            $section->addTitle($engine['name'], 2);
+            $section->addTitle($engine['engine_name'], 2);
             
             if (empty($engine['issues'])) {
                 $section->addText("No issues found for this engine.");
@@ -135,7 +135,7 @@ class WordRenderer {
             $section->addTitle($p['url'], 2);
             
             foreach ($p['engines'] as $engine) {
-                $section->addTitle($engine['name'], 3);
+                $section->addTitle($engine['engine_name'], 3);
                 
                 foreach ($engine['issues'] as $issue) {
                     $section->addText($issue['message'], ['bold' => true]);

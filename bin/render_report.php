@@ -14,6 +14,9 @@ require_once __DIR__ . '/../public/includes/init.php';
 error_reporting(E_ALL);
 ini_set('display_errors', '1');
 set_error_handler(function($errno, $errstr, $errfile, $errline) {
+    if ($errno === E_DEPRECATED || $errno === E_USER_DEPRECATED) {
+        return false;
+    }
     throw new ErrorException($errstr, 0, $errno, $errfile, $errline);
 });
 
