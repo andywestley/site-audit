@@ -48,6 +48,18 @@
             "help": "Condense your `og:description` to under 200 characters to keep the most important context visible before social platforms truncate it.",
             "wcag": "best-practice"
         },
+        "meta-title-length": {
+            "label": "Page Title Too Long",
+            "desc": "Standard HTML title tag exceeds recommended 60 character limit.",
+            "help": "Shorten your page `<title>` to under 60 characters to prevent truncation in search engine result pages (SERPs).",
+            "wcag": "best-practice"
+        },
+        "meta-desc-length": {
+            "label": "Meta Description Too Long",
+            "desc": "Standard meta description tag exceeds recommended 160 character limit.",
+            "help": "Shorten your `<meta name=\"description\">` to under 160 characters to ensure the full snippet is visible in search results.",
+            "wcag": "best-practice"
+        },
         "og-fallback-reliance": {
             "label": "HTML Fallback Reliance",
             "desc": "Page relies on generic HTML fallbacks instead of dedicated Open Graph tags.",
@@ -88,6 +100,18 @@
             "label": "Missing Twitter Image",
             "desc": "Twitter image tag is missing.",
             "help": "Add `<meta name=\"twitter:image\" content=\"https://example.com/image.jpg\">` to ensure an image is displayed alongside your tweet.",
+            "wcag": "best-practice"
+        },
+        "tw-title-length": {
+            "label": "Twitter Title Too Long",
+            "desc": "Twitter title exceeds recommended 70 character limit.",
+            "help": "Shorten your `twitter:title` to under 70 characters for optimal display on Twitter cards.",
+            "wcag": "best-practice"
+        },
+        "tw-desc-length": {
+            "label": "Twitter Description Too Long",
+            "desc": "Twitter description exceeds recommended 200 character limit.",
+            "help": "Shorten your `twitter:description` to under 200 characters for optimal display on Twitter cards.",
             "wcag": "best-practice"
         },
         "metadata-pii-leak": {

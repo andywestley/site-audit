@@ -137,10 +137,31 @@ $isHtmlSnippet = (str_contains($htmlSnippet, '<') && str_contains($htmlSnippet, 
     <h6 class="text-muted small fw-bold text-uppercase mb-2">Issue</h6>
     <p class="mb-3 fs-5 fw-medium"><?= htmlspecialchars($failureDetails) ?></p>
     
-    <?php if ($htmlSnippet && !$isHtmlSnippet): ?>
+    <?php if ($htmlSnippet && !$isHtmlSnippet): 
+        $limit = null;
+        if ($metaJson) {
+            $decoded = json_decode($metaJson, true);
+            $limit = $decoded['limit'] ?? null;
+        }
+    ?>
         <div class="p-3 border rounded bg-white shadow-sm mb-3">
             <label class="text-muted small fw-bold text-uppercase d-block mb-1">Affected Text</label>
-            <div class="fs-6"><?= nl2br(htmlspecialchars($htmlSnippet)) ?></div>
+            <div class="fs-6">
+                <?php if ($limit && mb_strlen($htmlSnippet) > $limit): 
+                    $allowed = mb_substr($htmlSnippet, 0, $limit);
+                    $excess = mb_substr($htmlSnippet, $limit);
+                ?>
+                    <span class="bg-success bg-opacity-10 text-success px-1 rounded border border-success border-opacity-25" title="Recommended Length"><?= nl2br(htmlspecialchars($allowed)) ?></span><span class="bg-danger bg-opacity-10 text-danger px-1 rounded border border-danger border-opacity-25" title="Excessive Length"><?= nl2br(htmlspecialchars($excess)) ?></span>
+                <?php else: ?>
+                    <?= nl2br(htmlspecialchars($htmlSnippet)) ?>
+                <?php endif; ?>
+            </div>
+            <?php if ($limit): ?>
+                <div class="mt-2 small text-muted">
+                    <i class="bi bi-info-circle me-1"></i> 
+                    Highlighted up to the recommended <span class="fw-bold"><?= $limit ?></span> character limit.
+                </div>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
 </div>

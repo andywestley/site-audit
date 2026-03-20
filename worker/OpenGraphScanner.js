@@ -89,10 +89,52 @@ class OpenGraphScanner {
 
             // Length checks
             if (metadata.og_title && metadata.og_title.length > 90) {
-                issues.push({ code: 'og-title-length', message: 'Open Graph title exceeds recommended 90 character limit.', type: 'warning' });
+                issues.push({ 
+                    code: 'og-title-length', 
+                    message: 'Open Graph title exceeds recommended 90 character limit.', 
+                    type: 'warning',
+                    context: `${metadata.og_title} ||| Open Graph title exceeds recommended 90 character limit. ||| ${JSON.stringify({limit: 90})}`
+                });
             }
             if (metadata.og_description && metadata.og_description.length > 200) {
-                issues.push({ code: 'og-desc-length', message: 'Open Graph description exceeds recommended 200 character limit.', type: 'warning' });
+                issues.push({ 
+                    code: 'og-desc-length', 
+                    message: 'Open Graph description exceeds recommended 200 character limit.', 
+                    type: 'warning',
+                    context: `${metadata.og_description} ||| Open Graph description exceeds recommended 200 character limit. ||| ${JSON.stringify({limit: 200})}`
+                });
+            }
+            if (metadata.title && metadata.title.length > 60) {
+                issues.push({ 
+                    code: 'meta-title-length', 
+                    message: 'Page title exceeds recommended 60 character limit.', 
+                    type: 'warning',
+                    context: `${metadata.title} ||| Page title exceeds recommended 60 character limit for optimal search display. ||| ${JSON.stringify({limit: 60})}`
+                });
+            }
+            if (metadata.description && metadata.description.length > 160) {
+                issues.push({ 
+                    code: 'meta-desc-length', 
+                    message: 'Meta description exceeds recommended 160 character limit.', 
+                    type: 'warning',
+                    context: `${metadata.description} ||| Meta description exceeds recommended 160 character limit for optimal search display. ||| ${JSON.stringify({limit: 160})}`
+                });
+            }
+            if (metadata.twitter_title && metadata.twitter_title.length > 70) {
+                issues.push({ 
+                    code: 'tw-title-length', 
+                    message: 'Twitter title exceeds recommended 70 character limit.', 
+                    type: 'warning',
+                    context: `${metadata.twitter_title} ||| Twitter title exceeds recommended 70 character limit. ||| ${JSON.stringify({limit: 70})}`
+                });
+            }
+            if (metadata.twitter_description && metadata.twitter_description.length > 200) {
+                issues.push({ 
+                    code: 'tw-desc-length', 
+                    message: 'Twitter description exceeds recommended 200 character limit.', 
+                    type: 'warning',
+                    context: `${metadata.twitter_description} ||| Twitter description exceeds recommended 200 character limit. ||| ${JSON.stringify({limit: 200})}`
+                });
             }
 
             // Security check
@@ -104,7 +146,8 @@ class OpenGraphScanner {
             // Format issues for the engine
             issues.forEach(i => {
                 i.type = i.type || 'warning';
-                i.context = `[Metadata] ${i.message}`;
+                // Only set default context if not already set (e.g. by length checks)
+                i.context = i.context || `[Metadata] ${i.message}`;
                 i.selector = 'head';
                 i.wcag = 'best-practice';
                 i.source_type = 'metadata';
