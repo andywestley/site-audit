@@ -1,42 +1,136 @@
 -- Schema Definition
--- Removed DROP statements to prevent accidental data loss.
+-- Auto-generated from existing database for testing consistency.
 
-
-CREATE TABLE IF NOT EXISTS sites (
+CREATE TABLE sites (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     base_url TEXT NOT NULL,
-    frequency TEXT DEFAULT 'hourly', -- hourly, daily, weekly, cron
+    frequency TEXT DEFAULT 'hourly',
     scan_time TEXT DEFAULT '00:00',
     last_scan_date DATETIME,
     enabled INTEGER DEFAULT 1,
-    org_name TEXT,
-    statement_contact_email TEXT,
-    statement_contact_phone TEXT,
-    statement_response_days TEXT,
-    statement_feedback_contact TEXT,
-    statement_fix_date TEXT,
-    cookie_selector TEXT,
-    extra_css TEXT,
+    org_name TEXT DEFAULT '',
+    statement_contact_email TEXT DEFAULT '',
+    statement_contact_phone TEXT DEFAULT '',
+    statement_response_days TEXT DEFAULT '',
+    statement_feedback_contact TEXT DEFAULT '',
+    statement_fix_date TEXT DEFAULT '',
+    cookie_selector TEXT DEFAULT NULL,
+    extra_css TEXT DEFAULT NULL,
+    discovery_mode TEXT DEFAULT 'sitemap',
+    max_pages INTEGER DEFAULT 100,
+    crawl_throttle INTEGER DEFAULT 2000,
+    run_crawl_on_import INTEGER DEFAULT 0,
+    target_version TEXT DEFAULT '2.2',
+    target_level TEXT DEFAULT 'AA',
+    scan_day INTEGER DEFAULT 1,
+    cookie_strategy TEXT DEFAULT 'default',
+    detected_cookie_platform TEXT DEFAULT NULL,
+    detected_cookie_selector TEXT DEFAULT NULL,
+    scheduling_lock_at DATETIME DEFAULT NULL,
+    description TEXT DEFAULT NULL,
     values_dictionary TEXT,
-    values_enabled INTEGER DEFAULT 1
+    values_enabled INTEGER DEFAULT 1,
+    values_thesaurus INTEGER DEFAULT 0
 );
 
-CREATE TABLE IF NOT EXISTS pages (
+CREATE TABLE site_stats_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    site_id INTEGER NOT NULL,
+    total_issues INTEGER DEFAULT 0,
+    total_pages INTEGER DEFAULT 0,
+    issue_breakdown TEXT,
+    recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    site_wide_issues INTEGER DEFAULT 0,
+    source_type TEXT DEFAULT 'static',
+    unique_breakdown TEXT,
+    total_unique_issues INTEGER DEFAULT 0,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+);
+
+CREATE TABLE users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT UNIQUE NOT NULL,
+    password TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    token TEXT UNIQUE NOT NULL,
+    expires_at DATETIME NOT NULL,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE settings (
+    key TEXT PRIMARY KEY,
+    value TEXT
+);
+
+CREATE TABLE wcag_definitions (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    level TEXT NOT NULL,
+    description TEXT
+);
+
+CREATE TABLE user_journeys (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    site_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT,
+    steps TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    cookie_strategy TEXT DEFAULT 'default',
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+);
+
+CREATE TABLE journey_stats_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    site_id INTEGER NOT NULL,
+    total_journeys INTEGER DEFAULT 0,
+    total_steps INTEGER DEFAULT 0, 
+    total_issues INTEGER DEFAULT 0,
+    issue_breakdown TEXT,
+    recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    unique_breakdown TEXT,
+    total_unique_issues INTEGER DEFAULT 0,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+);
+
+CREATE TABLE remediation_rules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    site_id INTEGER NOT NULL,
+    scope TEXT NOT NULL,
+    match_hash TEXT NOT NULL,
+    page_url TEXT,
+    issue_code TEXT,
+    new_status TEXT NOT NULL,
+    justification TEXT,
+    user_id INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+);
+
+CREATE TABLE pages (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     site_id INTEGER NOT NULL,
     url TEXT NOT NULL,
-    status TEXT DEFAULT 'queued', -- queued, scanned, error, processing, excluded, unscannable
+    status TEXT DEFAULT 'queued',
     last_checked DATETIME,
-    last_scan_duration INTEGER,
-    interactivity_score INTEGER,
-    interactivity_details TEXT, -- JSON
+    last_scan_duration INTEGER DEFAULT NULL,
+    interactivity_score INTEGER DEFAULT NULL,
+    interactivity_details TEXT DEFAULT NULL,
     force_passive INTEGER DEFAULT 0,
     priority INTEGER DEFAULT 0,
     worker_id TEXT,
     lighthouse_perf INTEGER,
     lighthouse_seo INTEGER,
     lighthouse_bp INTEGER,
+    og_score INTEGER,
+    og_details TEXT,
     content_word_count INTEGER,
     content_reading_time INTEGER,
     content_flesch_kincaid REAL,
@@ -44,25 +138,60 @@ CREATE TABLE IF NOT EXISTS pages (
     content_sentiment INTEGER,
     content_keywords TEXT,
     values_metrics TEXT,
+    values_score INTEGER,
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE,
     UNIQUE(site_id, url)
 );
 
-CREATE TABLE IF NOT EXISTS issues (
+CREATE TABLE workers (
+    id TEXT PRIMARY KEY,
+    hostname TEXT,
+    pid INTEGER,
+    last_heartbeat DATETIME DEFAULT CURRENT_TIMESTAMP,
+    started_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    role TEXT DEFAULT 'scanner'
+);
+
+CREATE TABLE issue_stats_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    site_id INTEGER NOT NULL,
+    issue_code TEXT NOT NULL,
+    instance_count INTEGER NOT NULL,
+    recorded_at DATETIME NOT NULL,
+    FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+);
+
+CREATE TABLE worker_performance_stats (
+    hour_time DATETIME PRIMARY KEY,
+    job_count INTEGER DEFAULT 0,
+    avg_duration_ms INTEGER DEFAULT 0,
+    error_count INTEGER DEFAULT 0,
+    recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE migrations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    filename TEXT UNIQUE NOT NULL,
+    executed_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE issues (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     page_id INTEGER NOT NULL,
-    code TEXT, -- e.g., WCAG code
+    code TEXT,
     message TEXT,
     selector TEXT,
-    type TEXT, -- error, warning
+    type TEXT,
     context TEXT,
     wcag_criteria TEXT,
     line_number INTEGER,
+    status TEXT DEFAULT 'active',
+    match_hash TEXT,
     source_type TEXT DEFAULT 'static',
     FOREIGN KEY(page_id) REFERENCES pages(id) ON DELETE CASCADE
 );
 
-CREATE TABLE IF NOT EXISTS scan_history (
+CREATE TABLE scan_history (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     page_id INTEGER NOT NULL,
     status_code INTEGER,
@@ -75,53 +204,34 @@ CREATE TABLE IF NOT EXISTS scan_history (
     FOREIGN KEY(page_id) REFERENCES pages(id) ON DELETE CASCADE
 );
 
-CREATE TABLE IF NOT EXISTS site_stats_history (
+CREATE TABLE export_jobs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     site_id INTEGER NOT NULL,
-    total_issues INTEGER DEFAULT 0,
-    total_pages INTEGER DEFAULT 0,
-    site_wide_issues INTEGER DEFAULT 0,
-    total_unique_issues INTEGER DEFAULT 0,
-    issue_breakdown TEXT, -- JSON
-    recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    engines TEXT NOT NULL,
+    format TEXT NOT NULL,
+    orientation TEXT NOT NULL,
+    audience TEXT NOT NULL,
+    status TEXT DEFAULT 'queued',
+    output_file TEXT,
+    error_message TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    started_at DATETIME,
+    completed_at DATETIME,
+    job_type TEXT DEFAULT 'audit',
+    worker_id TEXT,
+    progress TEXT DEFAULT NULL,
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
 );
 
-CREATE TABLE IF NOT EXISTS user_journeys (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    site_id INTEGER NOT NULL,
-    name TEXT NOT NULL,
-    description TEXT,
-    total_steps INTEGER DEFAULT 0,
-    total_unique_issues INTEGER DEFAULT 0,
-    issue_breakdown TEXT, -- JSON
-    recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
-);
-CREATE INDEX IF NOT EXISTS idx_journeys_site_id ON user_journeys(site_id);
+CREATE INDEX idx_journeys_site_id ON user_journeys(site_id);
+CREATE INDEX idx_remediation_match_hash ON remediation_rules(match_hash);
+CREATE INDEX idx_pages_priority_status ON pages(priority, status);
+CREATE INDEX idx_issue_history_site_code ON issue_stats_history(site_id, issue_code);
+CREATE INDEX idx_worker_perf_hour ON worker_performance_stats(hour_time);
+CREATE INDEX idx_pages_status ON pages(status);
+CREATE INDEX idx_stats_site_date ON site_stats_history(site_id, recorded_at);
+CREATE UNIQUE INDEX idx_pages_site_url ON pages (site_id, url);
 
-CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT UNIQUE NOT NULL,
-    password TEXT NOT NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE IF NOT EXISTS sessions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    token TEXT UNIQUE NOT NULL,
-    expires_at DATETIME NOT NULL,
-    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
-);
-
-CREATE TABLE IF NOT EXISTS settings (
-    key TEXT PRIMARY KEY,
-    value TEXT
-);
-
-CREATE TABLE IF NOT EXISTS migrations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    filename TEXT UNIQUE NOT NULL,
-    executed_at DATETIME DEFAULT CURRENT_TIMESTAMP
-);
+CREATE INDEX idx_issues_page_id ON issues(page_id);
+CREATE INDEX idx_issues_code ON issues(code);
+CREATE INDEX idx_issues_source_status ON issues(source_type, status);

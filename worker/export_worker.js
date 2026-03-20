@@ -114,46 +114,49 @@ async function processNextExportJob(phpBinary = 'php', nodeBinary = 'node') {
         }
 
         try {
-            // 1. Render HTML
-            const totalStages = job.format === 'html' || job.format === 'md' ? 2 : 3;
+            // 1. Render content (or file for DOCX)
+            const totalStages = job.format === 'html' || job.format === 'md' || job.format === 'word' ? 2 : 3;
             
-            await db.updateExportProgress(job.id, `Stage 1/${totalStages}: Rendering report content...`);
-            const renderScript = path.resolve(__dirname, '../bin/render_report.php');
-            const cmdRender = `${phpBinary} ${renderScript} --job_id=${job.id}`;
-            const { stdout, stderr } = await execAsync(cmdRender, { maxBuffer: MAX_BUFFER });
-            const htmlContent = stdout;
-
-            if (stderr) logger.warn(`Render StdErr: ${stderr}`);
-
-            if (!htmlContent || htmlContent.trim() === "") {
-                throw new Error("Rendered HTML was empty. Check bin/render_report.php logs.");
-            }
-
-            // 2. Output Path
+            // Output Path
             const exportDir = path.resolve(__dirname, '../public/exports');
             if (!fs.existsSync(exportDir)) fs.mkdirSync(exportDir, { recursive: true });
 
-            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19); // YYYY-MM-DDTHH-mm-ss
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
             const ext = (job.format === 'pdf' ? 'pdf' : (job.format === 'word' ? 'docx' : (job.format === 'md' ? 'md' : 'html')));
-            
-            // "Audit - [SiteName] - [Orientation] - [Audience] - [DateTime].[ext]"
             const siteNameClean = (job.site_name || 'Site').replace(/[^a-z0-9]/gi, '_');
             const jobTypeClean = job.job_type.charAt(0).toUpperCase() + job.job_type.slice(1);
-            const orientationClean = (job.orientation === 'engine' || job.orientation === 'pillar' ? 'Engine' : 'Page');
-            const audienceClean = (job.audience || 'Management').charAt(0).toUpperCase() + (job.audience || 'Management').slice(1);
-            
-            // "Audit_MySite_Engine_Management_2026-03-15T09-02-03.pdf" (Web Safe)
+            let orientationClean = 'Overview';
+            if (job.orientation === 'engine') orientationClean = 'Engine';
+            if (job.orientation === 'page') orientationClean = 'Page';
+            const audienceClean = (job.audience || 'Technical').charAt(0).toUpperCase() + (job.audience || 'Technical').slice(1);
             const fileName = `${jobTypeClean}_${siteNameClean}_${orientationClean}_${audienceClean}_${timestamp}.${ext}`;
             const outPath = path.join(exportDir, fileName);
 
+            await db.updateExportProgress(job.id, `Stage 1/${totalStages}: Rendering report content...`);
+            const renderScript = path.resolve(__dirname, '../bin/render_report.php');
+            
+            let cmdRender = `${phpBinary} ${renderScript} --job_id=${job.id}`;
+            if (job.format === 'word') {
+                cmdRender += ` --output="${outPath}"`;
+            }
+
+            const { stdout, stderr } = await execAsync(cmdRender, { maxBuffer: MAX_BUFFER });
+            const output = stdout;
+
+            if (stderr) logger.warn(`Render StdErr: ${stderr}`);
+
             if (job.format === 'html' || job.format === 'md') {
                 await db.updateExportProgress(job.id, `Stage 2/${totalStages}: Finalizing file...`);
-                fs.writeFileSync(outPath, htmlContent);
+                fs.writeFileSync(outPath, output);
+            } else if (job.format === 'word') {
+                await db.updateExportProgress(job.id, `Stage 2/${totalStages}: Finalizing file...`);
+                // PHP already saved it to outPath
             } else {
+                // PDF still uses temp HTML + Node conversion
                 const tempHtml = path.join(os.tmpdir(), `fc_export_${job.id}.html`);
-                fs.writeFileSync(tempHtml, htmlContent);
+                fs.writeFileSync(tempHtml, output);
 
-                const script = (job.format === 'pdf' ? 'export_pdf.js' : 'export_word.js');
+                const script = 'export_pdf.js';
                 const scriptPath = path.resolve(__dirname, script);
 
                 const formatLabel = job.format === 'pdf' ? "PDF" : "Word";

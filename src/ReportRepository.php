@@ -120,7 +120,7 @@ class ReportRepository {
     public function getAggregatedIssues(int $siteId): array {
         // Used by Markdown export
         // Map fields to match template: status, wcag_criteria, issue_description, affected_pages_count
-        $rows = $this->violationRepo->getSiteViolations($siteId);
+        $rows = $this->violationRepo->getStaticViolations($siteId);
         $mapped = [];
         foreach ($rows as $r) {
             $mapped[] = [

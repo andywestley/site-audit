@@ -34,72 +34,41 @@ require __DIR__ . '/../views/section_header.php';
                     <form id="exportWizardForm">
                         <input type="hidden" name="id" value="<?= $site_id ?>">
 
-                        <!-- 1. ENGINE SELECTION -->
-                        <h5 class="fw-bold mb-3"><i class="bi bi-cpu me-2"></i>1. Analysis Engines</h5>
-                        <p class="text-muted small">Select the analysis engines to include in this report.</p>
+                        <!-- TEMPLATE SELECTION -->
+                        <h5 class="fw-bold mb-3"><i class="bi bi-file-earmark-richtext me-2"></i>1. Select Report Template</h5>
+                        <p class="text-muted small">Choose one of our standardized report formats.</p>
                         
                         <div class="row g-3 mb-4">
-                            <?php 
-                            $engines = [
-                                ['id' => 'static', 'label' => 'Static Accessibility', 'icon' => 'bi-code-slash', 'desc' => 'WCAG A/AA/AAA violations.', 'checked' => true],
-                                ['id' => 'journey', 'label' => 'Journey Flows', 'icon' => 'bi-diagram-3', 'desc' => 'Interactive user journeys.', 'checked' => true],
-                                ['id' => 'heuristic', 'label' => 'Heuristic Interaction', 'icon' => 'bi-robot', 'desc' => 'Focus, traps & stability.', 'checked' => true],
-                                ['id' => 'insights', 'label' => 'Lighthouse Insights', 'icon' => 'bi-lightbulb', 'desc' => 'Performance & Best Practices.', 'checked' => true],
-                                ['id' => 'metadata', 'label' => 'Metadata & Social', 'icon' => 'bi-tags', 'desc' => 'OG, Twitter & SEO tags.', 'checked' => true],
-                                ['id' => 'content', 'label' => 'Content Complexity', 'icon' => 'bi-chat-left-text', 'desc' => 'Readability & NLP analysis.', 'checked' => true]
-                            ];
-                            foreach ($engines as $en): ?>
-                            <div class="col-md-6">
-                                <div class="form-check card p-3 h-100 border-light-subtle">
-                                    <input class="form-check-input ms-0 me-2" type="checkbox" name="engines[]" value="<?= $en['id'] ?>" id="en_<?= $en['id'] ?>" <?= $en['checked'] ? 'checked' : '' ?>>
-                                    <label class="form-check-label d-block ms-4" for="en_<?= $en['id'] ?>">
-                                        <div class="fw-bold"><?= $en['label'] ?></div>
-                                        <div class="text-muted extra-small"><?= $en['desc'] ?></div>
-                                    </label>
-                                </div>
+                            <div class="col-md-4">
+                                <input type="radio" class="btn-check" name="template" id="tpl_overview" value="overview" checked>
+                                <label class="btn btn-outline-primary w-100 p-4 text-center h-100 border-2" for="tpl_overview">
+                                    <i class="bi bi-speedometer2 d-block fs-1 mb-2"></i>
+                                    <strong>Overview Report</strong>
+                                    <div class="small opacity-75 mt-2">Executive summary, WCAG counts, and page inventory.</div>
+                                </label>
                             </div>
-                            <?php endforeach; ?>
+                            <div class="col-md-4">
+                                <input type="radio" class="btn-check" name="template" id="tpl_engine" value="engine">
+                                <label class="btn btn-outline-primary w-100 p-4 text-center h-100 border-2" for="tpl_engine">
+                                    <i class="bi bi-cpu d-block fs-1 mb-2"></i>
+                                    <strong>Engine Report</strong>
+                                    <div class="small opacity-75 mt-2">Detailed issues grouped by analysis engine with remediation.</div>
+                                </label>
+                            </div>
+                            <div class="col-md-4">
+                                <input type="radio" class="btn-check" name="template" id="tpl_page" value="page">
+                                <label class="btn btn-outline-primary w-100 p-4 text-center h-100 border-2" for="tpl_page">
+                                    <i class="bi bi-file-earmark-text d-block fs-1 mb-2"></i>
+                                    <strong>Page Report</strong>
+                                    <div class="small opacity-75 mt-2">URLs walkthrough with engine-specific issue lists.</div>
+                                </label>
+                            </div>
                         </div>
 
                         <hr class="my-4">
 
-                        <!-- 2. ORIENTATION -->
-                        <h5 class="fw-bold mb-3"><i class="bi bi-layout-text-sidebar-reverse me-2"></i>2. Report Orientation</h5>
-                        <div class="btn-group w-100 mb-4" role="group">
-                            <input type="radio" class="btn-check" name="orientation" id="orient_engine" value="engine" checked>
-                            <label class="btn btn-outline-primary p-3" for="orient_engine">
-                                <i class="bi bi-columns-gap d-block fs-4 mb-2"></i>
-                                <strong>Engine-by-Engine</strong>
-                                <div class="small opacity-75">Group issues by Engine (Agency standard)</div>
-                            </label>
-
-                            <input type="radio" class="btn-check" name="orientation" id="orient_page" value="page">
-                            <label class="btn btn-outline-primary p-3" for="orient_page">
-                                <i class="bi bi-file-earmark-text d-block fs-4 mb-2"></i>
-                                <strong>Page-by-Page</strong>
-                                <div class="small opacity-75">Group issues by URL (Developer standard)</div>
-                            </label>
-                        </div>
-
-                        <!-- 3. AUDIENCE -->
-                        <h5 class="fw-bold mb-3"><i class="bi bi-people me-2"></i>3. Target Audience</h5>
-                        <div class="row g-3 mb-4">
-                            <div class="col-md-6">
-                                <input type="radio" class="btn-check" name="audience" id="aud_mgmt" value="management" checked>
-                                <label class="btn btn-outline-secondary w-100 p-3 text-start" for="aud_mgmt">
-                                    <div class="fw-bold">Management Summary</div>
-                                    <div class="small opacity-75">Focus on scores, CAP, and high-level trends. Hides code selectors.</div>
-                                </label>
-                            </div>
-                            <div class="col-md-6">
-                                <input type="radio" class="btn-check" name="audience" id="aud_tech" value="technical">
-                                <label class="btn btn-outline-secondary w-100 p-3 text-start" for="aud_tech">
-                                    <div class="fw-bold">Technical Briefing</div>
-                                    <div class="small opacity-75">Includes code selectors, context lines, and remediation help.</div>
-                                </label>
-                            </div>
-                        </div>
-
+                        <!-- 2. FORMAT -->
+                        <h5 class="fw-bold mb-3"><i class="bi bi-file-earmark-arrow-down me-2"></i>2. Output Format</h5>
                         <div class="row g-3">
                             <div class="col">
                                 <select name="format" id="exportFormat" class="form-select form-select-lg">
@@ -162,18 +131,11 @@ document.addEventListener('DOMContentLoaded', function() {
         
         const formData = new FormData(form);
         const format = formData.get('format');
-        const extraParams = {};
-        formData.forEach((value, key) => {
-            if (key !== 'id' && key !== 'format') {
-                if (key.endsWith('[]')) {
-                    const k = key.replace('[]', '');
-                    if (!extraParams[k]) extraParams[k] = [];
-                    extraParams[k].push(value);
-                } else {
-                    extraParams[key] = value;
-                }
-            }
-        });
+        const extraParams = {
+            orientation: formData.get('template'),
+            audience: 'technical', // Defaulting to technical since simplified templates include remediation
+            engines: ['static', 'journey', 'heuristic', 'insights', 'metadata', 'content'] // All engines included by default in standardized reports
+        };
 
         ExportManager.start('audit', '<?= $site_id ?>', format, extraParams);
     });

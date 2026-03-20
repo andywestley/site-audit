@@ -93,21 +93,23 @@ For sites without a standardized `sitemap.xml`, the system includes a **Discover
     *   **Mode**: Toggle between "Sitemap" and "Crawl" in the Site Settings.
 *   **Trigger**: Automatically runs during the import phase if "Crawl" mode is enabled, or can be manually triggered via the CLI or Monitor dashboard.
 
-### Document Export Worker (Node.js)
-The export worker is an independent Node.js process responsible for generating high-fidelity **PDF**, **MS Word**, and **Markdown** reports. It uses **Puppeteer** to render interactive HTML snapshots and converts them into document formats.
+### Document Export Worker & Standardized Reporting
+The export worker is an orchestrator responsible for generating professional **PDF**, **MS Word (.docx)**, and **Markdown** reports. It has been standardized to provide three distinct, high-value templates:
 
-*   **Architecture**:
-    *   **Decoupled Pool**: Runs separately from the scanning worker pool to ensure report generation doesn't block the scan queue.
-    *   **Granular Feedback**: Communicates progress through distinct stages (e.g., "Rendering Document", "Inlining Assets", "Packaging") visible in the Export Monitor.
-    *   **Memory Guards**: Checks for available system memory before starting a job to prevent "silent failures" or server crashes.
+*   **Standardized Report Templates**:
+    *   **Overview Report**: Site-wide statistics, WCAG A/AA/AAA compliance counts, and a 50-page deep-drill inventory.
+    *   **Engine Report**: Issues grouped by testing engine (Static, Heuristic, Content, etc.) with integrated remediation guidance and "Top 10 Affected Pages" tables.
+    *   **Page Report**: A thorough page-by-page breakdown of all discovered issues, providing the ultimate developer-focused audit trail.
+
+*   **Architecture & Native Rendering**:
+    *   **Native DOCX Generation**: Unlike traditional HTML-to-Word conversions, FourCore now uses **PHPWord** to build native `.docx` files from scratch. This ensures perfect layout integrity, automatic **Table of Contents**, and footer **Page Numbering**.
+    *   **Asynchronous Processing**: Reports are rendered by a decoupled PHP backend (`bin/render_report.php`) and managed by the Node.js export worker to ensure generation never blocks the scanning queue.
+    *   **Performance Optimized**: Aggregation queries are backed by dedicated database indexes on the `issues` table, ensuring even large-scale audits generate in seconds.
+    *   **Memory Guards**: Checks for available system memory before starting a job to prevent server crashes during large document generation.
+
 *   **Monitoring & Management**:
-    *   **Export Monitor**: (`/monitor/exports.php`) A dedicated global dashboard showing the status of the export pool, queue depth, success rate, and historical job logs.
-    *   **Site-Specific History**: Non-admin users can access their recent reports directly within the **Export Wizard** for each site.
-    *   **Detailed Timestamps**: All export records now include explicit **Created** and **Finished** timestamps for precise tracking.
-    *   **Worker Configuration**: Global limits for scanners and exporters are managed in **Admin -> Workers**.
-*   **Automation (Cron)**:
-    *   The export worker is designed to be highly efficient. It can be scheduled via CRON to run periodically (e.g., every minute).
-    *   **Idle Timeout**: If no jobs are in the queue, the worker exits gracefully after 30 seconds, freeing up system resources.
+    *   **Export Monitor**: (`/monitor/exports.php`) A dedicated dashboard showing the status of the export pool, queue depth, and historical job logs.
+    *   **Export Wizard**: A simplified, one-click interface for users to select their desired template and format.
 
 ### Target Compliance & Audit Mandates
 The system is designed to audit against specific legal mandates while simultaneously tracking overall accessibility "Excellence".

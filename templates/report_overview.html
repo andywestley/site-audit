@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Audit Overview: {{site_name}}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Outfit:wght@500;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #212529;
+            --accent: #20c997;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #0d6efd;
+            --light: #f8f9fa;
+            --border: #dee2e6;
+            --text-main: #343a40;
+            --text-muted: #6c757d;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            color: var(--text-main);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            background-color: #fff;
+        }
+
+        .report-header {
+            background: linear-gradient(135deg, #212529 0%, #343a40 100%);
+            color: #fff;
+            padding: 4rem 10%;
+            text-align: left;
+        }
+
+        .report-header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 3rem;
+            margin: 0;
+            font-weight: 800;
+        }
+
+        .report-header .site-url {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            margin-top: 0.5rem;
+        }
+
+        .content {
+            padding: 3rem 10%;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-bottom: 4rem;
+        }
+
+        .stat-card {
+            background: var(--light);
+            padding: 2rem;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid var(--border);
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+        }
+
+        .stat-value {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2rem;
+            margin-top: 4rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 0.5rem;
+        }
+
+        .wcag-breakdown {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 3rem;
+        }
+
+        .wcag-pillar {
+            flex: 1;
+            padding: 1.5rem;
+            border-radius: 8px;
+            color: #fff;
+            text-align: center;
+        }
+
+        .wcag-a { background-color: var(--danger); }
+        .wcag-aa { background-color: var(--warning); color: #000; }
+        .wcag-aaa { background-color: var(--accent); }
+
+        .wcag-count {
+            font-size: 2rem;
+            font-weight: 800;
+            display: block;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background-color: var(--light);
+            text-align: left;
+            padding: 12px;
+            border-bottom: 2px solid var(--border);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:hover {
+            background-color: #fcfcfc;
+        }
+
+        .indicator {
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .indicator small {
+            font-weight: 400;
+            color: var(--text-muted);
+        }
+
+        .footer {
+            margin-top: 5rem;
+            padding: 3rem;
+            text-align: center;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        @media print {
+            .report-header { background: #fff !important; color: #000 !important; padding: 2rem 0; border-bottom: 4px solid #000; }
+            .content { padding: 2rem 0; }
+            .stat-card { border: 1px solid #ccc; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="report-header">
+        <h1>Audit Overview</h1>
+        <div class="site-url">{{site_name}} &bull; {{site_url}}</div>
+    </div>
+
+    <div class="content">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-value" style="color: var(--accent);">{{health_score}}%</span>
+                <span class="stat-label">Health Score</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">{{total_issues}}</span>
+                <span class="stat-label">Total Issues</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">{{pages_scanned}}</span>
+                <span class="stat-label">Pages Scanned</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">{{total_unique_issues}}</span>
+                <span class="stat-label">Unique Issues</span>
+            </div>
+        </div>
+
+        <h2>WCAG Compliance Breakdown</h2>
+        <div class="wcag-breakdown">
+            <div class="wcag-pillar wcag-a">
+                <span class="wcag-count">{{count_a}}</span>
+                <span>WCAG A</span>
+            </div>
+            <div class="wcag-pillar wcag-aa">
+                <span class="wcag-count">{{count_aa}}</span>
+                <span>WCAG AA</span>
+            </div>
+            <div class="wcag-pillar wcag-aaa">
+                <span class="wcag-count">{{count_aaa}}</span>
+                <span>WCAG AAA</span>
+            </div>
+        </div>
+
+        <h2>Page Inventory & Issues</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Target URL</th>
+                    <th>Issues (U/I)</th>
+                    <th>Static</th>
+                    <th>Journey</th>
+                    <th>Heuristic</th>
+                    <th>Insights</th>
+                    <th>Metadata</th>
+                    <th>Content</th>
+                    <th>Resonance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#foreach pages}}
+                <tr>
+                    <td style="font-weight: 700;">{{url}}</td>
+                    <td class="indicator">{{distinct_count}} <small>/ {{total_count}}</small></td>
+                    <td>{{static_unique}} <small>/ {{static_instances}}</small></td>
+                    <td>{{journey_unique}} <small>/ {{journey_instances}}</small></td>
+                    <td>{{heuristic_unique}} <small>/ {{heuristic_instances}}</small></td>
+                    <td>{{insights_unique}} <small>/ {{insights_instances}}</small></td>
+                    <td>{{metadata_unique}} <small>/ {{metadata_instances}}</small></td>
+                    <td>{{content_unique}} <small>/ {{content_instances}}</small></td>
+                    <td style="color: #d63384; font-weight: bold;">{{resonance}}%</td>
+                </tr>
+                {{/foreach}}
+            </tbody>
+        </table>
+
+        <!-- Placeholder for future visualizations -->
+        <div style="margin-top: 4rem; padding: 4rem; background: var(--light); border-radius: 12px; text-align: center; border: 2px dashed var(--border);">
+            <div style="font-size: 1.5rem; color: var(--text-muted);">Visualizations & Trend Analysis</div>
+            <div style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.5rem;">Historical data and charts will be integrated here in future versions.</div>
+        </div>
+    </div>
+
+    <div class="footer">
+        Generated by FourCore SixCore Analysis Engine &bull; {{date}}
+    </div>
+
+</body>
+</html>
