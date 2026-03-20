@@ -215,6 +215,64 @@
             </div>
         </div>
 
+        <h2>Top Priority Issues</h2>
+        <p>The following issues appear most frequently or affect the most pages.</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Issue</th>
+                    <th>Level</th>
+                    <th>Pages</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#foreach top_issues}}
+                <tr>
+                    <td>
+                        <strong>{{message}}</strong><br>
+                        <small style="color: var(--text-muted);">{{code}}</small>
+                    </td>
+                    <td>{{level}}</td>
+                    <td>{{page_count}}</td>
+                    <td>{{total_count}}</td>
+                </tr>
+                {{/foreach}}
+            </tbody>
+        </table>
+
+        {{#if brand_values}}
+        <h2>Brand Values Analysis</h2>
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin-top: 1rem;">
+            {{#foreach brand_values}}
+            <div style="background: var(--light); padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <strong style="font-size: 1.1rem;">{{name}}</strong>
+                    <span style="font-size: 1.2rem; font-weight: 800; color: var(--info);">{{score}}%</span>
+                </div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">{{occurrences}} occurrences tracked</div>
+                {{#if notes}}<div style="font-size: 0.8rem; font-style: italic; margin-top: 0.5rem; color: var(--text-muted); padding-left: 0.5rem; border-left: 2px solid var(--border);">{{notes}}</div>{{/if}}
+            </div>
+            {{/foreach}}
+        </div>
+        {{/if}}
+
+        <h2>Distribution by Difficulty</h2>
+        <div class="stats-grid" style="margin-top: 1rem;">
+            <div class="stat-card">
+                <span class="stat-value">{{count_minor}}</span>
+                <span class="stat-label">Minor / Best Practice</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">{{count_moderate}}</span>
+                <span class="stat-label">Moderate Difficulty</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">{{count_complex}}</span>
+                <span class="stat-label">Complex (Dev Required)</span>
+            </div>
+        </div>
+
         <h2>Page Inventory & Issues</h2>
         <table>
             <thead>

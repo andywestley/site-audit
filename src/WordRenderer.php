@@ -68,24 +68,52 @@ class WordRenderer {
     private function renderOverview($section, $data) {
         $section->addTitle("Executive Summary", 2);
         
-        $table = $section->addTable(['borderSize' => 6, 'borderColor' => '999999', 'cellMargin' => 80]);
-        $table->addRow();
-        $table->addCell(4000)->addText("Health Score", ['bold' => true]);
-        $table->addCell(4000)->addText($data['health_score'] . "/100");
+        // Score Card Style
+        $scoreTable = $section->addTable(['alignment' => \PhpOffice\PhpWord\SimpleType\JcTable::CENTER]);
+        $scoreTable->addRow();
+        $cell = $scoreTable->addCell(9000, ['bgColor' => 'f8f9fa', 'borderSize' => 12, 'borderColor' => 'dee2e6']);
         
-        $table->addRow();
-        $table->addCell(4000)->addText("Total Issues", ['bold' => true]);
-        $table->addCell(4000)->addText($data['total_issues']);
+        $cell->addText("OVERALL ACCESSIBILITY SCORE", ['bold' => true, 'size' => 10, 'color' => '6c757d'], ['alignment' => 'center']);
+        $scoreColor = 'dc3545'; // Default red
+        if ($data['health_score'] >= 90) $scoreColor = '198754';
+        elseif ($data['health_score'] >= 70) $scoreColor = 'ffc107';
+        
+        $cell->addText($data['health_score'] . "%", ['size' => 48, 'bold' => true, 'color' => $scoreColor], ['alignment' => 'center']);
+        
+        $status = "POOR";
+        if ($data['health_score'] >= 90) $status = "EXCELLENT";
+        elseif ($data['health_score'] >= 70) $status = "FAIR";
+        $cell->addText($status, ['size' => 18, 'bold' => true, 'color' => $scoreColor], ['alignment' => 'center']);
+        
+        $section->addTextBreak(1);
 
-        $table->addRow();
-        $table->addCell(4000)->addText("Pages Scanned", ['bold' => true]);
-        $table->addCell(4000)->addText($data['pages_scanned']);
+        // Stats Grid
+        $statsTable = $section->addTable(['borderSize' => 6, 'borderColor' => 'dee2e6', 'cellMargin' => 80]);
+        $statsTable->addRow();
+        $statsTable->addCell(3000, ['bgColor' => 'f8f9fa'])->addText("Total Issues", ['bold' => true, 'size' => 9], ['alignment' => 'center']);
+        $statsTable->addCell(3000, ['bgColor' => 'f8f9fa'])->addText("Unique Issues", ['bold' => true, 'size' => 9], ['alignment' => 'center']);
+        $statsTable->addCell(3000, ['bgColor' => 'f8f9fa'])->addText("Pages Scanned", ['bold' => true, 'size' => 9], ['alignment' => 'center']);
+        
+        $statsTable->addRow();
+        $statsTable->addCell(3000)->addText($data['total_issues'], ['size' => 24, 'bold' => true], ['alignment' => 'center']);
+        $statsTable->addCell(3000)->addText($data['total_unique_issues'] ?? 'N/A', ['size' => 24, 'bold' => true], ['alignment' => 'center']);
+        $statsTable->addCell(3000)->addText($data['pages_scanned'], ['size' => 24, 'bold' => true], ['alignment' => 'center']);
 
         $section->addTextBreak(1);
         $section->addTitle("WCAG Compliance Breakdown", 3);
-        $section->addText("Level A (Critical): " . $data['count_a']);
-        $section->addText("Level AA (Serious): " . $data['count_aa']);
-        $section->addText("Level AAA (Best Practice): " . $data['count_aaa']);
+        
+        $wcagTable = $section->addTable(['cellMargin' => 80]);
+        $wcagTable->addRow();
+        $wcagTable->addCell(3000, ['bgColor' => 'dc3545'])->addText("Level A (Critical)", ['bold' => true, 'color' => 'ffffff'], ['alignment' => 'center']);
+        $wcagTable->addCell(3000, ['bgColor' => 'ffc107'])->addText("Level AA (Serious)", ['bold' => true, 'color' => '000000'], ['alignment' => 'center']);
+        $wcagTable->addCell(3000, ['bgColor' => '20c997'])->addText("Level AAA (Best Practice)", ['bold' => true, 'color' => 'ffffff'], ['alignment' => 'center']);
+        
+        $wcagTable->addRow();
+        $wcagTable->addCell(3000)->addText($data['count_a'], ['size' => 18, 'bold' => true], ['alignment' => 'center']);
+        $wcagTable->addCell(3000)->addText($data['count_aa'], ['size' => 18, 'bold' => true], ['alignment' => 'center']);
+        $wcagTable->addCell(3000)->addText($data['count_aaa'], ['size' => 18, 'bold' => true], ['alignment' => 'center']);
+        
+        $section->addTextBreak(1);
 
         // 1. Top Priority Issues
         if (!empty($data['top_issues'])) {
