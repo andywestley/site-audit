@@ -204,12 +204,19 @@ window.ExportManager = {
     },
 
     performMaintenance(action, jobId, siteId = null) {
-        if (action === 'delete' && !confirm('Are you sure you want to delete this export?')) return;
-        if (action === 'clear' && !confirm('Are you sure you want to clear ALL export history for this site?')) return;
+        if (action === 'delete') {
+            if (!confirm('Are you sure you want to delete this export?')) return;
+        } else if (action === 'clear') {
+            if (!confirm('Are you sure you want to clear ALL export history for this site?')) return;
+        }
+
+        const deleteFiles = (action === 'delete' || action === 'clear') ? 
+            confirm("Do you also want to delete the physical report files from the server? (This cannot be undone)") : false;
 
         const params = new URLSearchParams({ action: action });
         if (jobId) params.append('job_id', jobId);
         if (siteId) params.append('site_id', siteId);
+        if (deleteFiles) params.append('delete_files', '1');
 
         fetch(`/api/export_maintenance.php?${params.toString()}`)
             .then(res => res.json())

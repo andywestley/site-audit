@@ -193,8 +193,12 @@ window.ExportMonitor = {
     },
 
     clearAllHistory() {
-        if (!confirm("CRITICAL: This will remove ALL completed export records. Files will be kept but history will be wiped. Proceed?")) return;
-        fetch(`/api/export_maintenance.php?action=clear_all`)
+        if (!confirm("CRITICAL: This will remove ALL export records from the database. Proceed?")) return;
+        
+        const deleteFiles = confirm("Do you also want to delete the physical report files from the server? (This cannot be undone)");
+        const url = `/api/export_maintenance.php?action=clear_all${deleteFiles ? '&delete_files=1' : ''}`;
+        
+        fetch(url)
             .then(res => res.json())
             .then(data => { if (data.success) this.refresh(); });
     }

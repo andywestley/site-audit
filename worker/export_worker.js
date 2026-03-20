@@ -176,9 +176,13 @@ async function processNextExportJob(phpBinary = 'php', nodeBinary = 'node') {
                 await db.updateExportProgress(job.id, `Stage 3/${totalStages}: Finalizing report...`);
             }
 
-            const relativePath = `exports/${fileName}`;
-            await db.updateExportJobStatus(job.id, 'completed', relativePath);
-            logger.info(`Export [${job.id}] Finished in ${Date.now() - startTime}ms`);
+            if (fs.existsSync(outPath)) {
+                const relativePath = `exports/${fileName}`;
+                await db.updateExportJobStatus(job.id, 'completed', relativePath);
+                logger.info(`Export [${job.id}] Finished in ${Date.now() - startTime}ms`);
+            } else {
+                throw new Error("Output file was not created on disk.");
+            }
 
         } catch (err) {
             logger.error(`Export [${job.id}] Failed: ${err.message}`);
