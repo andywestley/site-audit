@@ -84,7 +84,7 @@ set_exception_handler(function ($e) {
         // Clean output buffer to ensure we don't mix half-rendered content with error page
         while (ob_get_level()) ob_end_clean();
         include __DIR__ . '/../500.php';
-        exit;
+        exit(1);
     } else {
         echo "<h1>500 Internal Server Error</h1><p>An error occurred.</p>";
     }
