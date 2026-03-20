@@ -57,7 +57,7 @@
     }
 
     function logEvent(type, target, extraData) {
-        const rect = target.getBoundingClientRect ? target.getBoundingClientRect() : { x: 0, y: 0, width: 0, height: 0 };
+        const rect = target.getBoundingClientRect ? target.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
         const eventData = {
             timestamp: Date.now(),
             type: type,
@@ -77,7 +77,15 @@
                 ariaSelected: target.getAttribute('aria-selected'),
                 ariaHidden: target.getAttribute('aria-hidden'),
                 tabindex: target.getAttribute('tabindex'), // Capture tabindex for focus order
-                rect: { x: rect.left, y: rect.top, width: rect.width, height: rect.height }, // NEW: Capture position
+                // Standardized Bounding Box (Axe-compatible)
+                rect: { 
+                    x: rect.left + window.scrollX, 
+                    y: rect.top + window.scrollY, 
+                    width: rect.width, 
+                    height: rect.height,
+                    docW: document.documentElement.scrollWidth,
+                    docH: document.documentElement.scrollHeight
+                },
                 visible: isVisible(target), // Capture visibility state
                 outerHTML: target.outerHTML // Capture source for line number lookup
             },

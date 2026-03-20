@@ -163,8 +163,20 @@ class PageHeuristics {
                                 const or = parent.getBoundingClientRect();
                                 return {
                                     occludingSelector: (parent.id ? '#' + parent.id : (parent.className ? '.' + parent.className.split(' ')[0] : parent.tagName)),
-                                    occludingRect: { x: or.x, y: or.y, width: or.width, height: or.height },
-                                    activeRect: { x: r.x, y: r.y, width: r.width, height: r.height }
+                                    occludingRect: { 
+                                        x: or.left + window.scrollX, 
+                                        y: or.top + window.scrollY, 
+                                        width: or.width, 
+                                        height: or.height 
+                                    },
+                                    activeRect: { 
+                                        x: r.left + window.scrollX, 
+                                        y: r.top + window.scrollY, 
+                                        width: r.width, 
+                                        height: r.height,
+                                        docW: document.documentElement.scrollWidth,
+                                        docH: document.documentElement.scrollHeight
+                                    }
                                 };
                             }
                         }
@@ -334,7 +346,15 @@ class PageHeuristics {
                             isDialog: isDialog,
                             isModal: isModal,
                             tagName: el.tagName,
-                            outerHTML: el.outerHTML // Capture for line number
+                            outerHTML: el.outerHTML, // Capture for line number
+                            rect: {
+                                x: rect.left + window.scrollX,
+                                y: rect.top + window.scrollY,
+                                width: rect.width,
+                                height: rect.height,
+                                docW: document.documentElement.scrollWidth,
+                                docH: document.documentElement.scrollHeight
+                            }
                         });
                     }
                 });
@@ -354,7 +374,7 @@ class PageHeuristics {
                         code: 'ghost-modal',
                         message: `Ghost Modal Detected: Visual overlay found without 'dialog' role or 'aria-modal'`,
                         type: 'error',
-                        context: `<${modal.tagName.toLowerCase()}>|||Element appears to be a modal (Z-index ${modal.zIndex}, Centered) but lacks accessibility semantics.|||${JSON.stringify({ selector: modal.selector, zIndex: modal.zIndex })}`,
+                        context: `<${modal.tagName.toLowerCase()}>|||Element appears to be a modal (Z-index ${modal.zIndex}, Centered) but lacks accessibility semantics.|||${JSON.stringify({ ...modal.rect, selector: modal.selector, zIndex: modal.zIndex })}`,
                         selector: modal.selector,
                         wcag: 'wcag412,wcag2a', // Name, Role, Value (Level A)
                         lineNumber: lineNumber,
@@ -414,7 +434,15 @@ class PageHeuristics {
                             selector: (el.id ? '#' + el.id : (el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase())),
                             className: cls,
                             style: style,
-                            outerHTML: el.outerHTML // Capture outerHTML
+                            outerHTML: el.outerHTML,
+                            rect: {
+                                x: el.getBoundingClientRect().left + window.scrollX,
+                                y: el.getBoundingClientRect().top + window.scrollY,
+                                width: el.getBoundingClientRect().width,
+                                height: el.getBoundingClientRect().height,
+                                docW: document.documentElement.scrollWidth,
+                                docH: document.documentElement.scrollHeight
+                            }
                         });
                     }
                 }
@@ -423,11 +451,12 @@ class PageHeuristics {
 
             if (suspects.length > 0) {
                 suspects.forEach(s => {
+                    const rect = s.rect || {};
                     issues.push({
                         code: 'color-dependency',
                         message: 'Element appears to rely on color/shape alone (e.g. colored dot) without text/ARIA alternatives.',
                         type: 'warning',
-                        context: `<${s.selector}>|||Element has background color but no text or label, suggesting color-only status.|||${JSON.stringify({ className: s.className, style: s.style })}`,
+                        context: `<${s.selector}>|||Element has background color but no text or label, suggesting color-only status.|||${JSON.stringify({ ...rect, className: s.className, style: s.style })}`,
                         selector: s.selector,
                         wcag: 'wcag141,wcag2a',
                         lineNumber: 0,
@@ -629,7 +658,19 @@ class PageHeuristics {
                 if (str.includes('captcha') || str.includes('recaptcha') || str.includes('turnstile')) {
                     const alt = el.getAttribute('alt') || '';
                     if (!alt && el.tagName === 'IMG') {
-                        candidates.push({ selector: el.id ? '#' + el.id : '.' + el.className, tagName: el.tagName });
+                        const r = el.getBoundingClientRect();
+                        candidates.push({ 
+                            selector: el.id ? '#' + el.id : '.' + el.className, 
+                            tagName: el.tagName,
+                            rect: {
+                                x: r.left + window.scrollX,
+                                y: r.top + window.scrollY,
+                                width: r.width,
+                                height: r.height,
+                                docW: document.documentElement.scrollWidth,
+                                docH: document.documentElement.scrollHeight
+                            }
+                        });
                     }
                 }
 
@@ -639,7 +680,20 @@ class PageHeuristics {
                     if (text.includes('security check') || text.includes('prove you are human')) {
                         // Check if it contains images/inputs
                         if (el.querySelector('img') || el.querySelector('input')) {
-                            candidates.push({ selector: (el.className ? '.' + el.className : el.tagName), tagName: el.tagName, reason: 'text-match' });
+                            const r = el.getBoundingClientRect();
+                            candidates.push({ 
+                                selector: (el.className ? '.' + el.className : el.tagName), 
+                                tagName: el.tagName, 
+                                reason: 'text-match',
+                                rect: {
+                                    x: r.left + window.scrollX,
+                                    y: r.top + window.scrollY,
+                                    width: r.width,
+                                    height: r.height,
+                                    docW: document.documentElement.scrollWidth,
+                                    docH: document.documentElement.scrollHeight
+                                }
+                            });
                         }
                     }
                 }
@@ -652,7 +706,7 @@ class PageHeuristics {
                 code: 'visual-only-captcha',
                 message: 'Potential Visual-Only CAPTCHA detected (based on "captcha" keyword or "Security Check" text).',
                 type: 'warning',
-                context: `<${c.tagName.toLowerCase()}>|||Element identified as CAPTCHA. Verify audio/alternative methods exist.|||${JSON.stringify({ selector: c.selector, type: c.reason || 'keyword' })}`,
+                context: `<${c.tagName.toLowerCase()}>|||Element identified as CAPTCHA. Verify audio/alternative methods exist.|||${JSON.stringify({ ...c.rect, selector: c.selector, type: c.reason || 'keyword' })}`,
                 selector: c.selector,
                 wcag: 'wcag111,wcag2a',
                 lineNumber: 0,
