@@ -68,110 +68,113 @@ class WordRenderer {
     private function renderOverview($section, $data) {
         $section->addTitle("Executive Summary", 2);
         
-        // Score Card Style
-        $scoreTable = $section->addTable(['alignment' => \PhpOffice\PhpWord\SimpleType\JcTable::CENTER]);
-        $scoreTable->addRow();
-        $cell = $scoreTable->addCell(9000, ['bgColor' => 'f8f9fa', 'borderSize' => 12, 'borderColor' => 'dee2e6']);
+        // 1. Overall Score (Not in a table to avoid squashing)
+        $section->addText("OVERALL ACCESSIBILITY SCORE", ['bold' => true, 'size' => 10, 'color' => '6c757d'], ['alignment' => 'center', 'spaceAfter' => 0]);
         
-        $cell->addText("OVERALL ACCESSIBILITY SCORE", ['bold' => true, 'size' => 10, 'color' => '6c757d'], ['alignment' => 'center']);
-        $scoreColor = 'dc3545'; // Default red
-        if ($data['health_score'] >= 90) $scoreColor = '198754';
-        elseif ($data['health_score'] >= 70) $scoreColor = 'ffc107';
-        
-        $cell->addText($data['health_score'] . "%", ['size' => 48, 'bold' => true, 'color' => $scoreColor], ['alignment' => 'center']);
-        
+        $health = $data['health_score'] ?? 0;
+        $scoreColor = 'dc3545'; // Red
         $status = "POOR";
-        if ($data['health_score'] >= 90) $status = "EXCELLENT";
-        elseif ($data['health_score'] >= 70) $status = "FAIR";
-        $cell->addText($status, ['size' => 18, 'bold' => true, 'color' => $scoreColor], ['alignment' => 'center']);
+        if ($health >= 90) { $scoreColor = '198754'; $status = "EXCELLENT"; }
+        elseif ($health >= 70) { $scoreColor = 'ffc107'; $status = "FAIR"; }
+        
+        $section->addText($health . "%", ['size' => 72, 'bold' => true, 'color' => $scoreColor], ['alignment' => 'center', 'spaceAfter' => 0, 'spaceBefore' => 0]);
+        $section->addText($status, ['size' => 24, 'bold' => true, 'color' => $scoreColor], ['alignment' => 'center', 'spaceAfter' => 240]);
+        
+        // 2. High-Level Metrics Table
+        $section->addTitle("Key Metrics", 3);
+        $table = $section->addTable(['alignment' => 'center', 'cellMargin' => 100, 'width' => 9000]);
+        $table->addRow(400);
+        $table->addCell(3000)->addText("Total Issues", ['bold' => true, 'color' => '6c757d'], ['alignment' => 'center']);
+        $table->addCell(3000)->addText("Unique Issues", ['bold' => true, 'color' => '6c757d'], ['alignment' => 'center']);
+        $table->addCell(3000)->addText("Pages Scanned", ['bold' => true, 'color' => '6c757d'], ['alignment' => 'center']);
+        
+        $table->addRow(800);
+        $table->addCell(3000)->addText($data['total_issues'], ['size' => 28, 'bold' => true], ['alignment' => 'center']);
+        $table->addCell(3000)->addText($data['total_unique_issues'] ?? 'N/A', ['size' => 28, 'bold' => true], ['alignment' => 'center']);
+        $table->addCell(3000)->addText($data['pages_scanned'], ['size' => 28, 'bold' => true], ['alignment' => 'center']);
         
         $section->addTextBreak(1);
 
-        // Stats Grid
-        $statsTable = $section->addTable(['borderSize' => 6, 'borderColor' => 'dee2e6', 'cellMargin' => 80]);
-        $statsTable->addRow();
-        $statsTable->addCell(3000, ['bgColor' => 'f8f9fa'])->addText("Total Issues", ['bold' => true, 'size' => 9], ['alignment' => 'center']);
-        $statsTable->addCell(3000, ['bgColor' => 'f8f9fa'])->addText("Unique Issues", ['bold' => true, 'size' => 9], ['alignment' => 'center']);
-        $statsTable->addCell(3000, ['bgColor' => 'f8f9fa'])->addText("Pages Scanned", ['bold' => true, 'size' => 9], ['alignment' => 'center']);
-        
-        $statsTable->addRow();
-        $statsTable->addCell(3000)->addText($data['total_issues'], ['size' => 24, 'bold' => true], ['alignment' => 'center']);
-        $statsTable->addCell(3000)->addText($data['total_unique_issues'] ?? 'N/A', ['size' => 24, 'bold' => true], ['alignment' => 'center']);
-        $statsTable->addCell(3000)->addText($data['pages_scanned'], ['size' => 24, 'bold' => true], ['alignment' => 'center']);
-
-        $section->addTextBreak(1);
+        // 3. WCAG Compliance Breakdown
         $section->addTitle("WCAG Compliance Breakdown", 3);
+        $table = $section->addTable(['alignment' => 'center', 'width' => 9000]);
+        $table->addRow(400);
+        $table->addCell(3000, ['bgColor' => 'dc3545'])->addText("Level A", ['bold' => true, 'color' => 'ffffff'], ['alignment' => 'center']);
+        $table->addCell(3000, ['bgColor' => 'ffc107'])->addText("Level AA", ['bold' => true], ['alignment' => 'center']);
+        $table->addCell(3000, ['bgColor' => '20c997'])->addText("Level AAA", ['bold' => true, 'color' => 'ffffff'], ['alignment' => 'center']);
         
-        $wcagTable = $section->addTable(['cellMargin' => 80]);
-        $wcagTable->addRow();
-        $wcagTable->addCell(3000, ['bgColor' => 'dc3545'])->addText("Level A (Critical)", ['bold' => true, 'color' => 'ffffff'], ['alignment' => 'center']);
-        $wcagTable->addCell(3000, ['bgColor' => 'ffc107'])->addText("Level AA (Serious)", ['bold' => true, 'color' => '000000'], ['alignment' => 'center']);
-        $wcagTable->addCell(3000, ['bgColor' => '20c997'])->addText("Level AAA (Best Practice)", ['bold' => true, 'color' => 'ffffff'], ['alignment' => 'center']);
-        
-        $wcagTable->addRow();
-        $wcagTable->addCell(3000)->addText($data['count_a'], ['size' => 18, 'bold' => true], ['alignment' => 'center']);
-        $wcagTable->addCell(3000)->addText($data['count_aa'], ['size' => 18, 'bold' => true], ['alignment' => 'center']);
-        $wcagTable->addCell(3000)->addText($data['count_aaa'], ['size' => 18, 'bold' => true], ['alignment' => 'center']);
-        
-        $section->addTextBreak(1);
+        $table->addRow(600);
+        $table->addCell(3000, ['borderBottomSize' => 12])->addText($data['count_a'], ['size' => 22, 'bold' => true], ['alignment' => 'center']);
+        $table->addCell(3000, ['borderBottomSize' => 12])->addText($data['count_aa'], ['size' => 22, 'bold' => true], ['alignment' => 'center']);
+        $table->addCell(3000, ['borderBottomSize' => 12])->addText($data['count_aaa'], ['size' => 22, 'bold' => true], ['alignment' => 'center']);
 
-        // 1. Top Priority Issues
+        $section->addTextBreak(2);
+
+        // 4. Top Priority Issues
         if (!empty($data['top_issues'])) {
-            $section->addTextBreak(1);
             $section->addTitle("Top Priority Issues", 2);
-            $section->addText("The following issues appear most frequently or affect the most pages.");
+            $section->addText("The following issues appear most frequently or affect the most pages.", ['italic' => true, 'color' => '666666']);
+            $section->addTextBreak(1);
             
-            $table = $section->addTable(['borderSize' => 6, 'borderColor' => '999999', 'cellMargin' => 40]);
+            $table = $section->addTable(['borderSize' => 6, 'borderColor' => 'dee2e6', 'cellMargin' => 80]);
             $table->addRow();
-            $table->addCell(5000, ['bgColor' => 'f8f9fa'])->addText("Issue", ['bold' => true]);
-            $table->addCell(1500, ['bgColor' => 'f8f9fa'])->addText("Level", ['bold' => true]);
-            $table->addCell(1500, ['bgColor' => 'f8f9fa'])->addText("Pages", ['bold' => true]);
-            $table->addCell(1500, ['bgColor' => 'f8f9fa'])->addText("Total", ['bold' => true]);
+            $table->addCell(5000, ['bgColor' => 'f8f9fa'])->addText("Issue Description", ['bold' => true]);
+            $table->addCell(1500, ['bgColor' => 'f8f9fa'])->addText("Level", ['bold' => true], ['alignment' => 'center']);
+            $table->addCell(1500, ['bgColor' => 'f8f9fa'])->addText("Pages", ['bold' => true], ['alignment' => 'center']);
+            $table->addCell(1500, ['bgColor' => 'f8f9fa'])->addText("Total", ['bold' => true], ['alignment' => 'center']);
 
             foreach ($data['top_issues'] as $i) {
                 $table->addRow();
                 $cell = $table->addCell(5000);
-                $cell->addText($i['message'], ['bold' => true]);
-                $cell->addText($i['code'], ['size' => 9, 'color' => '666666']);
+                $cell->addText($i['message'], ['bold' => true, 'size' => 10]);
+                $cell->addText($i['code'], ['size' => 8, 'color' => '777777']);
                 
-                $table->addCell(1500)->addText($i['level']);
-                $table->addCell(1500)->addText($i['page_count']);
-                $table->addCell(1500)->addText($i['total_count']);
+                $table->addCell(1500)->addText($i['level'], null, ['alignment' => 'center']);
+                $table->addCell(1500)->addText($i['page_count'], null, ['alignment' => 'center']);
+                $table->addCell(1500)->addText($i['total_count'], null, ['alignment' => 'center']);
             }
         }
 
-        // 2. Brand Values Analysis
+        // 5. Brand Values Analysis
         if (!empty($data['brand_values'])) {
             $section->addPageBreak();
             $section->addTitle("Brand Values Analysis", 2);
-            $section->addText("Measurement of content resonance with core brand values.");
+            $section->addText("Measurement of content resonance with core brand values.", ['italic' => true]);
+            $section->addTextBreak(1);
             
             foreach ($data['brand_values'] as $bv) {
-                $section->addTextBreak(1);
-                $section->addText($bv['name'], ['bold' => true, 'size' => 12]);
-                $section->addText("Alignment Score: " . $bv['score'] . "%", ['color' => '2980b9', 'bold' => true]);
-                $section->addText("Total Occurrences: " . $bv['occurrences']);
+                $table = $section->addTable();
+                $table->addRow();
+                $table->addCell(6000)->addText($bv['name'], ['bold' => true, 'size' => 14]);
+                $table->addCell(3000)->addText($bv['score'] . "% Resonance", ['bold' => true, 'size' => 14, 'color' => '2980b9'], ['alignment' => 'right']);
+                
+                $section->addText("Occurrences: " . $bv['occurrences'], ['size' => 9, 'color' => '666666']);
                 if (!empty($bv['notes'])) {
-                    $section->addText($bv['notes'], ['italic' => true, 'size' => 10, 'color' => '666666']);
+                    $section->addText($bv['notes'], ['italic' => true, 'size' => 9, 'color' => '888888']);
                 }
+                $section->addTextBreak(1);
             }
         }
 
-        // 3. Difficulty Breakdown
+        // 6. Difficulty Breakdown
         if (isset($data['count_minor'])) {
-            $section->addTextBreak(1);
+            if (empty($data['brand_values'])) $section->addTextBreak(1);
+            else $section->addPageBreak();
+            
             $section->addTitle("Distribution by Difficulty", 2);
+            $section->addText("Estimated effort required for remediation.", ['italic' => true]);
+            $section->addTextBreak(1);
             
-            $table = $section->addTable(['borderSize' => 6, 'borderColor' => '999999', 'cellMargin' => 80]);
-            $table->addRow();
-            $table->addCell(3000)->addText("Minor / Best Practice", ['bold' => true]);
-            $table->addCell(3000)->addText("Moderate Difficulty", ['bold' => true]);
-            $table->addCell(3000)->addText("Complex (Dev Required)", ['bold' => true]);
+            $table = $section->addTable(['alignment' => 'center', 'cellMargin' => 80, 'width' => 9000]);
+            $table->addRow(400);
+            $table->addCell(3000, ['bgColor' => 'f8f9fa'])->addText("Minor", ['bold' => true], ['alignment' => 'center']);
+            $table->addCell(3000, ['bgColor' => 'f8f9fa'])->addText("Moderate", ['bold' => true], ['alignment' => 'center']);
+            $table->addCell(3000, ['bgColor' => 'f8f9fa'])->addText("Complex", ['bold' => true], ['alignment' => 'center']);
             
-            $table->addRow();
-            $table->addCell(3000)->addText($data['count_minor']);
-            $table->addCell(3000)->addText($data['count_moderate']);
-            $table->addCell(3000)->addText($data['count_complex']);
+            $table->addRow(600);
+            $table->addCell(3000)->addText($data['count_minor'], ['size' => 20], ['alignment' => 'center']);
+            $table->addCell(3000)->addText($data['count_moderate'], ['size' => 20], ['alignment' => 'center']);
+            $table->addCell(3000)->addText($data['count_complex'], ['size' => 20], ['alignment' => 'center']);
         }
 
         $section->addPageBreak();
