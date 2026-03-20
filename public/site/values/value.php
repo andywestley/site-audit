@@ -221,17 +221,16 @@ require __DIR__ . '/../../includes/site_header.php';
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th class="ps-4">Page URL</th>
+                            <th class="ps-4">Page Path</th>
                             <th class="text-center" data-bs-toggle="tooltip" title="Direct matches against your explicit dictionary definitions.">Core</th>
                             <th class="text-center" data-bs-toggle="tooltip" title="Matches found via Thesaurus expansions.">Expanded</th>
-                            <th class="text-center" data-bs-toggle="tooltip" title="Total unique keywords matched (Core + Expanded) / Total dictionary possible.">
-                                Total <i class="bi bi-info-circle small ms-1"></i>
+                            <th class="text-center" data-bs-toggle="tooltip" title="Keyword Coverage: (Core Matches + 0.5 * Unique Expanded Matches) / Dictionary Size">
+                                Coverage <i class="bi bi-info-circle small ms-1"></i>
                             </th>
                             <th class="text-center">Occurrences</th>
-                            <th class="text-center" data-bs-toggle="tooltip" title="Resonance Score: The percentage of unique dictionary keywords found on this page for this value.">
+                            <th class="text-center" data-bs-toggle="tooltip" title="Resonance Score: Weighted keyword coverage (70%) + occurrence density (30%). Core matches weighed 1.0, Expanded matches weighted 0.5.">
                                 Resonance Score <i class="bi bi-info-circle small ms-1"></i>
                             </th>
-                            <th class="text-end pe-4">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -243,7 +242,7 @@ require __DIR__ . '/../../includes/site_header.php';
                         <tr>
                             <td class="ps-4">
                                 <a href="/site/<?= $site_id ?>/values/<?= urlencode($valueTarget) ?>/<?= $ps['id'] ?>/" class="text-decoration-none fw-bold text-dark">
-                                    <?= htmlspecialchars(formatUrlPath($ps['url'], $site['base_url'])) ?>
+                                    <?= htmlspecialchars(parse_url($ps['url'], PHP_URL_PATH) ?: '/') ?>
                                 </a>
                                 <?php if (str_starts_with($ps['url'], 'JOURNEY:')): ?>
                                     <span class="badge bg-teal ms-2 pb-1">Journey</span>
@@ -264,7 +263,9 @@ require __DIR__ . '/../../includes/site_header.php';
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-light text-dark border"><?= number_format($ps['matches']) ?> / <?= $totalPossible ?></span>
+                                <span class="badge bg-light text-dark border">
+                                    <?= ($ps['matches_core'] ?? 0) ?>C + <?= ($ps['matches_expanded'] ?? 0) ?>E / <?= $totalPossible ?>
+                                </span>
                                 <?php if ($vScore > 0 && $ps['matches'] == 0): ?>
                                     <div class="small text-info mt-1" data-bs-toggle="tooltip" title="Resonance derived from related terms and context (Thesaurus expansion).">
                                         <i class="bi bi-magic me-1"></i> Contextual
@@ -279,12 +280,6 @@ require __DIR__ . '/../../includes/site_header.php';
                                         <div class="progress-bar <?= $vBg ?>" style="width: <?= min($vScore, 100) ?>%"></div>
                                     </div>
                                 </div>
-                            </td>
-                            <td class="text-end pe-4">
-                                <!-- Link to issues occurrences for this page + this value using clean URL format -->
-                                <a href="/site/<?= $site_id ?>/values/<?= urlencode($valueTarget) ?>/<?= $ps['id'] ?>/" class="btn btn-sm btn-outline-secondary">
-                                    View Hints
-                                </a>
                             </td>
                         </tr>
                         <?php endforeach; ?>
