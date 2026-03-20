@@ -69,7 +69,8 @@ class PageHeuristics {
             // 1. Visual Order Check (Significant Upward Jump)
             if (current.rect && prev.rect) {
                 // If we jumped UP significantly (y decreases)
-                if (current.rect.y < (prev.rect.y - 40)) {
+                const threshold = current.selector.includes('header') || current.selector.includes('nav') ? 250 : 100;
+                if (current.rect.y < (prev.rect.y - threshold)) {
                     issues.push({
                         code: 'focus-order-visual',
                         message: 'Visual Reading Order Discontinuity: Focus jumped significantly upwards.',
@@ -138,23 +139,34 @@ class PageHeuristics {
                 if (!el || el.offsetParent === null) return null;
                 const r = el.getBoundingClientRect();
                 const center = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-                const topEl = document.elementFromPoint(center.x, center.y);
+                
+                // Get all elements at the center point
+                const elementsAtPoint = document.elementsFromPoint(center.x, center.y);
+                const topEl = elementsAtPoint[0];
+                
                 if (topEl && !el.contains(topEl) && !topEl.contains(el)) {
+                    // It's covered by something. Now check if that something is "real".
                     let parent = topEl;
                     while (parent && parent !== document.body) {
                         const style = window.getComputedStyle(parent);
-                        if (style.position === 'fixed' || style.position === 'sticky' || style.position === 'absolute') {
-                            const or = parent.getBoundingClientRect();
-                            const z = parseInt(style.zIndex, 10);
-                            if (style.position === 'absolute' && (isNaN(z) || z < 10)) {
-                                parent = parent.parentElement;
-                                continue;
+                        
+                        // 1. Is it fixed/sticky/absolute?
+                        const isPositioned = ['fixed', 'sticky', 'absolute'].includes(style.position);
+                        
+                        if (isPositioned) {
+                            // 2. Is it actually blocking? (Opacity and Pointer-Events)
+                            const isTransparent = parseFloat(style.opacity) < 0.1 || style.backgroundColor === 'rgba(0, 0, 0, 0)' || style.backgroundColor === 'transparent';
+                            const hasPointerEvents = style.pointerEvents !== 'none';
+                            const isVisible = style.visibility !== 'hidden' && style.display !== 'none';
+
+                            if (isVisible && hasPointerEvents && !isTransparent) {
+                                const or = parent.getBoundingClientRect();
+                                return {
+                                    occludingSelector: (parent.id ? '#' + parent.id : (parent.className ? '.' + parent.className.split(' ')[0] : parent.tagName)),
+                                    occludingRect: { x: or.x, y: or.y, width: or.width, height: or.height },
+                                    activeRect: { x: r.x, y: r.y, width: r.width, height: r.height }
+                                };
                             }
-                            return {
-                                occludingSelector: (parent.id ? '#' + parent.id : (parent.className ? '.' + parent.className.split(' ')[0] : parent.tagName)),
-                                occludingRect: { x: or.x, y: or.y, width: or.width, height: or.height },
-                                activeRect: { x: r.x, y: r.y, width: r.width, height: r.height }
-                            };
                         }
                         parent = parent.parentElement;
                     }
@@ -174,7 +186,7 @@ class PageHeuristics {
             if (res.outerHTML && pageSource) lineNumber = HeuristicUtils.identifyLineNumber(pageSource, res.outerHTML);
             issues.push({
                 code: 'focus-occlusion',
-                message: 'Focus/Interactive element is obscured by a sticky/fixed element.',
+                message: 'Focus/Interactive element is obscured by an opaque sticky/fixed element.',
                 type: 'error',
                 context: `<${res.selector}>|||Interactive element is covered by ${res.occludingSelector || 'an overlay'}.|||${JSON.stringify({ occluded_element: res.selector, occluded_by: res.occludingSelector, activeRect: res.activeRect, occludingRect: res.occludingRect })}`,
                 selector: res.selector,
@@ -188,37 +200,71 @@ class PageHeuristics {
 
 
 
-        static async checkFocusVisibility(page, targetSelector = null, stepNum = 0, pageSource = '') {
+    static async checkFocusVisibility(page, targetSelector = null, stepNum = 0, pageSource = '') {
         if (!targetSelector) return [];
         const issues = [];
         try {
-            const results = await page.evaluate((sel) => {
-                const checkVisibility = (el) => {
-                    if (!el || el.offsetParent === null) return null;
-                    const s = window.getComputedStyle(el);
-                    const noOutline = s.outlineStyle === 'none' || s.outlineWidth === '0px';
-                    const noShadow = s.boxShadow === 'none';
-                    if (noOutline && noShadow) {
-                        return { outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth, boxShadow: s.boxShadow };
-                    }
-                    return null;
-                };
-                const candidates = [];
+            // 1. Capture Base Style
+            const baseStyle = await page.evaluate((sel) => {
                 const el = document.querySelector(sel);
-                if (el) {
-                    const res = checkVisibility(el);
-                    if (res) candidates.push({ selector: sel, outerHTML: el.outerHTML, ...res });
-                }
-                return candidates;
+                if (!el) return null;
+                const s = window.getComputedStyle(el);
+                return {
+                    outlineStyle: s.outlineStyle,
+                    outlineWidth: s.outlineWidth,
+                    outlineColor: s.outlineColor,
+                    boxShadow: s.boxShadow,
+                    borderColor: s.borderColor,
+                    backgroundColor: s.backgroundColor,
+                    textDecoration: s.textDecoration
+                };
             }, targetSelector);
+
+            if (!baseStyle) return [];
+
+            // 2. Focus the Element
+            await page.focus(targetSelector);
+            await new Promise(r => setTimeout(r, 50)); // Small settle time
+
+            // 3. Capture Focused Style and Compare
+            const results = await page.evaluate((sel, base) => {
+                const el = document.querySelector(sel);
+                if (!el) return null;
+                const s = window.getComputedStyle(el);
+                
+                const focus = {
+                    outlineStyle: s.outlineStyle,
+                    outlineWidth: s.outlineWidth,
+                    outlineColor: s.outlineColor,
+                    boxShadow: s.boxShadow,
+                    borderColor: s.borderColor,
+                    backgroundColor: s.backgroundColor,
+                    textDecoration: s.textDecoration
+                };
+
+                // Comparison Logic: Did ANYTHING significant change?
+                const hasVisibleChange = 
+                    (focus.outlineStyle !== base.outlineStyle && focus.outlineStyle !== 'none') ||
+                    (focus.outlineWidth !== base.outlineWidth && focus.outlineWidth !== '0px') ||
+                    (focus.boxShadow !== base.boxShadow && focus.boxShadow !== 'none') ||
+                    (focus.borderColor !== base.borderColor) ||
+                    (focus.backgroundColor !== base.backgroundColor) ||
+                    (focus.textDecoration !== base.textDecoration);
+
+                if (!hasVisibleChange) {
+                    return [{ selector: sel, outerHTML: el.outerHTML, ...focus }];
+                }
+                return [];
+            }, targetSelector, baseStyle);
+
             for (const res of results) {
                 let ln = 0;
                 if (res.outerHTML && pageSource) ln = HeuristicUtils.identifyLineNumber(pageSource, res.outerHTML);
                 issues.push({
                     code: 'focus-invisible',
-                    message: 'Interactive element has no visible focus indicator (outline: none && box-shadow: none).',
+                    message: 'Interactive element has no visible state change upon focus.',
                     type: 'error',
-                    context: `<${res.selector}>|||Element appears to have removed focus rings (Computed: outline=${res.outlineStyle} ${res.outlineWidth}, shadow=${res.boxShadow}).|||${JSON.stringify({ outline: res.outlineStyle, width: res.outlineWidth, shadow: res.boxShadow })}`,
+                    context: `<${res.selector}>|||No visual change detected when element received focus (outline, shadow, border, or background).|||${JSON.stringify(res)}`,
                     selector: res.selector,
                     wcag: 'wcag247,wcag2aa',
                     lineNumber: ln,
@@ -230,6 +276,7 @@ class PageHeuristics {
         }
         return issues;
     }
+
 
     static async checkVisualHeuristics(page, stepNum, pageSource = '') {
         const issues = [];

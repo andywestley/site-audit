@@ -242,7 +242,8 @@ class InteractionHeuristics {
                 l.timestamp < (action.timestamp + 3000)
             );
 
-            if (subsequentMutations.length > 0) {
+            const textMutations = subsequentMutations.filter(m => m.target.text && m.target.text.length > 10);
+            if (textMutations.length > 0) {
                 const liveRegionEvents = logs.filter(l =>
                     l.type === 'live-region' &&
                     l.timestamp >= action.timestamp &&
@@ -250,7 +251,7 @@ class InteractionHeuristics {
                 );
 
                 if (liveRegionEvents.length === 0) {
-                    const significant = subsequentMutations[0];
+                    const significant = textMutations[0];
                     // Also check if the mutation is inside a landmark or widget that might imply it's intended to be silent
                     // but for WCAG 4.1.3, most status messages need a live region.
                     let ln = 0;
@@ -424,6 +425,13 @@ class InteractionHeuristics {
                 rem.target.role === 'presentation' ||
                 rem.target.role === 'none';
             if (isCarousel) return;
+
+            // NEW: Exclude loading/progress indicators
+            const isTransient = selector.toLowerCase().includes('loading') || 
+                               selector.toLowerCase().includes('spinner') || 
+                               rem.target.role === 'progressbar' ||
+                               rem.target.role === 'status' && !rem.target.text;
+            if (isTransient) return;
 
             const appearances = logs.filter(l =>
                 l.type === 'mutation-visual' &&
