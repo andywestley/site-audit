@@ -11,7 +11,9 @@ We employ a three-tier testing strategy to ensure reliability across the entire 
 - **Node.js (Worker)**: Uses **Vitest** to test worker logic and heuristics.
 
 ### Integration Testing (Interaction)
-- Validates the interaction between components, such as repository classes and the database.
+- **PHP**: Validates the interaction between repository classes and the database using a temporary SQLite instance.
+- **Location**: `tests/Integration/`
+- **Base Class**: `Tests\Integration\DatabaseTestCase` (handles schema loading and teardown).
 
 ### End-to-End (E2E) Testing (User Journey)
 - **Tool**: **Playwright**.
@@ -27,15 +29,11 @@ We employ a three-tier testing strategy to ensure reliability across the entire 
 - Node.js 18+
 - Dependencies installed: `composer install` and `npm install`.
 
-### Running PHP Unit Tests
-To run all PHP unit tests:
-```powershell
-.\vendor\bin\phpunit
-```
-To run a specific test file:
-```powershell
-.\vendor\bin\phpunit tests\Unit\ScoringServiceTest.php
-```
+#### Unit Tests
+`.\vendor\bin\phpunit tests\Unit`
+
+#### Integration Tests
+`.\vendor\bin\phpunit tests\Integration`
 
 ### Running Node.js Worker Tests
 To run all worker tests:
@@ -66,8 +64,8 @@ npx vitest run worker/heuristics/CookieDetector.test.js
 - [x] Initial unit tests for `ScoringService` and `CookieDetector`.
 - [x] Basic E2E login test.
 
-### Phase 2: Coverage Expansion (Next Steps)
-- [ ] **Repository Tests**: Full coverage for `src/` repository classes using a test database.
+### Phase 2: Coverage Expansion (In Progress)
+- [x] **Repository Tests**: Full coverage for `PageRepository`, `ViolationRepository`, and `ReportRepository`.
 - [ ] **Heuristic Coverage**: Unit tests for all remaining heuristic engines in `worker/heuristics/`.
 - [ ] **Golden Master Tests**: Regression tests for scanning results (ensuring specific pages produce consistent violation counts).
 

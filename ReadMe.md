@@ -20,6 +20,7 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
     - [Interaction Heuristics Engine](#interaction-heuristics-engine-implemented--planned)
     - [Modular PHP Architecture](#modular-php-architecture)
     - [Administration](#administration)
+- [Regression Testing](#regression-testing)
 - [AI-Assisted Development](#ai-assisted-development)
 - [Requirements](#requirements)
 - [Installation / Deployment](#installation--deployment)
@@ -341,6 +342,16 @@ This separation ensures that business logic (Scoring), data access (Repositories
     *   **System Resource Monitoring**: 
         *   **Real-time Stats**: Watch CPU Load, Memory usage, and process counts from the Monitor dashboard.
         *   **Chrome Pruning**: Manually kill orphaned browser instances if they accumulate during server crashes.
+
+### Regression Testing
+FourCore includes a comprehensive automated regression test suite covering the entire stack.
+
+*   **PHP (Backend)**: PHPUnit 11 for isolation and integration testing of repositories and services.
+*   **Node.js (Worker)**: Vitest for fast heuristic and engine logic validation.
+*   **End-to-End (E2E)**: Playwright for full-browser user journey and accessibility testing.
+*   **Test Database**: Automated SQLite integration testing with clean schema resets.
+
+For detailed setup and usage instructions, see **[TESTING.md](TESTING.md)**.
 
 ## AI-Assisted Development
 This project uses **[Antigravity](https://gemini.google.com/antigravity)** or other AI coding assistants. 
