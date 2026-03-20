@@ -9,7 +9,7 @@ class RemediationService {
     private $dictionary = null;
     private $dictionaryPath;
 
-    public function __construct(string $dictionaryPath = null) {
+    public function __construct(?string $dictionaryPath = null) {
         $this->dictionaryPath = $dictionaryPath ?: __DIR__ . '/../config/remediation_dictionary.json';
     }
 
