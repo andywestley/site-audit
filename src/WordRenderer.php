@@ -83,9 +83,68 @@ class WordRenderer {
 
         $section->addTextBreak(1);
         $section->addTitle("WCAG Compliance Breakdown", 3);
-        $section->addText("Level A: " . $data['count_a']);
-        $section->addText("Level AA: " . $data['count_aa']);
-        $section->addText("Level AAA: " . $data['count_aaa']);
+        $section->addText("Level A (Critical): " . $data['count_a']);
+        $section->addText("Level AA (Serious): " . $data['count_aa']);
+        $section->addText("Level AAA (Best Practice): " . $data['count_aaa']);
+
+        // 1. Top Priority Issues
+        if (!empty($data['top_issues'])) {
+            $section->addTextBreak(1);
+            $section->addTitle("Top Priority Issues", 2);
+            $section->addText("The following issues appear most frequently or affect the most pages.");
+            
+            $table = $section->addTable(['borderSize' => 6, 'borderColor' => '999999', 'cellMargin' => 40]);
+            $table->addRow();
+            $table->addCell(5000, ['bgColor' => 'f8f9fa'])->addText("Issue", ['bold' => true]);
+            $table->addCell(1500, ['bgColor' => 'f8f9fa'])->addText("Level", ['bold' => true]);
+            $table->addCell(1500, ['bgColor' => 'f8f9fa'])->addText("Pages", ['bold' => true]);
+            $table->addCell(1500, ['bgColor' => 'f8f9fa'])->addText("Total", ['bold' => true]);
+
+            foreach ($data['top_issues'] as $i) {
+                $table->addRow();
+                $cell = $table->addCell(5000);
+                $cell->addText($i['message'], ['bold' => true]);
+                $cell->addText($i['code'], ['size' => 9, 'color' => '666666']);
+                
+                $table->addCell(1500)->addText($i['level']);
+                $table->addCell(1500)->addText($i['page_count']);
+                $table->addCell(1500)->addText($i['total_count']);
+            }
+        }
+
+        // 2. Brand Values Analysis
+        if (!empty($data['brand_values'])) {
+            $section->addPageBreak();
+            $section->addTitle("Brand Values Analysis", 2);
+            $section->addText("Measurement of content resonance with core brand values.");
+            
+            foreach ($data['brand_values'] as $bv) {
+                $section->addTextBreak(1);
+                $section->addText($bv['name'], ['bold' => true, 'size' => 12]);
+                $section->addText("Alignment Score: " . $bv['score'] . "%", ['color' => '2980b9', 'bold' => true]);
+                $section->addText("Total Occurrences: " . $bv['occurrences']);
+                if (!empty($bv['notes'])) {
+                    $section->addText($bv['notes'], ['italic' => true, 'size' => 10, 'color' => '666666']);
+                }
+            }
+        }
+
+        // 3. Difficulty Breakdown
+        if (isset($data['count_minor'])) {
+            $section->addTextBreak(1);
+            $section->addTitle("Distribution by Difficulty", 2);
+            
+            $table = $section->addTable(['borderSize' => 6, 'borderColor' => '999999', 'cellMargin' => 80]);
+            $table->addRow();
+            $table->addCell(3000)->addText("Minor / Best Practice", ['bold' => true]);
+            $table->addCell(3000)->addText("Moderate Difficulty", ['bold' => true]);
+            $table->addCell(3000)->addText("Complex (Dev Required)", ['bold' => true]);
+            
+            $table->addRow();
+            $table->addCell(3000)->addText($data['count_minor']);
+            $table->addCell(3000)->addText($data['count_moderate']);
+            $table->addCell(3000)->addText($data['count_complex']);
+        }
 
         $section->addPageBreak();
         $section->addTitle("Page Inventory", 2);
@@ -98,7 +157,7 @@ class WordRenderer {
 
         foreach ($data['pages'] as $p) {
             $table->addRow();
-            $table->addCell(5000)->addText($p['url']);
+            $table->addCell(5000)->addText($p['url'], ['size' => 9]);
             $table->addCell(2000)->addText($p['total_count']);
             $table->addCell(2000)->addText($p['resonance'] . "%");
         }

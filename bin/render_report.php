@@ -77,25 +77,45 @@ try {
             $data['count_aa'] = $stats['counts']['AA'] ?? 0;
             $data['count_aaa'] = $stats['counts']['AAA'] ?? 0;
             
+            // Additional Metrics for Word/HTML
+            $data['count_minor'] = ($stats['counts']['BP'] ?? 0) + ($stats['counts']['Review'] ?? 0);
+            $data['count_moderate'] = $stats['counts']['AA'] ?? 0;
+            $data['count_complex'] = ($stats['counts']['A'] ?? 0) + ($stats['counts']['AAA'] ?? 0);
+
+            // Top Priority Issues
+            $topIssues = $repo->getPriorityIssues($siteId, 5);
+            foreach ($topIssues as &$ti) {
+                $rawMsg = strtolower($ti['message'] . ' ' . $ti['code']);
+                $ti['level'] = 'Level A';
+                if (strpos($rawMsg, 'aaa') !== false) { $ti['level'] = 'Level AAA'; }
+                elseif (strpos($rawMsg, 'aa') !== false) { $ti['level'] = 'Level AA'; }
+            }
+            $data['top_issues'] = $topIssues;
+
+            // Brand Values
+            if ($site['values_enabled']) {
+                $valuesSnapshot = $repo->getLiveValuesSnapshot($siteId);
+                $dictionary = json_decode($site['values_dictionary'] ?? '{}', true);
+                
+                $brandValues = [];
+                foreach ($valuesSnapshot['aggregates'] as $name => $agg) {
+                    $entry = $dictionary[$name] ?? null;
+                    $brandValues[] = [
+                        'name' => $name,
+                        'score' => $agg['avg_score'],
+                        'occurrences' => $agg['total_occurrences'],
+                        'notes' => is_array($entry) ? ($entry['notes'] ?? '') : ''
+                    ];
+                }
+                $data['brand_values'] = $brandValues;
+            }
+
             $pages = $repo->getSitePages($siteId, 'scannable', 50, null, 'url', 'ASC', null, true);
             $data['pages'] = [];
             foreach ($pages as $p) {
                 $data['pages'][] = [
                     'url' => formatUrlPath($p['url'], $site['base_url']),
-                    'distinct_count' => $p['distinct_issue_count'] ?? 0,
                     'total_count' => $p['issue_count'] ?? 0,
-                    'static_unique' => $p['count_static_unique'] ?? 0,
-                    'static_instances' => $p['count_static_instances'] ?? 0,
-                    'journey_unique' => $p['count_journey_unique'] ?? 0,
-                    'journey_instances' => $p['count_journey_instances'] ?? 0,
-                    'heuristic_unique' => $p['count_heuristic_unique'] ?? 0,
-                    'heuristic_instances' => $p['count_heuristic_instances'] ?? 0,
-                    'insights_unique' => $p['count_insights_unique'] ?? 0,
-                    'insights_instances' => $p['count_insights_instances'] ?? 0,
-                    'metadata_unique' => $p['count_metadata_unique'] ?? 0,
-                    'metadata_instances' => $p['count_metadata_instances'] ?? 0,
-                    'content_unique' => $p['count_content_unique'] ?? 0,
-                    'content_instances' => $p['count_content_instances'] ?? 0,
                     'resonance' => $p['values_score'] ?? 0
                 ];
             }

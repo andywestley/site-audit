@@ -134,7 +134,7 @@ class ReportRepository {
     }
     
     public function getPriorityIssues(int $siteId, int $limit = 5): array {
-        $all = $this->violationRepo->getSiteViolations($siteId);
+        $all = $this->violationRepo->getStaticViolations($siteId);
         return array_slice($all, 0, $limit);
     }
     
