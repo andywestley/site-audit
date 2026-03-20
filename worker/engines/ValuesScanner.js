@@ -125,9 +125,14 @@ class ValuesScanner {
                 const m = metadata.values_metrics[cat];
                 if (m.occurrences > 0) {
                     const wordCount = Math.max(1, rawText.split(/\s+/).length);
-                    // Score = (unique_defs_found / dictionary_size) * 70 + (density_bonus) * 30
                     const dictCount = pluginDictionary[cat] ? pluginDictionary[cat].length : 1;
-                    const coverage = Math.min(100, (m.matches / dictCount) * 100);
+                    
+                    // Weighted Matches: Core = 1.0, Expanded-Only = 0.5
+                    const coreMatches = m.matches_core || 0;
+                    const expandedOnlyMatches = Math.max(0, m.matches - coreMatches);
+                    const weightedMatches = (coreMatches * 1.0) + (expandedOnlyMatches * 0.5);
+
+                    const coverage = Math.min(100, (weightedMatches / dictCount) * 100);
                     const density = Math.min(100, (m.occurrences / (wordCount / 100)) * 10);
                     
                     m.score = Math.round((coverage * 0.7) + (density * 0.3));
