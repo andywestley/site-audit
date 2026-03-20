@@ -18,43 +18,91 @@ window.ExportMonitor = {
     },
 
     renderStatus(status) {
-        const container = document.getElementById('exporterStatusContainer');
         const queueEl = document.getElementById('exportQueueCount');
-        const rateEl = document.getElementById('exportSuccessRate');
+        const workersList = document.getElementById('activeWorkersList');
+        const workerBadge = document.getElementById('workerCountBadge');
 
         queueEl.textContent = status.queue_count;
-        rateEl.textContent = status.success_rate + '%';
-        rateEl.className = 'display-4 fw-bold mb-0 ' + (status.success_rate > 90 ? 'text-success' : (status.success_rate > 70 ? 'text-warning' : 'text-danger'));
+        workerBadge.innerText = `${status.worker_count} / ${status.max_workers}`;
 
-        if (status.worker_online) {
-            container.innerHTML = `
-                <div class="d-flex align-items-center mb-3">
-                    <div class="spinner-grow text-success me-3" role="status"></div>
-                    <div>
-                        <div class="fw-bold text-success">Worker Online</div>
-                        <div class="text-muted small">${status.worker_count} instance(s) active</div>
-                    </div>
-                </div>
-                <div class="p-3 bg-light rounded border">
-                    <div class="small text-muted mb-1">Host: ${status.workers[0].hostname}</div>
-                    <div class="small text-muted mb-1">PID: ${status.workers[0].pid}</div>
-                    <div class="small text-muted">Last Pulse: ${this.formatTime(status.last_heartbeat)}</div>
-                </div>
-            `;
+        if (status.workers && status.workers.length > 0) {
+            workersList.innerHTML = status.workers.map(worker => {
+                const shortId = worker.id.split('-').pop();
+                const lastSeen = this.formatStatusTime(new Date(worker.last_heartbeat).getTime() / 1000);
+                
+                // Check if this worker is currently processing a job
+                const myJob = status.pending ? status.pending.find(j => j.status === 'processing' && j.worker_id === worker.id) : null; 
+                
+                const isWorking = !!myJob;
+                const statusColor = isWorking ? 'text-success' : 'text-white-50';
+                const jobLabel = isWorking ? `${myJob.site_name}: ${myJob.job_type.toUpperCase()} (${myJob.format.toUpperCase()})` : '<span class="opacity-50">Idle (Polling)</span>';
+
+                return `
+                    <li class="list-group-item bg-transparent text-white border-secondary py-2 px-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="text-wrap" style="max-width: 85%;">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <small class="text-info fw-bold" style="font-size: 0.75em; letter-spacing: 0.05em;">EXPORTER #${shortId}</small>
+                                    <small class="text-white-50" style="font-size: 0.7em;">PID: ${worker.pid}</small>
+                                </div>
+                                <div class="${statusColor} fw-bold text-break" style="font-size: 1.0em;">${jobLabel}</div>
+                            </div>
+                            <div class="d-flex flex-column align-items-end flex-shrink-0">
+                                <div class="spinner-grow spinner-grow-sm ${isWorking ? 'text-success' : 'text-secondary'} mb-1" role="status" style="width: 0.6rem; height: 0.6rem;"></div>
+                                <small class="text-light opacity-75" style="font-size: 0.7em;">Seen ${lastSeen}</small>
+                            </div>
+                        </div>
+                    </li>
+                `;
+            }).join('');
         } else {
-            container.innerHTML = `
-                <div class="d-flex align-items-center mb-3">
-                    <i class="bi bi-exclamation-triangle-fill text-danger fs-2 me-3"></i>
-                    <div>
-                        <div class="fw-bold text-danger">Worker Offline</div>
-                        <div class="text-muted small">Exports are queued but not processing</div>
-                    </div>
-                </div>
-                <div class="alert alert-warning small py-2">
-                    Ensure a cron job is active or start the worker manually via SSH.
-                </div>
-            `;
+            workersList.innerHTML = '<li class="list-group-item bg-transparent text-white border-secondary py-4 text-center opacity-50">No active exporter processes detected</li>';
         }
+    },
+
+    formatStatusTime(timestamp) {
+        if (!timestamp || timestamp == 0) return 'Never';
+        const now = Math.floor(Date.now() / 1000);
+        const diff = now - timestamp;
+        if (diff < 0) return 'Just now';
+        if (diff < 60) return diff + 's ago';
+        if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+        return 'Long ago';
+    },
+
+    spawnWorker() {
+        if (!confirm("Launch an additional export worker instance?")) return;
+        fetch('/api/worker_spawn.php?role=exporter', { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    this.refresh();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            });
+    },
+
+    killWorkers() {
+        if (!confirm("CRITICAL: This will kill ALL active export worker processes. Any running exports will be interrupted. Proceed?")) return;
+        
+        const btn = document.getElementById('killBtn');
+        btn.disabled = true;
+        btn.innerText = 'Killing...';
+
+        fetch('/api/system_worker_kill.php?role=exporter', { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    this.refresh();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.innerText = 'Kill All Exporters';
+            });
     },
 
     renderPending(jobs) {

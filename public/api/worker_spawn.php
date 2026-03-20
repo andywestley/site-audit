@@ -17,12 +17,15 @@ $pdo = $db->getPdo();
 $repo = new WorkerRepository($pdo);
 
 try {
+    $role = $_GET['role'] ?? 'scanner';
+    
     // 1. Check current limits
-    $maxScanner = (int)($pdo->query("SELECT value FROM settings WHERE key = 'max_scanner_workers'")->fetchColumn() ?: 3);
-    $activeScanners = count($repo->getActiveWorkers('scanner'));
+    $settingsKey = ($role === 'exporter') ? 'max_exporter_workers' : 'max_scanner_workers';
+    $maxWorkers = (int)($pdo->query("SELECT value FROM settings WHERE key = '$settingsKey'")->fetchColumn() ?: ($role === 'exporter' ? 1 : 3));
+    $activeWorkers = count($repo->getActiveWorkers($role));
 
-    if ($activeScanners >= $maxScanner) {
-        throw new Exception("Maximum worker limit reached ($maxScanner). Cannot spawn more.");
+    if ($activeWorkers >= $maxWorkers) {
+        throw new Exception("Maximum $role worker limit reached ($maxWorkers). Cannot spawn more.");
     }
 
     // 2. Identify Node Path
@@ -32,29 +35,30 @@ try {
     }
 
     // 3. Resolve Script Path
-    $workerScript = realpath(__DIR__ . '/../../worker/index.js');
-    if (!$workerScript) throw new Exception("Worker script not found.");
+    $scriptFile = ($role === 'exporter') ? 'export_worker.js' : 'index.js';
+    $workerScript = realpath(__DIR__ . "/../../worker/$scriptFile");
+    if (!$workerScript) throw new Exception("Worker script not found: $scriptFile");
 
     // 4. Spawn Process (Platform Specific)
+    $logFile = ($role === 'exporter') ? 'export_worker.log' : 'worker.log';
+    $logPath = realpath(__DIR__ . '/../../logs') . '/' . $logFile;
+    
     $cmd = "";
     if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
         // Windows: use 'start' to run in background without waiting
-        // We use /B to hide the window and redirect output to safety log
-        $logPath = realpath(__DIR__ . '/../../logs') . '/cron-scanner.log';
         $cmd = "start /B \"\" \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1";
         pclose(popen($cmd, "r"));
     } else {
         // Linux: use '&!' or nohup
-        $logPath = __DIR__ . '/../../logs/cron-scanner.log';
         $cmd = "nohup \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1 &";
         exec($cmd);
     }
 
     echo json_encode([
         'success' => true, 
-        'message' => "Spawn signal sent to background. A new worker instance should appear shortly.",
-        'active_before' => $activeScanners,
-        'limit' => $maxScanner
+        'message' => "Spawn signal sent for $role worker. A new instance should appear shortly.",
+        'active_before' => $activeWorkers,
+        'limit' => $maxWorkers
     ]);
 
 } catch (Exception $e) {

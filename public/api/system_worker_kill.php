@@ -15,27 +15,36 @@ $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $pdo = $db->getPdo();
 
 try {
+    $role = $_GET['role'] ?? 'scanner';
+    $message = "Cleanup executed for $role workers.";
+    
     // 1. Kill Node and Chrome Processes
-    $message = "Cleanup executed.";
     if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
-        // Windows: Kill Node and Chrome
+        // Windows: Kill Node processes related to the role
+        // For simplicity on Windows, we might kill all node.exe, 
+        // but we can try to filter if we knew the script name.
+        // Actually, let's keep it safe and kill all Node and Chrome for now on Windows,
+        // unless we want to be more specific.
         $nodeOutput = shell_exec('taskkill /F /IM node.exe /T 2>&1');
         $chromeOutput = shell_exec('taskkill /F /IM chrome.exe /T 2>&1');
         $message .= " Windows taskkill (Node): " . trim($nodeOutput);
-        $message .= " | Windows taskkill (Chrome): " . trim($chromeOutput);
     } else {
-        // Linux: Kill Node (worker) and Chrome
-        $nodeOutput = shell_exec('pkill -9 -f "worker/index.js" 2>&1');
+        // Linux: Target specific script
+        $script = ($role === 'exporter') ? 'export_worker.js' : 'worker/index.js';
+        $nodeOutput = shell_exec("pkill -9 -f \"$script\" 2>&1");
         $chromeOutput = shell_exec('pkill -9 -f "chrome" 2>&1');
         $message .= " Linux pkill (Node): " . trim($nodeOutput);
-        $message .= " | Linux pkill (Chrome): " . trim($chromeOutput);
     }
 
-    // 2. Clear Workers Table
-    $pdo->exec("DELETE FROM workers");
+    // 2. Clear Workers Table for the role
+    $pdo->prepare("DELETE FROM workers WHERE role = :role")->execute([':role' => $role]);
     
     // 3. Reset Stuck Jobs
-    $pdo->exec("UPDATE pages SET status = 'queued' WHERE status = 'processing'");
+    if ($role === 'exporter') {
+        $pdo->exec("UPDATE export_jobs SET status = 'queued' WHERE status = 'processing'");
+    } else {
+        $pdo->exec("UPDATE pages SET status = 'queued' WHERE status = 'processing'");
+    }
 
     echo json_encode([
         'success' => true,

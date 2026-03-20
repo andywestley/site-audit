@@ -23,7 +23,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
 
     <div class="row mb-4">
         <div class="col-12">
-            <div class="card border-0 shadow-sm bg-primary text-white">
+            <div class="card border-0 shadow-sm bg-dark text-white">
                 <div class="card-body p-4">
                     <div class="d-flex align-items-center">
                         <div class="bg-white bg-opacity-25 rounded-circle p-2 me-3">
@@ -40,39 +40,37 @@ require_once __DIR__ . '/../includes/header.php'; ?>
     </div>
     
     <div class="row mb-4">
-        <!-- 1. Exporter Status -->
-        <div class="col-md-4 mb-3">
-            <div class="card h-100 border-0 shadow-sm">
-                <div class="card-header bg-white py-3">
-                    <h5 class="mb-0 fw-bold"><i class="bi bi-cpu me-2"></i>Worker Instance</h5>
-                </div>
-                <div class="card-body" id="exporterStatusContainer">
-                    <div class="text-center py-4 text-muted">
-                        <div class="spinner-border spinner-border-sm me-2" role="status"></div>
-                        Checking worker...
+        <!-- 1. Active Workers (Full Width) -->
+        <div class="col-12 mb-3">
+            <div class="card text-white bg-dark mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Active Export Worker Instances</span>
+                    <div class="d-flex align-items-center gap-3">
+                        <a href="/admin_logs.php?log=export" class="btn btn-sm btn-outline-light" style="font-size: 0.7em;">Logs</a>
+                        <button class="btn btn-sm btn-outline-success" onclick="ExportMonitor.spawnWorker()" style="font-size: 0.7em;">Spawn Worker</button>
+                        <span id="workerCountBadge" class="badge bg-light text-dark">- / -</span>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <!-- 2. Queue Depth -->
-        <div class="col-md-4 mb-3">
-            <div class="card h-100 border-0 shadow-sm bg-dark text-white">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="text-uppercase opacity-50 small fw-bold mb-2">Queue Depth</h6>
-                    <h1 class="display-4 fw-bold mb-0" id="exportQueueCount">-</h1>
-                    <p class="small opacity-75 mb-0">Jobs waiting for pickup</p>
+                <div class="card-body p-0" style="max-height: 300px; overflow-y: auto;">
+                    <ul class="list-group list-group-flush" id="activeWorkersList">
+                        <li class="list-group-item bg-transparent text-white border-secondary py-3 text-center">Loading workers...</li>
+                    </ul>
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- 3. Success Rate (Calculated from last 50) -->
-        <div class="col-md-4 mb-3">
-            <div class="card h-100 border-0 shadow-sm">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="text-uppercase text-muted small fw-bold mb-2">Job Success Rate</h6>
-                    <h1 class="display-4 fw-bold mb-0" id="exportSuccessRate">-</h1>
-                    <p class="small text-muted mb-0">Last 50 attempts</p>
+    <div class="row mb-4">
+        <!-- 2. Queue Depth Card -->
+        <div class="col-md-6 mb-3 mx-auto">
+            <div class="card text-white bg-primary mb-3 h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Queue Depth</span>
+                    <button class="btn btn-outline-light btn-sm" onclick="ExportMonitor.killWorkers()" id="killBtn" style="font-size: 0.7em;">Kill All Exporters</button>
+                </div>
+                <div class="card-body text-center">
+                    <h1 class="card-title display-4" id="exportQueueCount">-</h1>
+                    <p class="card-text small">Jobs waiting in database</p>
                 </div>
             </div>
         </div>
