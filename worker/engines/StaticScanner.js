@@ -8,6 +8,8 @@ const AXE_CONFIG = {
     runOnly: {
         type: 'tag',
         values: [
+            'wcag2a', 'wcag2aa', 'wcag2aaa',
+            'wcag21a', 'wcag21aa',
             'wcag22a', 'wcag22aa', 'wcag22aaa',
             'best-practice', 'section508', 'cat.aria'
         ]
@@ -39,6 +41,18 @@ class StaticScanner {
         }
 
         const results = await page.evaluate(async (config, context) => {
+            // Filter out unknown rules to avoid crashes (e.g. if axe version is older than config)
+            const availableRules = axe.getRules().map(r => r.ruleId);
+            const verifiedRules = {};
+            if (config.rules) {
+                for (const [ruleId, ruleConfig] of Object.entries(config.rules)) {
+                    if (availableRules.includes(ruleId)) {
+                        verifiedRules[ruleId] = ruleConfig;
+                    }
+                }
+            }
+            config.rules = verifiedRules;
+
             const axeResults = await axe.run(context || document, config);
             
             // Post-process to get bounding boxes
@@ -91,11 +105,8 @@ class StaticScanner {
                         }
                     }
 
-                    // Filter tags to only keep WCAG 2.2 or non-WCAG tags (like best-practice)
-                    const filteredTags = v.tags.filter(tag => {
-                        if (tag.startsWith('wcag2') && !tag.startsWith('wcag22')) return false;
-                        return true;
-                    });
+                    // Keep all WCAG tags for internal scoring as they make up the 2.2 standard
+                    const filteredTags = v.tags;
 
                     issues.push({
                         code: v.id,

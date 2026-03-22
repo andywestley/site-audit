@@ -30,7 +30,21 @@ class JsDomScanner {
             const axeCoreInstance = require('axe-core');
 
             // Configure Axe for JSDOM
+            const availableRules = axeCoreInstance.getRules().map(r => r.ruleId);
             const jsdomConfig = { ...StaticScanner.AXE_CONFIG };
+            
+            // Filter out unknown rules 
+            const verifiedRules = {};
+            if (jsdomConfig.rules) {
+                for (const [ruleId, ruleConfig] of Object.entries(jsdomConfig.rules)) {
+                    if (availableRules.includes(ruleId)) {
+                        verifiedRules[ruleId] = ruleConfig;
+                    }
+                }
+            }
+            jsdomConfig.rules = verifiedRules;
+            
+            // Always disable color-contrast in JSDOM as it requires layout
             jsdomConfig.rules['color-contrast'] = { enabled: false };
 
             if (options.scanLog) options.scanLog.push(`Running Axe Analysis inside JSDOM...`);

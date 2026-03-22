@@ -135,9 +135,15 @@ try {
                 $tags = explode(',', $v['wcag_criteria'] ?? '');
                 foreach ($tags as $t) {
                     $t = trim($t);
-                    if (isset($tagCounts[$t . '_total'])) {
-                        $tagCounts[$t . '_total'] += $v['instance_count'];
-                        $tagCounts[$t . '_unique']++;
+                    // Canonicalize older tags to 2.2 for summary reporting (since 2.2 is a superset)
+                    $canonical = $t;
+                    if (preg_match('/^wcag2[01](a+)$/', $t, $m)) {
+                        $canonical = 'wcag22' . $m[1];
+                    }
+                    
+                    if (isset($tagCounts[$canonical . '_total'])) {
+                        $tagCounts[$canonical . '_total'] += $v['instance_count'];
+                        $tagCounts[$canonical . '_unique']++;
                     }
                 }
             }
