@@ -115,7 +115,20 @@ class JourneyScanner {
                     // 1. Axe Scan
                     await page.evaluate(axeCore.source);
                     let cfg = StaticScanner.AXE_CONFIG;
-                    const axeResults = await page.evaluate(async (cfg) => await axe.run(document, cfg), cfg);
+                    const axeResults = await page.evaluate(async (config) => {
+                        // Filter out unknown rules to avoid crashes
+                        const availableRules = axe.getRules().map(r => r.ruleId);
+                        const verifiedRules = {};
+                        if (config.rules) {
+                            for (const [ruleId, ruleConfig] of Object.entries(config.rules)) {
+                                if (availableRules.includes(ruleId)) {
+                                    verifiedRules[ruleId] = ruleConfig;
+                                }
+                            }
+                        }
+                        config.rules = verifiedRules;
+                        return await axe.run(document, config);
+                    }, cfg);
                     const axeIssues = StaticScanner.processResults(axeResults);
 
                     // 2. Heuristic Scan
@@ -175,7 +188,20 @@ class JourneyScanner {
             // 1. Axe Scan
             await page.evaluate(axeCore.source);
             let cfg = StaticScanner.AXE_CONFIG;
-            const axeResults = await page.evaluate(async (cfg) => await axe.run(document, cfg), cfg);
+            const axeResults = await page.evaluate(async (config) => {
+                // Filter out unknown rules to avoid crashes
+                const availableRules = axe.getRules().map(r => r.ruleId);
+                const verifiedRules = {};
+                if (config.rules) {
+                    for (const [ruleId, ruleConfig] of Object.entries(config.rules)) {
+                        if (availableRules.includes(ruleId)) {
+                            verifiedRules[ruleId] = ruleConfig;
+                        }
+                    }
+                }
+                config.rules = verifiedRules;
+                return await axe.run(document, config);
+            }, cfg);
             const axeIssues = StaticScanner.processResults(axeResults);
 
             // 2. Heuristic Scan
