@@ -199,8 +199,9 @@ The tool employs a seven-engine approach ("SevenCore") to ensure comprehensive c
 *   **Goal**: Benchmark page load speed, SEO readiness, and general web vitals as a complement to accessibility.
 
 #### 5. Social & Metadata (Context)
-*   **Method**: Scrapes OpenGraph, Twitter Cards, and schema markup.
-*   **Goal**: Ensures the page is represented clearly and accessibly when shared externally.
+*   **Method**: Advanced validation of Open Graph, Twitter Cards, Schema markup (JSON-LD), and SEO metadata.
+*   **Technique**: Scans for 12+ critical factors including canonical URL consistency, absolute URL enforcement for social media images, accessibility (`og:image:alt`), valid Twitter card types, robots visibility (`noindex`), and branding components (favicons, mobile touch icons, and web manifests).
+*   **Goal**: Ensure the page is represented clearly, securely, and accessibly when shared on social platforms or discovered by search engines.
 
 #### 6. Content Complexity Analysis (Language)
 *   **Method**: Extracts readable text from key semantic regions of the page, ignoring boilerplate and navigation.

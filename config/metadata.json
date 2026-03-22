@@ -36,6 +36,30 @@
             "help": "Define the language and territory of your content using `<meta property=\"og:locale\" content=\"en_US\">`.",
             "wcag": "best-practice"
         },
+        "og-missing-sitename": {
+            "label": "Missing OG Site Name",
+            "desc": "Open Graph site name tag is missing.",
+            "help": "Add `<meta property=\"og:site_name\" content=\"Your Site Name\">` to provide context about which site the content belongs to.",
+            "wcag": "best-practice"
+        },
+        "og-missing-alt": {
+            "label": "Missing OG Image Alt",
+            "desc": "Open Graph image alt text is missing.",
+            "help": "Add `<meta property=\"og:image:alt\" content=\"Description of image\">` to make your social previews accessible to screen reader users.",
+            "wcag": "best-practice"
+        },
+        "og-relative-url": {
+            "label": "Relative OG URL",
+            "desc": "Open Graph URL or Image is relative instead of absolute.",
+            "help": "Use absolute URLs (starting with `https://`) for all Open Graph tags to ensure they work across all social platforms.",
+            "wcag": "best-practice"
+        },
+        "og-canonical-mismatch": {
+            "label": "OG/Canonical Mismatch",
+            "desc": "Open Graph URL does not match the page's canonical URL.",
+            "help": "Ensure `og:url` matches `<link rel=\"canonical\">` to prevent fragmented social sharing metrics.",
+            "wcag": "best-practice"
+        },
         "og-title-length": {
             "label": "OG Title Too Long",
             "desc": "Open Graph title exceeds recommended 90 character limit.",
@@ -102,6 +126,18 @@
             "help": "Add `<meta name=\"twitter:image\" content=\"https://example.com/image.jpg\">` to ensure an image is displayed alongside your tweet.",
             "wcag": "best-practice"
         },
+        "tw-relative-url": {
+            "label": "Relative Twitter URL",
+            "desc": "Twitter image URL is relative instead of absolute.",
+            "help": "Twitter requires absolute URLs for card images. Update `twitter:image` to a full URL.",
+            "wcag": "best-practice"
+        },
+        "tw-invalid-card": {
+            "label": "Invalid Twitter Card",
+            "desc": "Twitter Card type is invalid or misspelled.",
+            "help": "Use a valid Twitter Card type: `summary`, `summary_large_image`, `app`, or `player`.",
+            "wcag": "best-practice"
+        },
         "tw-title-length": {
             "label": "Twitter Title Too Long",
             "desc": "Twitter title exceeds recommended 70 character limit.",
@@ -125,6 +161,42 @@
             "desc": "No Structured Data (JSON-LD or Schema.org) detected on page.",
             "help": "Implement JSON-LD script blocks or HTML microdata (Schema.org) to help search engines understand your content entities and qualify for rich snippets.",
             "wcag": "seo"
+        },
+        "seo-robots-noindex": {
+            "label": "Robots NoIndex/NoFollow",
+            "desc": "Page is restricted from search engines via robots meta tag.",
+            "help": "Ensure `noindex` or `nofollow` in your robots tag is intentional, as it prevents this page from appearing in search results.",
+            "wcag": "seo"
+        },
+        "seo-missing-theme-color": {
+            "label": "Missing Theme Color",
+            "desc": "No theme-color meta tag detected.",
+            "help": "Add `<meta name=\"theme-color\" content=\"#HEXCODE\">` to brand the browser UI on mobile devices.",
+            "wcag": "best-practice"
+        },
+        "seo-missing-favicon": {
+            "label": "Missing Favicon",
+            "desc": "No favicon link tag detected.",
+            "help": "Add a `<link rel=\"icon\" ...>` tag to provide a recognizable icon for browser tabs and bookmarks.",
+            "wcag": "best-practice"
+        },
+        "seo-missing-touch-icon": {
+            "label": "Missing Apple Touch Icon",
+            "desc": "No apple-touch-icon detected.",
+            "help": "Add `<link rel=\"apple-touch-icon\" ...>` for a high-quality icon when users add your site to their mobile home screen.",
+            "wcag": "best-practice"
+        },
+        "seo-missing-manifest": {
+            "label": "Missing Manifest",
+            "desc": "No Web App Manifest link tag detected.",
+            "help": "Add `<link rel=\"manifest\" href=\"/manifest.json\">` to support modern PWA features and better mobile integration.",
+            "wcag": "best-practice"
+        },
+        "seo-lang-mismatch": {
+            "label": "Metadata Language Mismatch",
+            "desc": "Open Graph locale does not align with the HTML lang attribute.",
+            "help": "Ensure `og:locale` (e.g., en_US) matches the primary language defined in `<html lang=\"...\">`.",
+            "wcag": "best-practice"
         }
     }
 }

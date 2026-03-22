@@ -34,6 +34,7 @@ class OpenGraphScanner {
                     og_site_name: getMeta('og:site_name'),
                     og_image: getMeta('og:image'),
                     og_locale: getMeta('og:locale'),
+                    og_image_alt: getMeta('og:image:alt'),
                     
                     twitter_card: getMeta('twitter:card'),
                     twitter_site: getMeta('twitter:site'),
@@ -47,7 +48,15 @@ class OpenGraphScanner {
                     keywords: getMeta('keywords'),
                     robots: getMeta('robots'),
                     description: getMeta('description'),
+                    theme_color: getMeta('theme_color'),
                     title: document.title,
+                    lang: document.documentElement.getAttribute('lang'),
+
+                    // Link tags
+                    canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href'),
+                    favicon: document.querySelector('link[rel="icon"], link[rel="shortcut icon"]')?.getAttribute('href'),
+                    apple_touch_icon: document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href'),
+                    manifest: document.querySelector('link[rel="manifest"]')?.getAttribute('href'),
 
                     // Structured Data Detection
                     has_json_ld: !!document.querySelector('script[type="application/ld+json"]'),
@@ -136,6 +145,51 @@ class OpenGraphScanner {
                     context: `${metadata.twitter_description} ||| Twitter description exceeds recommended 200 character limit. ||| ${JSON.stringify({limit: 200})}`
                 });
             }
+
+            // Relative URL Checks
+            const isRelative = (val) => val && !val.startsWith('http') && !val.startsWith('//');
+            if (isRelative(metadata.og_url)) {
+                issues.push({ code: 'og-relative-url', message: 'Open Graph URL (og:url) should be an absolute URL.', type: 'error' });
+            }
+            if (isRelative(metadata.og_image)) {
+                issues.push({ code: 'og-relative-url', message: 'Open Graph image (og:image) should be an absolute URL.', type: 'error' });
+            }
+            if (isRelative(metadata.twitter_image)) {
+                issues.push({ code: 'tw-relative-url', message: 'Twitter image (twitter:image) should be an absolute URL.', type: 'error' });
+            }
+
+            // Canonical Consistency
+            if (metadata.og_url && metadata.canonical && metadata.og_url !== metadata.canonical) {
+                issues.push({ code: 'og-canonical-mismatch', message: 'Open Graph URL does not match canonical link.', type: 'warning' });
+            }
+
+            // Twitter Card Type Validation
+            const validTwitterCards = ['summary', 'summary_large_image', 'app', 'player'];
+            if (metadata.twitter_card && !validTwitterCards.includes(metadata.twitter_card)) {
+                issues.push({ code: 'tw-invalid-card', message: `Invalid Twitter Card type: ${metadata.twitter_card}.`, type: 'error' });
+            }
+
+            // Robots Visibility
+            if (metadata.robots && (metadata.robots.includes('noindex') || metadata.robots.includes('nofollow'))) {
+                issues.push({ code: 'seo-robots-noindex', message: `Page visibility is restricted by robots meta tag: ${metadata.robots}.`, type: 'warning' });
+            }
+
+            // Language Alignment
+            if (metadata.og_locale && metadata.lang) {
+                const ogLang = metadata.og_locale.split(/[-_]/)[0].toLowerCase();
+                const htmlLang = metadata.lang.split(/[-_]/)[0].toLowerCase();
+                if (ogLang !== htmlLang) {
+                    issues.push({ code: 'seo-lang-mismatch', message: `Open Graph locale (${metadata.og_locale}) does not align with HTML lang (${metadata.lang}).`, type: 'warning' });
+                }
+            }
+
+            // Missing branding & accessibility components
+            if (!metadata.og_site_name) issues.push({ code: 'og-missing-sitename', message: 'Missing Open Graph site name (og:site_name).', type: 'info' });
+            if (!metadata.og_image_alt && metadata.og_image) issues.push({ code: 'og-missing-alt', message: 'Missing Open Graph image alt text (og:image:alt).', type: 'info' });
+            if (!metadata.theme_color) issues.push({ code: 'seo-missing-theme-color', message: 'Missing theme-color meta tag for mobile branding.', type: 'info' });
+            if (!metadata.favicon) issues.push({ code: 'seo-missing-favicon', message: 'No favicon detected.', type: 'warning' });
+            if (!metadata.apple_touch_icon) issues.push({ code: 'seo-missing-touch-icon', message: 'Missing apple-touch-icon for mobile devices.', type: 'info' });
+            if (!metadata.manifest) issues.push({ code: 'seo-missing-manifest', message: 'Missing Web App Manifest (manifest.json).', type: 'info' });
 
             // Security check
             const mediaUrl = metadata.og_image || metadata.twitter_image || '';

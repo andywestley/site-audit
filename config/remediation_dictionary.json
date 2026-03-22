@@ -1653,6 +1653,103 @@
                     "url": "https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data"
                 }
             ]
+        },
+        "og-missing-sitename": {
+            "description": "Ensure og:site_name is present in metadata",
+            "impact": "Without a site name, social platforms may display just the URL or an inconsistent brand name, reducing brand recognition when content is shared.",
+            "remediation": "Add <meta property=\"og:site_name\" content=\"Your Brand Name\"> to the <head> section.",
+            "references": [
+                {
+                    "title": "Open Graph Protocol",
+                    "url": "https://ogp.me/#optional"
+                }
+            ]
+        },
+        "og-missing-alt": {
+            "description": "Provide alt text for Open Graph images",
+            "impact": "Users who are blind or low vision won't know what is in the thumbnail image of a social post, missing out on important context and engagement.",
+            "remediation": "Add <meta property=\"og:image:alt\" content=\"A descriptive summary of the image content\"> linked to your og:image.",
+            "references": [
+                {
+                    "title": "Open Graph - Image Alt",
+                    "url": "https://ogp.me/#structured"
+                }
+            ]
+        },
+        "og-relative-url": {
+            "description": "Use absolute URLs for Open Graph tags",
+            "impact": "Relative URLs often fail to load correctly on social media crawlers (Facebook, LinkedIn, etc.), resulting in broken images or generic previews.",
+            "remediation": "Update all og:image and og:url tags to use full absolute URLs starting with https://.",
+            "references": []
+        },
+        "tw-relative-url": {
+            "description": "Use absolute URLs for Twitter Card images",
+            "impact": "Twitter requires absolute URLs for card images. Relative paths will result in the image being ignored, leaving the card with text only.",
+            "remediation": "Update the twitter:image tag to use a full absolute URL.",
+            "references": [
+                {
+                    "title": "Twitter Cards - Troubleshooting",
+                    "url": "https://developer.x.com/en/docs/twitter-for-websites/cards/guides/troubleshooting-cards"
+                }
+            ]
+        },
+        "og-canonical-mismatch": {
+            "description": "Align og:url with the canonical link",
+            "impact": "Mismatches can split social sharing counts and engagement metrics between different versions of the same URL, and confuse search engine crawlers.",
+            "remediation": "Ensure that the value of <meta property=\"og:url\"> exactly matches the href of <link rel=\"canonical\">.",
+            "references": []
+        },
+        "tw-invalid-card": {
+            "description": "Use a valid Twitter Card type",
+            "impact": "Invalid card types cause the preview to fall back to a generic summary or fail entirely, missing the opportunity for a high-impact visual card.",
+            "remediation": "Change the content of twitter:card to one of the approved types: summary, summary_large_image, app, or player.",
+            "references": [
+                {
+                    "title": "Twitter Cards - Card Types",
+                    "url": "https://developer.x.com/en/docs/twitter-for-websites/cards/overview/abouts-cards"
+                }
+            ]
+        },
+        "seo-robots-noindex": {
+            "description": "Review robots meta tag restrictions",
+            "impact": "The 'noindex' or 'nofollow' directives prevent search engines from indexing the page or following its links, which is critical if the page is intended to be public.",
+            "remediation": "Check the <meta name=\"robots\"> tag. If the page should be public, change 'noindex' to 'index' or remove the tag.",
+            "references": []
+        },
+        "seo-missing-theme-color": {
+            "description": "Add theme-color for mobile branding",
+            "impact": "The absence of a theme color misses an opportunity for a polished, app-like experience in mobile browsers where the UI adopts your brand color.",
+            "remediation": "Add <meta name=\"theme-color\" content=\"#你的颜色代码\"> to your document <head>.",
+            "references": []
+        },
+        "seo-missing-favicon": {
+            "description": "Ensure a favicon is defined",
+            "impact": "Tabs without favicons are harder for users to identify when multiple windows are open, and bookmarks look generic and unbranded.",
+            "remediation": "Add <link rel=\"icon\" href=\"/favicon.ico\" type=\"image/x-icon\"> to the <head>.",
+            "references": []
+        },
+        "seo-missing-touch-icon": {
+            "description": "Add apple-touch-icon for mobile shortcuts",
+            "impact": "When users save your site to their home screen, a missing touch icon results in a generic screenshot of the page instead of a clean, high-resolution app icon.",
+            "remediation": "Add <link rel=\"apple-touch-icon\" href=\"/path/to/icon.png\"> (180x180 suggested) to the <head>.",
+            "references": []
+        },
+        "seo-missing-manifest": {
+            "description": "Link to a Web App Manifest",
+            "impact": "Missing a manifest prevents your site from being recognized as a Progressive Web App (PWA) and limits its mobile integration capabilities.",
+            "remediation": "Create a manifest.json file and link it using <link rel=\"manifest\" href=\"/manifest.json\">.",
+            "references": [
+                {
+                    "title": "Web App Manifests",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/Manifest"
+                }
+            ]
+        },
+        "seo-lang-mismatch": {
+            "description": "Align metadata locale with HTML language",
+            "impact": "Inconsistencies between the declared HTML language and social metadata locale can confuse crawlers about the primary audience for the content.",
+            "remediation": "Ensure the language code in <meta property=\"og:locale\"> (e.g., 'en') matches the <html lang=\"en\"> attribute.",
+            "references": []
         }
     },
     "content": {
@@ -2292,6 +2389,6 @@
                     "url": "https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html"
                 }
             ]
-        }
+           }
     }
 }
