@@ -165,6 +165,21 @@ class ViolationRepository {
         return $this->getEngineViolations($siteId, 'content', $wcagFilter, $sort, $dir);
     }
 
+    /**
+     * Helper to route engine-specific violation requests.
+     */
+    public function getViolationsBySource(int $siteId, string $source): array {
+        switch ($source) {
+            case 'static':    return $this->getStaticViolations($siteId);
+            case 'heuristic': return $this->getHeuristicViolations($siteId);
+            case 'journey':   return $this->getJourneyViolations($siteId);
+            case 'insights':  return $this->getInsightsViolations($siteId);
+            case 'metadata':  return $this->getMetadataViolations($siteId);
+            case 'content':   return $this->getContentViolations($siteId);
+            default:          return [];
+        }
+    }
+
     private function getEngineViolations(int $siteId, string $engine, $wcagFilter, string $sort, string $dir): array {
         $params = [$siteId];
         $filterClause = "";
