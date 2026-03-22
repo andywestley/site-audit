@@ -142,7 +142,7 @@ try {
                     }
                     
                     if (isset($tagCounts[$canonical . '_total'])) {
-                        $tagCounts[$canonical . '_total'] += $v['instance_count'];
+                        $tagCounts[$canonical . '_total'] += $v['total_count'];
                         $tagCounts[$canonical . '_unique']++;
                     }
                 }

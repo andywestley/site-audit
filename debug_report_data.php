@@ -4,10 +4,12 @@
  */
 require_once __DIR__ . '/public/includes/init.php';
 
-use App\Report\ReportRepository;
+use App\ReportRepository;
 use App\ScoringService;
+use App\Database;
 
-$repo = new ReportRepository($db, new ScoringService($db));
+$db = new Database(__DIR__ . '/db/database.sqlite');
+$repo = new ReportRepository($db);
 
 // Pick a site (e.g., ID 1)
 $siteId = 1;
@@ -37,7 +39,7 @@ foreach ($allVio as $v) {
     foreach ($tags as $t) {
         $t = trim($t);
         if (isset($tagCounts[$t . '_total'])) {
-            $tagCounts[$t . '_total'] += $v['instance_count'];
+            $tagCounts[$t . '_total'] += $v['total_count'];
             $tagCounts[$t . '_unique']++;
         }
     }
