@@ -8,6 +8,7 @@ namespace App;
 
 use PhpOffice\PhpWord\PhpWord;
 use PhpOffice\PhpWord\IOFactory;
+use PhpOffice\PhpWord\TemplateProcessor;
 use PhpOffice\PhpWord\Shared\Converter;
 use PhpOffice\PhpWord\Style\Table;
 
@@ -30,6 +31,14 @@ class WordRenderer {
      * Render a DOCX report based on type and data.
      */
     public function render(string $type, array $data, string $outputPath): void {
+        $templatePath = __DIR__ . "/../templates/report_{$type}.docx";
+        
+        if (file_exists($templatePath)) {
+            $this->renderViaTemplate($templatePath, $data, $outputPath);
+            return;
+        }
+
+        // Fallback to programmatic rendering
         $section = $this->phpWord->addSection();
 
         // Footer with Page Numbers
@@ -38,8 +47,8 @@ class WordRenderer {
 
         // Title
         $section->addTitle($data['site_name'] . " - Audit Report", 1);
-        $section->addText("Generated on: " . $data['date']);
-        $section->addText("Audit Target: " . $data['audit_target']);
+        $section->addText("Generated on: " . ($data['date'] ?? date('Y-m-d')));
+        $section->addText("Audit Target: " . ($data['audit_target'] ?? 'N/A'));
         $section->addTextBreak(2);
 
         // Table of Contents
@@ -63,6 +72,108 @@ class WordRenderer {
 
         $objWriter = IOFactory::createWriter($this->phpWord, 'Word2007');
         $objWriter->save($outputPath);
+    }
+
+    /**
+     * Render using a Word template (.docx) with placeholders.
+     */
+    private function renderViaTemplate(string $templatePath, array $data, string $outputPath): void {
+        $template = new TemplateProcessor($templatePath);
+        $availableVars = $template->getVariables();
+
+        // Helper to safely set value
+        $set = function($key, $val) use ($template, $availableVars) {
+            if (in_array($key, $availableVars)) {
+                $template->setValue($key, $val);
+            }
+        };
+
+        // 1. Basic Site Metadata
+        $set('site_name', $data['site_name'] ?? 'N/A');
+        $set('date', $data['date'] ?? date('Y-m-d'));
+        $set('audit_target', $data['audit_target'] ?? 'N/A');
+        $set('health_score', ($data['health_score'] ?? 0) . '%');
+        $set('total_issues', $data['total_issues'] ?? 0);
+        $set('total_unique_issues', $data['total_unique_issues'] ?? 0);
+        $set('pages_scanned', $data['pages_scanned'] ?? 0);
+
+        // 2. WCAG Summaries
+        $set('count_a', $data['count_a'] ?? 0);
+        $set('count_aa', $data['count_aa'] ?? 0);
+        $set('count_aaa', $data['count_aaa'] ?? 0);
+        $set('unique_a', $data['unique_a'] ?? 0);
+        $set('unique_aa', $data['unique_aa'] ?? 0);
+        $set('unique_aaa', $data['unique_aaa'] ?? 0);
+
+        // 3. WCAG Granular Tags
+        $set('wcag22a_total', $data['wcag22a_total'] ?? 0);
+        $set('wcag22aa_total', $data['wcag22aa_total'] ?? 0);
+        $set('wcag22aaa_total', $data['wcag22aaa_total'] ?? 0);
+        $set('wcag22a_unique', $data['wcag22a_unique'] ?? 0);
+        $set('wcag22aa_unique', $data['wcag22aa_unique'] ?? 0);
+        $set('wcag22aaa_unique', $data['wcag22aaa_unique'] ?? 0);
+
+        // 4. WCAG 3.0 Preview
+        $set('wcag3_avg_score', $data['wcag3_avg_score'] ?? 0);
+        $set('wcag3_status', $data['wcag3_status'] ?? 'N/A');
+        $set('wcag3_is_bronze', ($data['wcag3_is_bronze'] ?? false) ? 'Yes' : 'No');
+
+        // 5. Repeating Table: Top Priority Issues
+        if (!empty($data['top_issues']) && in_array('i_message', $availableVars)) {
+            $issueValues = [];
+            foreach ($data['top_issues'] as $i) {
+                $issueValues[] = [
+                    'i_message' => $i['message'],
+                    'i_code'    => $i['code'],
+                    'i_level'   => $i['level'] ?? 'N/A',
+                    'i_pages'   => $i['page_count'] ?? 0,
+                    'i_total'   => $i['total_count'] ?? 0
+                ];
+            }
+            try {
+                $template->cloneRowAndSetValues('i_message', $issueValues);
+            } catch (\Exception $e) {
+                // Silently skip if template structure is broken for this row
+            }
+        }
+
+        // 6. Repeating Table: Page Inventory
+        if (!empty($data['pages']) && in_array('p_url', $availableVars)) {
+            $pageValues = [];
+            foreach ($data['pages'] as $p) {
+                $pageValues[] = [
+                    'p_url'       => $p['url'],
+                    'p_issues'    => $p['total_count'] ?? 0,
+                    'p_resonance' => ($p['resonance'] ?? 0) . '%'
+                ];
+            }
+            try {
+                $template->cloneRowAndSetValues('p_url', $pageValues);
+            } catch (\Exception $e) {
+                // Silently skip
+            }
+        }
+
+        // 7. Repeating Table: Engine/Scan Quality Summary
+        if (!empty($data['engine_summary']) && in_array('e_label', $availableVars)) {
+            $engineValues = [];
+            foreach ($data['engine_summary'] as $e) {
+                $engineValues[] = [
+                    'e_label'    => $e['e_label'],
+                    'e_unique'   => $e['e_unique'] ?? 0,
+                    'e_total'    => $e['e_total'] ?? 0,
+                    'e_coverage' => $e['e_coverage'] ?? 'N/A',
+                    'e_score'    => ($e['e_score'] ?? 0) . '%'
+                ];
+            }
+            try {
+                $template->cloneRowAndSetValues('e_label', $engineValues);
+            } catch (\Exception $e) {
+                // Silently skip
+            }
+        }
+
+        $template->saveAs($outputPath);
     }
 
     private function renderOverview($section, $data) {

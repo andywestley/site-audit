@@ -68,8 +68,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         
         $phpPath = trim($_POST['php_binary_path'] ?? '');
         $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('php_binary_path', ?)")->execute([$phpPath]);
-
         $success = "Worker settings updated.";
+    } elseif ($action === 'validate_template') {
+        $templateName = $_POST['template_name'] ?? '';
+        $type = $_POST['template_type'] ?? 'overview';
+        $path = __DIR__ . '/../../templates/' . $templateName;
+        
+        if (file_exists($path)) {
+            try {
+                $processor = new \PhpOffice\PhpWord\TemplateProcessor($path);
+                $found = $processor->getVariables();
+                
+                // Master list of required placeholders from DOCX_TEMPLATE_GUIDE.md
+                $required = [
+                    'site_name', 'date', 'audit_target', 'health_score', 'total_issues', 
+                    'total_unique_issues', 'pages_scanned', 'count_a', 'count_aa', 'count_aaa',
+                    'unique_a', 'unique_aa', 'unique_aaa', 'wcag22a_total', 'wcag22aa_total', 
+                    'wcag22aaa_total', 'wcag22a_unique', 'wcag22aa_unique', 'wcag22aaa_unique',
+                    'wcag3_avg_score', 'wcag3_status', 'wcag3_is_bronze'
+                ];
+                
+                if ($type === 'overview') {
+                    $required = array_merge($required, ['i_message', 'i_code', 'i_level', 'i_pages', 'i_total', 'p_url', 'p_issues', 'p_resonance', 'e_label', 'e_unique', 'e_total', 'e_coverage', 'e_score']);
+                }
+
+                $missing = array_diff($required, $found);
+                $extra = array_diff($found, $required);
+                
+                $validationResult = [
+                    'name' => $templateName,
+                    'found' => count($found),
+                    'missing' => $missing,
+                    'extra' => $extra
+                ];
+                $success = "Template '$templateName' validated. Results shown below.";
+            } catch (\Exception $e) {
+                $error = "Failed to load template: " . $e->getMessage();
+            }
+        } else {
+            $error = "Template file not found.";
+        }
     } elseif ($action === 'password') {
         // Password Update
         $pw = $_POST['new_password'] ?? '';
@@ -321,6 +359,9 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         </li>
                         <li class="nav-item">
                             <button class="nav-link" id="storage-tab" data-bs-toggle="tab" data-bs-target="#storage" type="button" role="tab"><i class="bi bi-hdd-fill me-1"></i> Storage</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" id="templates-tab" data-bs-toggle="tab" data-bs-target="#templates" type="button" role="tab"><i class="bi bi-file-earmark-word-fill me-1"></i> Audit Templates</button>
                         </li>
                     </ul>
                 </div>
@@ -826,6 +867,111 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                         </table>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+                        
+                        <!-- TAB: AUDIT TEMPLATES -->
+                        <div class="tab-pane fade" id="templates" role="tabpanel">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    <h5>Audit Report Templates</h5>
+                                    <p class="text-muted small mb-0">Manage and validate DOCX templates used for Word export jobs. Templates are located in <code>/templates/*.docx</code>.</p>
+                                </div>
+                                <a href="/DOCX_TEMPLATE_GUIDE.md" target="_blank" class="btn btn-outline-secondary btn-sm"><i class="bi bi-book me-1"></i> View Template Guide</a>
+                            </div>
+                            
+                            <?php if (isset($validationResult)): ?>
+                                <div class="card mb-4 border-<?= empty($validationResult['missing']) ? 'success' : 'warning' ?> shadow-sm">
+                                    <div class="card-header bg-<?= empty($validationResult['missing']) ? 'success' : 'warning' ?> text-white py-2">
+                                        <h6 class="mb-0 small fw-bold"><i class="bi bi-check-circle-fill me-2"></i> Validation Results: <?= htmlspecialchars($validationResult['name']) ?></h6>
+                                    </div>
+                                    <div class="card-body py-3">
+                                        <div class="row text-center mb-3">
+                                            <div class="col-4">
+                                                <div class="h4 mb-0 text-success"><?= $validationResult['found'] ?></div>
+                                                <div class="extra-small text-muted text-uppercase">Placeholders Found</div>
+                                            </div>
+                                            <div class="col-4">
+                                                <div class="h4 mb-0 text-<?= empty($validationResult['missing']) ? 'dark' : 'danger' ?>"><?= count($validationResult['missing']) ?></div>
+                                                <div class="extra-small text-muted text-uppercase">Missing Required</div>
+                                            </div>
+                                            <div class="col-4">
+                                                <div class="h4 mb-0 text-info"><?= count($validationResult['extra']) ?></div>
+                                                <div class="extra-small text-muted text-uppercase">Extra / Custom</div>
+                                            </div>
+                                        </div>
+
+                                        <?php if (!empty($validationResult['missing'])): ?>
+                                            <div class="alert alert-warning py-2 mb-2">
+                                                <h6 class="mb-1 small fw-bold text-dark"><i class="bi bi-exclamation-triangle-fill me-2"></i> Missing Required Placeholders:</h6>
+                                                <div class="extra-small">
+                                                    <?php foreach($validationResult['missing'] as $m) echo "<span class='badge bg-white text-danger border me-1 mb-1' title='This placeholder was not found in the file.'>\${{$m}}</span>"; ?>
+                                                </div>
+                                                <div class="extra-small mt-2 text-muted">Note: Dynamic table rows (e.g. <code>\${i_message}</code>) MUST be inside a table row and correctly formatted as a single string to enable cloning.</div>
+                                            </div>
+                                        <?php else: ?>
+                                            <div class="alert alert-success py-2 mb-2">
+                                                <h6 class="mb-0 small fw-bold text-success"><i class="bi bi-check-all me-2"></i> All required placeholders are present!</h6>
+                                            </div>
+                                        <?php endif; ?>
+
+                                        <?php if (!empty($validationResult['extra'])): ?>
+                                            <div class="mt-2">
+                                                <h6 class="mb-1 small fw-bold text-muted">Extra Placeholders / Unrecognized:</h6>
+                                                <div class="extra-small">
+                                                    <?php foreach($validationResult['extra'] as $e) echo "<span class='badge bg-light text-dark border me-1 mb-1'>\${{$e}}</span>"; ?>
+                                                </div>
+                                            </div>
+                                        <?php endif; ?>
+                                        <div class="mt-2 text-end">
+                                            <button class="btn btn-sm btn-outline-secondary" onclick="this.closest('.card').remove()">Dismiss</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Template Name</th>
+                                            <th>Type Hint</th>
+                                            <th>Size</th>
+                                            <th class="text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php 
+                                            // Using an absolute path to ensure we find the templates correctly
+                                            $tplDir = realpath(__DIR__ . '/../../templates');
+                                            $files = glob("$tplDir/*.docx");
+                                            if (empty($files)):
+                                        ?>
+                                            <tr><td colspan="4" class="text-center py-4 text-muted">No .docx templates found in /templates/.</td></tr>
+                                        <?php else: ?>
+                                            <?php foreach ($files as $f): 
+                                                $name = basename($f);
+                                                $type = str_contains($name, 'overview') ? 'overview' : (str_contains($name, 'engine') ? 'engine' : 'page');
+                                            ?>
+                                                <tr>
+                                                    <td>
+                                                        <div class="fw-bold"><i class="bi bi-file-earmark-word me-2 text-primary"></i><?= htmlspecialchars($name) ?></div>
+                                                    </td>
+                                                    <td><span class="badge bg-light text-dark border"><?= ucfirst($type) ?></span></td>
+                                                    <td class="small text-muted"><?= round(filesize($f) / 1024, 1) ?> KB</td>
+                                                    <td class="text-end">
+                                                        <form method="post" style="display:inline;">
+                                                            <input type="hidden" name="action" value="validate_template">
+                                                            <input type="hidden" name="template_name" value="<?= htmlspecialchars($name) ?>">
+                                                            <input type="hidden" name="template_type" value="<?= $type ?>">
+                                                            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i> Validate</button>
+                                                        </form>
+                                                    </td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        <?php endif; ?>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
 
