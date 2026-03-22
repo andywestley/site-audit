@@ -152,6 +152,13 @@ try {
             $data['count_a'] = $tagCounts['wcag22a_total'] ?? 0;
             $data['count_aa'] = $tagCounts['wcag22aa_total'] ?? 0;
             $data['count_aaa'] = $tagCounts['wcag22aaa_total'] ?? 0;
+            
+            // --- WCAG 3.0 PREVIEW ---
+            $wcag3Data = $repo->scoringService->calculateWcag3Preview($snap);
+            $data['wcag3_preview'] = $wcag3Data;
+            $data['wcag3_avg_score'] = $wcag3Data['average_score'];
+            $data['wcag3_status'] = $wcag3Data['status'];
+            $data['wcag3_is_bronze'] = $wcag3Data['bronze_eligible'];
 
             // --- ALL ENGINE SUMMARY (For Scan Quality Summary Table) ---
             $engines_conf = [

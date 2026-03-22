@@ -156,6 +156,82 @@
             color: var(--text-muted);
         }
 
+        .wcag3-preview {
+            background: #fdfdfe;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .wcag3-preview::before {
+            content: 'EXPERIMENTAL DRAFT';
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #edf2f7;
+            color: #4a5568;
+            font-size: 0.6rem;
+            font-weight: 800;
+            padding: 4px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.05em;
+        }
+
+        .wcag3-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .wcag3-cat {
+            background: #fff;
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid #edf2f7;
+            text-align: center;
+        }
+
+        .wcag3-score {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--info);
+            display: block;
+        }
+
+        .wcag3-cat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .bronze-badge {
+            background: #cd7f32;
+            color: #fff;
+            padding: 1rem 2rem;
+            border-radius: 30px;
+            font-weight: 800;
+            display: inline-block;
+            margin-bottom: 1rem;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .below-bronze {
+            background: #e2e8f0;
+            color: #4a5568;
+            padding: 1rem 2rem;
+            border-radius: 30px;
+            font-weight: 800;
+            display: inline-block;
+            margin-bottom: 2rem;
+            font-family: 'Outfit', sans-serif;
+        }
+
         .footer {
             margin-top: 5rem;
             padding: 3rem;
@@ -212,6 +288,35 @@
             <div class="wcag-pillar wcag-aaa">
                 <span class="wcag-count">{{count_aaa}}</span>
                 <span>WCAG AAA</span>
+            </div>
+        </div>
+
+        <div class="wcag3-preview">
+            <h2 style="margin-top: 0; border: none; padding-bottom: 0;">WCAG 3.0 (Draft) Preview</h2>
+            <p style="margin-top: 0; font-size: 0.9rem; color: var(--text-muted);">
+                This is an experimental mapping of current findings to the upcoming Outcome-based standard.
+            </p>
+
+            <div style="text-align: center; margin-top: 2rem;">
+                {{#if wcag3_is_bronze}}
+                <div class="bronze-badge">BRONZE ELIGIBLE (ESTIMATED)</div>
+                {{/if}}
+                {{#unless wcag3_is_bronze}}
+                <div class="below-bronze">UNRANKED (BELOW BRONZE)</div>
+                {{/unless}}
+                <div style="font-size: 2.5rem; font-weight: 800; font-family: 'Outfit', sans-serif; color: var(--primary);">
+                    {{wcag3_avg_score}}<span style="font-size: 1rem; opacity: 0.5;"> / 4.0</span>
+                </div>
+                <div style="text-transform: uppercase; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em;">Average Outcome Score</div>
+            </div>
+
+            <div class="wcag3-grid">
+                {{#foreach wcag3_preview.category_scores}}
+                <div class="wcag3-cat">
+                    <span class="wcag3-score">{{this}}</span>
+                    <span class="wcag3-cat-label">{{@key}}</span>
+                </div>
+                {{/foreach}}
             </div>
         </div>
 

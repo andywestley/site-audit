@@ -23,6 +23,18 @@
 
 ---
 
+## WCAG 3.0 (Draft) Preview
+**Status:** {{wcag3_status}}  
+**Average Score:** {{wcag3_avg_score}} / 4.0
+
+| Category | Score |
+| :--- | :--- |
+{{#foreach wcag3_preview.category_scores}}
+| **{{@key}}** | {{this}} |
+{{/foreach}}
+
+---
+
 ## Page Inventory & Issues
 | Target URL | Issues (U/I) | Static | Journey | Heuristic | Insights | Metadata | Content | Resonance |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

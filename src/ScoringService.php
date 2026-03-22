@@ -15,6 +15,29 @@ namespace App;
  */
 class ScoringService {
     
+    // WCAG 3.0 draft mapping: success criterion ID -> [WCAG 3 Category, Outcome Name]
+    private static array $WCAG3_MAPPING = [
+        'color-contrast' => ['Visual', 'Text Contrast'],
+        'html-has-lang' => ['Language', 'Primary Language'],
+        'image-alt' => ['Vision', 'Text Alternatives'],
+        'label' => ['Cognitive', 'Form Labels'],
+        'link-name' => ['Keyboard', 'Accessible Names'],
+        'tabindex' => ['Keyboard', 'Focus Order'],
+        'focus-visible' => ['Keyboard', 'Focus Appearance'],
+        'reading-level-high' => ['Cognitive', 'Clear Language'],
+        'coga-simplify' => ['Cognitive', 'Simple Vocabulary'],
+        'coga-readability' => ['Cognitive', 'Reading Level'],
+        'language-mismatch' => ['Language', 'Language Consistency'],
+        'meta-viewport' => ['Vision', 'Visual Presentation'],
+        'button-name' => ['Keyboard', 'Accessible Names'],
+        'document-title' => ['Cognitive', 'Page Titled'],
+        'area-alt' => ['Vision', 'Text Alternatives'],
+        'video-caption' => ['Hearing', 'Captions'],
+        'focus-invisible' => ['Keyboard', 'Focus Appearance'],
+        'keyboard-trap' => ['Keyboard', 'Keyboard Access'],
+        'vanishing-content' => ['Cognitive', 'Content Timing']
+    ];
+    
     public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = [], array $contentStats = [], array $insightStats = [], array $valuesStats = []): array {
         $sScore = $staticStats['score'] ?? 0;
         $hScore = $heuristicStats['score'] ?? null;
@@ -319,6 +342,69 @@ class ScoringService {
             'total_occurrences' => $allOccurrences,
             'resonating_pages' => $snapshot['total_resonating_pages'] ?? 0,
             'total_values' => $snapshot['total_values'] ?? 0
+        ];
+    }
+
+    /**
+     * Calculate an experimental WCAG 3.0 Preview score based on existing snapshot data.
+     * 
+     * @param array $snapshot
+     * @return array WCAG 3.0 Preview metrics (scores 0-4 per category).
+     */
+    public function calculateWcag3Preview(array $snapshot): array {
+        $bd = json_decode($snapshot['issue_breakdown'] ?? '{}', true);
+        if (!is_array($bd)) $bd = [];
+        
+        $totalPages = max(1, $snapshot['total_pages'] ?? 1);
+        
+        $categories = [
+            'Vision' => ['count' => 0, 'total' => 0],
+            'Visual' => ['count' => 0, 'total' => 0],
+            'Hearing' => ['count' => 0, 'total' => 0],
+            'Motor' => ['count' => 0, 'total' => 0],
+            'Keyboard' => ['count' => 0, 'total' => 0],
+            'Cognitive' => ['count' => 0, 'total' => 0],
+            'Language' => ['count' => 0, 'total' => 0]
+        ];
+
+        foreach ($bd as $tag => $count) {
+            // Find the rule code if the tag is a criterion
+            $code = $tag; 
+            if (isset(self::$WCAG3_MAPPING[$code])) {
+                $cat = self::$WCAG3_MAPPING[$code][0];
+                if (isset($categories[$cat])) {
+                    $categories[$cat]['count'] += $count;
+                    $categories[$cat]['total']++;
+                }
+            }
+        }
+
+        $scores = [];
+        $totalSum = 0;
+        $activeCats = 0;
+        $allAbove35 = true;
+
+        foreach ($categories as $name => $stats) {
+            $density = $stats['count'] / $totalPages;
+            // Map density to 0-4 scale. 
+            // 0 issues = 4.0, >2 issues per page = 0.0
+            $score = max(0, 4.0 - ($density * 2));
+            $scores[$name] = round($score, 1);
+            
+            $totalSum += $score;
+            $activeCats++;
+            if ($score < 3.5) $allAbove35 = false;
+        }
+
+        $avgScore = $activeCats > 0 ? round($totalSum / $activeCats, 1) : 4.0;
+        $isBronze = ($avgScore >= 3.5 && $allAbove35);
+
+        return [
+            'average_score' => $avgScore,
+            'category_scores' => $scores,
+            'bronze_eligible' => $isBronze,
+            'status' => $isBronze ? 'Bronze' : 'Below Bronze',
+            'note' => 'Experimental WCAG 3.0 (Draft) Preview'
         ];
     }
 }
