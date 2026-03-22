@@ -102,6 +102,45 @@
         </div>
     </div>
 
+    <!-- WCAG 3.0 DRAFT PREVIEW -->
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
+                <div class="card-header bg-transparent border-0 pt-3 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0 text-muted small text-uppercase">WCAG 3.0 (Draft) Preview</h6>
+                    <span class="badge bg-secondary-soft text-secondary border small">EXPERIMENTAL</span>
+                </div>
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-3 text-center border-end">
+                            <div class="display-4 fw-bold text-primary mb-0"><?= $wcag3Data['average_score'] ?></div>
+                            <div class="text-muted small text-uppercase fw-bold">Avg Outcome Score</div>
+                            <div class="mt-2">
+                                <?php if($wcag3Data['bronze_eligible']): ?>
+                                    <span class="badge bg-bronze text-white" style="background-color: #cd7f32;">BRONZE ELIGIBLE</span>
+                                <?php else: ?>
+                                    <span class="badge bg-light text-muted border">BELOW BRONZE</span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                        <div class="col-md-9">
+                            <div class="row g-2">
+                                <?php foreach($wcag3Data['category_scores'] as $cat => $score): ?>
+                                <div class="col-6 col-md-3 col-lg-2">
+                                    <div class="p-2 bg-white rounded border text-center">
+                                        <div class="fw-bold <?= $score >= 3.5 ? 'text-success' : 'text-warning' ?>"><?= $score ?></div>
+                                        <div class="text-muted" style="font-size: 0.65rem; text-transform: uppercase;"><?= $cat ?></div>
+                                    </div>
+                                </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- History Chart -->
     <div class="row g-4">
         <div class="col-md-8">

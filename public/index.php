@@ -77,6 +77,9 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 // Unified Score
                                 $uStats = $repo->calculateUnifiedScore($sStats, $hStats, $jStats, $mStats, $cStats, $iStats);
                                 
+                                // WCAG 3.0 Preview
+                                $wcag3Data = $repo->scoringService->calculateWcag3Preview($sSnap);
+                                
                                 $lastScan = $repo->getLastScanTime($site['id']);
                                 $score = $uStats['score'];
                                 $scoreLabel = $uStats['label'];
@@ -130,6 +133,12 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                                                 <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
                                                             </span>
                                                             <div class="text-muted small"><?= $scoreLabel ?></div>
+                                                            <?php if ($wcag3Data['bronze_eligible']): ?>
+                                                                <span class="badge rounded-pill mt-1" style="background-color: #cd7f32; font-size: 0.6em;" 
+                                                                      data-bs-toggle="tooltip" title="Experimental WCAG 3.0 Bronze Eligible">
+                                                                    <i class="bi bi-award-fill me-1"></i>WCAG 3 Bronze
+                                                                </span>
+                                                            <?php endif; ?>
                                                         </div>
                                                     <?php else: ?>
                                                         <span class="badge bg-light text-muted border">Pending Scan</span>

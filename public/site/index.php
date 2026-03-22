@@ -29,7 +29,9 @@ $hJourney = $repo->getJourneyHistory($site_id, $limit);
 $valuesSnapshot = $repo->getLiveValuesSnapshot($site_id);
 $valuesStats = $repo->scoringService->calculateValuesScore($valuesSnapshot);
 
-// 2. Prepare Chart Data (Unified Timeline)
+// 1c. Fetch WCAG 3.0 Preview Data
+$staticSnapshot = $repo->getLiveSnapshot($site_id, 'static');
+$wcag3Data = $repo->scoringService->calculateWcag3Preview($staticSnapshot);
 // We'll use the Static history as the baseline for the timeline (X-axis)
 $chartLabels = [];
 $dataPages = [];
