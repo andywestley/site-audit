@@ -23,7 +23,7 @@ class InteractionHeuristics {
                 type: fail.status === 'fail' ? 'error' : 'warning',
                 context: (`<${fail.target.tagName.toLowerCase()}>` || '') + "|||" + fail.message + "|||" + JSON.stringify(fail.details),
                 selector: fail.target.selector,
-                wcag: 'wcag412,wcag21a',
+                wcag: 'wcag412,wcag22a',
                 lineNumber: ln,
                 source_type: 'heuristic'
             });
@@ -137,7 +137,7 @@ class InteractionHeuristics {
                     type: 'error',
                     context: `<${target.tagName.toLowerCase()}>|||Continuous motion detected (Span: ${Math.round(timeSpan)}ms) with no pause control.|||${JSON.stringify({ ...target.rect, span_ms: Math.round(timeSpan), selector: target.selector })}`,
                     selector: target.selector,
-                    wcag: 'wcag222,wcag2a',
+                    wcag: 'wcag222,wcag22a',
                     lineNumber: 0,
                     source_type: 'heuristic'
                 });
@@ -164,7 +164,7 @@ class InteractionHeuristics {
                         type: 'error',
                         context: `<${tagName}>|||Focus reset to non-interactive container from ${prev.target.selector}.|||${JSON.stringify({ ...f.target.rect, from: prev.target.selector, to: tagName })}`,
                         selector: f.target.selector,
-                        wcag: 'wcag243,wcag2a',
+                        wcag: 'wcag243,wcag22a',
                         lineNumber: 0,
                         source_type: 'heuristic'
                     });
@@ -192,7 +192,7 @@ class InteractionHeuristics {
                     type: 'error',
                     context: `<${sub.target.tagName.toLowerCase()}>|||Submission blocked, but focus remained on sender.|||${JSON.stringify({ ...sub.target.rect, subtype: 'no-focus-shift' })}`,
                     selector: sub.target.selector,
-                    wcag: 'wcag331,wcag333,wcag2a',
+                    wcag: 'wcag331,wcag333,wcag22a',
                     lineNumber: ln,
                     source_type: 'heuristic'
                 });
@@ -210,7 +210,7 @@ class InteractionHeuristics {
                         type: 'error',
                         context: `<${t.tagName.toLowerCase()}>|||Focus moved to ${t.selector} without aria-invalid/describedby.|||${JSON.stringify({ ...t.rect, target: t.selector })}`,
                         selector: t.selector,
-                        wcag: 'wcag331,wcag333,wcag2a',
+                        wcag: 'wcag331,wcag333,wcag22a',
                         lineNumber: ln,
                         source_type: 'heuristic'
                     });
@@ -263,7 +263,7 @@ class InteractionHeuristics {
                         type: 'error',
                         context: `<${significant.target.tagName.toLowerCase()}>|||Interaction on ${action.target.tagName} triggered visual change on ${significant.target.tagName} with no live region.|||${JSON.stringify({ ...significant.target.rect, trigger: action.target.selector, target: significant.target.selector })}`,
                         selector: significant.target.selector,
-                        wcag: 'wcag413,wcag21a',
+                        wcag: 'wcag413,wcag22a',
                         lineNumber: ln,
                         source_type: 'heuristic'
                     });
@@ -300,7 +300,7 @@ class InteractionHeuristics {
                         type: 'error',
                         context: `<${t.tagName.toLowerCase()}>|||Control toggled ARIA state but no content changed.|||${JSON.stringify({ ...t.rect, tagName: t.tagName, selector: t.selector })}`,
                         selector: t.selector,
-                        wcag: 'wcag412,wcag21a',
+                        wcag: 'wcag412,wcag22a',
                         lineNumber: ln,
                         source_type: 'heuristic'
                     });
@@ -311,7 +311,7 @@ class InteractionHeuristics {
                         type: 'error',
                         context: `<${t.tagName.toLowerCase()}>|||Clicked ${t.tagName} (ARIA-enabled) but nothing happened.|||${JSON.stringify({ ...t.rect, tagName: t.tagName, selector: t.selector })}`,
                         selector: t.selector,
-                        wcag: 'wcag412,wcag21a',
+                        wcag: 'wcag412,wcag22a',
                         lineNumber: ln,
                         source_type: 'heuristic'
                     });
@@ -368,7 +368,7 @@ class InteractionHeuristics {
                 type: 'error',
                 context: `<${stuckObj?.target?.tagName?.toLowerCase() || 'element'}>|||Focus stuck in loop: ${cycleString}|||${JSON.stringify({ ...stuckObj?.target?.rect, cycle: result.cycle })}`,
                 selector: result.cycle[0],
-                wcag: 'wcag212,wcag21a',
+                wcag: 'wcag212,wcag22a',
                 lineNumber: ln,
                 source_type: 'heuristic'
             });
@@ -461,7 +461,7 @@ class InteractionHeuristics {
                             type: 'error',
                             context: `<${tagName.toLowerCase()}>|||${tagName} alert disappeared automatically after ${Math.round(duration)}ms.|||${JSON.stringify({ ...firstAppearance.target.rect, duration_ms: Math.round(duration), selector: selector })}`,
                             selector: selector,
-                            wcag: 'wcag221,wcag2a',
+                            wcag: 'wcag221,wcag22a',
                             lineNumber: ln,
                             source_type: 'heuristic'
                         });
@@ -488,7 +488,7 @@ class InteractionHeuristics {
                     type: 'warning',
                     context: `[Step ${stepNum}: Motion] ontouchstart listener found on window/body.`,
                     selector: 'body',
-                    wcag: 'wcag254,wcag21a',
+                    wcag: 'wcag254,wcag22a',
                     lineNumber: 0,
                     source_type: 'heuristic'
                 });

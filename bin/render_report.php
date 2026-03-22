@@ -95,6 +95,7 @@ try {
             // Brand Values
             if ($site['values_enabled']) {
                 $valuesSnapshot = $repo->getLiveValuesSnapshot($siteId);
+                $valuesStats = $repo->scoringService->calculateValuesScore($valuesSnapshot);
                 $dictionary = json_decode($site['values_dictionary'] ?? '{}', true);
                 
                 $brandValues = [];
@@ -108,9 +109,99 @@ try {
                     ];
                 }
                 $data['brand_values'] = $brandValues;
+                $data['values_score'] = $valuesStats['score'] ?? 0;
+                $data['values_unique'] = $valuesStats['total_matches'] ?? 0;
+                $data['values_total'] = $valuesStats['total_occurrences'] ?? 0;
+                
+                // Limit brand values to top 20
+                if (count($brandValues) > 20) {
+                    $brandValues = array_slice($brandValues, 0, 20);
+                }
+                $data['brand_values'] = $brandValues;
             }
 
-            $pages = $repo->getSitePages($siteId, 'scannable', 50, null, 'url', 'ASC', null, true);
+            // --- WCAG GRANULAR TAGS ---
+            $allVio = $repo->getAllViolations($siteId);
+            $data['total_unique_issues'] = count($allVio);
+            
+            $wcagTags = ['wcag22a', 'wcag22aa', 'wcag22aaa'];
+            $tagCounts = [];
+            foreach ($wcagTags as $t) {
+                $tagCounts[$t . '_unique'] = 0;
+                $tagCounts[$t . '_total'] = 0;
+            }
+
+            foreach ($allVio as $v) {
+                $tags = explode(',', $v['wcag_criteria'] ?? '');
+                foreach ($tags as $t) {
+                    $t = trim($t);
+                    if (isset($tagCounts[$t . '_total'])) {
+                        $tagCounts[$t . '_total'] += $v['instance_count'];
+                        $tagCounts[$t . '_unique']++;
+                    }
+                }
+            }
+            foreach ($tagCounts as $key => $val) {
+                $data[$key] = $val;
+            }
+            
+            // Level counts are now purely 2.2 based
+            $data['unique_a'] = $tagCounts['wcag22a_unique'] ?? 0;
+            $data['unique_aa'] = $tagCounts['wcag22aa_unique'] ?? 0;
+            $data['unique_aaa'] = $tagCounts['wcag22aaa_unique'] ?? 0;
+            $data['count_a'] = $tagCounts['wcag22a_total'] ?? 0;
+            $data['count_aa'] = $tagCounts['wcag22aa_total'] ?? 0;
+            $data['count_aaa'] = $tagCounts['wcag22aaa_total'] ?? 0;
+
+            // --- ALL ENGINE SUMMARY (For Scan Quality Summary Table) ---
+            $engines_conf = [
+                ['id' => 'static',    'label' => 'Static accessibility', 'color' => '#dc3545'],
+                ['id' => 'heuristic', 'label' => 'Heuristic accessibility', 'color' => '#fd7e14'],
+                ['id' => 'journey',   'label' => 'Journey accessibility',      'color' => '#198754'],
+                ['id' => 'insights',  'label' => 'Lighthouse insights',   'color' => '#ffc107'],
+                ['id' => 'metadata',  'label' => 'Metadata and social insights',       'color' => '#0dcaf0'],
+                ['id' => 'content',   'label' => 'Content insights',  'color' => '#6610f2'],
+                ['id' => 'values',    'label' => 'Brand values resonance', 'color' => '#d63384']
+            ];
+
+            $engineSummary = [];
+            foreach ($engines_conf as $ec) {
+                if ($ec['id'] === 'values') {
+                    if (!$site['values_enabled']) continue;
+                    $engineSummary[] = [
+                        'e_label' => $ec['label'],
+                        'e_unique' => $data['values_unique'] ?? 0,
+                        'e_total' => $data['values_total'] ?? 0,
+                        'e_coverage' => $data['pages_scanned'] . ' Pages',
+                        'e_score' => $data['values_score'] ?? 0
+                    ];
+                    continue;
+                }
+
+                $eSnap = $repo->getLiveSnapshot($siteId, $ec['id']);
+                if (empty($eSnap) || ($eSnap['total_issues'] === 0 && $eSnap['total_pages'] === 0)) continue;
+
+                $eStats = $repo->scoringService->calculateScore($eSnap, $targetV, $targetL);
+                
+                $summaryRow = [
+                    'e_label' => $ec['label'],
+                    'e_unique' => count($repo->getViolationRepository()->getViolationsBySource($siteId, $ec['id'])),
+                    'e_total' => $eSnap['total_issues'] ?? 0,
+                    'e_coverage' => ($eSnap['total_pages'] ?? 0) . ($ec['id'] === 'journey' ? ' Journeys' : ' Pages'),
+                    'e_score' => $eStats['score'] ?? 0
+                ];
+                $engineSummary[] = $summaryRow;
+
+                // Also populate fixed placeholders
+                $prefix = $ec['id'];
+                $data["{$prefix}_score"] = $summaryRow['e_score'];
+                $data["{$prefix}_unique"] = $summaryRow['e_unique'];
+                $data["{$prefix}_total"] = $summaryRow['e_total'];
+            }
+            $data['engine_summary'] = $engineSummary;
+            // -----------------------------------------------------------
+
+            $pages = $repo->getSitePages($siteId, 'scannable', 20, null, 'url', 'ASC', null, true); // Limit to top 20
             $data['pages'] = [];
             foreach ($pages as $p) {
                 $data['pages'][] = [

@@ -8,8 +8,6 @@ const AXE_CONFIG = {
     runOnly: {
         type: 'tag',
         values: [
-            'wcag2a', 'wcag2aa', 'wcag2aaa',
-            'wcag21a', 'wcag21aa', 'wcag21aaa',
             'wcag22a', 'wcag22aa', 'wcag22aaa',
             'best-practice', 'section508', 'cat.aria'
         ]
@@ -90,13 +88,19 @@ class StaticScanner {
                         }
                     }
 
+                    // Filter tags to only keep WCAG 2.2 or non-WCAG tags (like best-practice)
+                    const filteredTags = v.tags.filter(tag => {
+                        if (tag.startsWith('wcag2') && !tag.startsWith('wcag22')) return false;
+                        return true;
+                    });
+
                     issues.push({
                         code: v.id,
                         type: 'error',
                         message: v.help + " (" + v.helpUrl + ")",
                         context: context,
                         selector: node.target.join(', '),
-                        wcag: v.tags.join(','),
+                        wcag: filteredTags.join(','),
                         source_type: 'axe',
                         line_number: lineNumber
                     });
