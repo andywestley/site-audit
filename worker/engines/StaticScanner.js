@@ -13,7 +13,10 @@ const AXE_CONFIG = {
         ]
     },
     rules: {
-        'color-contrast': { enabled: true }
+        'color-contrast': { enabled: true },
+        'target-size': { enabled: true },
+        'focus-not-obscured': { enabled: true },
+        'accessible-authentication': { enabled: true }
     }
 };
 

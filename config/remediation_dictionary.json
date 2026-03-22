@@ -2376,6 +2376,39 @@
                     "url": "https://developer.chrome.com/docs/lighthouse/seo/structured-data/"
                 }
             ]
+        },
+        "target-size": {
+            "description": "Ensure interactive elements have a minimum target size or sufficient spacing",
+            "impact": "Small touch targets are difficult to activate, especially for users with motor impairments or those using mobile devices.",
+            "remediation": "Increase the target size to at least 24x24 CSS pixels, or ensure there is sufficient spacing between small targets.",
+            "references": [
+                {
+                    "title": "WCAG 2.2 - Target Size (Minimum)",
+                    "url": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html"
+                }
+            ]
+        },
+        "focus-not-obscured": {
+            "description": "Ensure the focused element is not entirely hidden by other content",
+            "impact": "If a focused element is hidden by a sticky header or overlay, keyboard users won't know where their focus is.",
+            "remediation": "Adjust z-index or scroll padding to ensure that focused elements remain at least partially visible.",
+            "references": [
+                {
+                    "title": "WCAG 2.2 - Focus Not Obscured (Minimum)",
+                    "url": "https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html"
+                }
+            ]
+        },
+        "accessible-authentication": {
+            "description": "Ensure authentication doesn't rely on cognitive function tests",
+            "impact": "Requiring users to solve puzzles or remember complex patterns creates a barrier for users with cognitive disabilities.",
+            "remediation": "Provide an alternative that does not require a cognitive function test, such as email login links or supporting password managers.",
+            "references": [
+                {
+                    "title": "WCAG 2.2 - Accessible Authentication (Minimum)",
+                    "url": "https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html"
+                }
+            ]
         }
     },
     "journey": {

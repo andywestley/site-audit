@@ -35,7 +35,12 @@ class ScoringService {
         'video-caption' => ['Hearing', 'Captions'],
         'focus-invisible' => ['Keyboard', 'Focus Appearance'],
         'keyboard-trap' => ['Keyboard', 'Keyboard Access'],
-        'vanishing-content' => ['Cognitive', 'Content Timing']
+        'vanishing-content' => ['Cognitive', 'Content Timing'],
+        'target-size' => ['Motor', 'Target Size'],
+        'focus-not-obscured' => ['Keyboard', 'Focus Appearance'],
+        'focus-not-obscured-enhanced' => ['Keyboard', 'Focus Appearance'],
+        'accessible-authentication' => ['Cognitive', 'Accessible Authentication'],
+        'redundant-entry' => ['Cognitive', 'Redundant Entry']
     ];
     
     public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = [], array $contentStats = [], array $insightStats = [], array $valuesStats = []): array {
@@ -219,8 +224,8 @@ class ScoringService {
 
         // --- SCORE COMPONENT 2: CRITERIA BREADTH (20%) ---
         $uniqueCriteriaCount = count(array_unique($inScopeUniqueCriteria));
-        $baseline = 30; // Reduced baseline for targeted criteria
-        $breadthPenalty = ($uniqueCriteriaCount / $baseline) * 100;
+        $baseline = 86; // Now baseline is the full WCAG 2.2 set
+        $breadthPenalty = ($uniqueCriteriaCount > 0) ? ($uniqueCriteriaCount / $baseline) * 100 : 0;
         $breadthScore = max(0, 100 - $breadthPenalty);
 
         // --- SCORE COMPONENT 3: EXCELLENCE (20%) ---
@@ -272,24 +277,37 @@ class ScoringService {
      * @return string 'IN_SCOPE' or 'BEYOND'.
      */
     public function classifyTag(string $tag, string $targetVersion, string $targetLevel): string {
-        if ($tag === 'section508') return 'BEYOND'; // Treat as extra-compliance beyond WCAG
-        if (!str_contains($tag, 'wcag')) return 'BEYOND'; // Best practice, act rules etc
+        if ($tag === 'section508') return 'BEYOND'; 
+        if (!str_contains($tag, 'wcag')) return 'BEYOND'; 
 
-        // Extract version and level
-        // Tag format: wcag2a, wcag21aa, wcag22aaa
-        if (!preg_match('/wcag(\d)(\d)?(a+)/', $tag, $m)) return 'BEYOND';
-        
-        $vMajor = $m[1];
-        $vMinor = $m[2] === '' ? 0 : (int)$m[2];
-        $level = strlen($m[3]); // 1=A, 2=AA, 3=AAA
+        // 1. Handle Versioned Level Tags (e.g., wcag22aa)
+        if (preg_match('/wcag(\d)(\d)?(a+)/', $tag, $m)) {
+            $vMajor = $m[1];
+            $vMinor = $m[2] === '' ? 0 : (int)$m[2];
+            $level = strlen($m[3]); 
+            $tagVNum = (float)($vMajor . '.' . $vMinor);
+        } 
+        // 2. Handle Specific Criteria Tags (e.g., wcag111 or wcag2411)
+        elseif (preg_match('/wcag(\d)(\d)(\d{1,2})/', $tag, $m)) {
+            // We need to know the level and version of this specific criterion.
+            // Since we know 2.2 is the standard, we focus on whether it's A, AA, or AAA.
+            $criteriaLevels = [
+                '111'=>1, '121'=>1, '122'=>1, '123'=>1, '131'=>1, '132'=>1, '133'=>1, '141'=>1, '211'=>1, '212'=>1, '214'=>1, '221'=>1, '222'=>1, '231'=>1, '241'=>1, '242'=>1, '243'=>1, '244'=>1, '251'=>1, '252'=>1, '253'=>1, '254'=>1, '311'=>1, '321'=>1, '322'=>1, '331'=>1, '332'=>1, '411'=>1, '412'=>1,
+                '124'=>2, '125'=>2, '134'=>2, '135'=>2, '143'=>2, '144'=>2, '145'=>2, '1410'=>2, '1411'=>2, '1412'=>2, '1413'=>2, '245'=>2, '246'=>2, '247'=>2, '2411'=>2, '257'=>2, '258'=>2, '312'=>2, '323'=>2, '324'=>2, '326'=>2, '333'=>2, '334'=>2, '337'=>2, '338'=>2, '413'=>2,
+                '126'=>3, '127'=>3, '128'=>3, '129'=>3, '136'=>3, '146'=>3, '147'=>3, '148'=>3, '149'=>3, '213'=>3, '223'=>3, '224'=>3, '225'=>3, '226'=>3, '232'=>3, '233'=>3, '248'=>3, '249'=>3, '2410'=>3, '2412'=>3, '2413'=>3, '255'=>3, '256'=>3, '313'=>3, '314'=>3, '315'=>3, '316'=>3, '325'=>3, '335'=>3, '336'=>3, '339'=>3
+            ];
+            $cid = $m[1] . $m[2] . $m[3];
+            $level = $criteriaLevels[$cid] ?? 2; // Default to AA if unknown
+            $tagVNum = 2.0; // Most are 2.0+
+        } else {
+            return 'BEYOND';
+        }
 
         $targetVNum = (float)$targetVersion;
-        if ($targetVNum < 2.2) $targetVNum = 2.2; // WCAG 2.2 is the floor
-        $tagVNum = (float)($vMajor . '.' . $vMinor);
+        if ($targetVNum < 2.2) $targetVNum = 2.2; 
         
         $targetLvlNum = ['A'=>1, 'AA'=>2, 'AAA'=>3][$targetLevel] ?? 2;
 
-        // In scope if version <= target AND level <= target
         if ($tagVNum <= $targetVNum && $level <= $targetLvlNum) {
             return 'IN_SCOPE';
         }
@@ -352,7 +370,9 @@ class ScoringService {
      * @return array WCAG 3.0 Preview metrics (scores 0-4 per category).
      */
     public function calculateWcag3Preview(array $snapshot): array {
-        $bd = json_decode($snapshot['issue_breakdown'] ?? '{}', true);
+        // Use code_breakdown (rule IDs like 'color-contrast') for mapping, 
+        // fall back to issue_breakdown (WCAG tags) if code_breakdown is missing.
+        $bd = json_decode($snapshot['code_breakdown'] ?? $snapshot['issue_breakdown'] ?? '{}', true);
         if (!is_array($bd)) $bd = [];
         
         $totalPages = max(1, $snapshot['total_pages'] ?? 1);
