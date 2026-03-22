@@ -63,21 +63,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $processor = new \PhpOffice\PhpWord\TemplateProcessor($path);
                 $found = $processor->getVariables();
                 
-                // Master list of required placeholders from DOCX_TEMPLATE_GUIDE.md
-                $required = [
-                    'site_name', 'date', 'audit_target', 'health_score', 'total_issues', 
-                    'total_unique_issues', 'pages_scanned', 'count_a', 'count_aa', 'count_aaa',
-                    'unique_a', 'unique_aa', 'unique_aaa', 'wcag22a_total', 'wcag22aa_total', 
-                    'wcag22aaa_total', 'wcag22a_unique', 'wcag22aa_unique', 'wcag22aaa_unique',
+                // Master list of standard placeholders from DOCX_TEMPLATE_GUIDE.md
+                $standard = [
+                    'site_name', 'site_url', 'date', 'audit_target', 'health_score', 'status',
+                    'total_issues', 'total_unique_issues', 'pages_scanned', 
+                    'count_a', 'count_aa', 'count_aaa', 'unique_a', 'unique_aa', 'unique_aaa', 
+                    'wcag22a_total', 'wcag22aa_total', 'wcag22aaa_total', 
+                    'wcag22a_unique', 'wcag22aa_unique', 'wcag22aaa_unique',
                     'wcag3_avg_score', 'wcag3_status', 'wcag3_is_bronze'
                 ];
                 
                 if ($type === 'overview') {
-                    $required = array_merge($required, ['i_message', 'i_code', 'i_level', 'i_pages', 'i_total', 'p_url', 'p_issues', 'p_resonance', 'e_label', 'e_unique', 'e_total', 'e_coverage', 'e_score']);
+                    $standard = array_merge($standard, ['i_message', 'i_code', 'i_level', 'i_pages', 'i_total', 'p_url', 'p_issues', 'p_resonance', 'e_label', 'e_unique', 'e_total', 'e_coverage', 'e_score']);
                 }
 
-                $missing = array_diff($required, $found);
-                $extra = array_diff($found, $required);
+                $missing = array_diff($standard, $found);
+                $extra = array_diff($found, $standard);
                 
                 $validationResult = [
                     'name' => $templateName,

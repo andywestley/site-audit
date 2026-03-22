@@ -22,26 +22,29 @@
                         <div class="extra-small text-muted text-uppercase">Placeholders Found</div>
                     </div>
                     <div class="col-4">
-                        <div class="h4 mb-0 text-<?= empty($validationResult['missing']) ? 'dark' : 'danger' ?>"><?= count($validationResult['missing']) ?></div>
-                        <div class="extra-small text-muted text-uppercase">Missing Required</div>
+                        <div class="h4 mb-0 text-<?= empty($validationResult['missing']) ? 'dark' : 'info' ?>"><?= count($validationResult['missing']) ?></div>
+                        <div class="extra-small text-muted text-uppercase">Recommended Not Found</div>
                     </div>
                     <div class="col-4">
-                        <div class="h4 mb-0 text-info"><?= count($validationResult['extra']) ?></div>
-                        <div class="extra-small text-muted text-uppercase">Extra / Custom</div>
+                        <div class="h4 mb-0 text-dark"><?= count($validationResult['extra']) ?></div>
+                        <div class="extra-small text-muted text-uppercase">Custom / Extra</div>
                     </div>
                 </div>
 
                 <?php if (!empty($validationResult['missing'])): ?>
-                    <div class="alert alert-warning py-2 mb-2">
-                        <h6 class="mb-1 small fw-bold text-dark"><i class="bi bi-exclamation-triangle-fill me-2"></i> Missing Required Placeholders:</h6>
-                        <div class="extra-small">
-                            <?php foreach($validationResult['missing'] as $m) echo "<span class='badge bg-white text-danger border me-1 mb-1' title='This placeholder was not found in the file.'>\${{$m}}</span>"; ?>
+                    <div class="alert alert-info py-2 mb-2 border-0 bg-light">
+                        <h6 class="mb-1 small fw-bold text-dark"><i class="bi bi-info-circle-fill me-2"></i> Recommended Placeholders Not Found:</h6>
+                        <div class="extra-small mb-2">
+                            The following standard placeholders are missing. These are optional but typical for a full report:
                         </div>
-                        <div class="extra-small mt-2 text-muted">Note: Dynamic table rows (e.g. <code>\${i_message}</code>) MUST be inside a table row to enable cloning.</div>
+                        <div class="extra-small">
+                            <?php foreach($validationResult['missing'] as $m) echo "<span class='badge bg-white text-muted border me-1 mb-1'>\${{$m}}</span>"; ?>
+                        </div>
+                        <div class="extra-small mt-2 text-muted">Note: Dynamic table rows (e.g. <code>\${i_message}</code>) MUST be inside a table row and correctly formatted as a single string to enable cloning.</div>
                     </div>
                 <?php else: ?>
                     <div class="alert alert-success py-2 mb-2">
-                        <h6 class="mb-0 small fw-bold text-success"><i class="bi bi-check-all me-2"></i> All required placeholders are present!</h6>
+                        <h6 class="mb-0 small fw-bold text-success"><i class="bi bi-check-all me-2"></i> All standard placeholders are present!</h6>
                     </div>
                 <?php endif; ?>
 
