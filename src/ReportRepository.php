@@ -44,6 +44,14 @@ class ReportRepository {
         $this->pageRepo = new PageRepository($this->pdo);
         $this->remediationService = new RemediationService();
     }
+
+    public function getViolationRepository(): ViolationRepository {
+        return $this->violationRepo;
+    }
+
+    public function getStatsRepository(): StatsRepository {
+        return $this->statsRepo;
+    }
     
     // --- Delegation Methods ---
 

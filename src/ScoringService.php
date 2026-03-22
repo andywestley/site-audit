@@ -88,15 +88,15 @@ class ScoringService {
         // --- SAFETY VALVES ---
         
         // 1. Critical Journey Fail (Journey Score < 40)
-        if ($hasJourneys && $jScore < 40) {
+        if ($hasJourneys && $jScore !== null && $jScore < 40) {
             $composite = min($composite, 60);
             $label = 'Capped (Critical Journey Fail)';
         }
         
         // 2. Critical Heuristic Fail (Heuristic Score < 50)
-        if ($hasHeuristic && $hScore < 50) {
+        if ($hasHeuristic && $hScore !== null && $hScore < 50) {
             $composite = min($composite, 75);
-            if ($label === 'Penta-core analysis') $label = 'Capped (Heuristic Fail)';
+            if ($label !== 'Capped (Critical Journey Fail)') $label = 'Capped (Heuristic Fail)';
         }
         
         return [
