@@ -70,7 +70,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     'count_a', 'count_aa', 'count_aaa', 'unique_a', 'unique_aa', 'unique_aaa', 
                     'wcag22a_total', 'wcag22aa_total', 'wcag22aaa_total', 
                     'wcag22a_unique', 'wcag22aa_unique', 'wcag22aaa_unique',
-                    'wcag3_avg_score', 'wcag3_status', 'wcag3_is_bronze'
+                    'wcag3_avg_score', 'wcag3_status', 'wcag3_is_bronze',
+                    'wcag3_vision', 'wcag3_visual', 'wcag3_hearing', 'wcag3_motor', 
+                    'wcag3_keyboard', 'wcag3_cognitive', 'wcag3_language'
                 ];
                 
                 if ($type === 'overview') {

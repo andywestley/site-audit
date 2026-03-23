@@ -76,6 +76,12 @@ try {
             $data['count_a'] = $stats['counts']['A'] ?? 0;
             $data['count_aa'] = $stats['counts']['AA'] ?? 0;
             $data['count_aaa'] = $stats['counts']['AAA'] ?? 0;
+
+            // Site Status
+            $health = $data['health_score'];
+            $data['status'] = "POOR";
+            if ($health >= 90) { $data['status'] = "EXCELLENT"; }
+            elseif ($health >= 70) { $data['status'] = "FAIR"; }
             
             // Additional Metrics for Word/HTML
             $data['count_minor'] = ($stats['counts']['BP'] ?? 0) + ($stats['counts']['Review'] ?? 0);
@@ -131,16 +137,39 @@ try {
                 $tagCounts[$t . '_total'] = 0;
             }
 
+            // Level Mapping Helper
+            $criteriaLevelMap = [
+                '111'=>1, '121'=>1, '122'=>1, '123'=>1, '131'=>1, '132'=>1, '133'=>1, '141'=>1, '211'=>1, '212'=>1, '214'=>1, '221'=>1, '222'=>1, '231'=>1, '241'=>1, '242'=>1, '243'=>1, '244'=>1, '251'=>1, '252'=>1, '253'=>1, '254'=>1, '311'=>1, '321'=>1, '322'=>1, '331'=>1, '332'=>1, '411'=>1, '412'=>1,
+                '124'=>2, '125'=>2, '134'=>2, '135'=>2, '143'=>2, '144'=>2, '145'=>2, '1410'=>2, '1411'=>2, '1412'=>2, '1413'=>2, '245'=>2, '246'=>2, '247'=>2, '2411'=>2, '257'=>2, '258'=>2, '312'=>2, '323'=>2, '324'=>2, '326'=>2, '333'=>2, '334'=>2, '337'=>2, '338'=>2, '413'=>2,
+                '126'=>3, '127'=>3, '128'=>3, '129'=>3, '136'=>3, '146'=>3, '147'=>3, '148'=>3, '149'=>3, '213'=>3, '223'=>3, '224'=>3, '225'=>3, '226'=>3, '232'=>3, '233'=>3, '248'=>3, '249'=>3, '2410'=>3, '2412'=>3, '2413'=>3, '255'=>3, '256'=>3, '313'=>3, '314'=>3, '315'=>3, '316'=>3, '325'=>3, '335'=>3, '336'=>3, '339'=>3
+            ];
+
             foreach ($allVio as $v) {
                 $tags = explode(',', $v['wcag_criteria'] ?? '');
+                $vLevel = null;
+
                 foreach ($tags as $t) {
                     $t = trim($t);
-                    // Canonicalize older tags to 2.2 for summary reporting (since 2.2 is a superset)
-                    $canonical = $t;
-                    if (preg_match('/^wcag2[01](a+)$/', $t, $m)) {
-                        $canonical = 'wcag22' . $m[1];
+                    if (empty($t)) continue;
+
+                    // 1. Check for explicit level tags
+                    if (preg_match('/wcag\d{1,2}(a+)/', $t, $m)) {
+                        $vLevel = strlen($m[1]);
+                        break;
                     }
-                    
+                    // 2. Check for criteria numbers
+                    if (preg_match('/wcag(\d)(\d)(\d{1,2})/', $t, $m)) {
+                        $cid = $m[1] . $m[2] . $m[3];
+                        if (isset($criteriaLevelMap[$cid])) {
+                            $vLevel = $criteriaLevelMap[$cid];
+                            break;
+                        }
+                    }
+                }
+
+                if ($vLevel !== null) {
+                    $suffix = str_repeat('a', $vLevel);
+                    $canonical = 'wcag22' . $suffix;
                     if (isset($tagCounts[$canonical . '_total'])) {
                         $tagCounts[$canonical . '_total'] += $v['total_count'];
                         $tagCounts[$canonical . '_unique']++;
@@ -151,7 +180,7 @@ try {
                 $data[$key] = $val;
             }
             
-            // Level counts are now purely 2.2 based
+            // Level counts are now properly inclusive
             $data['unique_a'] = $tagCounts['wcag22a_unique'] ?? 0;
             $data['unique_aa'] = $tagCounts['wcag22aa_unique'] ?? 0;
             $data['unique_aaa'] = $tagCounts['wcag22aaa_unique'] ?? 0;
@@ -165,6 +194,13 @@ try {
             $data['wcag3_avg_score'] = $wcag3Data['average_score'];
             $data['wcag3_status'] = $wcag3Data['status'];
             $data['wcag3_is_bronze'] = $wcag3Data['bronze_eligible'];
+            
+            // Individual Category Scores
+            reset($wcag3Data['category_scores']);
+            foreach ($wcag3Data['category_scores'] as $cat => $score) {
+                $key = 'wcag3_' . strtolower($cat);
+                $data[$key] = $score;
+            }
 
             // --- ALL ENGINE SUMMARY (For Scan Quality Summary Table) ---
             $engines_conf = [

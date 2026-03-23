@@ -90,9 +90,11 @@ class WordRenderer {
 
         // 1. Basic Site Metadata
         $set('site_name', $data['site_name'] ?? 'N/A');
+        $set('site_url', $data['site_url'] ?? 'N/A');
         $set('date', $data['date'] ?? date('Y-m-d'));
         $set('audit_target', $data['audit_target'] ?? 'N/A');
         $set('health_score', ($data['health_score'] ?? 0) . '%');
+        $set('status', $data['status'] ?? 'N/A');
         $set('total_issues', $data['total_issues'] ?? 0);
         $set('total_unique_issues', $data['total_unique_issues'] ?? 0);
         $set('pages_scanned', $data['pages_scanned'] ?? 0);
@@ -117,6 +119,12 @@ class WordRenderer {
         $set('wcag3_avg_score', $data['wcag3_avg_score'] ?? 0);
         $set('wcag3_status', $data['wcag3_status'] ?? 'N/A');
         $set('wcag3_is_bronze', ($data['wcag3_is_bronze'] ?? false) ? 'Yes' : 'No');
+        
+        // Individual Categories
+        $categories = ['vision', 'visual', 'hearing', 'motor', 'keyboard', 'cognitive', 'language'];
+        foreach ($categories as $cat) {
+            $set('wcag3_' . $cat, $data['wcag3_' . $cat] ?? 0);
+        }
 
         // 5. Repeating Table: Top Priority Issues
         if (!empty($data['top_issues']) && in_array('i_message', $availableVars)) {
