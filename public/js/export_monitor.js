@@ -244,10 +244,29 @@ window.ExportMonitor = {
     },
 
     copyToClipboard(text) {
-        navigator.clipboard.writeText(text).then(() => {
-            // Optional: Show a subtle toast or alert if needed
-            alert('Error message copied to clipboard!');
-        });
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Error message copied to clipboard!');
+            });
+        } else {
+            // Fallback for non-HTTPS / restricted environments
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            textArea.style.top = "0";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                alert('Error message copied (fallback method)!');
+            } catch (err) {
+                console.error('Fallback Copy Failed:', err);
+                alert('Copy failed. Check browser console.');
+            }
+            document.body.removeChild(textArea);
+        }
     },
 
     clearAllHistory() {
