@@ -191,18 +191,32 @@ class WordRenderer {
                     
                     // Nested Issues for this engine
                     if (!empty($en['issues'])) {
-                        $issueValues = [];
-                        foreach ($en['issues'] as $iss) {
-                            $issueValues[] = [
-                                "ei_message#{$eIdx}"      => $iss['message'],
-                                "ei_code#{$eIdx}"         => $iss['code'],
-                                "ei_remediation#{$eIdx}"  => $iss['remediation'] ?? 'N/A',
-                                "ei_page_count#{$eIdx}"   => $iss['page_count'] ?? 0,
-                                "ei_total_instances#{$eIdx}" => $iss['total_instances'] ?? 0
-                            ];
+                        // Option A: Recursive Block Cloning (More flexible, e.g. for headings/lists)
+                        try {
+                            $template->cloneBlock("EI_BLOCK#{$eIdx}", count($en['issues']), true, true);
+                            $iIdx = 1;
+                            foreach ($en['issues'] as $iss) {
+                                $template->setValue("ei_message#{$eIdx}#{$iIdx}", $iss['message']);
+                                $template->setValue("ei_code#{$eIdx}#{$iIdx}", $iss['code']);
+                                $template->setValue("ei_remediation#{$eIdx}#{$iIdx}", $iss['remediation'] ?? 'N/A');
+                                $template->setValue("ei_page_count#{$eIdx}#{$iIdx}", $iss['page_count'] ?? 0);
+                                $template->setValue("ei_total_instances#{$eIdx}#{$iIdx}", $iss['total_instances'] ?? 0);
+                                $iIdx++;
+                            }
+                        } catch (\Exception $e) {
+                            // Fallback to Option B: Row Cloning (Standard for tables)
+                            $issueValues = [];
+                            foreach ($en['issues'] as $iss) {
+                                $issueValues[] = [
+                                    "ei_message#{$eIdx}"      => $iss['message'],
+                                    "ei_code#{$eIdx}"         => $iss['code'],
+                                    "ei_remediation#{$eIdx}"  => $iss['remediation'] ?? 'N/A',
+                                    "ei_page_count#{$eIdx}"   => $iss['page_count'] ?? 0,
+                                    "ei_total_instances#{$eIdx}" => $iss['total_instances'] ?? 0
+                                ];
+                            }
+                            $template->cloneRowAndSetValues("ei_message#{$eIdx}", $issueValues);
                         }
-                        // We use the first variable in the row as the trigger
-                        $template->cloneRowAndSetValues("ei_message#{$eIdx}", $issueValues);
                     }
                     $eIdx++;
                 }
@@ -221,23 +235,44 @@ class WordRenderer {
                     
                     // Nested Engines on this page
                     if (!empty($pg['engines'])) {
-                        // Page report nesting is complex; we assume a simplified structure where 
-                        // each engine-issue pair is a row or we use another block.
-                        // For now, let's support basic nested issue rows for the page.
-                        $paIssues = [];
-                        foreach ($pg['engines'] as $eg) {
-                            foreach ($eg['issues'] as $iss) {
-                                $paIssues[] = [
-                                    "pe_label#{$pIdx}"       => $eg['engine_name'],
-                                    "pi_message#{$pIdx}"     => $iss['message'],
-                                    "pi_count#{$pIdx}"       => $iss['count'] ?? 0,
-                                    "pi_code#{$pIdx}"        => $iss['code'] ?? 'N/A',
-                                    "pi_remediation#{$pIdx}" => $iss['remediation'] ?? 'N/A'
-                                ];
+                        // Option A: Recursive Block Cloning (Page -> Issue)
+                        try {
+                            // Find total issues on this page to clone the block
+                            $totalPageIssues = 0;
+                            foreach ($pg['engines'] as $eg) { $totalPageIssues += count($eg['issues']); }
+                            
+                            $template->cloneBlock("PI_BLOCK#{$pIdx}", $totalPageIssues, true, true);
+                            
+                            $piIdx = 1;
+                            foreach ($pg['engines'] as $eg) {
+                                foreach ($eg['issues'] as $iss) {
+                                    $template->setValue("pe_label#{$pIdx}#{$piIdx}", $eg['engine_name']);
+                                    $template->setValue("pi_message#{$pIdx}#{$piIdx}", $iss['message']);
+                                    $template->setValue("pi_count#{$pIdx}#{$piIdx}", $iss['count'] ?? 0);
+                                    $template->setValue("pi_code#{$pIdx}#{$piIdx}", $iss['code'] ?? 'N/A');
+                                    $template->setValue("pi_wcag#{$pIdx}#{$piIdx}", $iss['pi_wcag'] ?? 'N/A');
+                                    $template->setValue("pi_remediation#{$pIdx}#{$piIdx}", $iss['remediation'] ?? 'N/A');
+                                    $piIdx++;
+                                }
                             }
-                        }
-                        if (!empty($paIssues)) {
-                            $template->cloneRowAndSetValues("pi_message#{$pIdx}", $paIssues);
+                        } catch (\Exception $e) {
+                            // Fallback to Option B: Row Cloning
+                            $paIssues = [];
+                            foreach ($pg['engines'] as $eg) {
+                                foreach ($eg['issues'] as $iss) {
+                                    $paIssues[] = [
+                                        "pe_label#{$pIdx}"       => $eg['engine_name'],
+                                        "pi_message#{$pIdx}"     => $iss['message'],
+                                        "pi_count#{$pIdx}"       => $iss['count'] ?? 0,
+                                        "pi_code#{$pIdx}"        => $iss['code'] ?? 'N/A',
+                                        "pi_wcag#{$pIdx}"        => $iss['pi_wcag'] ?? 'N/A',
+                                        "pi_remediation#{$pIdx}" => $iss['remediation'] ?? 'N/A'
+                                    ];
+                                }
+                            }
+                            if (!empty($paIssues)) {
+                                $template->cloneRowAndSetValues("pi_message#{$pIdx}", $paIssues);
+                            }
                         }
                     }
                     $pIdx++;
