@@ -30,6 +30,23 @@ The Engine report provides a deep dive into each analysis engine.
 1.  Surround your section with `${ENGINE_BLOCK}` and `${/ENGINE_BLOCK}`.
 2.  Inside, create a table. Place `${ei_message}` in the data row you wish to repeat.
 
+### ⚠️ Important: Rules for Stability (Avoid Corruption)
+To prevent your exported documents from becoming "corrupt" or failing to open, follow these three critical rules:
+
+#### 1. The "Rule of Tables"
+**Never place a block marker (`${PAGE_BLOCK}`, `${PI_BLOCK}`, etc.) inside a table cell if the block is intended to repeat that table.**
+*   **Correct**: Put the marker in a plain paragraph *above* the table.
+*   **Incorrect**: Putting `${PAGE_BLOCK}` in the first cell of a table will break the XML nesting during cloning.
+
+#### 2. Clear Paragraphs
+Always place block markers on their **own line** (in their own paragraph). Do not mix them with other text or placeholders on the same line.
+
+#### 3. Trailing Space
+Always add **one or two empty lines (paragraphs)** at the very end of your document, *after* the final `${/PAGE_BLOCK}` tag. This ensures the tag doesn't get "stuck" to the document's internal section properties, which can cause truncation.
+
+#### 4. Use Native Word
+Avoid editing templates in **Google Docs** or other online editors if possible. These editors often "clean" the XML in ways that can break the technical markers used for repetitive data. Use the Microsoft Word desktop app for best results.
+
 ### Option B: Flexible "Card" Layout
 If you want each issue to be a heading or several paragraphs of text:
 1.  Surround your section with `${ENGINE_BLOCK}` ... `${/ENGINE_BLOCK}`.
