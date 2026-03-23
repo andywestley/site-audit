@@ -16,6 +16,7 @@ class WordRenderer {
     private $phpWord;
 
     public function __construct() {
+        \PhpOffice\PhpWord\Settings::setOutputEscapingEnabled(true);
         $this->phpWord = new PhpWord();
         
         // Define some global styles
