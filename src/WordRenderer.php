@@ -9,10 +9,13 @@ use PhpOffice\PhpWord\Element\Table;
 
 class WordRenderer {
     private $phpWord;
+    /** @var Logger */
+    private $logger;
 
     public function __construct() {
         Settings::setOutputEscapingEnabled(true);
         $this->phpWord = new PhpWord();
+        $this->logger = new Logger('render.log');
         
         // Define some global styles
         $this->phpWord->addTitleStyle(1, ['size' => 20, 'bold' => true, 'color' => '333333']);
@@ -24,8 +27,7 @@ class WordRenderer {
      * Render a DOCX report based on type and data.
      */
     public function render(string $type, array $data, string $outputPath): void {
-        $logFile = dirname(__DIR__) . "/tmp/render_debug.log";
-        @file_put_contents($logFile, "[" . date('Y-m-d H:i:s') . "] Starting render for $type to $outputPath\n", FILE_APPEND);
+        $this->logger->info("Starting render for $type to $outputPath");
         
         error_reporting(E_ALL);
         ini_set('display_errors', '1');
@@ -34,10 +36,11 @@ class WordRenderer {
         $templatePath = __DIR__ . "/../templates/report_{$type}.docx";
         
         if (!file_exists($templatePath)) {
+            $this->logger->error("Template missing: $templatePath");
             throw new \Exception("Template file not found: report_{$type}.docx");
         }
 
-        @file_put_contents($logFile, "[" . date('Y-m-d H:i:s') . "] Loading template\n", FILE_APPEND);
+        $this->logger->debug("Loading template");
         $template = new TemplateProcessor($templatePath);
         // $template->setUpdateFields(true); // Disable for now to test stability
 
@@ -76,7 +79,7 @@ class WordRenderer {
             'wcag3_language'  => $data['wcag3_language'] ?? 0
         ];
 
-        @file_put_contents($logFile, "[" . date('Y-m-d H:i:s') . "] Starting Phase 2: Top-level cloning\n", FILE_APPEND);
+        $this->logger->info("Starting Phase 2: Top-level cloning");
         // --- PHASE 2: CLONE TOP-LEVEL BLOCKS ---
         if ($type === 'overview' && !empty($data['engines'])) {
             try { $template->cloneBlock('ENGINE_BLOCK', count($data['engines']), true, false); } catch (\Exception $e) {}
@@ -85,7 +88,7 @@ class WordRenderer {
             try { $template->cloneBlock('PAGE_BLOCK', count($data['pages']), true, false); } catch (\Exception $e) {}
         }
 
-        @file_put_contents($logFile, "[" . date('Y-m-d H:i:s') . "] Starting Phase 3: Global row cloning\n", FILE_APPEND);
+        $this->logger->info("Starting Phase 3: Global row cloning");
         // --- PHASE 3: CLONE NESTED BLOCKS AND ROWS ---
         $deferredValues = [];
 
@@ -112,7 +115,7 @@ class WordRenderer {
             try { $template->cloneRowAndSetValues('p_url', $pVals); } catch (\Exception $e) {}
         }
 
-        @file_put_contents($logFile, "[" . date('Y-m-d H:i:s') . "] Starting Phase 4: Detailed nested cloning\n", FILE_APPEND);
+        $this->logger->info("Starting Phase 4: Detailed nested cloning");
         // --- PHASE 4: DETAILED NESTED CLONING ---
         if ($type === 'overview' && !empty($data['engines'])) {
             $eIdx = 1;
@@ -191,15 +194,15 @@ class WordRenderer {
             }
         }
 
-        @file_put_contents($logFile, "[" . date('Y-m-d H:i:s') . "] Starting Phase 5: Final replacement\n", FILE_APPEND);
+        $this->logger->info("Starting Phase 5: Final replacement");
         // --- PHASE 5: SINGLE FINAL MASSIVE REPLACEMENT ---
         try {
             $template->setValues(array_merge($metaValues, $deferredValues));
-            @file_put_contents($logFile, "[" . date('Y-m-d H:i:s') . "] Saving to $outputPath\n", FILE_APPEND);
+            $this->logger->info("Saving to $outputPath");
             $template->saveAs($outputPath);
-            @file_put_contents($logFile, "[" . date('Y-m-d H:i:s') . "] Render Complete!\n", FILE_APPEND);
+            $this->logger->info("Render Complete!");
         } catch (\Exception $e) {
-            @file_put_contents($logFile, "[" . date('Y-m-d H:i:s') . "] FATAL ERROR: " . $e->getMessage() . "\n", FILE_APPEND);
+            $this->logger->error("FATAL ERROR: " . $e->getMessage());
             throw $e;
         }
     }
