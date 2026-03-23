@@ -208,7 +208,7 @@ window.ExportMonitor = {
                             <i class="bi ${statusIcon} me-2"></i>
                             <div class="small ${isError ? 'text-danger' : 'text-success'} d-flex align-items-center gap-1">
                                 <span>${isError ? (job.error_message || 'Failed') : 'Completed'}</span>
-                                ${isError ? `<button class="btn btn-xs btn-link p-0 text-danger opacity-75" onclick="ExportMonitor.copyToClipboard(\`${(job.error_message || 'Failed').replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`)"><i class="bi bi-clipboard"></i></button>` : ''}
+                                ${isError ? `<button class="btn btn-xs btn-link p-0 text-danger opacity-75" title="Copy Error" onclick="ExportMonitor.copyEncoded('${btoa(unescape(encodeURIComponent(job.error_message || 'Failed')))}')"><i class="bi bi-clipboard"></i></button>` : ''}
                             </div>
                         </div>
                     </td>
@@ -266,6 +266,16 @@ window.ExportMonitor = {
                 alert('Copy failed. Check browser console.');
             }
             document.body.removeChild(textArea);
+        }
+    },
+
+    copyEncoded(base64) {
+        try {
+            const text = decodeURIComponent(escape(atob(base64)));
+            this.copyToClipboard(text);
+        } catch (e) {
+            console.error('Decode Failed:', e);
+            alert('Could not decode error message.');
         }
     },
 
