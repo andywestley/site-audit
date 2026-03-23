@@ -184,7 +184,8 @@ class WordRenderer {
         // 8. Granular Engine Report (Nested)
         if (!empty($data['engines'])) {
             try {
-                $template->cloneBlock('ENGINE_BLOCK', count($data['engines']), true, true);
+                // cloneBlock throws an exception if the block is not found
+                $template->cloneBlock('ENGINE_BLOCK', count($data['engines']), true, false);
                 $eIdx = 1;
                 foreach ($data['engines'] as $en) {
                     $template->setValue('engine_name#' . $eIdx, $en['engine_name']);
@@ -193,7 +194,7 @@ class WordRenderer {
                     if (!empty($en['issues'])) {
                         // Option A: Recursive Block Cloning (More flexible, e.g. for headings/lists)
                         try {
-                            $template->cloneBlock("EI_BLOCK#{$eIdx}", count($en['issues']), true, true);
+                            $template->cloneBlock("EI_BLOCK#{$eIdx}", count($en['issues']), true, false);
                             $iIdx = 1;
                             foreach ($en['issues'] as $iss) {
                                 $template->setValue("ei_message#{$eIdx}#{$iIdx}", $iss['message']);
@@ -221,14 +222,14 @@ class WordRenderer {
                     $eIdx++;
                 }
             } catch (\Exception $e) {
-                // Silently skip
+                // Silently skip if template doesn't have the block or structure is invalid
             }
         }
 
         // 9. Granular Page Report (Nested)
         if (!empty($data['pages'])) {
             try {
-                $template->cloneBlock('PAGE_BLOCK', count($data['pages']), true, true);
+                $template->cloneBlock('PAGE_BLOCK', count($data['pages']), true, false);
                 $pIdx = 1;
                 foreach ($data['pages'] as $pg) {
                     $template->setValue('p_url#' . $pIdx, $pg['url']);
@@ -241,18 +242,20 @@ class WordRenderer {
                             $totalPageIssues = 0;
                             foreach ($pg['engines'] as $eg) { $totalPageIssues += count($eg['issues']); }
                             
-                            $template->cloneBlock("PI_BLOCK#{$pIdx}", $totalPageIssues, true, true);
-                            
-                            $piIdx = 1;
-                            foreach ($pg['engines'] as $eg) {
-                                foreach ($eg['issues'] as $iss) {
-                                    $template->setValue("pe_label#{$pIdx}#{$piIdx}", $eg['engine_name']);
-                                    $template->setValue("pi_message#{$pIdx}#{$piIdx}", $iss['message']);
-                                    $template->setValue("pi_count#{$pIdx}#{$piIdx}", $iss['count'] ?? 0);
-                                    $template->setValue("pi_code#{$pIdx}#{$piIdx}", $iss['code'] ?? 'N/A');
-                                    $template->setValue("pi_wcag#{$pIdx}#{$piIdx}", $iss['pi_wcag'] ?? 'N/A');
-                                    $template->setValue("pi_remediation#{$pIdx}#{$piIdx}", $iss['remediation'] ?? 'N/A');
-                                    $piIdx++;
+                            if ($totalPageIssues > 0) {
+                                $template->cloneBlock("PI_BLOCK#{$pIdx}", $totalPageIssues, true, false);
+                                
+                                $piIdx = 1;
+                                foreach ($pg['engines'] as $eg) {
+                                    foreach ($eg['issues'] as $iss) {
+                                        $template->setValue("pe_label#{$pIdx}#{$piIdx}", $eg['engine_name']);
+                                        $template->setValue("pi_message#{$pIdx}#{$piIdx}", $iss['message']);
+                                        $template->setValue("pi_count#{$pIdx}#{$piIdx}", $iss['count'] ?? 0);
+                                        $template->setValue("pi_code#{$pIdx}#{$piIdx}", $iss['code'] ?? 'N/A');
+                                        $template->setValue("pi_wcag#{$pIdx}#{$piIdx}", $iss['wcag'] ?? 'N/A');
+                                        $template->setValue("pi_remediation#{$pIdx}#{$piIdx}", $iss['remediation'] ?? 'N/A');
+                                        $piIdx++;
+                                    }
                                 }
                             }
                         } catch (\Exception $e) {
@@ -265,7 +268,7 @@ class WordRenderer {
                                         "pi_message#{$pIdx}"     => $iss['message'],
                                         "pi_count#{$pIdx}"       => $iss['count'] ?? 0,
                                         "pi_code#{$pIdx}"        => $iss['code'] ?? 'N/A',
-                                        "pi_wcag#{$pIdx}"        => $iss['pi_wcag'] ?? 'N/A',
+                                        "pi_wcag#{$pIdx}"        => $iss['wcag'] ?? 'N/A',
                                         "pi_remediation#{$pIdx}" => $iss['remediation'] ?? 'N/A'
                                     ];
                                 }
@@ -281,6 +284,9 @@ class WordRenderer {
                 // Silently skip
             }
         }
+
+        // Trigger Word to prompt for TOC update on open
+        $template->setUpdateFields(true);
 
         $template->saveAs($outputPath);
     }
