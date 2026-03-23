@@ -37,8 +37,8 @@ class WordRenderer {
         $template = new TemplateProcessor($templatePath);
         $template->setUpdateFields(true); // Prompt to update TOC on open
 
-        // 1. Basic Site Info
-        $template->setValues([
+        // --- PHASE 1: PRE-CALCULATE ALL DATA AND INDEXED REPLACEMENTS ---
+        $metaValues = [
             'site_name' => $data['site_name'] ?? 'N/A',
             'site_url'  => $data['site_url'] ?? 'N/A',
             'date'      => date('Y-m-d H:i:s'),
@@ -70,164 +70,123 @@ class WordRenderer {
             'wcag3_keyboard'  => $data['wcag3_keyboard'] ?? 0,
             'wcag3_cognitive' => $data['wcag3_cognitive'] ?? 0,
             'wcag3_language'  => $data['wcag3_language'] ?? 0
-        ]);
+        ];
 
-        // 2. High-Level Issues (Overview)
-        if (!empty($data['high_level_issues'])) {
-            $hliValues = [];
-            foreach ($data['high_level_issues'] as $i) {
-                $hliValues[] = [
-                    'i_message' => $i['message'],
-                    'i_code'    => $i['code'],
-                    'i_level'   => $i['level'],
-                    'i_pages'   => $i['page_count'],
-                    'i_total'   => $i['total_instances']
-                ];
-            }
-            try {
-                $template->cloneRowAndSetValues('i_message', $hliValues);
-            } catch (\Exception $e) { /* skip */ }
+        // --- PHASE 2: CLONE TOP-LEVEL BLOCKS ---
+        if ($type === 'overview' && !empty($data['engines'])) {
+            try { $template->cloneBlock('ENGINE_BLOCK', count($data['engines']), true, false); } catch (\Exception $e) {}
+        }
+        if ($type === 'page' && !empty($data['pages'])) {
+            try { $template->cloneBlock('PAGE_BLOCK', count($data['pages']), true, false); } catch (\Exception $e) {}
         }
 
-        // 3. Page List
-        if (!empty($data['pages'])) {
-            $pageListValues = [];
-            foreach ($data['pages'] as $p) {
-                $pageListValues[] = [
-                    'p_url'       => $p['url'],
-                    'p_issues'    => $p['issue_count'] ?? 0,
-                    'p_resonance' => ($p['resonance_score'] ?? 0) . '%'
-                ];
-            }
-            try {
-                $template->cloneRowAndSetValues('p_url', $pageListValues);
-            } catch (\Exception $e) { /* skip */ }
-        }
+        // --- PHASE 3: CLONE NESTED BLOCKS AND ROWS ---
+        $deferredValues = [];
 
-        // 4. Engine Summary
+        // Engine Summary (Single Table)
         if (!empty($data['engines'])) {
-            $engineValues = [];
+            $eVals = [];
             foreach ($data['engines'] as $e) {
-                $engineValues[] = [
-                    'e_label'    => $e['engine_label'] ?? 'N/A',
-                    'e_unique'   => $e['e_unique'] ?? 0,
-                    'e_total'    => $e['e_total'] ?? 0,
-                    'e_coverage' => $e['e_coverage'] ?? 'N/A',
-                    'e_score'    => ($e['e_score'] ?? 0) . '%'
+                $eVals[] = [
+                    'e_label' => $e['engine_label'] ?? 'N/A',
+                    'e_unique' => $e['e_unique'] ?? 0,
+                    'e_total' => $e['e_total'] ?? 0,
+                    'e_score' => ($e['e_score'] ?? 0) . '%'
                 ];
             }
-            try {
-                $template->cloneRowAndSetValues('e_label', $engineValues);
-            } catch (\Exception $e) { /* skip */ }
+            try { $template->cloneRowAndSetValues('e_label', $eVals); } catch (\Exception $e) {}
         }
 
-        // 5. Nested Engine Reports
-        if (!empty($data['engines'])) {
-            try {
-                $template->cloneBlock('ENGINE_BLOCK', count($data['engines']), true, false);
-                $eIdx = 1;
-                foreach ($data['engines'] as $en) {
-                    $template->setValue('engine_name#' . $eIdx, $en['engine_name']);
-                    
-                    if (!empty($en['issues'])) {
-                        // Priority 1: Row Cloning (Most Stable)
-                        try {
-                            $issueValues = [];
-                            foreach ($en['issues'] as $iss) {
-                                $issueValues[] = [
-                                    "ei_message#{$eIdx}"      => $iss['message'],
-                                    "ei_code#{$eIdx}"         => $iss['code'],
-                                    "ei_remediation#{$eIdx}"  => $iss['remediation'] ?? 'N/A'
-                                ];
-                            }
-                            $template->cloneRowAndSetValues("ei_message#{$eIdx}", $issueValues);
-                        } catch (\Exception $ex1) {
-                            // Priority 2: Block Cloning
-                            try {
-                                $template->cloneBlock("EI_BLOCK#{$eIdx}", count($en['issues']), true, false);
-                                $allEI = [];
-                                foreach ($en['issues'] as $iIdx => $iss) {
-                                    $allEI = array_merge($allEI, $this->mapEngineIssue($iss, "#{$eIdx}#" . ($iIdx+1)));
-                                }
-                                $template->setValues($allEI);
-                            } catch (\Exception $ex2) { /* skip */ }
-                        }
-                    } else {
-                        try { $template->deleteBlock("EI_BLOCK#{$eIdx}"); } catch (\Exception $del) {}
-                    }
-                    $eIdx++;
-                }
-            } catch (\Exception $e) { /* skip */ }
-        }
-
-        // 6. Nested Page Reports
+        // Page List (Single Table)
         if (!empty($data['pages'])) {
-            try {
-                $template->cloneBlock('PAGE_BLOCK', count($data['pages']), true, false);
-                $pIdx = 1;
-                foreach ($data['pages'] as $pg) {
-                    $template->setValue('p_url#' . $pIdx, $pg['url']);
-                    
-                    // Flatten issues for this page if they are nested under engines
-                    $paIssues = [];
-                    if (!empty($pg['engines'])) {
-                        foreach ($pg['engines'] as $eg) {
-                            foreach ($eg['issues'] as $i) {
-                                $i['pe_label'] = $eg['engine_label'];
-                                $paIssues[] = $i;
-                            }
-                        }
-                    }
-
-                    if (!empty($paIssues)) {
-                        // Priority 1: Row Cloning (Stable)
-                        try {
-                            $issueValues = [];
-                            foreach ($paIssues as $iss) {
-                                $issueValues[] = [
-                                    "pi_message#{$pIdx}"     => $iss['message'] ?? $iss['pi_message'],
-                                    "pe_label#{$pIdx}"       => $iss['pe_label'],
-                                    "pi_count#{$pIdx}"       => $iss['count'] ?? 1,
-                                    "pi_remediation#{$pIdx}" => $iss['remediation'] ?? 'N/A'
-                                ];
-                            }
-                            $template->cloneRowAndSetValues("pi_message#{$pIdx}", $issueValues);
-                        } catch (\Exception $px1) {
-                            // Priority 2: Block Cloning
-                            try {
-                                $template->cloneBlock("PI_BLOCK#{$pIdx}", count($paIssues), true, false);
-                                $allPI = [];
-                                foreach ($paIssues as $iIdx => $iss) {
-                                    $allPI = array_merge($allPI, $this->mapIssue($iss, "#{$pIdx}#" . ($iIdx+1)));
-                                }
-                                $template->setValues($allPI);
-                            } catch (\Exception $px2) { /* skip */ }
-                        }
-                    } else {
-                        try { $template->deleteBlock("PI_BLOCK#{$pIdx}"); } catch (\Exception $del) {}
-                    }
-                    $pIdx++;
-                }
-            } catch (\Exception $e) { /* skip */ }
+            $pVals = [];
+            foreach ($data['pages'] as $p) {
+                $pVals[] = ['p_url' => $p['url'], 'p_issues' => $p['issue_count'] ?? 0, 'p_resonance' => ($p['resonance_score'] ?? 0) . '%'];
+            }
+            try { $template->cloneRowAndSetValues('p_url', $pVals); } catch (\Exception $e) {}
         }
+
+        // --- PHASE 4: DETAILED NESTED CLONING ---
+        if ($type === 'overview' && !empty($data['engines'])) {
+            $eIdx = 1;
+            foreach ($data['engines'] as $en) {
+                $deferredValues["engine_name#{$eIdx}"] = $en['engine_name'];
+                if (!empty($en['issues'])) {
+                    // Try Row Cloning first (Most stable)
+                    try {
+                        $issueRows = [];
+                        foreach ($en['issues'] as $iss) {
+                            $issueRows[] = [
+                                "ei_message#{$eIdx}" => $iss['message'],
+                                "ei_code#{$eIdx}"    => $iss['code'],
+                                "ei_remediation#{$eIdx}" => $iss['remediation'] ?? 'N/A'
+                            ];
+                        }
+                        $template->cloneRowAndSetValues("ei_message#{$eIdx}", $issueRows);
+                    } catch (\Exception $e) {
+                        // Fallback to Block Cloning
+                        try {
+                            $template->cloneBlock("EI_BLOCK#{$eIdx}", count($en['issues']), true, false);
+                            foreach ($en['issues'] as $iIdx => $iss) {
+                                $deferredValues["ei_message#{$eIdx}#" . ($iIdx+1)] = $iss['message'];
+                                $deferredValues["ei_code#{$eIdx}#" . ($iIdx+1)] = $iss['code'];
+                                $deferredValues["ei_remediation#{$eIdx}#" . ($iIdx+1)] = $iss['remediation'] ?? 'N/A';
+                            }
+                        } catch (\Exception $e2) {}
+                    }
+                }
+                $eIdx++;
+            }
+        }
+
+        if ($type === 'page' && !empty($data['pages'])) {
+            $pIdx = 1;
+            foreach ($data['pages'] as $pg) {
+                $deferredValues["p_url#{$pIdx}"] = $pg['url'];
+                $paIssues = [];
+                if (!empty($pg['engines'])) {
+                    foreach ($pg['engines'] as $eg) {
+                        foreach ($eg['issues'] as $i) {
+                            $i['pe_label'] = $eg['engine_label'] ?? 'Scanner';
+                            $paIssues[] = $i;
+                        }
+                    }
+                }
+
+                if (!empty($paIssues)) {
+                    // Try Row Cloning
+                    try {
+                        $issueRows = [];
+                        foreach ($paIssues as $iss) {
+                            $issueRows[] = [
+                                "pi_message#{$pIdx}" => $iss['message'] ?? $iss['pi_message'],
+                                "pe_label#{$pIdx}"   => $iss['pe_label'],
+                                "pi_count#{$pIdx}"   => $iss['count'] ?? 1,
+                                "pi_remediation#{$pIdx}" => $iss['remediation'] ?? 'N/A'
+                            ];
+                        }
+                        $template->cloneRowAndSetValues("pi_message#{$pIdx}", $issueRows);
+                    } catch (\Exception $e) {
+                        // Fallback to Block Cloning
+                        try {
+                            $template->cloneBlock("PI_BLOCK#{$pIdx}", count($paIssues), true, false);
+                            foreach ($paIssues as $iIdx => $iss) {
+                                $suf = "#{$pIdx}#" . ($iIdx+1);
+                                $deferredValues["pe_label{$suf}"] = $iss['pe_label'];
+                                $deferredValues["pi_message{$suf}"] = $iss['message'] ?? $iss['pi_message'];
+                                $deferredValues["pi_count{$suf}"] = $iss['count'] ?? 1;
+                                $deferredValues["pi_remediation{$suf}"] = $iss['remediation'] ?? 'N/A';
+                            }
+                        } catch (\Exception $e2) {}
+                    }
+                }
+                $pIdx++;
+            }
+        }
+
+        // --- PHASE 5: SINGLE FINAL MASSIVE REPLACEMENT ---
+        $template->setValues(array_merge($metaValues, $deferredValues));
 
         $template->saveAs($outputPath);
-    }
-
-    private function mapEngineIssue(array $i, string $suffix): array {
-        return [
-            'ei_message' . $suffix => $i['message'],
-            'ei_code' . $suffix => $i['code'],
-            'ei_remediation' . $suffix => $i['remediation'] ?? 'N/A'
-        ];
-    }
-
-    private function mapIssue(array $i, string $suffix): array {
-        return [
-            'pe_label' . $suffix => $i['pe_label'] ?? 'Scanner',
-            'pi_message' . $suffix => $i['message'] ?? $i['pi_message'] ?? 'N/A',
-            'pi_count' . $suffix => $i['count'] ?? 1,
-            'pi_remediation' . $suffix => $i['remediation'] ?? 'How to Fix: Visit the WCAG guidelines.'
-        ];
     }
 }
