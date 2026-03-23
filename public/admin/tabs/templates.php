@@ -9,59 +9,6 @@
         </div>
         <a href="/DOCX_TEMPLATE_GUIDE.md" target="_blank" class="btn btn-outline-secondary btn-sm"><i class="bi bi-book me-1"></i> View Template Guide</a>
     </div>
-    
-    <?php if (isset($validationResult)): ?>
-        <div class="card mb-4 border-<?= empty($validationResult['missing']) ? 'success' : 'warning' ?> shadow-sm">
-            <div class="card-header bg-<?= empty($validationResult['missing']) ? 'success' : 'warning' ?> text-white py-2">
-                <h6 class="mb-0 small fw-bold"><i class="bi bi-check-circle-fill me-2"></i> Validation Results: <?= htmlspecialchars($validationResult['name']) ?></h6>
-            </div>
-            <div class="card-body py-3">
-                <div class="row text-center mb-3">
-                    <div class="col-4">
-                        <div class="h4 mb-0 text-success"><?= $validationResult['found'] ?></div>
-                        <div class="extra-small text-muted text-uppercase">Placeholders Found</div>
-                    </div>
-                    <div class="col-4">
-                        <div class="h4 mb-0 text-<?= empty($validationResult['missing']) ? 'dark' : 'info' ?>"><?= count($validationResult['missing']) ?></div>
-                        <div class="extra-small text-muted text-uppercase">Recommended Not Found</div>
-                    </div>
-                    <div class="col-4">
-                        <div class="h4 mb-0 text-dark"><?= count($validationResult['extra']) ?></div>
-                        <div class="extra-small text-muted text-uppercase">Custom / Extra</div>
-                    </div>
-                </div>
-
-                <?php if (!empty($validationResult['missing'])): ?>
-                    <div class="alert alert-info py-2 mb-2 border-0 bg-light">
-                        <h6 class="mb-1 small fw-bold text-dark"><i class="bi bi-info-circle-fill me-2"></i> Recommended Placeholders Not Found:</h6>
-                        <div class="extra-small mb-2">
-                            The following standard placeholders are missing. These are optional but typical for a full report:
-                        </div>
-                        <div class="extra-small">
-                            <?php foreach($validationResult['missing'] as $m) echo "<span class='badge bg-white text-muted border me-1 mb-1'>\${{$m}}</span>"; ?>
-                        </div>
-                        <div class="extra-small mt-2 text-muted">Note: Dynamic table rows (e.g. <code>\${i_message}</code>) MUST be inside a table row and correctly formatted as a single string to enable cloning.</div>
-                    </div>
-                <?php else: ?>
-                    <div class="alert alert-success py-2 mb-2">
-                        <h6 class="mb-0 small fw-bold text-success"><i class="bi bi-check-all me-2"></i> All standard placeholders are present!</h6>
-                    </div>
-                <?php endif; ?>
-
-                <?php if (!empty($validationResult['extra'])): ?>
-                    <div class="mt-2">
-                        <h6 class="mb-1 small fw-bold text-muted">Extra Placeholders / Unrecognized:</h6>
-                        <div class="extra-small">
-                            <?php foreach($validationResult['extra'] as $e) echo "<span class='badge bg-light text-dark border me-1 mb-1'>\${{$e}}</span>"; ?>
-                        </div>
-                    </div>
-                <?php endif; ?>
-                <div class="mt-2 text-end">
-                    <button class="btn btn-sm btn-outline-secondary" onclick="this.closest('.card').remove()">Dismiss</button>
-                </div>
-            </div>
-        </div>
-    <?php endif; ?>
 
     <div class="table-responsive">
         <table class="table table-sm align-middle">
@@ -94,22 +41,84 @@
                 <?php else: ?>
                     <?php foreach ($files as $name): 
                         $type = str_contains($name, 'overview') ? 'overview' : (str_contains($name, 'engine') ? 'engine' : 'page');
+                        $isActive = (isset($validationResult) && $validationResult['name'] === $name);
                     ?>
-                        <tr>
+                        <tr class="<?= $isActive ? 'table-info' : '' ?>">
                             <td>
                                 <div class="fw-bold"><i class="bi bi-file-earmark-word me-2 text-primary"></i><?= htmlspecialchars($name) ?></div>
                             </td>
                             <td><span class="badge bg-light text-dark border"><?= ucfirst($type) ?></span></td>
-                            <td class="small text-muted"><?= round(filesize($tplDir . DIRECTORY_SEPARATOR . $name) / 1024, 1) ?> KB</td>
+                            <td class="small text-muted"><?= file_exists($tplDir . DIRECTORY_SEPARATOR . $name) ? round(filesize($tplDir . DIRECTORY_SEPARATOR . $name) / 1024, 1) : '?' ?> KB</td>
                             <td class="text-end">
                                 <form method="post" style="display:inline;">
                                     <input type="hidden" name="action" value="validate_template">
                                     <input type="hidden" name="template_name" value="<?= htmlspecialchars($name) ?>">
                                     <input type="hidden" name="template_type" value="<?= $type ?>">
-                                    <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i> Validate</button>
+                                    <button type="submit" class="btn <?= $isActive ? 'btn-info' : 'btn-primary' ?> btn-sm">
+                                        <i class="bi bi-search me-1"></i> Validate
+                                    </button>
                                 </form>
                             </td>
                         </tr>
+                        <?php if ($isActive): 
+                            $hasMismatched = !empty($validationResult['mismatched']);
+                            $hasMissing = !empty($validationResult['missing']);
+                            $borderColor = $hasMismatched ? 'danger' : ($hasMissing ? 'warning' : 'success');
+                        ?>
+                            <tr>
+                                <td colspan="4" class="p-0 border-0 bg-light">
+                                    <div class="card m-2 border-<?= $borderColor ?> shadow-sm">
+                                        <div class="card-header bg-<?= $borderColor ?> text-white py-1">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <h6 class="mb-0 extra-small fw-bold"><i class="bi bi-shield-check me-2"></i> Integrity Check: <?= htmlspecialchars($name) ?></h6>
+                                                <button type="button" class="btn-close btn-close-white" style="font-size: 0.5rem;" onclick="this.closest('tr').remove()"></button>
+                                            </div>
+                                        </div>
+                                        <div class="card-body py-2">
+                                            <div class="row text-center mb-2">
+                                                <div class="col-4 border-end">
+                                                    <div class="h5 mb-0 text-success fw-bold"><?= $validationResult['found'] ?></div>
+                                                    <div class="extra-small text-muted text-uppercase">Placeholders In Use</div>
+                                                </div>
+                                                <div class="col-4 border-end">
+                                                    <div class="h5 mb-0 text-<?= $hasMissing ? 'info' : 'dark' ?> fw-bold"><?= count($validationResult['missing']) ?></div>
+                                                    <div class="extra-small text-muted text-uppercase">Standard (Unused)</div>
+                                                </div>
+                                                <div class="col-4">
+                                                    <div class="h5 mb-0 text-<?= $hasMismatched ? 'danger' : 'dark' ?> fw-bold"><?= count($validationResult['mismatched']) ?></div>
+                                                    <div class="extra-small text-muted text-uppercase">Structural Errors</div>
+                                                </div>
+                                            </div>
+
+                                            <?php if ($hasMismatched): ?>
+                                                <div class="alert alert-danger py-2 mb-2 border-0">
+                                                    <h6 class="mb-1 extra-small fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i> Mismatched Block Tags (Fix Required):</h6>
+                                                    <ul class="extra-small mb-0">
+                                                        <?php foreach($validationResult['mismatched'] as $m): ?>
+                                                            <li><strong>${<?= $m['tag'] ?>}</strong>: Found <?= $m['open'] ?> open vs <?= $m['close'] ?> close.</li>
+                                                        <?php endforeach; ?>
+                                                    </ul>
+                                                </div>
+                                            <?php endif; ?>
+
+                                            <?php if ($hasMissing): ?>
+                                                <div class="alert alert-info py-2 mb-0 border-0 bg-white border">
+                                                    <h6 class="mb-1 extra-small fw-bold text-dark"><i class="bi bi-info-circle-fill me-2"></i> Standard Placeholders (Optional/Not in use):</h6>
+                                                    <div class="extra-small mb-1 text-muted">These common placeholders were not detected in this template:</div>
+                                                    <div class="extra-small">
+                                                        <?php foreach($validationResult['missing'] as $m) echo "<span class='badge bg-light text-muted border me-1 mb-1'>\${{$m}}</span>"; ?>
+                                                    </div>
+                                                </div>
+                                            <?php elseif (!$hasMismatched): ?>
+                                                <div class="alert alert-success py-1 mb-0 small text-center">
+                                                    <i class="bi bi-check-all me-1"></i> Excellent! All standard placeholders and structures are valid.
+                                                </div>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endif; ?>
                     <?php endforeach; ?>
                 <?php endif; ?>
             </tbody>

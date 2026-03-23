@@ -86,11 +86,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 $missing = array_diff($standard, $found);
                 $extra = array_diff($found, $standard);
                 
+                // Structural Validation: Check for mismatched block tags directly in the XML
+                $mismatched = [];
+                $zip = new \ZipArchive();
+                if ($zip->open($path) === TRUE) {
+                    $xml = $zip->getFromName('word/document.xml');
+                    $zip->close();
+                    
+                    $blocksToCheck = ['PAGE_BLOCK', 'ENGINE_BLOCK', 'EI_BLOCK', 'PI_BLOCK'];
+                    foreach ($blocksToCheck as $bt) {
+                        $openCount = substr_count($xml, "\${{$bt}}");
+                        $closeCount = substr_count($xml, "\${/{$bt}}");
+                        if ($openCount !== $closeCount) {
+                            $mismatched[] = [
+                                'tag' => $bt,
+                                'open' => $openCount,
+                                'close' => $closeCount
+                            ];
+                        }
+                    }
+                }
+
                 $validationResult = [
                     'name' => $templateName,
                     'found' => count($found),
                     'missing' => $missing,
-                    'extra' => $extra
+                    'extra' => $extra,
+                    'mismatched' => $mismatched
                 ];
                 $success = "Template '$templateName' validated. Results shown below.";
             } catch (\Exception $e) {

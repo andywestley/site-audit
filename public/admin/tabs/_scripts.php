@@ -222,14 +222,29 @@
             }
         };
 
-        // Event Listeners for Tab Show
-        const scheduleTab = document.getElementById('schedule-tab');
-        if (scheduleTab) scheduleTab.addEventListener('shown.bs.tab', loadAdminSchedules);
-        
-        const storageTab = document.getElementById('storage-tab');
-        if (storageTab) storageTab.addEventListener('shown.bs.tab', loadStorageStats);
+        // --- TAB PERSISTENCE ---
+        const tabEl = document.querySelectorAll('button[data-bs-toggle="tab"]');
+        tabEl.forEach(el => {
+            el.addEventListener('shown.bs.tab', event => {
+                localStorage.setItem('activeAdminTab', event.target.id);
+                
+                // Trigger specific data loads
+                if (event.target.id === 'schedule-tab') loadAdminSchedules();
+                if (event.target.id === 'storage-tab') loadStorageStats();
+            });
+        });
 
-        // Initial Load
+        const activeTabId = localStorage.getItem('activeAdminTab');
+        if (activeTabId) {
+            const activeTab = document.getElementById(activeTabId);
+            if (activeTab) {
+                const bsTab = new bootstrap.Tab(activeTab);
+                bsTab.show();
+            }
+        }
+
+        // Initial Load for whatever is active
         loadAdminSchedules();
+        loadStorageStats();
     });
 </script>
