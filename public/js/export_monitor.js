@@ -206,7 +206,10 @@ window.ExportMonitor = {
                     <td>
                         <div class="d-flex align-items-center">
                             <i class="bi ${statusIcon} me-2"></i>
-                            <div class="small ${isError ? 'text-danger' : 'text-success'}">${isError ? (job.error_message || 'Failed') : 'Completed'}</div>
+                            <div class="small ${isError ? 'text-danger' : 'text-success'} d-flex align-items-center gap-1">
+                                <span>${isError ? (job.error_message || 'Failed') : 'Completed'}</span>
+                                ${isError ? `<button class="btn btn-xs btn-link p-0 text-danger opacity-75" onclick="ExportMonitor.copyToClipboard(\`${(job.error_message || 'Failed').replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`)"><i class="bi bi-clipboard"></i></button>` : ''}
+                            </div>
                         </div>
                     </td>
                     <td><div class="text-muted small">${this.formatTime(job.completed_at)}</div></td>
@@ -238,6 +241,13 @@ window.ExportMonitor = {
         fetch(`/api/export_maintenance.php?action=retry&job_id=${jobId}`)
             .then(res => res.json())
             .then(data => { if (data.success) this.refresh(); });
+    },
+
+    copyToClipboard(text) {
+        navigator.clipboard.writeText(text).then(() => {
+            // Optional: Show a subtle toast or alert if needed
+            alert('Error message copied to clipboard!');
+        });
     },
 
     clearAllHistory() {
