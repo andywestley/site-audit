@@ -62,7 +62,7 @@ class WordRenderer {
             'wcag22aaa_unique' => $data['wcag22aaa_unique'] ?? 0,
             'wcag3_avg_score' => $data['wcag3_avg_score'] ?? 'N/A',
             'wcag3_status'    => $data['wcag3_status'] ?? 'N/A',
-            'wcag3_is_bronze' => ($data['wcag3_avg_score'] >= 1.5) ? '✓' : '-',
+            'wcag3_is_bronze' => (($data['wcag3_avg_score'] ?? 0) >= 1.5) ? '✓' : '-',
             'wcag3_vision'    => $data['wcag3_vision'] ?? 0,
             'wcag3_visual'    => $data['wcag3_visual'] ?? 0,
             'wcag3_hearing'   => $data['wcag3_hearing'] ?? 0,

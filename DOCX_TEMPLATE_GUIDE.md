@@ -113,3 +113,6 @@ The Page report breaks down findings by individual URL.
 | `${pi_message}` | **[Repeat Row/Block]** Issue description | Inner Table/Block |
 | `${pi_count}` | Instance count on this page | Inner Table/Block |
 | `${pi_remediation}` | Recommended fix | Inner Table/Block |
+
+**Site-wide Metrics (Available in ALL Page/Engine reports):**
+You can also use global metrics like `${health_score}`, `${total_issues}`, `${wcag22a_total}`, and all `${wcag3_*}` placeholders in your Page and Engine reports.
