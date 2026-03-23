@@ -75,14 +75,24 @@
             </thead>
             <tbody>
                 <?php 
-                    $tplDir = realpath(__DIR__ . '/../../../templates');
-                    $files = glob("$tplDir/*.docx");
+                    $rootPath = dirname(__DIR__, 3);
+                    $tplDir = $rootPath . DIRECTORY_SEPARATOR . 'templates';
+                    
+                    $files = [];
+                    if (is_dir($tplDir)) {
+                        $allFiles = scandir($tplDir);
+                        foreach ($allFiles as $f) {
+                            if (str_ends_with(strtolower($f), '.docx')) {
+                                $files[] = $f;
+                            }
+                        }
+                    }
+                    
                     if (empty($files)):
                 ?>
                     <tr><td colspan="4" class="text-center py-4 text-muted">No .docx templates found in /templates/.</td></tr>
                 <?php else: ?>
-                    <?php foreach ($files as $f): 
-                        $name = basename($f);
+                    <?php foreach ($files as $name): 
                         $type = str_contains($name, 'overview') ? 'overview' : (str_contains($name, 'engine') ? 'engine' : 'page');
                     ?>
                         <tr>
@@ -90,7 +100,7 @@
                                 <div class="fw-bold"><i class="bi bi-file-earmark-word me-2 text-primary"></i><?= htmlspecialchars($name) ?></div>
                             </td>
                             <td><span class="badge bg-light text-dark border"><?= ucfirst($type) ?></span></td>
-                            <td class="small text-muted"><?= round(filesize($f) / 1024, 1) ?> KB</td>
+                            <td class="small text-muted"><?= round(filesize($tplDir . DIRECTORY_SEPARATOR . $name) / 1024, 1) ?> KB</td>
                             <td class="text-end">
                                 <form method="post" style="display:inline;">
                                     <input type="hidden" name="action" value="validate_template">
