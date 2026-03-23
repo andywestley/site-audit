@@ -120,8 +120,10 @@ class WordRenderer {
         if ($type === 'overview' && !empty($data['engines'])) {
             $eIdx = 1;
             foreach ($data['engines'] as $en) {
+                $this->logger->debug("Processing Engine #$eIdx: " . $en['engine_name']);
                 $deferredValues["engine_name#{$eIdx}"] = $en['engine_name'];
                 if (!empty($en['issues'])) {
+                    $this->logger->debug("Cloning " . count($en['issues']) . " issues for engine #$eIdx");
                     // Try Row Cloning first (Most stable)
                     try {
                         $issueRows = [];
@@ -134,6 +136,7 @@ class WordRenderer {
                         }
                         $template->cloneRowAndSetValues("ei_message#{$eIdx}", $issueRows);
                     } catch (\Exception $e) {
+                        $this->logger->debug("Row clone failed for engine #$eIdx, attempting block fallback");
                         // Fallback to Block Cloning
                         try {
                             $template->cloneBlock("EI_BLOCK#{$eIdx}", count($en['issues']), true, false);
@@ -142,7 +145,9 @@ class WordRenderer {
                                 $deferredValues["ei_code#{$eIdx}#" . ($iIdx+1)] = $iss['code'];
                                 $deferredValues["ei_remediation#{$eIdx}#" . ($iIdx+1)] = $iss['remediation'] ?? 'N/A';
                             }
-                        } catch (\Exception $e2) {}
+                        } catch (\Exception $e2) {
+                            $this->logger->debug("Block clone also failed for engine #$eIdx");
+                        }
                     }
                 }
                 $eIdx++;
@@ -152,6 +157,7 @@ class WordRenderer {
         if ($type === 'page' && !empty($data['pages'])) {
             $pIdx = 1;
             foreach ($data['pages'] as $pg) {
+                $this->logger->debug("Processing Page #$pIdx: " . $pg['url']);
                 $deferredValues["p_url#{$pIdx}"] = $pg['url'];
                 $paIssues = [];
                 if (!empty($pg['engines'])) {
@@ -164,6 +170,7 @@ class WordRenderer {
                 }
 
                 if (!empty($paIssues)) {
+                    $this->logger->debug("Cloning " . count($paIssues) . " issues for page #$pIdx");
                     // Try Row Cloning
                     try {
                         $issueRows = [];
@@ -177,6 +184,7 @@ class WordRenderer {
                         }
                         $template->cloneRowAndSetValues("pi_message#{$pIdx}", $issueRows);
                     } catch (\Exception $e) {
+                        $this->logger->debug("Row clone failed for page #$pIdx, attempting block fallback");
                         // Fallback to Block Cloning
                         try {
                             $template->cloneBlock("PI_BLOCK#{$pIdx}", count($paIssues), true, false);
@@ -187,7 +195,9 @@ class WordRenderer {
                                 $deferredValues["pi_count{$suf}"] = $iss['count'] ?? 1;
                                 $deferredValues["pi_remediation{$suf}"] = $iss['remediation'] ?? 'N/A';
                             }
-                        } catch (\Exception $e2) {}
+                        } catch (\Exception $e2) {
+                            $this->logger->debug("Block clone also failed for page #$pIdx");
+                        }
                     }
                 }
                 $pIdx++;
