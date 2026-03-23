@@ -77,6 +77,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 
                 if ($type === 'overview') {
                     $standard = array_merge($standard, ['i_message', 'i_code', 'i_level', 'i_pages', 'i_total', 'p_url', 'p_issues', 'p_resonance', 'e_label', 'e_unique', 'e_total', 'e_coverage', 'e_score']);
+                } elseif ($type === 'engine') {
+                    $standard = array_merge($standard, ['engine_name', 'ei_message', 'ei_code', 'ei_remediation', 'ei_page_count', 'ei_total_instances']);
+                } elseif ($type === 'page') {
+                    $standard = array_merge($standard, ['p_url', 'pe_label', 'pi_message', 'pi_count', 'pi_code', 'pi_wcag', 'pi_remediation']);
                 }
 
                 $missing = array_diff($standard, $found);

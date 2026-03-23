@@ -181,6 +181,72 @@ class WordRenderer {
             }
         }
 
+        // 8. Granular Engine Report (Nested)
+        if (!empty($data['engines'])) {
+            try {
+                $template->cloneBlock('ENGINE_BLOCK', count($data['engines']), true, true);
+                $eIdx = 1;
+                foreach ($data['engines'] as $en) {
+                    $template->setValue('engine_name#' . $eIdx, $en['engine_name']);
+                    
+                    // Nested Issues for this engine
+                    if (!empty($en['issues'])) {
+                        $issueValues = [];
+                        foreach ($en['issues'] as $iss) {
+                            $issueValues[] = [
+                                "ei_message#{$eIdx}"      => $iss['message'],
+                                "ei_code#{$eIdx}"         => $iss['code'],
+                                "ei_remediation#{$eIdx}"  => $iss['remediation'] ?? 'N/A',
+                                "ei_page_count#{$eIdx}"   => $iss['page_count'] ?? 0,
+                                "ei_total_instances#{$eIdx}" => $iss['total_instances'] ?? 0
+                            ];
+                        }
+                        // We use the first variable in the row as the trigger
+                        $template->cloneRowAndSetValues("ei_message#{$eIdx}", $issueValues);
+                    }
+                    $eIdx++;
+                }
+            } catch (\Exception $e) {
+                // Silently skip
+            }
+        }
+
+        // 9. Granular Page Report (Nested)
+        if (!empty($data['pages'])) {
+            try {
+                $template->cloneBlock('PAGE_BLOCK', count($data['pages']), true, true);
+                $pIdx = 1;
+                foreach ($data['pages'] as $pg) {
+                    $template->setValue('p_url#' . $pIdx, $pg['url']);
+                    
+                    // Nested Engines on this page
+                    if (!empty($pg['engines'])) {
+                        // Page report nesting is complex; we assume a simplified structure where 
+                        // each engine-issue pair is a row or we use another block.
+                        // For now, let's support basic nested issue rows for the page.
+                        $paIssues = [];
+                        foreach ($pg['engines'] as $eg) {
+                            foreach ($eg['issues'] as $iss) {
+                                $paIssues[] = [
+                                    "pe_label#{$pIdx}"       => $eg['engine_name'],
+                                    "pi_message#{$pIdx}"     => $iss['message'],
+                                    "pi_count#{$pIdx}"       => $iss['count'] ?? 0,
+                                    "pi_code#{$pIdx}"        => $iss['code'] ?? 'N/A',
+                                    "pi_remediation#{$pIdx}" => $iss['remediation'] ?? 'N/A'
+                                ];
+                            }
+                        }
+                        if (!empty($paIssues)) {
+                            $template->cloneRowAndSetValues("pi_message#{$pIdx}", $paIssues);
+                        }
+                    }
+                    $pIdx++;
+                }
+            } catch (\Exception $e) {
+                // Silently skip
+            }
+        }
+
         $template->saveAs($outputPath);
     }
 
