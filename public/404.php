@@ -38,7 +38,7 @@ if (strpos($uri, '/data/screenshots/') !== false) {
     $isImage = true;
 }
 
-$title = $isImage ? 'Image Asset Missing' : 'Page Not Found';
+$title = $isImage ? 'Image Asset Missing' : 'Page Not Found - UPDATED';
 $message = $isImage 
     ? 'The requested visual evidence could not be found. It may have been purged during storage maintenance or is currently being captured by a background scan.'
     : 'The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.';
