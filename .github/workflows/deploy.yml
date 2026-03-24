@@ -11,12 +11,12 @@ jobs:
     steps:
       - name: Pull code via SSH
         # To use this, add the following secrets to GitHub:
-        # SSH_HOST, SSH_USERNAME, SSH_PRIVATE_KEY, REMOTE_TARGET
+        # VPS_HOST, VPS_USERNAME, VPS_SSH_KEY, VPS_TARGET_DIR
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USERNAME }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
           script: |
-            cd ${{ secrets.REMOTE_TARGET }}
+            cd ${{ secrets.VPS_TARGET_DIR }}
             git pull origin main
