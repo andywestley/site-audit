@@ -44,11 +44,34 @@ class WordRenderer {
             'site_name' => $data['site_name'] ?? 'N/A',
             'site_url'  => $data['site_url'] ?? 'N/A',
             'date'      => date('Y-m-d H:i:s'),
+            'audit_target' => $data['audit_target'] ?? 'Full Site',
             'health_score' => ($data['health_score'] ?? 0) . '%',
+            'status'    => $data['status'] ?? 'Draft',
             'total_issues' => $data['total_issues'] ?? 0,
+            'total_unique_issues' => $data['total_unique_issues'] ?? 0,
             'pages_scanned' => $data['pages_scanned'] ?? 0,
+            'count_a'   => $data['count_a'] ?? 0,
+            'count_aa'  => $data['count_aa'] ?? 0,
+            'count_aaa' => $data['count_aaa'] ?? 0,
+            'unique_a'  => $data['unique_a'] ?? 0,
+            'unique_aa' => $data['unique_aa'] ?? 0,
+            'unique_aaa'=> $data['unique_aaa'] ?? 0,
+            'wcag22a_total'   => $data['wcag22a_count'] ?? 0,
+            'wcag22aa_total'  => $data['wcag22aa_count'] ?? 0,
+            'wcag22aaa_total' => $data['wcag22aaa_count'] ?? 0,
+            'wcag22a_unique'   => $data['wcag22a_unique'] ?? 0,
+            'wcag22aa_unique'  => $data['wcag22aa_unique'] ?? 0,
+            'wcag22aaa_unique' => $data['wcag22aaa_unique'] ?? 0,
             'wcag3_avg_score' => $data['wcag3_avg_score'] ?? 'N/A',
-            'wcag3_is_bronze' => (($data['wcag3_avg_score'] ?? 0) >= 1.5) ? '✓' : '-'
+            'wcag3_status'    => $data['wcag3_status'] ?? 'N/A',
+            'wcag3_is_bronze' => (($data['wcag3_avg_score'] ?? 0) >= 1.5) ? '✓' : '-',
+            'wcag3_vision'    => $data['wcag3_vision'] ?? 0,
+            'wcag3_visual'    => $data['wcag3_visual'] ?? 0,
+            'wcag3_hearing'   => $data['wcag3_hearing'] ?? 0,
+            'wcag3_motor'     => $data['wcag3_motor'] ?? 0,
+            'wcag3_keyboard'  => $data['wcag3_keyboard'] ?? 0,
+            'wcag3_cognitive' => $data['wcag3_cognitive'] ?? 0,
+            'wcag3_language'  => $data['wcag3_language'] ?? 0
         ];
 
         // --- PHASE 2: TOP-LEVEL CLONING (Use standard PHPWord for blocks) ---
@@ -165,19 +188,27 @@ class WordRenderer {
     }
 
     private function fastSetValues($xml, $replacements) {
-        // 1. Join split tags (High-speed consolidation of <w:t>$</w:t><w:t>{</w:t>...)
-        // This regex merges common Word-split markers into a single clean <w:t>${tag}</w:t>
-        $xml = preg_replace_callback('/(<w:t>)\$\{([^}]*)<\/w:t>.*?<w:t>\}(<\/w:t>)/s', function($m) {
-             return $m[1] . '${' . strip_tags($m[2]) . '}' . $m[3];
+        $stats = ['found' => 0, 'replaced' => 0, 'missing_keys' => []];
+
+        // Use a single-pass regex callback that handles tags even if they are split by internal XML or newlines
+        $result = preg_replace_callback('/\$\{(.*?)\}/s', function($m) use ($replacements, &$stats) {
+            $stats['found']++;
+            // Clean the tag key by removing any internal XML tags and normalizing whitespace/newlines
+            $tag = strip_tags($m[1]);
+            $tag = preg_replace('/\s+/', '', $tag); // Remove ALL whitespace, newlines, etc.
+            $tag = trim($tag, '${} ');
+
+            if (isset($replacements[$tag])) {
+                $stats['replaced']++;
+                // Standard WordML trick to safely inject text into a node sequence
+                return '</w:t><w:t>' . htmlspecialchars((string)$replacements[$tag]) . '</w:t><w:t>';
+            } else {
+                $stats['missing_keys'][] = $tag;
+                return $m[0];
+            }
         }, $xml);
 
-        // 2. Perform replacement in ONE pass using a lookup callback
-        return preg_replace_callback('/\$\{(.*?)\}/s', function($m) use ($replacements) {
-            $tag = strip_tags($m[1]); // Remove any remaining XML tags inside the marker
-            if (isset($replacements[$tag])) {
-                return htmlspecialchars((string)$replacements[$tag]);
-            }
-            return $m[0]; // Leave original if not found
-        }, $xml);
+        $this->logger->debug("Replacement Stats: Found {$stats['found']}, Replaced {$stats['replaced']}. Missing: " . implode(', ', array_unique($stats['missing_keys'])));
+        return $result;
     }
 }
