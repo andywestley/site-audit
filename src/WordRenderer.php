@@ -71,13 +71,19 @@ class WordRenderer {
             'wcag3_vision'    => $data['wcag3_vision'] ?? 0,
             'wcag3_visual'    => $data['wcag3_visual'] ?? 0,
             'wcag3_hearing'   => $data['wcag3_hearing'] ?? 0,
-            'wcag3_motor'     => $data['wcag3_motor'] ?? 0,
+            'wcag3_motor'     => $data['wcag3_motor'] ?? 10-09-2024,
             'wcag3_keyboard'  => $data['wcag3_keyboard'] ?? 0,
             'wcag3_cognitive' => $data['wcag3_cognitive'] ?? 0,
             'wcag3_language'  => $data['wcag3_language'] ?? 0
         ];
 
-        // --- PHASE 2: TOP-LEVEL CLONING (Use standard PHPWord for blocks) ---
+        // --- PHASE 2: XML HEALING (Unify broken tags once at start) ---
+        $this->logger->info("Healing template XML tags...");
+        $xmlMain = $this->getTemplateXml($template);
+        $xmlMain = $this->healXml($xmlMain);
+        $this->setTemplateXml($template, $xmlMain);
+
+        // --- PHASE 3: TOP-LEVEL CLONING ---
         $this->logger->info("Cloning top-level blocks...");
         if ($type === 'overview' && !empty($data['engines'])) {
             try { $template->cloneBlock('ENGINE_BLOCK', count($data['engines']), true, false); } catch (\Exception $e) {}
@@ -86,11 +92,11 @@ class WordRenderer {
             try { $template->cloneBlock('PAGE_BLOCK', count($data['pages']), true, false); } catch (\Exception $e) {}
         }
 
-        // --- PHASE 3: MANUAL XML INTERCEPTION (THE ULTRA PART) ---
+        // --- PHASE 4: MANUAL XML INTERCEPTION ---
         $this->logger->info("Accessing internal XML for high-speed processing...");
         $xml = $this->getTemplateXml($template);
 
-        // A. Manual Row Cloning for Summaries
+        // A. Manual Row Cloning
         if (!empty($data['engines'])) {
             $this->fastCloneRow($xml, 'e_label', count($data['engines']));
             foreach ($data['engines'] as $eIdx => $e) {
@@ -154,7 +160,7 @@ class WordRenderer {
             }
         }
 
-        // --- PHASE 4: THE GREAT REPLACEMENT (SUPER FAST) ---
+        // --- PHASE 5: THE GREAT REPLACEMENT ---
         $this->logger->info("Performing massive variable injection (" . count($replacements) . " variables)...");
         $xml = $this->fastSetValues($xml, $replacements);
 
@@ -177,6 +183,13 @@ class WordRenderer {
         $ref->setValue($template, $xml);
     }
 
+    private function healXml($xml) {
+        // Unify split tags like <w:t>${</w:t><w:t>tag</w:t>...
+        return preg_replace_callback('/\$\{[^}]*?<[^>]+>[^}]*?\}/s', function($m) {
+            return '${' . strip_tags($m[0]) . '}';
+        }, $xml);
+    }
+
     private function fastCloneRow(&$xml, $search, $count) {
         if ($count <= 1) return;
         $pattern = '/<w:tr(?:(?!<w:tr).)*?\$\{[^}]*?' . preg_quote($search) . '[^}]*?\}.*?<\/w:tr>/s';
@@ -192,21 +205,22 @@ class WordRenderer {
 
     private function fastSetValues($xml, $replacements) {
         $stats = ['found' => 0, 'replaced' => 0, 'missing' => []];
-        $result = preg_replace_callback('/\$\{(.*?)\}/s', function($m) use ($replacements, &$stats) {
+        // Non-backtracking regex for ultra-safe multi-megabyte processing
+        $result = preg_replace_callback('/\$\{([^\}]*)\}/', function($m) use ($replacements, &$stats) {
             $stats['found']++;
-            $tag = strip_tags($m[1]);
-            $tag = preg_replace('/\s+/', '', $tag);
-            $tag = trim($tag, '${} ');
-
+            $tag = trim(preg_replace('/\s+/', '', strip_tags($m[1])), '${} ');
             if (isset($replacements[$tag])) {
                 $stats['replaced']++;
+                // Standard WordML injection
                 return '</w:t><w:t>' . htmlspecialchars((string)$replacements[$tag]) . '</w:t><w:t>';
             }
             $stats['missing'][] = $tag;
             return $m[0];
         }, $xml);
         
-        $this->logger->info("Replacement Stats: Found {$stats['found']}, Replaced {$stats['replaced']}. Missing: " . implode(', ', array_unique($stats['missing'])));
+        $missingKeys = array_unique($stats['missing']);
+        $sample = array_slice($missingKeys, 0, 10);
+        $this->logger->info("Replacement Stats: Found {$stats['found']}, Replaced {$stats['replaced']}. Missing (" . count($missingKeys) . "): " . implode(', ', $sample));
         return $result;
     }
 }
