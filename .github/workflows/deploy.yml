@@ -8,6 +8,8 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      USE_WEBHOOK: true # SET TO 'true' to use Webhook, 'false' for SSH
     steps:
       - name: Deploy via Plesk Webhook (Recommended)
         # 1. In Plesk, go to Git -> Webhook URL.
@@ -15,12 +17,10 @@ jobs:
         if: env.USE_WEBHOOK == 'true'
         run: |
           curl -L "${{ secrets.PLESK_WEBHOOK_URL }}"
-        env:
-          USE_WEBHOOK: true # Set to true if you have the Webhook URL from Plesk
 
       - name: Deploy via SSH (Alternative)
         # Use this ONLY if you have a .git folder in your target directory
-        if: env.USE_WEBHOOK != 'true'
+        if: env.USE_WEBHOOK == 'false'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST }}
