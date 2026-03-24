@@ -151,24 +151,33 @@ class WordRenderer {
 
     private function fastCloneRow(&$xml, $search, $count) {
         if ($count <= 1) return;
-        $pattern = '/<w:tr(?:(?!<w:tr).)*?'.preg_quote('${'.$search.'}').'.*?<\/w:tr>/s';
+        // Robust pattern that handles split tags by allowing XML tags between the $ { and }
+        $pattern = '/<w:tr(?:(?!<w:tr).)*?\$\{[^}]*?' . preg_quote($search) . '[^}]*?\}.*?<\/w:tr>/s';
         if (preg_match($pattern, $xml, $matches)) {
             $rowXml = $matches[0];
             $clones = '';
             for ($i = 1; $i <= $count; $i++) {
-                $clones .= str_replace('${'.$search.'}', '${'.$search.'#'.$i.'}', $rowXml);
+                // For cloning, we can just replace the variable string even if split
+                $clones .= str_replace($search, $search.'#'.$i, $rowXml);
             }
             $xml = str_replace($rowXml, $clones, $xml);
         }
     }
 
     private function fastSetValues($xml, $replacements) {
-        $search = [];
-        $replace = [];
-        foreach ($replacements as $k => $v) {
-            $search[] = '${' . $k . '}';
-            $replace[] = htmlspecialchars((string)$v);
-        }
-        return str_replace($search, $replace, $xml);
+        // 1. Join split tags (High-speed consolidation of <w:t>$</w:t><w:t>{</w:t>...)
+        // This regex merges common Word-split markers into a single clean <w:t>${tag}</w:t>
+        $xml = preg_replace_callback('/(<w:t>)\$\{([^}]*)<\/w:t>.*?<w:t>\}(<\/w:t>)/s', function($m) {
+             return $m[1] . '${' . strip_tags($m[2]) . '}' . $m[3];
+        }, $xml);
+
+        // 2. Perform replacement in ONE pass using a lookup callback
+        return preg_replace_callback('/\$\{(.*?)\}/s', function($m) use ($replacements) {
+            $tag = strip_tags($m[1]); // Remove any remaining XML tags inside the marker
+            if (isset($replacements[$tag])) {
+                return htmlspecialchars((string)$replacements[$tag]);
+            }
+            return $m[0]; // Leave original if not found
+        }, $xml);
     }
 }
