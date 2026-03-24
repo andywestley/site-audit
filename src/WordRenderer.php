@@ -7,8 +7,7 @@ use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\Settings;
 
 /**
- * Ultra-High Performance Word Renderer for Large Reports.
- * Bypasses PHPWord library scan loops using direct XML manipulation.
+ * Ultra-High Performance Word Renderer [VERSION 1.1 - 2024-10-09]
  */
 class WordRenderer {
     private $phpWord;
@@ -27,11 +26,11 @@ class WordRenderer {
     public function render(string $type, array $data, string $outputPath): void {
         set_time_limit(600);
         ini_set('memory_limit', '512M');
-        $this->logger->info("Starting ULTRA render for $type to $outputPath");
+        $this->logger->info("Starting ULTRA [V1.1] render for $type to $outputPath");
         
         error_reporting(E_ALL);
         ini_set('display_errors', '1');
-        ini_set('pcre.backtrack_limit', '5000000');
+        ini_set('pcre.backtrack_limit', '10000000'); // Increased even more
 
         $templatePath = __DIR__ . "/../templates/report_{$type}.docx";
         if (!file_exists($templatePath)) {
@@ -42,7 +41,6 @@ class WordRenderer {
         $this->logger->debug("Loading template...");
         $template = new TemplateProcessor($templatePath);
         
-        // --- PHASE 1: PRE-CALCULATE ALL DATA ---
         $replacements = [
             'site_name' => $data['site_name'] ?? 'N/A',
             'site_url'  => $data['site_url'] ?? 'N/A',
@@ -71,13 +69,13 @@ class WordRenderer {
             'wcag3_vision'    => $data['wcag3_vision'] ?? 0,
             'wcag3_visual'    => $data['wcag3_visual'] ?? 0,
             'wcag3_hearing'   => $data['wcag3_hearing'] ?? 0,
-            'wcag3_motor'     => $data['wcag3_motor'] ?? 10-09-2024,
+            'wcag3_motor'     => $data['wcag3_motor'] ?? 0,
             'wcag3_keyboard'  => $data['wcag3_keyboard'] ?? 0,
             'wcag3_cognitive' => $data['wcag3_cognitive'] ?? 0,
             'wcag3_language'  => $data['wcag3_language'] ?? 0
         ];
 
-        // --- PHASE 2: XML HEALING (Unify broken tags once at start) ---
+        // --- PHASE 2: XML HEALING ---
         $this->logger->info("Healing template XML tags...");
         $xmlMain = $this->getTemplateXml($template);
         $xmlMain = $this->healXml($xmlMain);
@@ -96,7 +94,6 @@ class WordRenderer {
         $this->logger->info("Accessing internal XML for high-speed processing...");
         $xml = $this->getTemplateXml($template);
 
-        // A. Manual Row Cloning
         if (!empty($data['engines'])) {
             $this->fastCloneRow($xml, 'e_label', count($data['engines']));
             foreach ($data['engines'] as $eIdx => $e) {
@@ -111,32 +108,14 @@ class WordRenderer {
             foreach ($data['pages'] as $pIdx => $p) {
                 $idx = $pIdx + 1;
                 $replacements["p_url#$idx"] = $p['url'];
-                $replacements["p_issues#$idx"] = $p['issue_count'] ?? ($p['total_count'] ?? 0);
-                $replacements["p_resonance#$idx"] = ($p['resonance_score'] ?? ($p['resonance'] ?? 0)) . '%';
-            }
-        }
-
-        // B. Nested Content Cloning
-        if ($type === 'overview' && !empty($data['engines'])) {
-            foreach ($data['engines'] as $eIdx => $en) {
-                $idx = $eIdx + 1;
-                $replacements["engine_name#$idx"] = $en['engine_name'];
-                if (!empty($en['issues'])) {
-                    $this->fastCloneRow($xml, "ei_message#$idx", count($en['issues']));
-                    foreach ($en['issues'] as $iIdx => $iss) {
-                        $suf = "#$idx#" . ($iIdx + 1);
-                        $replacements["ei_message$suf"] = $iss['message'];
-                        $replacements["ei_code$suf"] = $iss['code'];
-                        $replacements["ei_remediation$suf"] = $iss['remediation'] ?? 'N/A';
-                    }
-                }
+                $replacements["p_issues#$idx"] = $p['p_issues'] ?? ($p['issue_count'] ?? ($p['total_count'] ?? 0));
+                $replacements["p_resonance#$idx"] = ($p['p_resonance'] ?? ($p['resonance_score'] ?? ($p['resonance'] ?? 0))) . '%';
             }
         }
 
         if ($type === 'page' && !empty($data['pages'])) {
             foreach ($data['pages'] as $pIdx => $pg) {
                 $idx = $pIdx + 1;
-                $replacements["p_url#$idx"] = $pg['url'];
                 $paIssues = [];
                 if (!empty($pg['engines'])) {
                     foreach ($pg['engines'] as $eg) {
@@ -153,7 +132,7 @@ class WordRenderer {
                         $suf = "#$idx#" . ($iIdx + 1);
                         $replacements["pi_message$suf"] = $iss['message'] ?? ($iss['pi_message'] ?? 'N/A');
                         $replacements["pe_label$suf"] = $iss['pe_label'];
-                        $replacements["pi_count$suf"] = $iss['count'] ?? ($iss['total_instances'] ?? 1);
+                        $replacements["pi_count$suf"] = $iss['count'] ?? 1;
                         $replacements["pi_remediation$suf"] = $iss['remediation'] ?? 'N/A';
                     }
                 }
@@ -184,7 +163,6 @@ class WordRenderer {
     }
 
     private function healXml($xml) {
-        // Unify split tags like <w:t>${</w:t><w:t>tag</w:t>...
         return preg_replace_callback('/\$\{[^}]*?<[^>]+>[^}]*?\}/s', function($m) {
             return '${' . strip_tags($m[0]) . '}';
         }, $xml);
@@ -205,22 +183,24 @@ class WordRenderer {
 
     private function fastSetValues($xml, $replacements) {
         $stats = ['found' => 0, 'replaced' => 0, 'missing' => []];
-        // Non-backtracking regex for ultra-safe multi-megabyte processing
         $result = preg_replace_callback('/\$\{([^\}]*)\}/', function($m) use ($replacements, &$stats) {
             $stats['found']++;
             $tag = trim(preg_replace('/\s+/', '', strip_tags($m[1])), '${} ');
             if (isset($replacements[$tag])) {
                 $stats['replaced']++;
-                // Standard WordML injection
                 return '</w:t><w:t>' . htmlspecialchars((string)$replacements[$tag]) . '</w:t><w:t>';
             }
             $stats['missing'][] = $tag;
             return $m[0];
         }, $xml);
-        
+
         $missingKeys = array_unique($stats['missing']);
-        $sample = array_slice($missingKeys, 0, 10);
-        $this->logger->info("Replacement Stats: Found {$stats['found']}, Replaced {$stats['replaced']}. Missing (" . count($missingKeys) . "): " . implode(', ', $sample));
+        $this->logger->info("Replacement Stats: Found {$stats['found']}, Replaced {$stats['replaced']}. Missing (" . count($missingKeys) . "): " . implode(', ', array_slice($missingKeys, 0, 10)));
+        
+        if ($result === null) {
+            $this->logger->error("PREG_REPLACE_CALLBACK FAILED WITH ERROR: " . preg_last_error());
+            return $xml; // Fallback to original
+        }
         return $result;
     }
 }
