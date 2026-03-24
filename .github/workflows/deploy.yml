@@ -9,14 +9,24 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Pull code via SSH
-        # To use this, add the following secrets to GitHub:
-        # VPS_HOST, VPS_USERNAME, VPS_SSH_KEY, VPS_TARGET_DIR
+      - name: Deploy via Plesk Webhook (Recommended)
+        # 1. In Plesk, go to Git -> Webhook URL.
+        # 2. Add as PLESK_WEBHOOK_URL in GitHub Secrets.
+        if: env.USE_WEBHOOK == 'true'
+        run: |
+          curl -L "${{ secrets.PLESK_WEBHOOK_URL }}"
+        env:
+          USE_WEBHOOK: true # Set to true if you have the Webhook URL from Plesk
+
+      - name: Deploy via SSH (Alternative)
+        # Use this ONLY if you have a .git folder in your target directory
+        if: env.USE_WEBHOOK != 'true'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USERNAME }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
+            set -e
             cd ${{ secrets.VPS_TARGET_DIR }}
             git pull origin main
