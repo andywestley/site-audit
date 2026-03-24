@@ -6,9 +6,12 @@ use PhpOffice\PhpWord\TemplateProcessor;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\Settings;
 
+/**
+ * Ultra-High Performance Word Renderer for Large Reports.
+ * Bypasses PHPWord library scan loops using direct XML manipulation.
+ */
 class WordRenderer {
     private $phpWord;
-    /** @var Logger */
     private $logger;
 
     public function __construct() {
@@ -56,9 +59,9 @@ class WordRenderer {
             'unique_a'  => $data['unique_a'] ?? 0,
             'unique_aa' => $data['unique_aa'] ?? 0,
             'unique_aaa'=> $data['unique_aaa'] ?? 0,
-            'wcag22a_total'   => $data['wcag22a_count'] ?? 0,
-            'wcag22aa_total'  => $data['wcag22aa_count'] ?? 0,
-            'wcag22aaa_total' => $data['wcag22aaa_count'] ?? 0,
+            'wcag22a_total'   => $data['wcag22a_total'] ?? ($data['wcag22a_count'] ?? 0),
+            'wcag22aa_total'  => $data['wcag22aa_total'] ?? ($data['wcag22aa_count'] ?? 0),
+            'wcag22aaa_total' => $data['wcag22aaa_total'] ?? ($data['wcag22aaa_count'] ?? 0),
             'wcag22a_unique'   => $data['wcag22a_unique'] ?? 0,
             'wcag22aa_unique'  => $data['wcag22aa_unique'] ?? 0,
             'wcag22aaa_unique' => $data['wcag22aaa_unique'] ?? 0,
@@ -102,7 +105,8 @@ class WordRenderer {
             foreach ($data['pages'] as $pIdx => $p) {
                 $idx = $pIdx + 1;
                 $replacements["p_url#$idx"] = $p['url'];
-                $replacements["p_issues#$idx"] = $p['issue_count'] ?? 0;
+                $replacements["p_issues#$idx"] = $p['issue_count'] ?? ($p['total_count'] ?? 0);
+                $replacements["p_resonance#$idx"] = ($p['resonance_score'] ?? ($p['resonance'] ?? 0)) . '%';
             }
         }
 
@@ -117,6 +121,7 @@ class WordRenderer {
                         $suf = "#$idx#" . ($iIdx + 1);
                         $replacements["ei_message$suf"] = $iss['message'];
                         $replacements["ei_code$suf"] = $iss['code'];
+                        $replacements["ei_remediation$suf"] = $iss['remediation'] ?? 'N/A';
                     }
                 }
             }
@@ -130,7 +135,7 @@ class WordRenderer {
                 if (!empty($pg['engines'])) {
                     foreach ($pg['engines'] as $eg) {
                         foreach ($eg['issues'] as $i) {
-                            $i['pe_label'] = $eg['engine_label'] ?? 'Scanner';
+                            $i['pe_label'] = $eg['engine_label'] ?? ($eg['engine_name'] ?? 'Scanner');
                             $paIssues[] = $i;
                         }
                     }
@@ -140,9 +145,9 @@ class WordRenderer {
                     $this->fastCloneRow($xml, "pi_message#$idx", count($paIssues));
                     foreach ($paIssues as $iIdx => $iss) {
                         $suf = "#$idx#" . ($iIdx + 1);
-                        $replacements["pi_message$suf"] = $iss['message'] ?? $iss['pi_message'];
+                        $replacements["pi_message$suf"] = $iss['message'] ?? ($iss['pi_message'] ?? 'N/A');
                         $replacements["pe_label$suf"] = $iss['pe_label'];
-                        $replacements["pi_count$suf"] = $iss['count'] ?? 1;
+                        $replacements["pi_count$suf"] = $iss['count'] ?? ($iss['total_instances'] ?? 1);
                         $replacements["pi_remediation$suf"] = $iss['remediation'] ?? 'N/A';
                     }
                 }
@@ -174,13 +179,11 @@ class WordRenderer {
 
     private function fastCloneRow(&$xml, $search, $count) {
         if ($count <= 1) return;
-        // Robust pattern that handles split tags by allowing XML tags between the $ { and }
         $pattern = '/<w:tr(?:(?!<w:tr).)*?\$\{[^}]*?' . preg_quote($search) . '[^}]*?\}.*?<\/w:tr>/s';
         if (preg_match($pattern, $xml, $matches)) {
             $rowXml = $matches[0];
             $clones = '';
             for ($i = 1; $i <= $count; $i++) {
-                // For cloning, we can just replace the variable string even if split
                 $clones .= str_replace($search, $search.'#'.$i, $rowXml);
             }
             $xml = str_replace($rowXml, $clones, $xml);
@@ -188,27 +191,22 @@ class WordRenderer {
     }
 
     private function fastSetValues($xml, $replacements) {
-        $stats = ['found' => 0, 'replaced' => 0, 'missing_keys' => []];
-
-        // Use a single-pass regex callback that handles tags even if they are split by internal XML or newlines
+        $stats = ['found' => 0, 'replaced' => 0, 'missing' => []];
         $result = preg_replace_callback('/\$\{(.*?)\}/s', function($m) use ($replacements, &$stats) {
             $stats['found']++;
-            // Clean the tag key by removing any internal XML tags and normalizing whitespace/newlines
             $tag = strip_tags($m[1]);
-            $tag = preg_replace('/\s+/', '', $tag); // Remove ALL whitespace, newlines, etc.
+            $tag = preg_replace('/\s+/', '', $tag);
             $tag = trim($tag, '${} ');
 
             if (isset($replacements[$tag])) {
                 $stats['replaced']++;
-                // Standard WordML trick to safely inject text into a node sequence
                 return '</w:t><w:t>' . htmlspecialchars((string)$replacements[$tag]) . '</w:t><w:t>';
-            } else {
-                $stats['missing_keys'][] = $tag;
-                return $m[0];
             }
+            $stats['missing'][] = $tag;
+            return $m[0];
         }, $xml);
-
-        $this->logger->debug("Replacement Stats: Found {$stats['found']}, Replaced {$stats['replaced']}. Missing: " . implode(', ', array_unique($stats['missing_keys'])));
+        
+        $this->logger->info("Replacement Stats: Found {$stats['found']}, Replaced {$stats['replaced']}. Missing: " . implode(', ', array_unique($stats['missing'])));
         return $result;
     }
 }

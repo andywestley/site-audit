@@ -50,7 +50,7 @@ try {
         $targetV = $site['target_version'] ?? '2.2';
         $targetL = $site['target_level'] ?? 'AA';
 
-        // --- 1. GLOBAL STATS (Always calculated) ---
+        // --- 1. GLOBAL STATS (Always calculated for all report types) ---
         $snap = $repo->getLiveSnapshot($siteId);
         $scoreStats = $repo->scoringService->calculateScore($snap, $targetV, $targetL);
         $allVio = $repo->getAllViolations($siteId);
@@ -101,9 +101,9 @@ try {
             }
         }
         foreach ($tagCounts as $key => $val) { $data[$key] = $val; }
-        $data['unique_a'] = $tagCounts['wcag22a_unique'];
-        $data['unique_aa'] = $tagCounts['wcag22aa_unique'];
-        $data['unique_aaa'] = $tagCounts['wcag22aaa_unique'];
+        $data['unique_a'] = $tagCounts['wcag22a_unique'] ?? 0;
+        $data['unique_aa'] = $tagCounts['wcag22aa_unique'] ?? 0;
+        $data['unique_aaa'] = $tagCounts['wcag22aaa_unique'] ?? 0;
 
         // WCAG 3.0
         $wcag3Data = $repo->scoringService->calculateWcag3Preview($snap);
@@ -167,6 +167,7 @@ try {
             }
             $data['engine_summary'] = $engineSummary;
             $pages = $repo->getSitePages($siteId, 'scannable', 20, null, 'url', 'ASC', null, true);
+            $data['pages'] = [];
             foreach ($pages as $p) {
                 $data['pages'][] = ['url' => $p['url'], 'p_issues' => $p['issue_count'] ?? 0, 'p_resonance' => $p['values_score'] ?? 0];
             }
@@ -175,7 +176,8 @@ try {
             $content = $renderer->render($tpl, $data);
 
         } elseif ($orientation === 'engine') {
-            $engines = [['id' => 'static', 'name' => 'Static'], ['id' => 'journey', 'name' => 'Journey'], ['id' => 'heuristic', 'name' => 'Heuristic'], ['id' => 'insights', 'name' => 'Lighthouse'], ['id' => 'metadata', 'name' => 'Metadata'], ['id' => 'content', 'name' => 'Content']];
+            $engines = [['id' => 'static', 'name' => 'Static Accessibility'], ['id' => 'journey', 'name' => 'Journey Accessibility'], ['id' => 'heuristic', 'name' => 'Heuristic Interaction'], ['id' => 'insights', 'name' => 'Lighthouse Insights'], ['id' => 'metadata', 'name' => 'Metadata & Social'], ['id' => 'content', 'name' => 'Content Complexity']];
+            $data['engines'] = [];
             foreach ($engines as $en) {
                 $violations = $repo->getViolationsBySource($siteId, $en['id']);
                 if (empty($violations)) continue;
@@ -191,6 +193,7 @@ try {
 
         } elseif ($orientation === 'page') {
             $pages = $repo->getSitePages($siteId, 'scannable', 50, null, 'url', 'ASC', null, true);
+            $data['pages'] = [];
             foreach ($pages as $p) {
                 $pageIssues = $repo->getPageIssuesSummary($p['id']);
                 if (empty($pageIssues)) continue;
@@ -199,10 +202,16 @@ try {
                     $eId = $iss['source_type'] ?? 'static';
                     $eName = ucwords($eId) . ' Accessibility';
                     $rem = $repo->getRemediationData($eId, $iss['code']);
-                    $eg[$eName][] = ['message' => $iss['message'], 'count' => $iss['count'], 'pe_label' => $eName, 'remediation' => $rem['remediation'] ?? 'N/A'];
+                    $eg[$eName][] = [
+                        'message' => $iss['message'], 
+                        'count' => $iss['count'], 
+                        'pi_message' => $iss['message'], // Support both names
+                        'pe_label' => $eName, 
+                        'remediation' => $rem['remediation'] ?? 'N/A'
+                    ];
                 }
                 $pgData = ['url' => $p['url'], 'engines' => []];
-                foreach ($eg as $name => $issues) { $pgData['engines'][] = ['engine_label' => $name, 'issues' => $issues]; }
+                foreach ($eg as $name => $issues) { $pgData['engines'][] = ['engine_name' => $name, 'issues' => $issues]; }
                 $data['pages'][] = $pgData;
             }
             $tpl = ($job['format'] === 'md') ? 'report_page.md' : 'report_page.html';
