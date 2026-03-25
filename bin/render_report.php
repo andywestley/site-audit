@@ -233,7 +233,7 @@ try {
         echo $content;
     }
 
-} catch (Exception $e) {
-    fwrite(STDERR, "Error: " . $e->getMessage() . "\n");
+} catch (\Throwable $e) {
+    fwrite(STDERR, "FATAL ERROR: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine() . "\n");
     exit(1);
 }

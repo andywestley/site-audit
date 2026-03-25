@@ -206,7 +206,7 @@ window.ExportMonitor = {
                     <td>
                         <div class="d-flex align-items-center">
                             <i class="bi ${statusIcon} me-2"></i>
-                            <div class="small ${isError ? 'text-danger' : 'text-success'} d-flex align-items-center gap-1">
+                            <div class="small ${isError ? 'text-danger text-break text-wrap' : 'text-success' } d-flex align-items-center gap-1" style="max-width: 450px;">
                                 <span>${isError ? (job.error_message || 'Failed') : 'Completed'}</span>
                                 ${isError ? `<button class="btn btn-xs btn-link p-0 text-danger opacity-75" title="Copy Error" onclick="ExportMonitor.copyEncoded('${btoa(unescape(encodeURIComponent(job.error_message || 'Failed')))}')"><i class="bi bi-clipboard"></i></button>` : ''}
                             </div>
