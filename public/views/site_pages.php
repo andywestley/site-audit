@@ -399,7 +399,7 @@ if (!($isAjax ?? false)): ?>
                     icon.classList.remove('d-none');
                     spinner.classList.add('d-none');
                 }
-                alert('Failed to update table.');
+                if (typeof window.showToast !== 'undefined') window.showToast('Failed to update table.', 'danger');
             });
     };
 
@@ -440,10 +440,10 @@ if (!($isAjax ?? false)): ?>
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    alert(isHighPriority ? 'Page queued as HIGH PRIORITY.' : 'Page queued for re-scan.');
+                    if (typeof window.showToast !== 'undefined') window.showToast(isHighPriority ? 'Page queued as HIGH PRIORITY.' : 'Page queued for re-scan.', 'success');
                     refreshPages({}); // Refresh the current view
                 } else {
-                    alert('Error: ' + (data.error || 'Unknown error'));
+                    if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + (data.error || 'Unknown error'), 'danger');
                     btn.disabled = false;
                     btn.innerHTML = originalHtml;
                 }

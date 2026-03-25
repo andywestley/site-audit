@@ -129,7 +129,7 @@
                     scheduleStatus.innerText = `Updated ${site.name} to ${daysFull[day]} at ${timeStr}.`;
                     setTimeout(() => scheduleStatus.innerText = 'Showing all active schedules.', 3000);
                 } else {
-                    alert("Failed to update schedule: " + res.message);
+                    if (typeof window.showToast !== 'undefined') window.showToast("Failed to update schedule: " + res.message, 'danger');
                     site.day = oldDay;
                     site.time = oldTime;
                     renderAdminGrid();
@@ -139,7 +139,7 @@
                 site.day = oldDay;
                 site.time = oldTime;
                 renderAdminGrid();
-                alert('Network error: ' + err);
+                if (typeof window.showToast !== 'undefined') window.showToast('Network error: ' + err, 'danger');
             });
         };
 
@@ -206,7 +206,7 @@
                     .then(res => {
                         if (res.success) {
                             loadStorageStats();
-                            alert("All screenshots have been deleted.");
+                            if (typeof window.showToast !== 'undefined') window.showToast("All screenshots have been deleted.", 'success');
                         }
                     });
             }

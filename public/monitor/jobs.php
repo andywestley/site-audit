@@ -302,13 +302,13 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 .then(res => res.json())
                 .then(data => {
                     if (data.success) {
-                        alert('Cleanup complete: ' + data.message);
+                        if (typeof window.showToast !== 'undefined') window.showToast('Cleanup complete: ' + data.message, 'success');
                         updateSharedStats(); // Refresh
                     } else {
-                        alert('Error: ' + data.error);
+                        if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
                     }
                 })
-                .catch(err => alert('Failed: ' + err))
+                .catch(err => { if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger'); })
                 .finally(() => {
                     btn.disabled = false;
                     btn.innerText = 'Prune Chrome';
@@ -326,13 +326,13 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 .then(res => res.json())
                 .then(data => {
                     if (data.success) {
-                        alert('Cleanup complete: ' + data.message);
+                        if (typeof window.showToast !== 'undefined') window.showToast('Cleanup complete: ' + data.message, 'success');
                         updateSharedStats();
                     } else {
-                        alert('Error: ' + data.error);
+                        if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
                     }
                 })
-                .catch(err => alert('Failed: ' + err))
+                .catch(err => { if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger'); })
                 .finally(() => {
                     btn.disabled = false;
                     btn.innerText = 'Kill All Workers';
@@ -516,7 +516,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 .then(res => res.json())
                 .then(data => {
                     if (!data.success) {
-                        alert('Failed to load data: ' + data.error);
+                        if (typeof window.showToast !== 'undefined') window.showToast('Failed to load data: ' + data.error, 'danger');
                         return;
                     }
                     renderTable(data.data);
@@ -699,10 +699,10 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                     clearSelection();
                     loadTableData(); // Refresh immediately
                 } else {
-                    alert('Error: ' + data.error);
+                    if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
                 }
             })
-            .catch(err => alert('Failed: ' + err));
+            .catch(err => { if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger'); });
         }
 
         function pruneJobs(days) {
@@ -724,15 +724,15 @@ require_once __DIR__ . '/../includes/header.php'; ?>
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    alert(data.message);
+                    if (typeof window.showToast !== 'undefined') window.showToast(data.message, 'success');
                     clearSelection();
                     currentPage = 1;
                     loadTableData();
                 } else {
-                    alert('Error: ' + data.error);
+                    if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
                 }
             })
-            .catch(err => alert('Failed: ' + err));
+            .catch(err => { if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger'); });
         }
 
         // Initialize table

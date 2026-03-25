@@ -42,12 +42,14 @@ window.ExportManager = {
                 if (data.success && data.job_id) {
                     this.poll(endpoint, siteId, data.job_id, format);
                     this.refreshRecentExports(); // Update list immediately
-                    this.showToast("Export requested. We'll notify you here when it's ready.");
+                    if (typeof window.showToast !== 'undefined') window.showToast("Export requested. We'll notify you here when it's ready.");
                 } else {
-                    alert("Error: Could not queue export job.");
+                    if (typeof window.showToast !== 'undefined') window.showToast("Error: Could not queue export job.", 'danger');
                 }
             })
-            .catch(() => alert("Network error while queueing job."));
+            .catch(() => {
+                if (typeof window.showToast !== 'undefined') window.showToast("Network error while queueing job.", 'danger');
+            });
     },
 
     poll(endpoint, siteId, jobId, format) {
@@ -56,7 +58,7 @@ window.ExportManager = {
             .then(data => {
                 if (data.status === 'completed') {
                     if (typeof window.Logger !== 'undefined') window.Logger.info("Export completed", { file: data.output_file });
-                    this.showToast("Export complete! Check the Reports menu.");
+                    if (typeof window.showToast !== 'undefined') window.showToast("Export complete! Check the Reports menu.", 'success');
                     this.updateNotificationBadge();
                     this.refreshRecentExports();
                 } else if (data.status === 'error') {
@@ -91,16 +93,6 @@ window.ExportManager = {
                     badge.style.display = 'none';
                 }
             });
-    },
-
-    showToast(msg) {
-        const toastEl = document.getElementById('exportToast');
-        const msgEl = document.getElementById('exportToastMsg');
-        if (!toastEl || !msgEl) return;
-
-        msgEl.innerText = msg;
-        const toast = new bootstrap.Toast(toastEl);
-        toast.show();
     },
 
     markSeen() {
@@ -264,10 +256,12 @@ window.ExportManager = {
                 if (data.success) {
                     this.refreshRecentExports();
                 } else {
-                    alert("Error: " + data.error);
+                    if (typeof window.showToast !== 'undefined') window.showToast("Error: " + data.error, 'danger');
                 }
             })
-            .catch(err => alert("Maintenance request failed."));
+            .catch(err => {
+                if (typeof window.showToast !== 'undefined') window.showToast("Maintenance request failed.", 'danger');
+            });
     },
 
     clearAllExports(siteId) {

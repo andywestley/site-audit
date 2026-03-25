@@ -112,12 +112,12 @@ function restoreIssue(siteId, hash, url) {
         if (data.success) {
             location.reload();
         } else {
-            alert('Error: ' + (data.error || 'Unknown error'));
+            if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + (data.error || 'Unknown error'), 'danger');
         }
     })
     .catch(error => {
         if (typeof window.Logger !== 'undefined') window.Logger.error('Remediation Action Error', { error: error.message });
-        alert('An unexpected error occurred.');
+        if (typeof window.showToast !== 'undefined') window.showToast('An unexpected error occurred.', 'danger');
     });
 }
 </script>

@@ -404,10 +404,10 @@ function importChromeJson() {
         const builderTab = new bootstrap.Tab(document.querySelector('#builder-tab'));
         builderTab.show();
 
-        alert("Import successful! Please review the converted steps.");
+        if (typeof window.showToast !== 'undefined') window.showToast("Import successful! Please review the converted steps.", 'success');
 
     } catch (e) {
-        alert("Error parsing JSON: " + e.message);
+        if (typeof window.showToast !== 'undefined') window.showToast("Error parsing JSON: " + e.message, 'danger');
     }
 }
 
@@ -438,7 +438,7 @@ document.getElementById('btnLoadFile')?.addEventListener('click', () => {
     const fileInput = document.getElementById('importFile');
     const file = fileInput.files[0];
     if (!file) {
-        alert("Please select a file first.");
+        if (typeof window.showToast !== 'undefined') window.showToast("Please select a file first.", 'warning');
         return;
     }
 
@@ -447,10 +447,10 @@ document.getElementById('btnLoadFile')?.addEventListener('click', () => {
         document.getElementById('chromeJsonInput').value = e.target.result;
         // Optional: clear file input so same file can be re-selected if cleared manually?
         // fileInput.value = ''; 
-        alert("File loaded into the text area below. Click 'Import & Convert' to parse it.");
+        if (typeof window.showToast !== 'undefined') window.showToast("File loaded into the text area below. Click 'Import & Convert' to parse it.", 'info');
     };
     reader.onerror = function() {
-        alert("Failed to read file!");
+        if (typeof window.showToast !== 'undefined') window.showToast("Failed to read file!", 'danger');
     };
     reader.readAsText(file);
 });

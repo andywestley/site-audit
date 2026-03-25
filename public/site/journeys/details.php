@@ -635,17 +635,17 @@ require __DIR__ . '/../../views/section_header.php';
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    alert('Journey queued successfully! Results will update in a few moments.');
-                    location.reload();
+                    if (typeof window.showToast !== 'undefined') window.showToast('Journey queued successfully! Results will update in a few moments.', 'success');
+                    setTimeout(() => location.reload(), 2000);
                 } else {
-                    alert('Error: ' + (data.error || 'Unknown error'));
+                    if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + (data.error || 'Unknown error'), 'danger');
                 }
                 this.disabled = false;
                 this.innerHTML = origText;
             })
             .catch(err => {
                 if (typeof window.Logger !== 'undefined') window.Logger.error('Journey action failed', { error: err.message });
-                alert('Request failed. See logs for details.');
+                if (typeof window.showToast !== 'undefined') window.showToast('Request failed. See logs for details.', 'danger');
                 this.disabled = false;
                 this.innerHTML = origText;
             });

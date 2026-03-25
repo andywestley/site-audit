@@ -247,16 +247,16 @@ require __DIR__ . '/../../views/section_header.php';
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Page queued successfully!');
+                if (typeof window.showToast !== 'undefined') window.showToast('Page queued successfully!', 'success');
                 location.reload();
             } else {
-                alert('Error: ' + (data.error || 'Unknown error'));
+                if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + (data.error || 'Unknown error'), 'danger');
                 this.disabled = false;
                 this.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i> Request manual scan';
             }
         })
         .catch(err => {
-            alert('Connection error');
+            if (typeof window.showToast !== 'undefined') window.showToast('Connection error', 'danger');
             this.disabled = false;
         });
     });

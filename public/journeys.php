@@ -253,17 +253,17 @@ document.querySelectorAll('.btn-scan-journey').forEach(btn => {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                alert('Journey queued successfully!');
+                if (typeof window.showToast !== 'undefined') window.showToast('Journey queued successfully!', 'success');
                 location.reload();
             } else {
-                alert('Error: ' + (data.error || 'Unknown error'));
+                if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + (data.error || 'Unknown error'), 'danger');
             }
             this.disabled = false;
             this.innerHTML = origText;
         })
         .catch(err => {
             if (typeof window.Logger !== 'undefined') window.Logger.error('Journey action failed', { error: err.message });
-            alert('Request failed. See logs for details.');
+            if (typeof window.showToast !== 'undefined') window.showToast('Request failed. See logs for details.', 'danger');
             this.disabled = false;
             this.innerHTML = origText;
         });

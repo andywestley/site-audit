@@ -347,10 +347,10 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                     document.getElementById('selectAllQueue').checked = false;
                     updateStats(); // Force refresh
                 } else {
-                    alert('Error: ' + data.error);
+                    if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
                 }
             })
-            .catch(err => alert('Failed: ' + err));
+            .catch(err => { if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger'); });
         }
 
         function spawnWorker() {
@@ -360,13 +360,13 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 .then(res => res.json())
                 .then(data => {
                     if (data.success) {
-                        alert(data.message);
+                        if (typeof window.showToast !== 'undefined') window.showToast(data.message, 'success');
                         updateStats();
                     } else {
-                        alert('Error: ' + data.error);
+                        if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
                     }
                 })
-                .catch(err => alert('Failed: ' + err));
+                .catch(err => { if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger'); });
         }
 
         function killWorkers() {
@@ -380,13 +380,13 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 .then(res => res.json())
                 .then(data => {
                     if (data.success) {
-                        alert('Cleanup complete: ' + data.message);
+                        if (typeof window.showToast !== 'undefined') window.showToast('Cleanup complete: ' + data.message, 'success');
                         updateStats();
                     } else {
-                        alert('Error: ' + data.error);
+                        if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
                     }
                 })
-                .catch(err => alert('Failed: ' + err))
+                .catch(err => { if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger'); })
                 .finally(() => {
                     btn.disabled = false;
                     btn.innerText = 'Kill All Workers';
@@ -404,13 +404,13 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 .then(res => res.json())
                 .then(data => {
                     if (data.success) {
-                        alert('Cleanup complete: ' + data.message);
+                        if (typeof window.showToast !== 'undefined') window.showToast('Cleanup complete: ' + data.message, 'success');
                         updateStats(); // Refresh
                     } else {
-                        alert('Error: ' + data.error);
+                        if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
                     }
                 })
-                .catch(err => alert('Failed: ' + err))
+                .catch(err => { if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger'); })
                 .finally(() => {
                     btn.disabled = false;
                     btn.innerText = 'Prune Chrome';

@@ -36,14 +36,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (!response.ok) throw new Error(`API Error (${response.status})`);
                 
                 if (data && data.success) {
-                    alert('Manual scan requested!');
-                    location.reload();
+                    if (typeof window.showToast !== 'undefined') window.showToast('Manual scan requested!', 'success');
+                    setTimeout(() => location.reload(), 1500); // Give time for toast
                 } else {
                     throw new Error(data.error || 'Unknown server error');
                 }
             })
             .catch(error => {
-                alert('Error queuing scan: ' + error.message);
+                if (typeof window.showToast !== 'undefined') window.showToast('Error queuing scan: ' + error.message, 'danger');
                 this.disabled = false;
                 this.innerHTML = originalText;
             });

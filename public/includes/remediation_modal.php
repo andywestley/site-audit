@@ -98,7 +98,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const scope = formData.get('scope');
             if (!siteId || (scope === 'instance' && !hash)) {
-                alert('Client-side Error: site_id or hash is missing. Please contact support or check the console.');
+                if (typeof window.showToast !== 'undefined') window.showToast('Client-side Error: site_id or hash is missing. Please contact support or check the console.', 'danger');
                 btn.disabled = false;
                 btn.innerHTML = 'Confirm Remediation';
                 return;

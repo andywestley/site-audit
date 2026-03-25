@@ -80,7 +80,7 @@ window.ExportMonitor = {
                 if (data.success) {
                     this.refresh();
                 } else {
-                    alert('Error: ' + data.error);
+                    if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
                 }
             });
     },
@@ -98,7 +98,7 @@ window.ExportMonitor = {
                 if (data.success) {
                     this.refresh();
                 } else {
-                    alert('Error: ' + data.error);
+                    if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
                 }
             })
             .finally(() => {
@@ -248,7 +248,7 @@ window.ExportMonitor = {
     copyToClipboard(text) {
         if (navigator.clipboard && window.isSecureContext) {
             navigator.clipboard.writeText(text).then(() => {
-                alert('Error message copied to clipboard!');
+                if (typeof window.showToast !== 'undefined') window.showToast('Error message copied to clipboard!', 'success');
             });
         } else {
             // Fallback for non-HTTPS / restricted environments
@@ -262,10 +262,10 @@ window.ExportMonitor = {
             textArea.select();
             try {
                 document.execCommand('copy');
-                alert('Error message copied (fallback method)!');
+                if (typeof window.showToast !== 'undefined') window.showToast('Error message copied (fallback method)!', 'success');
             } catch (err) {
                 if (typeof window.Logger !== 'undefined') window.Logger.error('Fallback Copy Failed', { error: err.message });
-                alert('Copy failed. Check logs.');
+                if (typeof window.showToast !== 'undefined') window.showToast('Copy failed. Check logs.', 'danger');
             }
             document.body.removeChild(textArea);
         }
@@ -277,7 +277,7 @@ window.ExportMonitor = {
             this.copyToClipboard(text);
         } catch (e) {
             if (typeof window.Logger !== 'undefined') window.Logger.error('Decode Failed', { error: e.message });
-            alert('Could not decode error message.');
+            if (typeof window.showToast !== 'undefined') window.showToast('Could not decode error message.', 'danger');
         }
     },
 

@@ -136,16 +136,16 @@ document.getElementById('rescanPage')?.addEventListener('click', function() {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
-            alert('Page queued successfully!');
-            location.reload();
+            if (typeof window.showToast !== 'undefined') window.showToast('Page queued successfully!', 'success');
+            setTimeout(() => location.reload(), 1500);
         } else {
-            alert('Error: ' + (data.error || 'Unknown error'));
+            if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + (data.error || 'Unknown error'), 'danger');
             this.disabled = false;
             this.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i> Scan Now';
         }
     })
     .catch(err => {
-        alert('Connection error');
+        if (typeof window.showToast !== 'undefined') window.showToast('Connection error', 'danger');
         this.disabled = false;
     });
 });

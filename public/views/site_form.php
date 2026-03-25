@@ -637,7 +637,7 @@
         const urlField = document.getElementById('base_url');
         const status = document.getElementById('detectStatus');
         const input = document.getElementById('cookie_selector_input');
-        if (!urlField.value) { alert('Please enter a site URL first.'); return; }
+        if (!urlField.value) { if (typeof window.showToast !== 'undefined') window.showToast('Please enter a site URL first.', 'warning'); return; }
         
         let targetUrl = urlField.value;
         if (targetUrl.endsWith('.xml') || targetUrl.includes('sitemap')) {
@@ -708,7 +708,7 @@
                 .then(res => {
                     if (res.success) {
                         loadSiteStorage();
-                        alert("Screenshots purged successfully.");
+                        if (typeof window.showToast !== 'undefined') window.showToast("Screenshots purged successfully.", 'success');
                     }
                 });
         }
@@ -860,7 +860,7 @@
         if (!newTerm) return;
         
         if (newTerm !== oldTerm && dictionary[newTerm]) {
-            alert("A value with this name already exists.");
+            if (typeof window.showToast !== 'undefined') window.showToast("A value with this name already exists.", 'warning');
             return;
         }
         
@@ -881,7 +881,7 @@
         const notes = newValueNotesInput.value.trim();
         if (!term) return;
         if (dictionary[term]) {
-            alert("This value term already exists.");
+            if (typeof window.showToast !== 'undefined') window.showToast("This value term already exists.", 'warning');
             return;
         }
         dictionary[term] = { keywords: [], notes: notes };
@@ -917,7 +917,7 @@
                     renderValues();
                 }
             } catch (err) {
-                alert("Error importing JSON: " + err.message);
+                if (typeof window.showToast !== 'undefined') window.showToast("Error importing JSON: " + err.message, 'danger');
                 document.getElementById('importValuesFile').value = '';
             }
         };
