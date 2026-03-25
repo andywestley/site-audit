@@ -427,4 +427,16 @@ class ScoringService {
             'note' => 'Experimental WCAG 3.0 (Draft) Preview'
         ];
     }
+
+    /**
+     * Convert a numeric 0-100 score to a human-readable status.
+     * 
+     * @param int|float $score
+     * @return string
+     */
+    public function getHealthStatus($score): string {
+        if ($score >= 90) return "EXCELLENT";
+        if ($score >= 70) return "FAIR";
+        return "POOR";
+    }
 }
