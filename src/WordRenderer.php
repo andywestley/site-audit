@@ -99,8 +99,8 @@ class WordRenderer {
         $xml = $this->healXml($xml);
 
         $summaryData = $data['engine_summary'] ?? ($data['engines'] ?? []);
-        if (!empty($summaryData)) {
-            $this->fastCloneRow($xml, 'e_label', count($summaryData));
+        if ($type === 'overview' && !empty($summaryData)) {
+            $xml = $this->fastCloneBlock($xml, 'ENGINE_BLOCK', count($summaryData));
             foreach ($summaryData as $eIdx => $e) {
                 $idx = $eIdx + 1;
                 $replacements["e_label#$idx"] = $e['e_label'] ?? ($e['engine_label'] ?? ($e['engine_name'] ?? 'N/A'));
@@ -110,8 +110,7 @@ class WordRenderer {
                 $replacements["e_coverage#$idx"] = $e['e_coverage'] ?? '100%'; // Default for now
             }
         }
-        if (!empty($data['pages'])) {
-            $this->fastCloneRow($xml, 'p_url', count($data['pages']));
+        if ($type === 'page' && !empty($data['pages'])) {
             foreach ($data['pages'] as $pIdx => $p) {
                 $idx = $pIdx + 1;
                 $replacements["p_url#$idx"] = $p['p_url'] ?? ($p['url'] ?? 'N/A');
@@ -194,10 +193,14 @@ class WordRenderer {
     }
 
     private function healXml($xml) {
+        // Aggressively join text runs that might split a tag
+        $xml = preg_replace('/<\/w:t><\/(?:w:r|w:p)><(?:w:r|w:p)><w:t>/', '', $xml);
         $xml = preg_replace('/<\/w:t><w:t>/', '', $xml);
-        // Ensure we don't have broken tags with internal XML
-        return preg_replace_callback('/\$\{[^}]+\}/s', function($m) {
-            return '${' . strip_tags($m[0]) . '}';
+        
+        // Final pass: ensure ${tag} is clean and greedy
+        return preg_replace_callback('/\$\{[^}]+\}+/s', function($m) {
+            $inner = trim(strip_tags($m[0]), '${} ');
+            return '${' . $inner . '}';
         }, $xml);
     }
 
@@ -242,7 +245,8 @@ class WordRenderer {
 
     private function fastSetValues($xml, $replacements) {
         $stats = ['found' => 0, 'replaced' => 0, 'missing' => []];
-        $result = preg_replace_callback('/\$\{[^}]+\}/', function($m) use ($replacements, &$stats) {
+        // Match tag and ANY number of closing braces (brace-greedy)
+        $result = preg_replace_callback('/\$\{[^}]+\}+/', function($m) use ($replacements, &$stats) {
             $stats['found']++;
             $fullMatch = $m[0];
             $tag = trim(strip_tags($fullMatch), '${} ');
@@ -250,10 +254,7 @@ class WordRenderer {
             
             if (isset($replacements[$tag])) {
                 $stats['replaced']++;
-                $val = (string)$replacements[$tag];
-                // Use a simpler replacement that doesn't split <w:t> unnecessarily,
-                // but handle the case where the tag might be split in common ways by Word.
-                return htmlspecialchars($val);
+                return htmlspecialchars((string)$replacements[$tag]);
             }
             $stats['missing'][] = $tag;
             return $fullMatch;
