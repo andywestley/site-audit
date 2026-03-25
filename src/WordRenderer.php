@@ -110,7 +110,7 @@ class WordRenderer {
             $this->fastCloneRow($xml, 'p_url', count($data['pages']));
             foreach ($data['pages'] as $pIdx => $p) {
                 $idx = $pIdx + 1;
-                $replacements["p_url#$idx"] = $p['url'];
+                $replacements["p_url#$idx"] = $p['p_url'] ?? ($p['url'] ?? 'N/A');
                 $replacements["p_issues#$idx"] = $p['p_issues'] ?? ($p['issue_count'] ?? ($p['total_count'] ?? 0));
                 $replacements["p_resonance#$idx"] = ($p['p_resonance'] ?? ($p['resonance_score'] ?? ($p['resonance'] ?? 0))) . '%';
                 $replacements["p_score#$idx"] = ($p['p_score'] ?? 0) . '%';
@@ -182,7 +182,7 @@ class WordRenderer {
         // First, join adjacent text elements that might be splitting a tag
         $xml = preg_replace('/<\/w:t><w:t>/', '', $xml);
         
-        return preg_replace_callback('/\$\{[^}]*?\}/s', function($m) {
+        return preg_replace_callback('/\$\{[^}]+\}+/s', function($m) {
             return '${' . strip_tags($m[0]) . '}';
         }, $xml);
     }
@@ -196,8 +196,10 @@ class WordRenderer {
             for ($i = 1; $i <= $count; $i++) {
                 $newBlock = $blockXml;
                 // Add indexing to all placeholders inside this block copy
-                $newBlock = preg_replace_callback('/\$\{([^\}]*)\}/', function($m) use ($i, $sufPrefix) {
-                    return '${' . $m[1] . $sufPrefix . $i . '}';
+                $newBlock = preg_replace_callback('/\$\{[^}]+\}+/', function($m) use ($i, $sufPrefix) {
+                    $baseTag = strip_tags($m[0]);
+                    $baseTag = trim($baseTag, '${} ');
+                    return '${' . $baseTag . $sufPrefix . $i . '}';
                 }, $newBlock);
                 $clones .= $newBlock;
             }
@@ -221,9 +223,11 @@ class WordRenderer {
 
     private function fastSetValues($xml, $replacements) {
         $stats = ['found' => 0, 'replaced' => 0, 'missing' => []];
-        $result = preg_replace_callback('/\$\{([^\}]*)\}/', function($m) use ($replacements, &$stats) {
+        $result = preg_replace_callback('/\$\{[^}]+\}+/', function($m) use ($replacements, &$stats) {
             $stats['found']++;
-            $tag = trim(preg_replace('/\s+/', '', strip_tags($m[1])), '${} ');
+            $tag = trim(strip_tags($m[0]), '${} ');
+            $tag = preg_replace('/\s+/', '', $tag);
+            
             if (isset($replacements[$tag])) {
                 $stats['replaced']++;
                 return '</w:t><w:t>' . htmlspecialchars((string)$replacements[$tag]) . '</w:t><w:t>';

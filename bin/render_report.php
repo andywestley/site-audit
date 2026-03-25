@@ -173,7 +173,13 @@ try {
             $pages = $repo->getSitePages($siteId, 'scannable', 20, null, 'url', 'ASC', null, true);
             $data['pages'] = [];
             foreach ($pages as $p) {
-                $data['pages'][] = ['url' => $p['url'], 'p_issues' => $p['issue_count'] ?? 0, 'p_resonance' => $p['values_score'] ?? 0];
+                $displayUrl = $p['display_url'] ?? $p['url'];
+                // Format as root-relative if it matches site base URL
+                if (strpos($displayUrl, $site['base_url']) === 0) {
+                    $displayUrl = substr($displayUrl, strlen($site['base_url']));
+                    if (empty($displayUrl)) $displayUrl = '/';
+                }
+                $data['pages'][] = ['url' => $displayUrl, 'p_issues' => $p['issue_count'] ?? 0, 'p_resonance' => $p['values_score'] ?? 0];
             }
 
             $tpl = ($job['format'] === 'md') ? 'report_overview.md' : 'report_overview.html';
@@ -236,8 +242,17 @@ try {
                     'site_id' => $siteId
                 ], $targetV, $targetL);
 
+                // Formatting URL/Display Name logic
+                $displayUrl = $p['display_url'] ?? $p['url'];
+                if (strpos($displayUrl, $site['base_url']) === 0) {
+                    $displayUrl = substr($displayUrl, strlen($site['base_url']));
+                    if (empty($displayUrl)) $displayUrl = '/';
+                }
+
                 // Build Page Data with all metrics
                 $pgData = array_merge($p, [
+                    'url' => $displayUrl,
+                    'p_url' => $displayUrl,
                     'p_score' => $pStats['score'],
                     'p_issues' => $p['issue_count'] ?? 0,
                     'p_resonance' => $p['values_score'] ?? 0,
