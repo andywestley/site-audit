@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             const siteId = this.getAttribute('data-site-id');
             if (!siteId) {
-                console.error('FourCore: No site_id found on scan button.');
+                if (typeof window.Logger !== 'undefined') window.Logger.error('FourCore: No site_id found on scan button.');
                 return;
             }
 

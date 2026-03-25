@@ -140,6 +140,54 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
             </div>
         </div>
     </nav>
+    <!-- Global Toast Container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1060;">
+        <div id="appToast" class="toast align-items-center text-white border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body">
+                    <i id="appToastIcon" class="bi bi-info-circle me-2"></i>
+                    <span id="appToastMsg"></span>
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Global Toast Helper
+         * @param {string} msg 
+         * @param {string} type 'primary', 'success', 'danger', 'warning'
+         */
+        window.showToast = function(msg, type = 'primary') {
+            const toastEl = document.getElementById('appToast');
+            const msgEl = document.getElementById('appToastMsg');
+            const iconEl = document.getElementById('appToastIcon');
+            if (!toastEl || !msgEl) return;
+
+            // Reset classes
+            toastEl.classList.remove('bg-primary', 'bg-success', 'bg-danger', 'bg-warning');
+            toastEl.classList.add('bg-' + type);
+
+            // Set icon based on type
+            iconEl.className = 'bi me-2';
+            if (type === 'success') iconEl.classList.add('bi-check-circle');
+            else if (type === 'danger') iconEl.classList.add('bi-exclamation-octagon');
+            else if (type === 'warning') iconEl.classList.add('bi-exclamation-triangle');
+            else iconEl.classList.add('bi-info-circle');
+
+            msgEl.innerText = msg;
+            
+            // Wait for Bootstrap to be available
+            if (typeof bootstrap !== 'undefined') {
+                const toast = new bootstrap.Toast(toastEl);
+                toast.show();
+            } else {
+                console.warn("Bootstrap not loaded yet for toast:", msg);
+            }
+        };
+    </script>
+
     <main class="container">
         <?php if (!empty($breadcrumbs)): ?>
             <nav aria-label="breadcrumb">

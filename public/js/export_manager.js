@@ -21,6 +21,9 @@ window.ExportManager = {
     },
 
     start(type, siteId, format = 'html', extraParams = {}) {
+        if (typeof window.Logger !== 'undefined') {
+            window.Logger.info("ExportManager.start triggered", { type, siteId, format, extraParams });
+        }
         const endpoint = (type === 'audit' ? '/api/export_audit.php' : '/api/export_statement.php');
         const queryParams = new URLSearchParams({ id: siteId, format: format, action: 'queue' });
 
@@ -39,8 +42,7 @@ window.ExportManager = {
                 if (data.success && data.job_id) {
                     this.poll(endpoint, siteId, data.job_id, format);
                     this.refreshRecentExports(); // Update list immediately
-                    // Show a non-blocking toast or console log
-                    console.log("Export started in background. ID:", data.job_id);
+                    this.showToast("Export requested. We'll notify you here when it's ready.");
                 } else {
                     alert("Error: Could not queue export job.");
                 }
@@ -53,11 +55,12 @@ window.ExportManager = {
             .then(res => res.json())
             .then(data => {
                 if (data.status === 'completed') {
-                    console.log("Export completed:", data.output_file);
+                    if (typeof window.Logger !== 'undefined') window.Logger.info("Export completed", { file: data.output_file });
+                    this.showToast("Export complete! Check the Reports menu.");
                     this.updateNotificationBadge();
                     this.refreshRecentExports();
                 } else if (data.status === 'error') {
-                    console.error("Export failed:", data.error_message);
+                    if (typeof window.Logger !== 'undefined') window.Logger.error("Export failed", { msg: data.error_message });
                     this.updateNotificationBadge();
                     this.refreshRecentExports();
                 } else {
@@ -65,7 +68,9 @@ window.ExportManager = {
                     setTimeout(() => this.poll(endpoint, siteId, jobId, format), 5000);
                 }
             })
-            .catch(() => console.warn("Polling disconnected."));
+            .catch(() => {
+                if (typeof window.Logger !== 'undefined') window.Logger.debug("Polling disconnected (likely network)");
+            });
     },
 
     updateNotificationBadge() {
@@ -86,6 +91,16 @@ window.ExportManager = {
                     badge.style.display = 'none';
                 }
             });
+    },
+
+    showToast(msg) {
+        const toastEl = document.getElementById('exportToast');
+        const msgEl = document.getElementById('exportToastMsg');
+        if (!toastEl || !msgEl) return;
+
+        msgEl.innerText = msg;
+        const toast = new bootstrap.Toast(toastEl);
+        toast.show();
     },
 
     markSeen() {
@@ -126,7 +141,9 @@ window.ExportManager = {
                     `;
                 }
             })
-            .catch(err => console.error("Failed to poll worker status:", err));
+            .catch(err => {
+                if (typeof window.Logger !== 'undefined') window.Logger.error("Failed to poll worker status", { error: err.message });
+            });
     },
 
     formatDateTime(isoString) {

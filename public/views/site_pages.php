@@ -392,7 +392,7 @@ if (!($isAjax ?? false)): ?>
                 }
             })
             .catch(err => {
-                console.error('Failed to refresh pages:', err);
+                if (typeof window.Logger !== 'undefined') window.Logger.error('Failed to refresh pages', { error: err.message });
                 container.style.opacity = '1';
                 container.style.pointerEvents = 'auto';
                 if (icon && spinner) {

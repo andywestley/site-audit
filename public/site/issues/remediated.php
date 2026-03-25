@@ -116,7 +116,7 @@ function restoreIssue(siteId, hash, url) {
         }
     })
     .catch(error => {
-        console.error('Error:', error);
+        if (typeof window.Logger !== 'undefined') window.Logger.error('Remediation Action Error', { error: error.message });
         alert('An unexpected error occurred.');
     });
 }

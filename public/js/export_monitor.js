@@ -14,7 +14,9 @@ window.ExportMonitor = {
                     this.renderHistory(data.history);
                 }
             })
-            .catch(err => console.error("Monitor Refresh Failed:", err));
+            .catch(err => {
+                if (typeof window.Logger !== 'undefined') window.Logger.error("Monitor Refresh Failed", { error: err.message });
+            });
     },
 
     renderStatus(status) {
@@ -262,8 +264,8 @@ window.ExportMonitor = {
                 document.execCommand('copy');
                 alert('Error message copied (fallback method)!');
             } catch (err) {
-                console.error('Fallback Copy Failed:', err);
-                alert('Copy failed. Check browser console.');
+                if (typeof window.Logger !== 'undefined') window.Logger.error('Fallback Copy Failed', { error: err.message });
+                alert('Copy failed. Check logs.');
             }
             document.body.removeChild(textArea);
         }
@@ -274,7 +276,7 @@ window.ExportMonitor = {
             const text = decodeURIComponent(escape(atob(base64)));
             this.copyToClipboard(text);
         } catch (e) {
-            console.error('Decode Failed:', e);
+            if (typeof window.Logger !== 'undefined') window.Logger.error('Decode Failed', { error: e.message });
             alert('Could not decode error message.');
         }
     },

@@ -479,7 +479,9 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         document.getElementById('performanceChart').innerHTML = '<div class="text-white-50 small w-100 text-center py-4">No performance history recorded yet.</div>';
                     }
                 })
-                .catch(err => console.error('Failed to poll shared status', err));
+                .catch(err => {
+                    if (typeof window.Logger !== 'undefined') window.Logger.error('Failed to poll shared status', { error: err.message });
+                });
         }
 
         updateSharedStats();
@@ -520,7 +522,9 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                     renderTable(data.data);
                     updatePagination(data.pagination);
                 })
-                .catch(err => console.error('Table load error:', err));
+                .catch(err => {
+                    if (typeof window.Logger !== 'undefined') window.Logger.error('Table load error', { error: err.message });
+                });
         }
 
         function renderTable(jobs) {

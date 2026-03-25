@@ -660,8 +660,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                     }
                 })
                 .catch(err => {
-                    if (window.Logger) window.Logger.error('Failed to poll status', {error: err.toString()});
-                    else console.error('Failed to poll status', err); // Fallback
+                    if (typeof window.Logger !== 'undefined') window.Logger.error('Failed to poll status', {error: err.toString()});
                     
                     const statusEl = document.getElementById('workerStatus');
                     if(statusEl) {

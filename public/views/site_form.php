@@ -696,7 +696,9 @@
                     }
                 }
             })
-            .catch(err => console.error('Error loading storage stats:', err));
+            .catch(err => {
+                if (typeof window.Logger !== 'undefined') window.Logger.error('Error loading storage stats', { error: err.message });
+            });
     }
 
     window.purgeSiteScreenshots = function() {
@@ -740,7 +742,7 @@
             addValueModal = new bootstrap.Modal(document.getElementById('addValueModal'));
             editValueModal = new bootstrap.Modal(document.getElementById('editValueModal'));
         } catch (e) {
-            console.error('Bootstrap Modal initialization failed:', e);
+            if (typeof window.Logger !== 'undefined') window.Logger.error('Bootstrap Modal initialization failed', { error: e.message });
         }
 
     let dictionary = {};

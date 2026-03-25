@@ -194,7 +194,7 @@ require __DIR__ . '/../../views/section_header.php';
             </div>
             <div>
                 <button type="button" class="btn btn-outline-primary" 
-                        onclick="console.log('Site-wide remediation for code:', '<?= addslashes($code) ?>'); openRemediationModal('<?= $site['id'] ?>', null, '<?= addslashes($code) ?>', '<?= addslashes($meta['match_hash'] ?? '') ?>', '', 'site')">
+                        onclick="if (typeof window.Logger !== 'undefined') window.Logger.info('Site-wide remediation for code', { code: '<?= addslashes($code) ?>' }); openRemediationModal('<?= $site['id'] ?>', null, '<?= addslashes($code) ?>', '<?= addslashes($meta['match_hash'] ?? '') ?>', '', 'site')">
                     <i class="bi bi-shield-check me-1"></i> Remediate Site-wide
                 </button>
             </div>

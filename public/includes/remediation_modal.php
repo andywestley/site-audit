@@ -87,7 +87,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const pageId = formData.get('page_id');
             const hash = formData.get('hash');
 
-            console.log('Remediation Submission:', {
+            if (typeof window.Logger !== 'undefined') window.Logger.info('Remediation Submission', {
                 site_id: siteId,
                 page_id: pageId,
                 hash: hash,
@@ -113,13 +113,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (data.success) {
                     location.reload();
                 } else {
-                    console.error('Server Remediation Error:', data);
+                    if (typeof window.Logger !== 'undefined') window.Logger.error('Server Remediation Error', { data: data });
                     btn.disabled = false;
                     btn.innerHTML = 'Confirm Remediation';
                 }
             })
             .catch(error => {
-                console.error('An unexpected error occurred:', error);
+                if (typeof window.Logger !== 'undefined') window.Logger.error('An unexpected error occurred', { error: error });
                 btn.disabled = false;
                 btn.innerHTML = 'Confirm Remediation';
             });

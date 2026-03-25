@@ -492,7 +492,7 @@ require __DIR__ . '/../../views/section_header.php';
         if (loader) loader.classList.add('d-none');
     };
     window.loadIframe = function(index, urlEncoded, selectorEncoded, code) {
-        console.log('loadIframe', {index, url: decodeURIComponent(urlEncoded), selector: decodeURIComponent(selectorEncoded), code});
+        if (typeof window.Logger !== 'undefined') window.Logger.debug('loadIframe', {index, url: decodeURIComponent(urlEncoded), selector: decodeURIComponent(selectorEncoded), code});
         const iframe = document.getElementById('iframe-' + index);
         if (iframe && iframe.src === 'about:blank') {
             showLoader('visual', index);
@@ -500,7 +500,7 @@ require __DIR__ . '/../../views/section_header.php';
         }
     };
     window.loadSource = function(index, urlEncoded, lineNumber, snippetEncoded) {
-        console.log('loadSource', {index, url: decodeURIComponent(urlEncoded), lineNumber});
+        if (typeof window.Logger !== 'undefined') window.Logger.debug('loadSource', {index, url: decodeURIComponent(urlEncoded), lineNumber});
         const iframe = document.getElementById('iframe-source-' + index);
         if (iframe && iframe.src === 'about:blank') {
             showLoader('source', index);

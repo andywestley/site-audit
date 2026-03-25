@@ -262,7 +262,7 @@ document.querySelectorAll('.btn-scan-journey').forEach(btn => {
             this.innerHTML = origText;
         })
         .catch(err => {
-            console.error(err);
+            if (typeof window.Logger !== 'undefined') window.Logger.error('Journey action failed', { error: err.message });
             alert('Request failed. See logs for details.');
             this.disabled = false;
             this.innerHTML = origText;

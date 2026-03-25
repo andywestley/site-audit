@@ -256,7 +256,7 @@ $references = $remData['references'] ?? [];
                     ?>
                     <button type="button" class="btn btn-sm btn-link text-decoration-none ms-2" 
                             data-hash="<?= htmlspecialchars($mHash) ?>"
-                            onclick="console.log('Remediating instance with hash:', this.dataset.hash); openRemediationModal('<?= $page['site_id'] ?>', '<?= $page['id'] ?>', '<?= addslashes($code) ?>', '<?= addslashes($mHash) ?>', '<?= addslashes($page['url']) ?>', 'instance')">
+                            onclick="if (typeof window.Logger !== 'undefined') window.Logger.info('Remediating instance with hash', { hash: this.dataset.hash }); openRemediationModal('<?= $page['site_id'] ?>', '<?= $page['id'] ?>', '<?= addslashes($code) ?>', '<?= addslashes($mHash) ?>', '<?= addslashes($page['url']) ?>', 'instance')">
                         <i class="bi bi-shield-check"></i> Remediate
                     </button>
                 </div>
