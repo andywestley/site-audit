@@ -115,6 +115,16 @@ The Page report breaks down findings by individual URL.
 | `${p_grade}` | Content Readability Grade Level (Flesch-Kincaid) | Block Scope |
 | `${p_words}` | Total Word Count on page | Block Scope |
 | `${p_reading_time}` | Estimated reading time | Block Scope |
+
+### Page Brand Values (Nested in PAGE_BLOCK)
+Used within `${PV_BLOCK}` / `${/PV_BLOCK}` to list resonance per value.
+
+| Placeholder | Description | Example |
+| :--- | :--- | :--- |
+| `${pv_name}` | Name of the brand value | `Trust` |
+| `${pv_score}` | Resonance score percentage for this value | `85%` |
+| `${pv_core}` | List of core keywords matched | `safe, secure` |
+| `${pv_expanded}` | List of expanded/thesaurus keywords matched | `reliable` |
 | `${pe_label}` | Engine that found the issue | Inner Table/Block |
 | `${pi_message}` | **[Repeat Row/Block]** Issue description | Inner Table/Block |
 | `${pi_count}` | Instance count on this page | Inner Table/Block |

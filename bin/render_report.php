@@ -162,7 +162,8 @@ try {
                     'e_label' => $ec['label'],
                     'e_unique' => ($ec['id'] === 'values') ? ($data['values_unique'] ?? 0) : count($repo->getViolationRepository()->getViolationsBySource($siteId, $ec['id'])),
                     'e_total' => ($ec['id'] === 'values') ? ($data['values_total'] ?? 0) : ($eSnap['total_issues'] ?? 0),
-                    'e_score' => ($ec['id'] === 'values') ? ($data['values_score'] ?? 0) : ($eStats['score'] ?? 0)
+                    'e_score' => ($ec['id'] === 'values') ? ($data['values_score'] ?? 0) : ($eStats['score'] ?? 0),
+                    'e_coverage' => '100%' // All engines currently run site-wide.
                 ];
                 $engineSummary[] = $summaryRow;
                 $data["{$ec['id']}_score"] = $summaryRow['e_score'];
@@ -242,6 +243,49 @@ try {
                     'site_id' => $siteId
                 ], $targetV, $targetL);
 
+                // --- NEW: Page-Level Brand Values Extraction ---
+                $brandValues = [];
+                $vMetrics = json_decode($p['values_metrics'] ?? '{}', true);
+                if (!is_array($vMetrics)) $vMetrics = [];
+                
+                // Group keywords by category/value name
+                $coreKws = [];
+                $expKws = [];
+                foreach ($pageIssues as $iss) {
+                    if (($iss['source_type'] ?? '') === 'values') {
+                        // Extract "ValueName" from code: brand-value-valuename
+                        $valNameRaw = str_replace('brand-value-', '', $iss['code']);
+                        // Try to find exact display name from metrics keys if possible, otherwise use raw
+                        $valDisplayName = $valNameRaw;
+                        foreach (array_keys($vMetrics) as $k) {
+                            if (strtolower($k) === strtolower($valNameRaw)) {
+                                $valDisplayName = $k;
+                                break;
+                            }
+                        }
+
+                        $msg = $iss['message'] ?? '';
+                        // Expanded: ... (Contextual match: "..." related to "keyword")
+                        if (preg_match('/related to "(.*?)"\)/', $msg, $mk)) {
+                            $expKws[$valDisplayName][] = $mk[1];
+                        } 
+                        // Core: ... ("keyword")
+                        elseif (preg_match('/\("(.*?)"\)/', $msg, $mk)) {
+                            $coreKws[$valDisplayName][] = $mk[1];
+                        }
+                    }
+                }
+
+                foreach ($vMetrics as $name => $m) {
+                    $brandValues[] = [
+                        'pv_name' => $name,
+                        'pv_score' => ($m['score'] ?? 0) . '%',
+                        'pv_core' => !empty($coreKws[$name]) ? implode(', ', array_unique($coreKws[$name])) : 'None',
+                        'pv_expanded' => !empty($expKws[$name]) ? implode(', ', array_unique($expKws[$name])) : 'None'
+                    ];
+                }
+                // --- End Brand Values Extraction ---
+
                 // Formatting URL/Display Name logic
                 $displayUrl = $p['display_url'] ?? $p['url'];
                 if (strpos($displayUrl, $site['base_url']) === 0) {
@@ -261,7 +305,8 @@ try {
                     'p_grade' => $p['content_flesch_kincaid'] ?? 0,
                     'p_words' => $p['content_word_count'] ?? 0,
                     'p_reading_time' => $p['content_reading_time'] ?? 0,
-                    'engines' => []
+                    'engines' => [],
+                    'brand_values' => $brandValues
                 ]);
                 
                 foreach ($eg as $name => $issues) { 

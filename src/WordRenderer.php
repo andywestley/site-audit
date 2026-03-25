@@ -84,8 +84,9 @@ class WordRenderer {
         // --- PHASE 3: TOP-LEVEL CLONING ---
         $this->logger->info("Cloning top-level blocks...");
         $xml = $this->getTemplateXml($template);
-        if ($type === 'overview' && !empty($data['engines'])) {
-            $xml = $this->fastCloneBlock($xml, 'ENGINE_BLOCK', count($data['engines']));
+        $summaryData = $data['engine_summary'] ?? ($data['engines'] ?? []);
+        if ($type === 'overview' && !empty($summaryData)) {
+            $xml = $this->fastCloneBlock($xml, 'ENGINE_BLOCK', count($summaryData));
         }
         if ($type === 'page' && !empty($data['pages'])) {
             $xml = $this->fastCloneBlock($xml, 'PAGE_BLOCK', count($data['pages']));
@@ -97,13 +98,16 @@ class WordRenderer {
         $xml = $this->getTemplateXml($template);
         $xml = $this->healXml($xml);
 
-        if (!empty($data['engines'])) {
-            $this->fastCloneRow($xml, 'e_label', count($data['engines']));
-            foreach ($data['engines'] as $eIdx => $e) {
+        $summaryData = $data['engine_summary'] ?? ($data['engines'] ?? []);
+        if (!empty($summaryData)) {
+            $this->fastCloneRow($xml, 'e_label', count($summaryData));
+            foreach ($summaryData as $eIdx => $e) {
                 $idx = $eIdx + 1;
-                $replacements["e_label#$idx"] = $e['engine_label'] ?? 'N/A';
+                $replacements["e_label#$idx"] = $e['e_label'] ?? ($e['engine_label'] ?? ($e['engine_name'] ?? 'N/A'));
                 $replacements["e_total#$idx"] = $e['e_total'] ?? 0;
+                $replacements["e_unique#$idx"] = $e['e_unique'] ?? 0;
                 $replacements["e_score#$idx"] = ($e['e_score'] ?? 0) . '%';
+                $replacements["e_coverage#$idx"] = $e['e_coverage'] ?? '100%'; // Default for now
             }
         }
         if (!empty($data['pages'])) {
@@ -146,6 +150,19 @@ class WordRenderer {
                         $replacements["pe_label$suf"] = $iss['pe_label'];
                         $replacements["pi_count$suf"] = $iss['count'] ?? 1;
                         $replacements["pi_remediation$suf"] = $iss['remediation'] ?? 'N/A';
+                    }
+                }
+
+                // --- NEW: Page-Level Brand Values Block ---
+                if (!empty($pg['brand_values'])) {
+                    $this->logger->debug("Cloning " . count($pg['brand_values']) . " brand values for page $idx");
+                    $xml = $this->fastCloneBlock($xml, "PV_BLOCK#$idx", count($pg['brand_values']), "#");
+                    foreach ($pg['brand_values'] as $vIdx => $val) {
+                        $suf = "#$idx#" . ($vIdx + 1);
+                        $replacements["pv_name$suf"] = $val['pv_name'] ?? 'N/A';
+                        $replacements["pv_score$suf"] = $val['pv_score'] ?? '0%';
+                        $replacements["pv_core$suf"] = $val['pv_core'] ?? 'None';
+                        $replacements["pv_expanded$suf"] = $val['pv_expanded'] ?? 'None';
                     }
                 }
             }
