@@ -99,6 +99,24 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
                                 <li><a class="dropdown-item <?= $view === 'values' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/values/">Brand values</a></li>
                             </ul>
                         </li>
+                        <li class="nav-item dropdown" id="export-nav-item">
+                            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" onclick="ExportManager.markSeen()">
+                                Reports
+                                <span id="export-notification-badge" class="badge rounded-pill bg-danger ms-2" style="display: none; font-size: 0.6em;">!</span>
+                            </a>
+                            <ul class="dropdown-menu shadow-sm">
+                                <li><h6 class="dropdown-header">Website Audit</h6></li>
+                                <li><a class="dropdown-item" href="/site/<?= $site_id ?>/export_wizard.php"><i class="bi bi-magic me-2"></i>Audit Export Wizard</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><h6 class="dropdown-header">Compliance Statement</h6></li>
+                                <li><a class="dropdown-item" href="javascript:ExportManager.start('statement', <?= $site_id ?>, 'html')">Web Statement (HTML)</a></li>
+                                <li><a class="dropdown-item" href="javascript:ExportManager.start('statement', <?= $site_id ?>, 'pdf')">PDF Export</a></li>
+                                <li><a class="dropdown-item" href="javascript:ExportManager.start('statement', <?= $site_id ?>, 'word')">Word Export</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><h6 class="dropdown-header">Monitoring</h6></li>
+                                <li><a class="dropdown-item" href="/monitor/exports.php"><i class="bi bi-speedometer2 me-2"></i>Global Export Monitor</a></li>
+                            </ul>
+                        </li>
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Site admin</a>
                             <ul class="dropdown-menu shadow-sm">
