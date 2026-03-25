@@ -7,32 +7,20 @@ window.ExportManager = {
     modal: null,
 
     init() {
-        const modalEl = document.getElementById('exportModal');
-        if (modalEl) {
-            // Remove static backdrop to allow dismissing
-            modalEl.removeAttribute('data-bs-backdrop');
-            this.modal = new bootstrap.Modal(modalEl);
-        }
         this.refreshRecentExports();
         this.pollWorkerStatus();
+        this.updateNotificationBadge();
 
         // Refresh every 5 seconds
         if (this._interval) clearInterval(this._interval);
         this._interval = setInterval(() => {
             this.refreshRecentExports();
             this.pollWorkerStatus();
+            this.updateNotificationBadge();
         }, 5000);
     },
 
     start(type, siteId, format = 'html', extraParams = {}) {
-        if (!this.modal) this.init();
-
-        // Reset and Show Modal
-        document.getElementById('exportLoader').style.display = 'block';
-        document.getElementById('exportSuccess').style.display = 'none';
-        document.getElementById('exportError').style.display = 'none';
-        this.modal.show();
-
         const endpoint = (type === 'audit' ? '/api/export_audit.php' : '/api/export_statement.php');
         const queryParams = new URLSearchParams({ id: siteId, format: format, action: 'queue' });
 
@@ -51,11 +39,13 @@ window.ExportManager = {
                 if (data.success && data.job_id) {
                     this.poll(endpoint, siteId, data.job_id, format);
                     this.refreshRecentExports(); // Update list immediately
+                    // Show a non-blocking toast or console log
+                    console.log("Export started in background. ID:", data.job_id);
                 } else {
-                    this.showError("Could not queue export job.");
+                    alert("Error: Could not queue export job.");
                 }
             })
-            .catch(() => this.showError("Network error while queueing job."));
+            .catch(() => alert("Network error while queueing job."));
     },
 
     poll(endpoint, siteId, jobId, format) {
@@ -63,20 +53,53 @@ window.ExportManager = {
             .then(res => res.json())
             .then(data => {
                 if (data.status === 'completed') {
-                    this.showSuccess(`/${data.output_file}`, format);
+                    console.log("Export completed:", data.output_file);
+                    this.updateNotificationBadge();
+                    this.refreshRecentExports();
                 } else if (data.status === 'error') {
-                    this.showError(data.error_message || "An unknown error occurred.");
+                    console.error("Export failed:", data.error_message);
+                    this.updateNotificationBadge();
+                    this.refreshRecentExports();
                 } else {
-                    if (data.progress) {
-                        const msgEl = document.querySelector('#exportLoader .text-muted');
-                        if (msgEl) {
-                            msgEl.innerHTML = `<span class="spinner-border spinner-border-sm text-primary me-2"></span> ${data.progress}`;
-                        }
-                    }
-                    setTimeout(() => this.poll(endpoint, siteId, jobId, format), 2000);
+                    // Still polling in the background
+                    setTimeout(() => this.poll(endpoint, siteId, jobId, format), 5000);
                 }
             })
-            .catch(() => this.showError("Disconnected from server."));
+            .catch(() => console.warn("Polling disconnected."));
+    },
+
+    updateNotificationBadge() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const siteId = urlParams.get('id') || window.location.pathname.split('/')[2];
+        if (!siteId || isNaN(siteId)) return;
+
+        fetch(`/api/export_notifications.php?id=${siteId}&action=count`)
+            .then(res => res.json())
+            .then(data => {
+                const badge = document.getElementById('export-notification-badge');
+                if (!badge) return;
+
+                if (data.success && data.unseen_count > 0) {
+                    badge.style.display = 'inline-block';
+                    badge.innerText = data.unseen_count;
+                } else {
+                    badge.style.display = 'none';
+                }
+            });
+    },
+
+    markSeen() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const siteId = urlParams.get('id') || window.location.pathname.split('/')[2];
+        if (!siteId || isNaN(siteId)) return;
+
+        fetch(`/api/export_notifications.php?id=${siteId}&action=mark_seen`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    this.updateNotificationBadge();
+                }
+            });
     },
 
     pollWorkerStatus() {
@@ -232,23 +255,5 @@ window.ExportManager = {
 
     clearAllExports(siteId) {
         this.performMaintenance('clear', null, siteId);
-    },
-
-    showSuccess(url, format) {
-        document.getElementById('exportLoader').style.display = 'none';
-        document.getElementById('exportSuccess').style.display = 'block';
-        const dBtn = document.getElementById('downloadBtn');
-        dBtn.href = url;
-
-        // Auto-download for non-HTML
-        if (format !== 'html') {
-            window.location.href = url;
-        }
-    },
-
-    showError(msg) {
-        document.getElementById('exportLoader').style.display = 'none';
-        document.getElementById('exportError').style.display = 'block';
-        document.getElementById('errorMsg').textContent = msg;
     }
 };

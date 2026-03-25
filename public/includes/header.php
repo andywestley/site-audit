@@ -68,42 +68,7 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
 </head>
 <body class="bg-light">
 
-<!-- Global Export Progress Modal -->
-<div class="modal fade" id="exportModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content shadow border-0">
-            <!-- Close button for user control -->
-            <button type="button" class="btn-close position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
-            
-            <div class="modal-body text-center p-5">
-                <div id="exportLoader">
-                    <div class="spinner-border text-primary mb-4" style="width: 3rem; height: 3rem;" role="status"></div>
-                    <h4 class="fw-bold">Generating Report...</h4>
-                    <p class="text-muted">This may take a minute for large sites. We are preparing your data in the background.</p>
-                    <button type="button" class="btn btn-sm btn-outline-secondary mt-3" data-bs-dismiss="modal">Run in Background</button>
-                </div>
-                <div id="exportSuccess" style="display: none;">
-                    <div class="mb-4 text-success display-1"><i class="bi bi-check-circle-fill"></i></div>
-                    <h4 class="fw-bold">Report Ready!</h4>
-                    <p class="text-muted">Your report has been generated successfully.</p>
-                    <div class="d-grid gap-2 mt-4">
-                        <a href="#" id="downloadBtn" class="btn btn-primary btn-lg" target="_blank">Download Now</a>
-                        <button class="btn btn-link text-muted" data-bs-dismiss="modal">Close</button>
-                    </div>
-                </div>
-                <div id="exportError" style="display: none;">
-                    <div class="mb-4 text-danger display-1"><i class="bi bi-exclamation-octagon-fill"></i></div>
-                    <h4 class="fw-bold">Generation Failed</h4>
-                    <p id="errorMsg" class="text-danger small"></p>
-                    <div class="d-grid gap-2 mt-4">
-                        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
         <div class="container">
             <a class="navbar-brand fw-bold" href="/">FourCore</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">

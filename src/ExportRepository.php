@@ -76,4 +76,21 @@ class ExportRepository {
         }
         return $job ?: null;
     }
+
+    /**
+     * Mark all completed/error jobs for a site as "seen" to clear notifications.
+     */
+    public function markAllAsSeen(int $siteId): void {
+        $stmt = $this->pdo->prepare("UPDATE export_jobs SET is_seen = 1 WHERE site_id = ? AND status IN ('completed', 'error')");
+        $stmt->execute([$siteId]);
+    }
+
+    /**
+     * Get count of completed jobs that have not been seen yet.
+     */
+    public function getUnseenCount(int $siteId): int {
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM export_jobs WHERE site_id = ? AND status IN ('completed', 'error') AND is_seen = 0");
+        $stmt->execute([$siteId]);
+        return (int)$stmt->fetchColumn();
+    }
 }

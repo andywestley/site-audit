@@ -87,31 +87,4 @@ if ($view === 'pages') {
             </ul>
         </div>
     <?php endif; ?>
-
-    <!-- Export Dropdown -->
-    <div class="btn-group">
-        <button type="button" class="btn btn-<?= $outlineClass ?> dropdown-toggle" data-bs-toggle="dropdown">
-            Export
-        </button>
-        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-            <?php foreach ($exports as $item): ?>
-                <?php if (isset($item['divider'])): ?>
-                    <li><hr class="dropdown-divider"></li>
-                <?php elseif (isset($item['header'])): ?>
-                    <li><h6 class="dropdown-header"><?= $item['header'] ?></h6></li>
-                <?php else: ?>
-                    <li>
-                        <a class="dropdown-item <?= $item['class'] ?? '' ?>" 
-                           href="<?= $item['href'] ?? '#' ?>" 
-                           <?= isset($item['id']) ? 'id="' . $item['id'] . '"' : '' ?>
-                           <?= isset($item['target']) ? 'target="' . $item['target'] . '"' : '' ?>
-                        >
-                            <?php if (isset($item['icon'])): ?><i class="bi <?= $item['icon'] ?> me-2"></i><?php endif; ?>
-                            <?= $item['label'] ?>
-                        </a>
-                    </li>
-                <?php endif; ?>
-            <?php endforeach; ?>
-        </ul>
-    </div>
 </div>
