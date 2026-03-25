@@ -194,28 +194,30 @@ class WordRenderer {
     }
 
     private function healXml($xml) {
-        // More aggressive healing: Remove all tags that appear inside a ${...} block, 
-        // even if they are split across multiple <w:t> elements.
-        // First, join adjacent text elements that might be splitting a tag
         $xml = preg_replace('/<\/w:t><w:t>/', '', $xml);
-        
-        return preg_replace_callback('/\$\{[^}]+\}+/s', function($m) {
+        // Ensure we don't have broken tags with internal XML
+        return preg_replace_callback('/\$\{[^}]+\}/s', function($m) {
             return '${' . strip_tags($m[0]) . '}';
         }, $xml);
     }
 
     private function fastCloneBlock($xml, $blockName, $count, $sufPrefix = '#') {
-        if ($count <= 0) return $xml;
         $pattern = '/\$\{'.$blockName.'\}(.*?)\$\{\/'.$blockName.'\}/s';
         if (preg_match($pattern, $xml, $matches)) {
+            if ($count <= 0) {
+                // Remove the block and its content entirely
+                return str_replace($matches[0], '', $xml);
+            }
             $blockXml = $matches[1];
             $clones = '';
             for ($i = 1; $i <= $count; $i++) {
                 $newBlock = $blockXml;
                 // Add indexing to all placeholders inside this block copy
-                $newBlock = preg_replace_callback('/\$\{[^}]+\}+/', function($m) use ($i, $sufPrefix) {
+                $newBlock = preg_replace_callback('/\$\{[^}]+\}/', function($m) use ($i, $sufPrefix) {
                     $baseTag = strip_tags($m[0]);
                     $baseTag = trim($baseTag, '${} ');
+                    // Don't suffix if it already has a suffix of our type (avoid recursion bugs if any)
+                    if (strpos($baseTag, $sufPrefix . $i) !== false) return $m[0];
                     return '${' . $baseTag . $sufPrefix . $i . '}';
                 }, $newBlock);
                 $clones .= $newBlock;
@@ -240,26 +242,26 @@ class WordRenderer {
 
     private function fastSetValues($xml, $replacements) {
         $stats = ['found' => 0, 'replaced' => 0, 'missing' => []];
-        $result = preg_replace_callback('/\$\{[^}]+\}+/', function($m) use ($replacements, &$stats) {
+        $result = preg_replace_callback('/\$\{[^}]+\}/', function($m) use ($replacements, &$stats) {
             $stats['found']++;
-            $tag = trim(strip_tags($m[0]), '${} ');
+            $fullMatch = $m[0];
+            $tag = trim(strip_tags($fullMatch), '${} ');
             $tag = preg_replace('/\s+/', '', $tag);
             
             if (isset($replacements[$tag])) {
                 $stats['replaced']++;
-                return '</w:t><w:t>' . htmlspecialchars((string)$replacements[$tag]) . '</w:t><w:t>';
+                $val = (string)$replacements[$tag];
+                // Use a simpler replacement that doesn't split <w:t> unnecessarily,
+                // but handle the case where the tag might be split in common ways by Word.
+                return htmlspecialchars($val);
             }
             $stats['missing'][] = $tag;
-            return $m[0];
+            return $fullMatch;
         }, $xml);
 
         $missingKeys = array_unique($stats['missing']);
         $this->logger->info("Replacement Stats: Found {$stats['found']}, Replaced {$stats['replaced']}. Missing (" . count($missingKeys) . "): " . implode(', ', array_slice($missingKeys, 0, 10)));
         
-        if ($result === null) {
-            $this->logger->error("PREG_REPLACE_CALLBACK FAILED WITH ERROR: " . preg_last_error());
-            return $xml; // Fallback to original
-        }
-        return $result;
+        return $result ?? $xml;
     }
 }
