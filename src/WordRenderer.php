@@ -83,16 +83,19 @@ class WordRenderer {
 
         // --- PHASE 3: TOP-LEVEL CLONING ---
         $this->logger->info("Cloning top-level blocks...");
+        $xml = $this->getTemplateXml($template);
         if ($type === 'overview' && !empty($data['engines'])) {
-            try { $template->cloneBlock('ENGINE_BLOCK', count($data['engines']), true, false); } catch (\Exception $e) {}
+            $xml = $this->fastCloneBlock($xml, 'ENGINE_BLOCK', count($data['engines']));
         }
         if ($type === 'page' && !empty($data['pages'])) {
-            try { $template->cloneBlock('PAGE_BLOCK', count($data['pages']), true, false); } catch (\Exception $e) {}
+            $xml = $this->fastCloneBlock($xml, 'PAGE_BLOCK', count($data['pages']));
         }
+        $this->setTemplateXml($template, $xml);
 
         // --- PHASE 4: MANUAL XML INTERCEPTION ---
         $this->logger->info("Accessing internal XML for high-speed processing...");
         $xml = $this->getTemplateXml($template);
+        $xml = $this->healXml($xml);
 
         if (!empty($data['engines'])) {
             $this->fastCloneRow($xml, 'e_label', count($data['engines']));
@@ -110,6 +113,12 @@ class WordRenderer {
                 $replacements["p_url#$idx"] = $p['url'];
                 $replacements["p_issues#$idx"] = $p['p_issues'] ?? ($p['issue_count'] ?? ($p['total_count'] ?? 0));
                 $replacements["p_resonance#$idx"] = ($p['p_resonance'] ?? ($p['resonance_score'] ?? ($p['resonance'] ?? 0))) . '%';
+                $replacements["p_score#$idx"] = ($p['p_score'] ?? 0) . '%';
+                $replacements["p_interactivity#$idx"] = $p['p_interactivity'] ?? ($p['interactivity_score'] ?? 0);
+                $replacements["p_metadata#$idx"] = $p['p_metadata'] ?? ($p['og_score'] ?? 0);
+                $replacements["p_grade#$idx"] = is_numeric($p['p_grade'] ?? null) ? number_format($p['p_grade'], 1) : (number_format($p['content_flesch_kincaid'] ?? 0, 1));
+                $replacements["p_reading_time#$idx"] = ($p['p_reading_time'] ?? ($p['content_reading_time'] ?? 0)) . ' min';
+                $replacements["p_words#$idx"] = number_format($p['p_words'] ?? ($p['content_word_count'] ?? 0));
             }
         }
 
@@ -126,8 +135,11 @@ class WordRenderer {
                     }
                 }
                 if (!empty($paIssues)) {
-                    $this->logger->debug("Fast-cloning " . count($paIssues) . " issues for page $idx");
-                    $this->fastCloneRow($xml, "pi_message#$idx", count($paIssues));
+                    $this->logger->debug("Cloning " . count($paIssues) . " issues for page $idx");
+                    // We must find the PI_BLOCK structure within this specific page's XML segment
+                    // Since we've already indexed the page tags, we look for PI_BLOCK#idx
+                    $xml = $this->fastCloneBlock($xml, "PI_BLOCK#$idx", count($paIssues), "#");
+                    
                     foreach ($paIssues as $iIdx => $iss) {
                         $suf = "#$idx#" . ($iIdx + 1);
                         $replacements["pi_message$suf"] = $iss['message'] ?? ($iss['pi_message'] ?? 'N/A');
@@ -147,7 +159,9 @@ class WordRenderer {
 
         $this->logger->info("Saving final document to $outputPath...");
         $template->saveAs($outputPath);
-        $this->logger->info("ULTRA Render Complete!");
+        
+        // Final sanity check on replacements
+        $this->logger->info("ULTRA Render Complete! Final variable count: " . count($replacements));
     }
 
     private function getTemplateXml($template) {
@@ -163,9 +177,33 @@ class WordRenderer {
     }
 
     private function healXml($xml) {
-        return preg_replace_callback('/\$\{[^}]*?<[^>]+>[^}]*?\}/s', function($m) {
+        // More aggressive healing: Remove all tags that appear inside a ${...} block, 
+        // even if they are split across multiple <w:t> elements.
+        // First, join adjacent text elements that might be splitting a tag
+        $xml = preg_replace('/<\/w:t><w:t>/', '', $xml);
+        
+        return preg_replace_callback('/\$\{[^}]*?\}/s', function($m) {
             return '${' . strip_tags($m[0]) . '}';
         }, $xml);
+    }
+
+    private function fastCloneBlock($xml, $blockName, $count, $sufPrefix = '#') {
+        if ($count <= 0) return $xml;
+        $pattern = '/\$\{'.$blockName.'\}(.*?)\$\{\/'.$blockName.'\}/s';
+        if (preg_match($pattern, $xml, $matches)) {
+            $blockXml = $matches[1];
+            $clones = '';
+            for ($i = 1; $i <= $count; $i++) {
+                $newBlock = $blockXml;
+                // Add indexing to all placeholders inside this block copy
+                $newBlock = preg_replace_callback('/\$\{([^\}]*)\}/', function($m) use ($i, $sufPrefix) {
+                    return '${' . $m[1] . $sufPrefix . $i . '}';
+                }, $newBlock);
+                $clones .= $newBlock;
+            }
+            return str_replace($matches[0], $clones, $xml);
+        }
+        return $xml;
     }
 
     private function fastCloneRow(&$xml, $search, $count) {

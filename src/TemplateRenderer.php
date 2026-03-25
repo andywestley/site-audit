@@ -91,7 +91,14 @@ class TemplateRenderer {
             return '';
         }, $content);
 
-        // 4. Handle Simple Variables: {{variable}}
+        // 4. Handle Raw Variables: {{{variable}}}
+        foreach ($data as $key => $value) {
+            if (is_scalar($value)) {
+                $content = str_replace('{{{' . $key . '}}}', (string)$value, $content);
+            }
+        }
+
+        // 5. Handle Simple Variables: {{variable}}
         foreach ($data as $key => $value) {
             if (is_scalar($value)) {
                 $content = str_replace('{{' . $key . '}}', (string)$value, $content);

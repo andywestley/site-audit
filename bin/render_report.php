@@ -56,18 +56,22 @@ try {
         $allVio = $repo->getAllViolations($siteId);
 
         $data = [
-            'site_name' => $site['name'],
-            'site_url' => $site['base_url'],
+            'site_name' => (string)($site['name'] ?? 'N/A'),
+            'site_url' => (string)($site['base_url'] ?? 'N/A'),
             'date' => date('j F Y'),
             'audit_target' => "WCAG $targetV $targetL",
-            'health_score' => $scoreStats['score'] ?? 0,
+            'health_score' => (int)($scoreStats['score'] ?? 0),
+            'site_score' => (int)($scoreStats['score'] ?? 0), // Alias
+            'score' => (int)($scoreStats['score'] ?? 0), // Alias
             'status' => $repo->scoringService->getHealthStatus($scoreStats['score'] ?? 0),
-            'total_issues' => $snap['total_issues'] ?? 0,
+            'compliance_status' => $repo->scoringService->getHealthStatus($scoreStats['score'] ?? 0), // Alias
+            'total_issues' => (int)($snap['total_issues'] ?? 0),
+            'issue_count' => (int)($snap['total_issues'] ?? 0), // Alias
             'total_unique_issues' => count($allVio),
-            'pages_scanned' => $snap['total_pages'] ?? 0,
-            'count_a' => $scoreStats['counts']['A'] ?? 0,
-            'count_aa' => $scoreStats['counts']['AA'] ?? 0,
-            'count_aaa' => $scoreStats['counts']['AAA'] ?? 0,
+            'pages_scanned' => (int)($snap['total_pages'] ?? 0),
+            'count_a' => (int)($scoreStats['counts']['A'] ?? 0),
+            'count_aa' => (int)($scoreStats['counts']['AA'] ?? 0),
+            'count_aaa' => (int)($scoreStats['counts']['AAA'] ?? 0),
         ];
 
         // WCAG 2.2 Detailed counts
@@ -195,23 +199,60 @@ try {
             $pages = $repo->getSitePages($siteId, 'scannable', 50, null, 'url', 'ASC', null, true);
             $data['pages'] = [];
             foreach ($pages as $p) {
+                // Fetch page-specific issues
                 $pageIssues = $repo->getPageIssuesSummary($p['id']);
-                if (empty($pageIssues)) continue;
+                
+                // Group by engine
                 $eg = [];
+                $tagCounts = [];
                 foreach ($pageIssues as $iss) {
                     $eId = $iss['source_type'] ?? 'static';
                     $eName = ucwords($eId) . ' Accessibility';
                     $rem = $repo->getRemediationData($eId, $iss['code']);
-                    $eg[$eName][] = [
+                    
+                    // Support both names for issues
+                    $issueData = [
                         'message' => $iss['message'], 
                         'count' => $iss['count'], 
-                        'pi_message' => $iss['message'], // Support both names
+                        'pi_message' => $iss['message'], 
                         'pe_label' => $eName, 
                         'remediation' => $rem['remediation'] ?? 'N/A'
                     ];
+                    $eg[$eName][] = $issueData;
+                    
+                    // Track tags for score calculation
+                    $tags = explode(',', $iss['wcag'] ?? '');
+                    foreach ($tags as $t) {
+                        $t = trim($t);
+                        if ($t) $tagCounts[$t] = ($tagCounts[$t] ?? 0) + $iss['count'];
+                    }
                 }
-                $pgData = ['url' => $p['url'], 'engines' => []];
-                foreach ($eg as $name => $issues) { $pgData['engines'][] = ['engine_name' => $name, 'issues' => $issues]; }
+
+                // Calculate Page-Specific Accessibility Score
+                $pStats = $repo->scoringService->calculateScore([
+                    'total_pages' => 1,
+                    'issue_breakdown' => json_encode($tagCounts),
+                    'site_wide_issues' => 0,
+                    'site_id' => $siteId
+                ], $targetV, $targetL);
+
+                // Build Page Data with all metrics
+                $pgData = array_merge($p, [
+                    'p_score' => $pStats['score'],
+                    'p_issues' => $p['issue_count'] ?? 0,
+                    'p_resonance' => $p['values_score'] ?? 0,
+                    'p_interactivity' => $p['interactivity_score'] ?? 0,
+                    'p_metadata' => $p['og_score'] ?? 0,
+                    'p_grade' => $p['content_flesch_kincaid'] ?? 0,
+                    'p_words' => $p['content_word_count'] ?? 0,
+                    'p_reading_time' => $p['content_reading_time'] ?? 0,
+                    'engines' => []
+                ]);
+                
+                foreach ($eg as $name => $issues) { 
+                    $pgData['engines'][] = ['engine_name' => $name, 'issues' => $issues]; 
+                }
+                
                 $data['pages'][] = $pgData;
             }
             $tpl = ($job['format'] === 'md') ? 'report_page.md' : 'report_page.html';

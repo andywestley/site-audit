@@ -109,6 +109,12 @@ The Page report breaks down findings by individual URL.
 | Placeholder | Description | Scope |
 |:---|:---|:---|
 | `${p_url}` | Formatted URL for the page section | Block Scope |
+| `${p_score}` | Page-level Accessibility Score (0-100) | Block Scope |
+| `${p_interactivity}` | Interactivity & JS Health Score | Block Scope |
+| `${p_metadata}` | SEO & Social Metadata Health Score | Block Scope |
+| `${p_grade}` | Content Readability Grade Level (Flesch-Kincaid) | Block Scope |
+| `${p_words}` | Total Word Count on page | Block Scope |
+| `${p_reading_time}` | Estimated reading time | Block Scope |
 | `${pe_label}` | Engine that found the issue | Inner Table/Block |
 | `${pi_message}` | **[Repeat Row/Block]** Issue description | Inner Table/Block |
 | `${pi_count}` | Instance count on this page | Inner Table/Block |
