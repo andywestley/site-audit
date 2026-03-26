@@ -28,8 +28,6 @@ class WordRenderer {
         ini_set('memory_limit', '512M');
         $this->logger->info("Starting ULTRA [V1.1] render for $type to $outputPath");
         
-        error_reporting(E_ALL);
-        ini_set('display_errors', '1');
         ini_set('pcre.backtrack_limit', '10000000'); // Increased even more
 
         $templatePath = __DIR__ . "/../templates/report_{$type}.docx";
