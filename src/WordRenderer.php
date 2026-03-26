@@ -116,6 +116,9 @@ class WordRenderer {
             if (!empty($data['pages'])) {
                 $xml = $this->fastCloneBlock($xml, 'PAGE_BLOCK', count($data['pages']));
             }
+            if (!empty($data['journeys'])) {
+                $xml = $this->fastCloneBlock($xml, 'JOURNEY_BLOCK', count($data['journeys']));
+            }
         }
         $this->setTemplateXml($template, $xml);
 
@@ -248,6 +251,36 @@ class WordRenderer {
                 }
             }
         }
+        if ($type === 'page' && !empty($data['journeys'])) {
+            foreach ($data['journeys'] as $jIdx => $j) {
+                $idx = $jIdx + 1;
+                $replacements["j_url#$idx"] = $j['j_url'] ?? 'N/A';
+                $replacements["j_name#$idx"] = $j['j_name'] ?? 'N/A';
+                $replacements["j_issues#$idx"] = $j['p_issues'] ?? 0;
+                $replacements["j_score#$idx"] = ($j['p_score'] ?? 0) . '%';
+                
+                $jiIssues = [];
+                if (!empty($j['engines'])) {
+                    foreach ($j['engines'] as $eg) {
+                        foreach ($eg['issues'] as $i) {
+                            $i['je_label'] = $eg['engine_label'] ?? ($eg['engine_name'] ?? 'Scanner');
+                            $jiIssues[] = $i;
+                        }
+                    }
+                }
+                if (!empty($jiIssues)) {
+                    // Note: JI_BLOCK suffix uses #pageIdx so it's JI_BLOCK#1, etc.
+                    $xml = $this->fastCloneBlock($xml, "JI_BLOCK#$idx", count($jiIssues), "#");
+                    foreach ($jiIssues as $iIdx => $iss) {
+                        $suf = "#$idx#" . ($iIdx + 1);
+                        $replacements["ji_message$suf"] = $iss['message'] ?? 'N/A';
+                        $replacements["je_label$suf"] = $iss['je_label'];
+                        $replacements["ji_count$suf"] = $iss['count'] ?? 1;
+                        $replacements["ji_remediation$suf"] = $iss['remediation'] ?? 'N/A';
+                    }
+                }
+            }
+        }
 
         // --- PHASE 5: THE GREAT REPLACEMENT ---
         $this->logger->info("Performing massive variable injection (" . count($replacements) . " variables)...");
@@ -301,10 +334,7 @@ class WordRenderer {
                 $newBlock = $blockXml;
                 // Add indexing to all placeholders inside this block copy
                 $newBlock = preg_replace_callback('/\$\{[^}]+\}/', function($m) use ($i, $sufPrefix) {
-                    $baseTag = strip_tags($m[0]);
-                    $baseTag = trim($baseTag, '${} ');
-                    // Don't suffix if it already has a suffix of our type (avoid recursion bugs if any)
-                    if (strpos($baseTag, $sufPrefix . $i) !== false) return $m[0];
+                    $baseTag = trim(strip_tags($m[0]), '${} ');
                     return '${' . $baseTag . $sufPrefix . $i . '}';
                 }, $newBlock);
                 $clones .= $newBlock;

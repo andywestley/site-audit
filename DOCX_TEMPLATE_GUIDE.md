@@ -14,10 +14,17 @@ The Overview report is designed for non-technical stakeholders. It focuses on hi
 
 | Category | Recommended Structure |
 | :--- | :--- |
-| **Header** | Place `${site_name}`, `${site_url}`, and `${date}` at the top. |
+| **Header** | Place `${site_name}`, `${site_url}`, `${health_score}`, and `${date}` at the top. |
 | **Score Card** | Use `${health_score}` and `${status}` in a prominent callout. |
+| **Audit Coverage** | Use the `${ENGINE_BLOCK}` table (see below) to show per-engine scores and stats. |
 | **WCAG Summary** | Use a table for `${count_a}`, `${count_aa}`, and `${count_aaa}`. |
 | **Top Priority Issues** | Create a table with a row for `${i_message}`, `${i_level}`, and `${i_total}`. |
+
+### 📊 Global Engine Summary Table
+A repeating summary table of all audit engines. Works in **Overview**, **Engine**, and **Page** orientations.
+1.  Create a table with 5 columns: Label, Score, Unique, Total, and Coverage.
+2.  Surround the table row with `${ENGINE_BLOCK}` and `${/ENGINE_BLOCK}`.
+3.  Use these tags in the row: `${e_label}`, `${e_score}`, `${e_unique}`, `${e_total}`, `${e_coverage}`.
 
 ---
 
@@ -58,14 +65,29 @@ If you want each issue to be a heading or several paragraphs of text:
 ## 3. Page Report (Developer Inventory)
 *File naming convention: `templates/report_page.docx`*
 
-The Page report breaks down findings by individual URL.
+The Page report breaks down findings by individual URL. NOTE: Journeys (interaction steps) are now excluded from `${PAGE_BLOCK}` and have their own section below.
 
 ### Recommended Structure:
-1.  Surround your section with `${PAGE_BLOCK}` and `${/PAGE_BLOCK}`.
+1.  Surround your page section with `${PAGE_BLOCK}` and `${/PAGE_BLOCK}`.
 2.  **Section Title**: Use `${p_url}` as your heading.
-3.  **Findings**: 
+3.  **Metrics**: Use placeholders like `${p_score}`, `${p_grade}`, and `${p_words}` for page-level data.
+4.  **Findings**: 
     -   **Table**: Use a table with a row for `${pi_message}`.
     -   **Detailed Cards**: Use the `${PI_BLOCK}` ... `${/PI_BLOCK}` tags around a section of text/headings for each violation.
+
+---
+
+## 4. Journey Report (Interaction Audit)
+*File naming convention: `templates/report_page.docx` (included in Page orientation)*
+
+Journeys simulate user flows and are reported separately from static URLs.
+
+### Recommended Structure:
+1.  Surround your journey section with `${JOURNEY_BLOCK}` and `${/JOURNEY_BLOCK}`.
+2.  **Section Title**: Use `${j_name}` as your heading.
+3.  **Findings**: 
+    -   **Detailed Cards**: Use the `${JI_BLOCK}` ... `${/JI_BLOCK}` tags around a section of text/headings for each violation.
+    -   **Placeholders**: Use `${ji_message}`, `${je_label}`, `${ji_count}`, and `${ji_remediation}` inside the inner block.
 
 ---
 
@@ -103,9 +125,9 @@ The Page report breaks down findings by individual URL.
 | `${ei_code}` | Rule code for the issue | Inner Table/Block |
 | `${ei_remediation}` | Recommended fix | Inner Table/Block |
 
-## C. Page Report Details (Inventory)
-*Requires `${PAGE_BLOCK}`. Issue level supports `${PI_BLOCK}` or Row Cloning.*
+## C. Page & Journey Details (Inventory)
 
+### Page-Level Data (Requires `${PAGE_BLOCK}`)
 | Placeholder | Description | Scope |
 |:---|:---|:---|
 | `${p_url}` | Formatted URL for the page section | Block Scope |
@@ -115,20 +137,31 @@ The Page report breaks down findings by individual URL.
 | `${p_grade}` | Content Readability Grade Level (Flesch-Kincaid) | Block Scope |
 | `${p_words}` | Total Word Count on page | Block Scope |
 | `${p_reading_time}` | Estimated reading time | Block Scope |
+| `${pi_message}` | **[Repeat Row/Block]** Issue description (`PI_BLOCK`) | Inner Table/Block |
+| `${pe_label}` | Engine that found the issue | Inner Table/Block |
+| `${pi_count}` | Instance count on this page | Inner Table/Block |
+| `${pi_remediation}` | Recommended fix | Inner Table/Block |
+
+### Journey-Level Data (Requires `${JOURNEY_BLOCK}`)
+| Placeholder | Description | Scope |
+|:---|:---|:---|
+| `${j_url}` | The technical identifier for the journey | Block Scope |
+| `${j_name}` | Human-readable name for the journey | Block Scope |
+| `${j_score}` | Overall accessibility score for the journey | Block Scope |
+| `${j_issues}` | Total count of issues in the journey | Block Scope |
+| `${ji_message}` | **[Repeat Block]** Issue description (`JI_BLOCK`) | Inner Block |
+| `${je_label}` | Engine that found the issue | Inner Block |
+| `${ji_count}` | Instance count in this journey | Inner Block |
+| `${ji_remediation}` | Recommended fix | Inner Block |
 
 ### Page Brand Values (Nested in PAGE_BLOCK)
 Used within `${PV_BLOCK}` / `${/PV_BLOCK}` to list resonance per value.
-
 | Placeholder | Description | Example |
 | :--- | :--- | :--- |
 | `${pv_name}` | Name of the brand value | `Trust` |
 | `${pv_score}` | Resonance score percentage for this value | `85%` |
 | `${pv_core}` | List of core keywords matched | `safe, secure` |
 | `${pv_expanded}` | List of expanded/thesaurus keywords matched | `reliable` |
-| `${pe_label}` | Engine that found the issue | Inner Table/Block |
-| `${pi_message}` | **[Repeat Row/Block]** Issue description | Inner Table/Block |
-| `${pi_count}` | Instance count on this page | Inner Table/Block |
-| `${pi_remediation}` | Recommended fix | Inner Table/Block |
 
 **Site-wide Metrics (Available in ALL Page/Engine reports):**
 You can also use global metrics like `${health_score}`, `${total_issues}`, `${wcag22a_total}`, and all `${wcag3_*}` placeholders in your Page and Engine reports.

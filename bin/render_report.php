@@ -229,9 +229,11 @@ try {
             $content = $renderer->render($tpl, $data);
 
         } elseif ($orientation === 'page') {
-            $pages = $repo->getSitePages($siteId, 'scannable', 50, null, 'url', 'ASC', null, true);
+            $sitePages = $repo->getSitePages($siteId, 'scannable', 100, null, 'url', 'ASC', null, true);
             $data['pages'] = [];
-            foreach ($pages as $p) {
+            $data['journeys'] = [];
+            foreach ($sitePages as $p) {
+                $isJourney = (strpos($p['url'] ?? '', 'JOURNEY:') === 0);
                 // Fetch page-specific issues
                 $pageIssues = $repo->getPageIssuesSummary($p['id']);
                 
@@ -349,8 +351,13 @@ try {
                 foreach ($eg as $name => $issues) { 
                     $pgData['engines'][] = ['engine_name' => $name, 'issues' => $issues]; 
                 }
-                
-                $data['pages'][] = $pgData;
+                if ($isJourney) {
+                    $pgData['j_name'] = $pName;
+                    $pgData['j_url'] = $displayUrl;
+                    $data['journeys'][] = $pgData;
+                } else {
+                    $data['pages'][] = $pgData;
+                }
             }
             $tpl = ($job['format'] === 'md') ? 'report_page.md' : 'report_page.html';
             $content = $renderer->render($tpl, $data);
