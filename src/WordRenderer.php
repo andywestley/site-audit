@@ -239,7 +239,6 @@ class WordRenderer {
                 $replacements["engine_name#$eIdx1"] = $en['engine_name'] ?? 'N/A';
                 
                 if (!empty($en['issues'])) {
-                    $xml = $this->fastCloneBlock($xml, "EI_BLOCK#$eIdx1", count($en['issues']), "#");
                     foreach ($en['issues'] as $iIdx => $iss) {
                         $iIdx1 = $iIdx + 1;
                         $suf = "#$eIdx1#$iIdx1";
@@ -250,8 +249,16 @@ class WordRenderer {
                         $replacements["ei_solution$suf"] = $iss['ei_solution'] ?? ($iss['solution'] ?? 'N/A');
                         $replacements["ei_references$suf"] = $iss['ei_references'] ?? 'None';
                         
+                        // Support dynamic limit syntax: ${EIP_BLOCK:X}
+                        $eipBlockName = "EIP_BLOCK";
+                        $eipLimit = null;
+                        if (preg_match('/\$\{EIP_BLOCK:(\d+)\}/', $xml, $limitMatches)) {
+                            $eipLimit = (int)$limitMatches[1];
+                            $eipBlockName = "EIP_BLOCK:$eipLimit";
+                        }
+
                         if (!empty($iss['ei_pages'])) {
-                            $xml = $this->fastCloneBlock($xml, "EIP_BLOCK$suf", count($iss['ei_pages']), "#");
+                            $xml = $this->fastCloneBlock($xml, $eipBlockName . $suf, count($iss['ei_pages']), "#", $eipLimit);
                             foreach ($iss['ei_pages'] as $pIdx => $p) {
                                 $pIdx1 = $pIdx + 1;
                                 $pSuf = "$suf#$pIdx1";
@@ -351,27 +358,94 @@ class WordRenderer {
         }, $xml);
     }
 
-    private function fastCloneBlock($xml, $blockName, $count, $sufPrefix = '#') {
-        $pattern = '/\$\{'.$blockName.'\}(.*?)\$\{\/'.$blockName.'\}/s';
-        if (preg_match($pattern, $xml, $matches)) {
-            if ($count <= 0) {
-                // Remove the block and its content entirely
-                return str_replace($matches[0], '', $xml);
-            }
-            $blockXml = $matches[1];
-            $clones = '';
-            for ($i = 1; $i <= $count; $i++) {
-                $newBlock = $blockXml;
-                // Add indexing to all placeholders inside this block copy
-                $newBlock = preg_replace_callback('/\$\{[^}]+\}/', function($m) use ($i, $sufPrefix) {
-                    $baseTag = trim(strip_tags($m[0]), '${} ');
-                    return '${' . $baseTag . $sufPrefix . $i . '}';
-                }, $newBlock);
-                $clones .= $newBlock;
-            }
-            return str_replace($matches[0], $clones, $xml);
+    /**
+     * Clones a text block in the XML.
+     * V1.3: Added limit support and smart 'Row Expansion' to prevent header repeating.
+     */
+    private function fastCloneBlock($xml, $blockName, $count, $suffixChar = '#', $limit = null)
+    {
+        // Parse actual block name (strip limit if present for regex)
+        $cleanBlockName = $blockName;
+        if (strpos($blockName, ':') !== false) {
+            $parts = explode(':', $blockName);
+            $cleanBlockName = $parts[0];
+            $limit = (int)$parts[1];
         }
-        return $xml;
+
+        if ($limit !== null) {
+            $count = min($count, $limit);
+        }
+
+        $startPlaceholder = "\${" . $blockName . "}";
+        $endPlaceholder = "\${/" . $blockName . "}";
+
+        if ($count <= 0) {
+            // Remove block including markers
+            $startPos = strpos($xml, $startPlaceholder);
+            $endPos = strpos($xml, $endPlaceholder);
+            if ($startPos === false || $endPos === false) return $xml;
+            
+            // Check for row expansion even on deletion to clean up empty rows
+            $preContent = substr($xml, 0, $startPos);
+            $trStart = strrpos($preContent, '<w:tr ');
+            if ($trStart === false) $trStart = strrpos($preContent, '<w:tr>');
+            
+            $postContent = substr($xml, $endPos);
+            $trEnd = strpos($postContent, '</w:tr>');
+            
+            if ($trStart !== false && $trEnd !== false) {
+                $possibleRow = substr($xml, $trStart, (strlen($preContent) - $trStart) + $trEnd + 7);
+                if (strpos($possibleRow, $startPlaceholder) !== false && strpos($possibleRow, $endPlaceholder) !== false) {
+                    return substr($xml, 0, $trStart) . substr($xml, $trStart + strlen($possibleRow));
+                }
+            }
+            return substr($xml, 0, $startPos) . substr($xml, $endPos + strlen($endPlaceholder));
+        }
+
+        $startPos = strpos($xml, $startPlaceholder);
+        $endPos = strpos($xml, $endPlaceholder);
+
+        if ($startPos === false || $endPos === false) return $xml;
+
+        $contentStart = $startPos + strlen($startPlaceholder);
+        $contentLen = $endPos - $contentStart;
+        $blockContent = substr($xml, $contentStart, $contentLen);
+
+        // --- ROW EXPANSION LOGIC ---
+        $preContent = substr($xml, 0, $startPos);
+        $trStart = strrpos($preContent, '<w:tr ');
+        if ($trStart === false) $trStart = strrpos($preContent, '<w:tr>');
+        
+        $postContent = substr($xml, $endPos);
+        $trEnd = strpos($postContent, '</w:tr>');
+
+        $expanded = false;
+        if ($trStart !== false && $trEnd !== false) {
+            $possibleRow = substr($xml, $trStart, (strlen($preContent) - $trStart) + $trEnd + 7);
+            if (strpos($possibleRow, $startPlaceholder) !== false && strpos($possibleRow, $endPlaceholder) !== false) {
+                if (strpos($possibleRow, '</w:tbl>') === false) {
+                    $blockContent = $possibleRow;
+                    $startPos = $trStart;
+                    $endPos = $trStart + strlen($possibleRow);
+                    $blockContent = str_replace([$startPlaceholder, $endPlaceholder], '', $blockContent);
+                    $expanded = true;
+                }
+            }
+        }
+
+        $clones = "";
+        for ($i = 1; $i <= $count; $i++) {
+            $clonedContent = $blockContent;
+            $clonedContent = preg_replace_callback('/\$\{([a-z0-9_#:]+)\}/i', function($m) use ($suffixChar, $i) {
+                return "\${" . $m[1] . $suffixChar . $i . "}";
+            }, $clonedContent);
+            $clones .= $clonedContent;
+        }
+
+        $prefix = substr($xml, 0, $startPos);
+        $suffix = substr($xml, $expanded ? $endPos : $endPos + strlen($endPlaceholder));
+
+        return $prefix . $clones . $suffix;
     }
 
 

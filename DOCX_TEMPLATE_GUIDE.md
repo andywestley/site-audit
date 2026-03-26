@@ -42,8 +42,9 @@ To prevent your exported documents from becoming "corrupt" or failing to open, f
 
 #### 1. The "Rule of Tables"
 **Never place a block marker (`${PAGE_BLOCK}`, `${PI_BLOCK}`, etc.) inside a table cell if the block is intended to repeat that table.**
-*   **Correct**: Put the marker in a plain paragraph *above* the table.
-*   **Incorrect**: Putting `${PAGE_BLOCK}` in the first cell of a table will break the XML nesting during cloning.
+*   **Correct (Block)**: Put the marker in a plain paragraph *above* the table (repeats the whole table).
+*   **Correct (Row)**: Put `${EIP_BLOCK}` and `${/EIP_BLOCK}` **inside the table cells** of the row you want to repeat (repeats ONLY the row).
+*   **Incorrect**: Putting a block marker in the first cell but forgetting to close it in the last cell of the same row.
 
 #### 2. Clear Paragraphs
 Always place block markers on their **own line** (in their own paragraph). Do not mix them with other text or placeholders on the same line.
@@ -61,7 +62,8 @@ The most in-depth report, mimicking the dashboard's **Issue Details** view.
 3.  Surround each issue with `${EI_BLOCK}` and `${/EI_BLOCK}`.
 4.  Inside `${EI_BLOCK}`, use `${ei_label}`, `${ei_description}`, and `${ei_solution}`.
 5.  To list affected pages, create a table and surround the row with `${EIP_BLOCK}` and `${/EIP_BLOCK}`.
-6.  Use `${eip_path}` and `${eip_count}` in that row to show exactly where the issue was found.
+6.  Use `${eip_path}` and `${eip_count}` in that row.
+7.  **Limit Rows**: Use `${EIP_BLOCK:5}` to only show the Top 5 affected pages. The system will automatically truncate the dataset for you.
 
 ---
 
