@@ -181,7 +181,9 @@ try {
                 // Robust root-relative stripping
                 $parsedBase = parse_url($site['base_url'] ?? '');
                 $parsedUrl = parse_url($displayUrl);
-                if (!empty($parsedUrl['host']) && ($parsedUrl['host'] === ($parsedBase['host'] ?? ''))) {
+                $hostB = strtolower(preg_replace('/^www\./', '', $parsedBase['host'] ?? ''));
+                $hostU = strtolower(preg_replace('/^www\./', '', $parsedUrl['host'] ?? ''));
+                if (!empty($hostU) && ($hostU === $hostB)) {
                     $displayUrl = ($parsedUrl['path'] ?? '/') . (isset($parsedUrl['query']) ? '?' . $parsedUrl['query'] : '');
                 }
                 
@@ -309,7 +311,9 @@ try {
                 $displayUrl = $p['display_url'] ?? $p['url'];
                 $parsedBase = parse_url($site['base_url'] ?? '');
                 $parsedUrl = parse_url($displayUrl);
-                if (!empty($parsedUrl['host']) && ($parsedUrl['host'] === ($parsedBase['host'] ?? ''))) {
+                $hostB = strtolower(preg_replace('/^www\./', '', $parsedBase['host'] ?? ''));
+                $hostU = strtolower(preg_replace('/^www\./', '', $parsedUrl['host'] ?? ''));
+                if (!empty($hostU) && ($hostU === $hostB)) {
                     $displayUrl = ($parsedUrl['path'] ?? '/') . (isset($parsedUrl['query']) ? '?' . $parsedUrl['query'] : '');
                 }
 

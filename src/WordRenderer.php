@@ -109,11 +109,25 @@ class WordRenderer {
             // fastCloneBlock is idempotent if the markers are gone.
             foreach ($data['engine_summary'] as $eIdx => $e) {
                 $idx = $eIdx + 1;
-                $replacements["e_label#$idx"] = $e['e_label'] ?? ($e['engine_label'] ?? ($e['engine_name'] ?? 'N/A'));
-                $replacements["e_total#$idx"] = $e['e_total'] ?? 0;
-                $replacements["e_unique#$idx"] = $e['e_unique'] ?? 0;
-                $replacements["e_score#$idx"] = ($e['e_score'] ?? 0) . '%';
-                $replacements["e_coverage#$idx"] = $e['e_coverage'] ?? '100%'; 
+                $label = $e['e_label'] ?? ($e['engine_label'] ?? ($e['engine_name'] ?? 'N/A'));
+                $total = $e['e_total'] ?? 0;
+                $unique = $e['e_unique'] ?? 0;
+                $score = ($e['e_score'] ?? 0) . '%';
+                $cov = $e['e_coverage'] ?? '100%';
+
+                $replacements["e_label#$idx"] = $label;
+                $replacements["e_total#$idx"] = $total;
+                $replacements["e_unique#$idx"] = $unique;
+                $replacements["e_score#$idx"] = $score;
+                $replacements["e_coverage#$idx"] = $cov;
+
+                if ($idx === 1) {
+                    $replacements["e_label"] = $label;
+                    $replacements["e_total"] = $total;
+                    $replacements["e_unique"] = $unique;
+                    $replacements["e_score"] = $score;
+                    $replacements["e_coverage"] = $cov;
+                }
             }
         }
         
@@ -139,15 +153,37 @@ class WordRenderer {
         if ($type === 'page' && !empty($data['pages'])) {
             foreach ($data['pages'] as $pIdx => $p) {
                 $idx = $pIdx + 1;
-                $replacements["p_url#$idx"] = $p['p_url'] ?? ($p['url'] ?? 'N/A');
-                $replacements["p_issues#$idx"] = $p['p_issues'] ?? ($p['issue_count'] ?? ($p['total_count'] ?? 0));
-                $replacements["p_resonance#$idx"] = ($p['p_resonance'] ?? ($p['resonance_score'] ?? ($p['resonance'] ?? 0))) . '%';
-                $replacements["p_score#$idx"] = ($p['p_score'] ?? 0) . '%';
-                $replacements["p_interactivity#$idx"] = $p['p_interactivity'] ?? ($p['interactivity_score'] ?? 0);
-                $replacements["p_metadata#$idx"] = $p['p_metadata'] ?? ($p['og_score'] ?? 0);
-                $replacements["p_grade#$idx"] = is_numeric($p['p_grade'] ?? null) ? number_format($p['p_grade'], 1) : (number_format($p['content_flesch_kincaid'] ?? 0, 1));
-                $replacements["p_reading_time#$idx"] = ($p['p_reading_time'] ?? ($p['content_reading_time'] ?? 0)) . ' min';
-                $replacements["p_words#$idx"] = number_format($p['p_words'] ?? ($p['content_word_count'] ?? 0));
+                $url = $p['p_url'] ?? ($p['url'] ?? 'N/A');
+                $issCount = $p['p_issues'] ?? ($p['issue_count'] ?? ($p['total_count'] ?? 0));
+                $res = ($p['p_resonance'] ?? ($p['resonance_score'] ?? ($p['resonance'] ?? 0))) . '%';
+                $scr = ($p['p_score'] ?? 0) . '%';
+                $inter = $p['p_interactivity'] ?? ($p['interactivity_score'] ?? 0);
+                $meta = $p['p_metadata'] ?? ($p['og_score'] ?? 0);
+                $grad = is_numeric($p['p_grade'] ?? null) ? number_format($p['p_grade'], 1) : (number_format($p['content_flesch_kincaid'] ?? 0, 1));
+                $time = ($p['p_reading_time'] ?? ($p['content_reading_time'] ?? 0)) . ' min';
+                $words = number_format($p['p_words'] ?? ($p['content_word_count'] ?? 0));
+
+                $replacements["p_url#$idx"] = $url;
+                $replacements["p_issues#$idx"] = $issCount;
+                $replacements["p_resonance#$idx"] = $res;
+                $replacements["p_score#$idx"] = $scr;
+                $replacements["p_interactivity#$idx"] = $inter;
+                $replacements["p_metadata#$idx"] = $meta;
+                $replacements["p_grade#$idx"] = $grad;
+                $replacements["p_reading_time#$idx"] = $time;
+                $replacements["p_words#$idx"] = $words;
+
+                if ($idx === 1) {
+                    $replacements["p_url"] = $url;
+                    $replacements["p_issues"] = $issCount;
+                    $replacements["p_resonance"] = $res;
+                    $replacements["p_score"] = $scr;
+                    $replacements["p_interactivity"] = $inter;
+                    $replacements["p_metadata"] = $meta;
+                    $replacements["p_grade"] = $grad;
+                    $replacements["p_reading_time"] = $time;
+                    $replacements["p_words"] = $words;
+                }
             }
         }
 
