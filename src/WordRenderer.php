@@ -239,7 +239,9 @@ class WordRenderer {
         $this->logger->info("Performing massive variable injection (" . count($replacements) . " variables)...");
         $xml = $this->fastSetValues($xml, $replacements);
 
-        $this->setTemplateXml($template, $xml);
+        if ($xml) {
+            $this->setTemplateXml($template, $xml);
+        }
 
         $this->logger->info("Saving final document to $outputPath...");
         $template->saveAs($outputPath);
@@ -315,9 +317,11 @@ class WordRenderer {
                 }, $newRow);
                 $clones .= $newRow;
             }
-            // Use preg_quote and preg_replace with limit 1 to ensure we ONLY replace the row we found,
-            // avoiding side-effects on other identical-looking rows in the document.
-            return preg_replace('/' . preg_quote($rowXml, '/') . '/', $clones, $xml, 1);
+            // Safe replacement without preg_replace to avoid PCRE limits on large XML strings
+            $pos = strpos($xml, $rowXml);
+            if ($pos !== false) {
+                return substr_replace($xml, $clones, $pos, strlen($rowXml));
+            }
         }
         return $xml;
     }
