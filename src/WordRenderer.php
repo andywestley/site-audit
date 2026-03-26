@@ -84,12 +84,18 @@ class WordRenderer {
         // --- PHASE 3: TOP-LEVEL CLONING ---
         $this->logger->info("Cloning top-level blocks...");
         $xml = $this->getTemplateXml($template);
-        $summaryData = $data['engine_summary'] ?? ($data['engines'] ?? []);
-        if ($type === 'overview' && !empty($summaryData)) {
-            $xml = $this->fastCloneBlock($xml, 'ENGINE_BLOCK', count($summaryData));
+        if (!empty($data['engine_summary'])) {
+            $xml = $this->fastCloneBlock($xml, 'ENGINE_BLOCK', count($data['engine_summary']));
         }
-        if ($type === 'page' && !empty($data['pages'])) {
-            $xml = $this->fastCloneBlock($xml, 'PAGE_BLOCK', count($data['pages']));
+        if ($type === 'engine') {
+            $engines = $data['engines'] ?? [];
+            if (!empty($engines)) {
+                $xml = $this->fastCloneBlock($xml, 'ENGINE_BLOCK', count($engines));
+            }
+        } elseif ($type === 'page') {
+            if (!empty($data['pages'])) {
+                $xml = $this->fastCloneBlock($xml, 'PAGE_BLOCK', count($data['pages']));
+            }
         }
         $this->setTemplateXml($template, $xml);
 
@@ -98,16 +104,36 @@ class WordRenderer {
         $xml = $this->getTemplateXml($template);
         $xml = $this->healXml($xml);
 
-        $summaryData = $data['engine_summary'] ?? ($data['engines'] ?? []);
-        if ($type === 'overview' && !empty($summaryData)) {
-            $xml = $this->fastCloneBlock($xml, 'ENGINE_BLOCK', count($summaryData));
-            foreach ($summaryData as $eIdx => $e) {
+        if (!empty($data['engine_summary'])) {
+            // Note: We only clone if it wasn't already cloned in Phase 3
+            // fastCloneBlock is idempotent if the markers are gone.
+            foreach ($data['engine_summary'] as $eIdx => $e) {
                 $idx = $eIdx + 1;
                 $replacements["e_label#$idx"] = $e['e_label'] ?? ($e['engine_label'] ?? ($e['engine_name'] ?? 'N/A'));
                 $replacements["e_total#$idx"] = $e['e_total'] ?? 0;
                 $replacements["e_unique#$idx"] = $e['e_unique'] ?? 0;
                 $replacements["e_score#$idx"] = ($e['e_score'] ?? 0) . '%';
-                $replacements["e_coverage#$idx"] = $e['e_coverage'] ?? '100%'; // Default for now
+                $replacements["e_coverage#$idx"] = $e['e_coverage'] ?? '100%'; 
+            }
+        }
+        
+        if ($type === 'engine') {
+            $engines = $data['engines'] ?? [];
+            foreach ($engines as $eIdx => $en) {
+                $idx = $eIdx + 1;
+                $replacements["engine_name#$idx"] = $en['engine_name'] ?? 'Audit Engine';
+                
+                $issues = $en['issues'] ?? [];
+                if (!empty($issues)) {
+                    // Clone EI_BLOCK inside this ENGINE_BLOCK instance
+                    $xml = $this->fastCloneBlock($xml, "EI_BLOCK#$idx", count($issues), "#");
+                    foreach ($issues as $iIdx => $iss) {
+                        $suf = "#$idx#" . ($iIdx + 1);
+                        $replacements["ei_message$suf"] = $iss['message'] ?? 'N/A';
+                        $replacements["ei_code$suf"] = $iss['code'] ?? 'N/A';
+                        $replacements["ei_remediation$suf"] = $iss['remediation'] ?? 'N/A';
+                    }
+                }
             }
         }
         if ($type === 'page' && !empty($data['pages'])) {

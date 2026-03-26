@@ -118,7 +118,54 @@ try {
             $data['wcag3_' . strtolower($cat)] = $score;
         }
 
-        // --- 2. ORIENTATION SPECIFIC DATA ---
+
+        // --- 2. ENGINE SUMMARY (Available to all report orientations) ---
+        if ($site['values_enabled'] ?? false) {
+            $valuesSnapshot = $repo->getLiveValuesSnapshot($siteId);
+            $valuesStats = $repo->scoringService->calculateValuesScore($valuesSnapshot);
+            $dictionary = json_decode($site['values_dictionary'] ?? '{}', true);
+            $brandValues = [];
+            foreach ($valuesSnapshot['aggregates'] as $name => $agg) {
+                $entry = $dictionary[$name] ?? null;
+                $brandValues[] = [
+                    'name' => $name, 'score' => $agg['avg_score'], 'occurrences' => $agg['total_occurrences'],
+                    'notes' => is_array($entry) ? ($entry['notes'] ?? '') : ''
+                ];
+            }
+            $data['brand_values'] = array_slice($brandValues, 0, 20);
+            $data['values_score'] = $valuesStats['score'] ?? 0;
+            $data['values_unique'] = $valuesStats['total_matches'] ?? 0;
+            $data['values_total'] = $valuesStats['total_occurrences'] ?? 0;
+        }
+
+        $engines_conf = [
+            ['id' => 'static', 'label' => 'Static'], ['id' => 'heuristic', 'label' => 'Heuristic'],
+            ['id' => 'journey', 'label' => 'Journey'], ['id' => 'insights', 'label' => 'Lighthouse'],
+            ['id' => 'metadata', 'label' => 'Metadata'], ['id' => 'content', 'label' => 'Content'],
+            ['id' => 'values', 'label' => 'Brand Resonance']
+        ];
+        $engineSummary = [];
+        foreach ($engines_conf as $ec) {
+            if ($ec['id'] === 'values' && !($site['values_enabled'] ?? false)) continue;
+            $eSnap = ($ec['id'] === 'values') ? null : $repo->getLiveSnapshot($siteId, $ec['id']);
+            if ($ec['id'] !== 'values' && (empty($eSnap) || $eSnap['total_issues'] === 0)) continue;
+            
+            $eStats = ($ec['id'] === 'values') ? null : $repo->scoringService->calculateScore($eSnap, $targetV, $targetL);
+            $summaryRow = [
+                'e_label' => $ec['label'],
+                'e_unique' => ($ec['id'] === 'values') ? ($data['values_unique'] ?? 0) : count($repo->getViolationRepository()->getViolationsBySource($siteId, $ec['id'])),
+                'e_total' => ($ec['id'] === 'values') ? ($data['values_total'] ?? 0) : ($eSnap['total_issues'] ?? 0),
+                'e_score' => ($ec['id'] === 'values') ? ($data['values_score'] ?? 0) : ($eStats['score'] ?? 0),
+                'e_coverage' => '100%'
+            ];
+            $engineSummary[] = $summaryRow;
+            $data["{$ec['id']}_score"] = $summaryRow['e_score'];
+            $data["{$ec['id']}_unique"] = $summaryRow['e_unique'];
+            $data["{$ec['id']}_total"] = $summaryRow['e_total'];
+        }
+        $data['engine_summary'] = $engineSummary;
+
+        // --- 3. ORIENTATION SPECIFIC DATA ---
         if ($orientation === 'overview') {
             $topIssues = $repo->getPriorityIssues($siteId, 5);
             foreach ($topIssues as &$ti) {
@@ -126,61 +173,33 @@ try {
                 $ti['level'] = (strpos($rawMsg, 'aaa') !== false) ? 'Level AAA' : (strpos($rawMsg, 'aa') !== false ? 'Level AA' : 'Level A');
             }
             $data['top_issues'] = $topIssues;
-
-            if ($site['values_enabled']) {
-                $valuesSnapshot = $repo->getLiveValuesSnapshot($siteId);
-                $valuesStats = $repo->scoringService->calculateValuesScore($valuesSnapshot);
-                $dictionary = json_decode($site['values_dictionary'] ?? '{}', true);
-                $brandValues = [];
-                foreach ($valuesSnapshot['aggregates'] as $name => $agg) {
-                    $entry = $dictionary[$name] ?? null;
-                    $brandValues[] = [
-                        'name' => $name, 'score' => $agg['avg_score'], 'occurrences' => $agg['total_occurrences'],
-                        'notes' => is_array($entry) ? ($entry['notes'] ?? '') : ''
-                    ];
-                }
-                $data['brand_values'] = array_slice($brandValues, 0, 20);
-                $data['values_score'] = $valuesStats['score'] ?? 0;
-                $data['values_unique'] = $valuesStats['total_matches'] ?? 0;
-                $data['values_total'] = $valuesStats['total_occurrences'] ?? 0;
-            }
-
-            $engines_conf = [
-                ['id' => 'static', 'label' => 'Static'], ['id' => 'heuristic', 'label' => 'Heuristic'],
-                ['id' => 'journey', 'label' => 'Journey'], ['id' => 'insights', 'label' => 'Lighthouse'],
-                ['id' => 'metadata', 'label' => 'Metadata'], ['id' => 'content', 'label' => 'Content'],
-                ['id' => 'values', 'label' => 'Brand Resonance']
-            ];
-            $engineSummary = [];
-            foreach ($engines_conf as $ec) {
-                if ($ec['id'] === 'values' && !$site['values_enabled']) continue;
-                $eSnap = ($ec['id'] === 'values') ? null : $repo->getLiveSnapshot($siteId, $ec['id']);
-                if ($ec['id'] !== 'values' && (empty($eSnap) || $eSnap['total_issues'] === 0)) continue;
-                
-                $eStats = ($ec['id'] === 'values') ? null : $repo->scoringService->calculateScore($eSnap, $targetV, $targetL);
-                $summaryRow = [
-                    'e_label' => $ec['label'],
-                    'e_unique' => ($ec['id'] === 'values') ? ($data['values_unique'] ?? 0) : count($repo->getViolationRepository()->getViolationsBySource($siteId, $ec['id'])),
-                    'e_total' => ($ec['id'] === 'values') ? ($data['values_total'] ?? 0) : ($eSnap['total_issues'] ?? 0),
-                    'e_score' => ($ec['id'] === 'values') ? ($data['values_score'] ?? 0) : ($eStats['score'] ?? 0),
-                    'e_coverage' => '100%' // All engines currently run site-wide.
-                ];
-                $engineSummary[] = $summaryRow;
-                $data["{$ec['id']}_score"] = $summaryRow['e_score'];
-                $data["{$ec['id']}_unique"] = $summaryRow['e_unique'];
-                $data["{$ec['id']}_total"] = $summaryRow['e_total'];
-            }
-            $data['engine_summary'] = $engineSummary;
             $pages = $repo->getSitePages($siteId, 'scannable', 20, null, 'url', 'ASC', null, true);
             $data['pages'] = [];
             foreach ($pages as $p) {
                 $displayUrl = $p['display_url'] ?? $p['url'];
-                // Format as root-relative if it matches site base URL
-                if (strpos($displayUrl, $site['base_url']) === 0) {
-                    $displayUrl = substr($displayUrl, strlen($site['base_url']));
-                    if (empty($displayUrl)) $displayUrl = '/';
+                
+                // Robust root-relative stripping
+                $parsedBase = parse_url($site['base_url'] ?? '');
+                $parsedUrl = parse_url($displayUrl);
+                if (!empty($parsedUrl['host']) && ($parsedUrl['host'] === ($parsedBase['host'] ?? ''))) {
+                    $displayUrl = ($parsedUrl['path'] ?? '/') . (isset($parsedUrl['query']) ? '?' . $parsedUrl['query'] : '');
                 }
-                $data['pages'][] = ['url' => $displayUrl, 'p_issues' => $p['issue_count'] ?? 0, 'p_resonance' => $p['values_score'] ?? 0];
+                
+                // Handle human-readable names for journeys
+                $name = $p['title'] ?? ($p['name'] ?? null);
+                if (!$name && strpos($displayUrl, 'JOURNEY:') === 0) {
+                    $name = "Journey: " . substr($displayUrl, 8);
+                } else if (!$name) {
+                    $name = $displayUrl;
+                }
+
+                $data['pages'][] = [
+                    'url' => $displayUrl, 
+                    'p_url' => $displayUrl, 
+                    'p_name' => $name,
+                    'p_issues' => $p['issue_count'] ?? 0, 
+                    'p_resonance' => $p['values_score'] ?? 0
+                ];
             }
 
             $tpl = ($job['format'] === 'md') ? 'report_overview.md' : 'report_overview.html';
@@ -190,7 +209,7 @@ try {
             $engines = [['id' => 'static', 'name' => 'Static Accessibility'], ['id' => 'journey', 'name' => 'Journey Accessibility'], ['id' => 'heuristic', 'name' => 'Heuristic Interaction'], ['id' => 'insights', 'name' => 'Lighthouse Insights'], ['id' => 'metadata', 'name' => 'Metadata & Social'], ['id' => 'content', 'name' => 'Content Complexity']];
             $data['engines'] = [];
             foreach ($engines as $en) {
-                $violations = $repo->getViolationsBySource($siteId, $en['id']);
+                $violations = $repo->getViolationRepository()->getViolationsBySource($siteId, $en['id']);
                 if (empty($violations)) continue;
                 $engineIssues = [];
                 foreach ($violations as $v) {
@@ -286,17 +305,26 @@ try {
                 }
                 // --- End Brand Values Extraction ---
 
-                // Formatting URL/Display Name logic
+                // Robust root-relative stripping
                 $displayUrl = $p['display_url'] ?? $p['url'];
-                if (strpos($displayUrl, $site['base_url']) === 0) {
-                    $displayUrl = substr($displayUrl, strlen($site['base_url']));
-                    if (empty($displayUrl)) $displayUrl = '/';
+                $parsedBase = parse_url($site['base_url'] ?? '');
+                $parsedUrl = parse_url($displayUrl);
+                if (!empty($parsedUrl['host']) && ($parsedUrl['host'] === ($parsedBase['host'] ?? ''))) {
+                    $displayUrl = ($parsedUrl['path'] ?? '/') . (isset($parsedUrl['query']) ? '?' . $parsedUrl['query'] : '');
+                }
+
+                $pName = $p['title'] ?? ($p['name'] ?? null);
+                if (!$pName && strpos($displayUrl, 'JOURNEY:') === 0) {
+                    $pName = "Journey: " . substr($displayUrl, 8);
+                } else if (!$pName) {
+                    $pName = $displayUrl;
                 }
 
                 // Build Page Data with all metrics
                 $pgData = array_merge($p, [
                     'url' => $displayUrl,
                     'p_url' => $displayUrl,
+                    'p_name' => $pName,
                     'p_score' => $pStats['score'],
                     'p_issues' => $p['issue_count'] ?? 0,
                     'p_resonance' => $p['values_score'] ?? 0,
