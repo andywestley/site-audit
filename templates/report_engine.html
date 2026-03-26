@@ -171,56 +171,37 @@
             {{#foreach issues}}
             <div class="issue-card">
                 <div class="issue-header">
-                    <h3 class="issue-title">{{message}}</h3>
-                    <span class="issue-code">{{code}}</span>
+                    <h3 class="issue-title">{{ei_label}}</h3>
+                    <span class="issue-code" style="color: var(--accent); font-weight: 800;">{{ei_category}}</span>
+                </div>
+
+                <div style="margin-bottom: 1.5rem; font-size: 1rem; color: var(--text-main);">
+                    {{ei_description}}
                 </div>
 
                 <div class="remediation-box">
                     <span class="remediation-title">Suggested Remediation</span>
-                    <div>{{remediation}}</div>
+                    <div>{{ei_solution}}</div>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 2rem;">
-                    <div>
-                        <h4 style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted);">Impact Overview</h4>
-                        <table class="stats-table">
-                            <thead>
-                                <tr>
-                                    <th>Metric</th>
-                                    <th>Value</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td>Affected Pages</td>
-                                    <td><span class="count-badge">{{page_count}}</span></td>
-                                </tr>
-                                <tr>
-                                    <td>Total Occurrences</td>
-                                    <td><span class="count-badge">{{total_instances}}</span></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div>
-                        <h4 style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted);">Top 10 Affected Pages</h4>
-                        <table class="top-pages-table">
-                            <thead>
-                                <tr>
-                                    <th>Page URL</th>
-                                    <th style="width: 80px;">Count</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {{#foreach top_pages}}
-                                <tr>
-                                    <td style="word-break: break-all; font-family: monospace; font-size: 0.8rem;">{{url}}</td>
-                                    <td><span class="count-badge">{{instances}}</span></td>
-                                </tr>
-                                {{/foreach}}
-                            </tbody>
-                        </table>
-                    </div>
+                <div style="margin-top: 2rem;">
+                    <h4 style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 1rem; border-bottom: 1px solid var(--border);">Affected Pages (Sorted by Frequency)</h4>
+                    <table class="top-pages-table">
+                        <thead>
+                            <tr>
+                                <th>Page Path</th>
+                                <th style="width: 100px; text-align: center;">Instances</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{#foreach ei_pages}}
+                            <tr>
+                                <td style="word-break: break-all; font-family: monospace; font-size: 0.85rem;">{{eip_path}}</td>
+                                <td style="text-align: center;"><span class="count-badge">{{eip_count}}</span></td>
+                            </tr>
+                            {{/foreach}}
+                        </tbody>
+                    </table>
                 </div>
             </div>
             {{/foreach}}

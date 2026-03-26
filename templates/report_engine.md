@@ -7,23 +7,20 @@
 ## {{engine_name}}
 
 {{#foreach issues}}
-### {{message}}
-**Code:** `{{code}}`
+### {{ei_label}}
+**Category:** {{ei_category}}
+
+#### Issue Description
+{{ei_description}}
 
 #### Remediation Guide
-> {{remediation}}
+> {{ei_solution}}
 
-#### Impact Overview
-| Metric | Value |
+#### Affected Pages (Sorted by Frequency)
+| Page Path | Occurrences |
 | :--- | :--- |
-| **Affected Pages** | {{page_count}} |
-| **Total Occurrences** | {{total_instances}} |
-
-#### Top 10 Affected Pages
-| Page URL | Occurrences |
-| :--- | :--- |
-{{#foreach top_pages}}
-| `{{url}}` | {{instances}} |
+{{#foreach ei_pages}}
+| `{{eip_path}}` | {{eip_count}} |
 {{/foreach}}
 
 ---

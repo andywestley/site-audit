@@ -54,11 +54,14 @@ Always add **one or two empty lines (paragraphs)** at the very end of your docum
 #### 4. Use Native Word
 Avoid editing templates in **Google Docs** or other online editors if possible. These editors often "clean" the XML in ways that can break the technical markers used for repetitive data. Use the Microsoft Word desktop app for best results.
 
-### Option B: Flexible "Card" Layout
-If you want each issue to be a heading or several paragraphs of text:
-1.  Surround your section with `${ENGINE_BLOCK}` ... `${/ENGINE_BLOCK}`.
-2.  Inside, surround your issue layout (Headings, text, etc.) with `${EI_BLOCK}` and `${/EI_BLOCK}`.
-3.  The system will clone this entire sub-block for every issue found.
+### Option B: Detailed Technical Audit (Comprehensive)
+The most in-depth report, mimicking the dashboard's **Issue Details** view.
+1.  Surround your engine section with `${ENGINE_BLOCK}` and `${/ENGINE_BLOCK}`.
+2.  Inside, use `${engine_name}` as a header.
+3.  Surround each issue with `${EI_BLOCK}` and `${/EI_BLOCK}`.
+4.  Inside `${EI_BLOCK}`, use `${ei_label}`, `${ei_description}`, and `${ei_solution}`.
+5.  To list affected pages, create a table and surround the row with `${EIP_BLOCK}` and `${/EIP_BLOCK}`.
+6.  Use `${eip_path}` and `${eip_count}` in that row to show exactly where the issue was found.
 
 ---
 
@@ -121,9 +124,12 @@ Journeys simulate user flows and are reported separately from static URLs.
 | Placeholder | Description | Scope |
 |:---|:---|:---|
 | `${engine_name}` | Name of the current engine section | Block Scope |
-| `${ei_message}` | **[Repeat Row/Block]** Issue description | Inner Table/Block |
-| `${ei_code}` | Rule code for the issue | Inner Table/Block |
-| `${ei_remediation}` | Recommended fix | Inner Table/Block |
+| `${ei_label}` | **[Repeat Block]** Human-readable name of the issue type | `EI_BLOCK` |
+| `${ei_category}` | The severity level (Error, Warning, etc.) | `EI_BLOCK` |
+| `${ei_description}` | In-depth technical explanation of the issue | `EI_BLOCK` |
+| `${ei_solution}` | Step-by-step remediation instructions | `EI_BLOCK` |
+| `${eip_path}` | **[Repeat Row]** Root-relative path of an affected page | `EIP_BLOCK` |
+| `${eip_count}` | Instance count for this issue on this specific page | `EIP_BLOCK` |
 
 ## C. Page & Journey Details (Inventory)
 

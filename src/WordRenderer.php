@@ -251,6 +251,35 @@ class WordRenderer {
                 }
             }
         }
+        if ($type === 'engine' && !empty($data['engines'])) {
+            $xml = $this->fastCloneBlock($xml, "ENGINE_BLOCK", count($data['engines']), "#");
+            foreach ($data['engines'] as $eIdx => $en) {
+                $eIdx1 = $eIdx + 1;
+                $replacements["engine_name#$eIdx1"] = $en['engine_name'] ?? 'N/A';
+                
+                if (!empty($en['issues'])) {
+                    $xml = $this->fastCloneBlock($xml, "EI_BLOCK#$eIdx1", count($en['issues']), "#");
+                    foreach ($en['issues'] as $iIdx => $iss) {
+                        $iIdx1 = $iIdx + 1;
+                        $suf = "#$eIdx1#$iIdx1";
+                        $replacements["ei_label$suf"] = $iss['ei_label'] ?? 'N/A';
+                        $replacements["ei_category$suf"] = $iss['ei_category'] ?? 'N/A';
+                        $replacements["ei_description$suf"] = $iss['ei_description'] ?? 'N/A';
+                        $replacements["ei_solution$suf"] = $iss['ei_solution'] ?? 'N/A';
+                        
+                        if (!empty($iss['ei_pages'])) {
+                            $xml = $this->fastCloneBlock($xml, "EIP_BLOCK$suf", count($iss['ei_pages']), "#");
+                            foreach ($iss['ei_pages'] as $pIdx => $p) {
+                                $pIdx1 = $pIdx + 1;
+                                $pSuf = "$suf#$pIdx1";
+                                $replacements["eip_path$pSuf"] = $p['eip_path'] ?? 'N/A';
+                                $replacements["eip_count$pSuf"] = $p['eip_count'] ?? 0;
+                            }
+                        }
+                    }
+                }
+            }
+        }
         if ($type === 'page' && !empty($data['journeys'])) {
             foreach ($data['journeys'] as $jIdx => $j) {
                 $idx = $jIdx + 1;

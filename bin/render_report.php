@@ -213,17 +213,63 @@ try {
             $content = $renderer->render($tpl, $data);
 
         } elseif ($orientation === 'engine') {
-            $engines = [['id' => 'static', 'name' => 'Static Accessibility'], ['id' => 'journey', 'name' => 'Journey Accessibility'], ['id' => 'heuristic', 'name' => 'Heuristic Interaction'], ['id' => 'insights', 'name' => 'Lighthouse Insights'], ['id' => 'metadata', 'name' => 'Metadata & Social'], ['id' => 'content', 'name' => 'Content Complexity']];
+            $engines = [
+                ['id' => 'static', 'name' => 'Static Accessibility'],
+                ['id' => 'journey', 'name' => 'Journey Accessibility'],
+                ['id' => 'heuristic', 'name' => 'Heuristic Interaction'],
+                ['id' => 'insights', 'name' => 'Lighthouse Insights'],
+                ['id' => 'metadata', 'name' => 'Metadata & Social'],
+                ['id' => 'content', 'name' => 'Content Complexity']
+            ];
             $data['engines'] = [];
+            $remediationService = new \App\RemediationService();
+            
             foreach ($engines as $en) {
                 $violations = $repo->getViolationRepository()->getViolationsBySource($siteId, $en['id']);
                 if (empty($violations)) continue;
+                
                 $engineIssues = [];
                 foreach ($violations as $v) {
-                    $rem = $repo->getRemediationData($en['id'], $v['code']);
-                    $engineIssues[] = ['message' => $v['message'], 'code' => $v['code'], 'remediation' => $rem['remediation'] ?? 'N/A', 'page_count' => $v['page_count'], 'total_instances' => $v['total_count']];
+                    $code = $v['code'];
+                    $rem = $remediationService->getRemediation($en['id'], $code);
+                    
+                    // Fetch all pages affected by this specific issue with instance counts
+                    $pagesWithIssue = $repo->getPagesWithViolation($siteId, $code, true);
+                    // Sort descending by instance count
+                    usort($pagesWithIssue, function($a, $b) {
+                        return ($b['instance_count'] ?? 0) <=> ($a['instance_count'] ?? 0);
+                    });
+                    
+                    $issuePages = [];
+                    foreach ($pagesWithIssue as $p) {
+                        $displayPath = $p['url'];
+                        if (!empty($site['base_url'])) {
+                            $base = rtrim($site['base_url'], '/');
+                            if (strpos($displayPath, $base) === 0) {
+                                $displayPath = substr($displayPath, strlen($base));
+                                if (empty($displayPath)) $displayPath = '/';
+                            }
+                        }
+                        $issuePages[] = [
+                            'eip_path' => $displayPath,
+                            'eip_count' => $p['instance_count'] ?? 1
+                        ];
+                    }
+                    
+                    $engineIssues[] = [
+                        'ei_label' => $v['message'],
+                        'ei_category' => ucfirst($v['type'] ?? 'error'),
+                        'ei_description' => $rem['description'] ?? 'No detailed description available.',
+                        'ei_solution' => $rem['remediation'] ?? 'No specific remediation steps available.',
+                        'ei_pages' => $issuePages
+                    ];
                 }
-                $data['engines'][] = ['engine_name' => $en['name'], 'issues' => $engineIssues];
+                
+                $data['engines'][] = [
+                    'engine_name' => $en['name'],
+                    'engine_id' => $en['id'],
+                    'issues' => $engineIssues
+                ];
             }
             $tpl = ($job['format'] === 'md') ? 'report_engine.md' : 'report_engine.html';
             $content = $renderer->render($tpl, $data);
