@@ -173,9 +173,15 @@ try {
         // --- 3. ORIENTATION SPECIFIC DATA ---
         if ($orientation === 'overview') {
             $topIssues = $repo->getPriorityIssues($siteId, 5);
+            $remediationService = new \App\RemediationService();
             foreach ($topIssues as &$ti) {
                 $rawMsg = strtolower($ti['message'] . ' ' . $ti['code']);
                 $ti['level'] = (strpos($rawMsg, 'aaa') !== false) ? 'Level AAA' : (strpos($rawMsg, 'aa') !== false ? 'Level AA' : 'Level A');
+                
+                $rem = $remediationService->getRemediation('static', $ti['code']);
+                $ti['pi_impact'] = $rem['impact'] ?? 'N/A';
+                $ti['pi_remediation'] = $rem['remediation'] ?? 'N/A';
+                $ti['pi_references'] = !empty($rem['references']) ? implode("\n", array_map(function($r) { return "{$r['title']} ({$r['url']})"; }, $rem['references'])) : 'None';
             }
             $data['top_issues'] = $topIssues;
             $pages = $repo->getSitePages($siteId, 'scannable', 20, null, 'url', 'ASC', null, true);
@@ -260,7 +266,9 @@ try {
                         'ei_label' => $v['message'],
                         'ei_category' => ucfirst($v['type'] ?? 'error'),
                         'ei_description' => $rem['description'] ?? 'No detailed description available.',
+                        'ei_impact' => $rem['impact'] ?? 'No impact description available.',
                         'ei_solution' => $rem['remediation'] ?? 'No specific remediation steps available.',
+                        'ei_references' => !empty($rem['references']) ? implode("\n", array_map(function($r) { return "{$r['title']} ({$r['url']})"; }, $rem['references'])) : 'None',
                         'ei_pages' => $issuePages
                     ];
                 }
@@ -297,7 +305,12 @@ try {
                         'count' => $iss['count'], 
                         'pi_message' => $iss['message'], 
                         'pe_label' => $eName, 
-                        'remediation' => $rem['remediation'] ?? 'N/A'
+                        'remediation' => $rem['remediation'] ?? 'N/A',
+                        'pi_remediation' => $rem['remediation'] ?? 'N/A',
+                        'pi_impact' => $rem['impact'] ?? 'N/A',
+                        'pi_references' => !empty($rem['references']) ? implode("\n", array_map(function($r) { return "{$r['title']} ({$r['url']})"; }, $rem['references'])) : 'None',
+                        'ji_impact' => $rem['impact'] ?? 'N/A',
+                        'ji_references' => !empty($rem['references']) ? implode("\n", array_map(function($r) { return "{$r['title']} ({$r['url']})"; }, $rem['references'])) : 'None'
                     ];
                     $eg[$eName][] = $issueData;
                     

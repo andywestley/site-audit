@@ -127,7 +127,9 @@ Journeys simulate user flows and are reported separately from static URLs.
 | `${ei_label}` | **[Repeat Block]** Human-readable name of the issue type | `EI_BLOCK` |
 | `${ei_category}` | The severity level (Error, Warning, etc.) | `EI_BLOCK` |
 | `${ei_description}` | In-depth technical explanation of the issue | `EI_BLOCK` |
+| `${ei_impact}` | Description of the user impact of the issue | `EI_BLOCK` |
 | `${ei_solution}` | Step-by-step remediation instructions | `EI_BLOCK` |
+| `${ei_references}` | List of WCAG or technical reference links | `EI_BLOCK` |
 | `${eip_path}` | **[Repeat Row]** Root-relative path of an affected page | `EIP_BLOCK` |
 | `${eip_count}` | Instance count for this issue on this specific page | `EIP_BLOCK` |
 
@@ -147,6 +149,8 @@ Journeys simulate user flows and are reported separately from static URLs.
 | `${pe_label}` | Engine that found the issue | Inner Table/Block |
 | `${pi_count}` | Instance count on this page | Inner Table/Block |
 | `${pi_remediation}` | Recommended fix | Inner Table/Block |
+| `${pi_impact}` | User impact of this specific issue | Inner Table/Block |
+| `${pi_references}` | Reference links for remediation | Inner Table/Block |
 
 ### Journey-Level Data (Requires `${JOURNEY_BLOCK}`)
 | Placeholder | Description | Scope |

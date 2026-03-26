@@ -154,25 +154,6 @@ class WordRenderer {
             }
         }
         
-        if ($type === 'engine') {
-            $engines = $data['engines'] ?? [];
-            foreach ($engines as $eIdx => $en) {
-                $idx = $eIdx + 1;
-                $replacements["engine_name#$idx"] = $en['engine_name'] ?? 'Audit Engine';
-                
-                $issues = $en['issues'] ?? [];
-                if (!empty($issues)) {
-                    // Clone EI_BLOCK inside this ENGINE_BLOCK instance
-                    $xml = $this->fastCloneBlock($xml, "EI_BLOCK#$idx", count($issues), "#");
-                    foreach ($issues as $iIdx => $iss) {
-                        $suf = "#$idx#" . ($iIdx + 1);
-                        $replacements["ei_message$suf"] = $iss['message'] ?? 'N/A';
-                        $replacements["ei_code$suf"] = $iss['code'] ?? 'N/A';
-                        $replacements["ei_remediation$suf"] = $iss['remediation'] ?? 'N/A';
-                    }
-                }
-            }
-        }
         if ($type === 'page' && !empty($data['pages'])) {
             foreach ($data['pages'] as $pIdx => $p) {
                 $idx = $pIdx + 1;
@@ -233,7 +214,9 @@ class WordRenderer {
                         $replacements["pi_message$suf"] = $iss['message'] ?? ($iss['pi_message'] ?? 'N/A');
                         $replacements["pe_label$suf"] = $iss['pe_label'];
                         $replacements["pi_count$suf"] = $iss['count'] ?? 1;
-                        $replacements["pi_remediation$suf"] = $iss['remediation'] ?? 'N/A';
+                        $replacements["pi_remediation$suf"] = $iss['pi_remediation'] ?? ($iss['remediation'] ?? 'N/A');
+                        $replacements["pi_impact$suf"] = $iss['pi_impact'] ?? 'N/A';
+                        $replacements["pi_references$suf"] = $iss['pi_references'] ?? 'None';
                     }
                 }
 
@@ -265,7 +248,9 @@ class WordRenderer {
                         $replacements["ei_label$suf"] = $iss['ei_label'] ?? 'N/A';
                         $replacements["ei_category$suf"] = $iss['ei_category'] ?? 'N/A';
                         $replacements["ei_description$suf"] = $iss['ei_description'] ?? 'N/A';
-                        $replacements["ei_solution$suf"] = $iss['ei_solution'] ?? 'N/A';
+                        $replacements["ei_impact$suf"] = $iss['ei_impact'] ?? 'N/A';
+                        $replacements["ei_solution$suf"] = $iss['ei_solution'] ?? ($iss['solution'] ?? 'N/A');
+                        $replacements["ei_references$suf"] = $iss['ei_references'] ?? 'None';
                         
                         if (!empty($iss['ei_pages'])) {
                             $xml = $this->fastCloneBlock($xml, "EIP_BLOCK$suf", count($iss['ei_pages']), "#");
@@ -302,10 +287,16 @@ class WordRenderer {
                     $xml = $this->fastCloneBlock($xml, "JI_BLOCK#$idx", count($jiIssues), "#");
                     foreach ($jiIssues as $iIdx => $iss) {
                         $suf = "#$idx#" . ($iIdx + 1);
-                        $replacements["ji_message$suf"] = $iss['message'] ?? 'N/A';
+                        $replacements["ji_message$suf"] = $iss['message'] ?? ($iss['pi_message'] ?? 'N/A');
                         $replacements["je_label$suf"] = $iss['je_label'];
                         $replacements["ji_count$suf"] = $iss['count'] ?? 1;
-                        $replacements["ji_remediation$suf"] = $iss['remediation'] ?? 'N/A';
+                        $replacements["ji_remediation$suf"] = $iss['pi_remediation'] ?? ($iss['remediation'] ?? 'N/A');
+                        $replacements["ji_impact$suf"] = $iss['pi_impact'] ?? ($iss['impact'] ?? 'N/A');
+                        $replacements["ji_references$suf"] = $iss['pi_references'] ?? ($iss['references'] ?? 'None');
+                        
+                        // Fallback for pi_ placeholders in journey blocks
+                        $replacements["pi_impact$suf"] = $iss['pi_impact'] ?? ($iss['impact'] ?? 'N/A');
+                        $replacements["pi_remediation$suf"] = $iss['pi_remediation'] ?? ($iss['remediation'] ?? 'N/A');
                     }
                 }
             }
