@@ -83,16 +83,30 @@ class WordRenderer {
 
         // --- PHASE 3: TOP-LEVEL CLONING ---
         $this->logger->info("Cloning top-level blocks...");
-        $xml = $this->getTemplateXml($template);
+        
+        // NATIVE CLONE: Engine Summary (Usually a small table, native is safer for tables)
         if (!empty($data['engine_summary'])) {
-            if (strpos($xml, '${ENGINE_BLOCK}') !== false) {
-                $xml = $this->fastCloneBlock($xml, 'ENGINE_BLOCK', count($data['engine_summary']));
-            } else {
-                // FALLBACK: If user didn't use ENGINE_BLOCK markers, try to clone the row containing e_label
-                $this->logger->info("ENGINE_BLOCK not found, falling back to smart row cloning for e_label");
-                $xml = $this->smartCloneRow($xml, 'e_label', count($data['engine_summary']));
+            $eCount = count($data['engine_summary']);
+            if ($eCount > 0) {
+                $mainXml = $this->getTemplateXml($template);
+                if (strpos($mainXml, '${ENGINE_BLOCK}') !== false) {
+                    // If they have the block, use my fast cloner later in Phase 4
+                } else {
+                    $this->logger->info("Using native cloneRow for e_label ($eCount clones)");
+                    try {
+                        $template->cloneRow('e_label', $eCount);
+                    } catch (\Throwable $t) {
+                        $this->logger->error("Native cloneRow failed: " . $t->getMessage());
+                    }
+                }
             }
         }
+
+        $xml = $this->getTemplateXml($template);
+        if (!empty($data['engine_summary']) && strpos($xml, '${ENGINE_BLOCK}') !== false) {
+            $xml = $this->fastCloneBlock($xml, 'ENGINE_BLOCK', count($data['engine_summary']));
+        }
+
         if ($type === 'engine') {
             $engines = $data['engines'] ?? [];
             if (!empty($engines)) {
@@ -263,8 +277,8 @@ class WordRenderer {
     }
 
     private function healXml($xml) {
-        // Safe join: only join text tags that are immediately adjacent or separated by run tags
-        $xml = preg_replace('/<\/w:t><\/w:r><w:r><w:t>/', '', $xml);
+        // Safe join: handle run tags even if they have attributes (RSIDs, etc.)
+        $xml = preg_replace('/<\/w:t><\/w:r><w:r[^>]*><w:t>/', '', $xml);
         $xml = preg_replace('/<\/w:t><w:t>/', '', $xml);
         
         // Final pass: ensure ${tag} is clean and greedy
@@ -300,31 +314,6 @@ class WordRenderer {
         return $xml;
     }
 
-    private function smartCloneRow($xml, $anchorTag, $count) {
-        if ($count <= 1) return $xml;
-        // Find the <tr> containing the anchor tag
-        $pattern = '/<w:tr(?:(?!<w:tr).)*?\$\{' . preg_quote($anchorTag) . '\}.*?<\/w:tr>/s';
-        if (preg_match($pattern, $xml, $matches)) {
-            $rowXml = $matches[0];
-            $clones = '';
-            for ($i = 1; $i <= $count; $i++) {
-                $newRow = $rowXml;
-                // Suffix ALL tags in this row to ensure they match replacement keys
-                $newRow = preg_replace_callback('/\$\{[^}]+\}/', function($m) use ($i) {
-                    $tag = trim(strip_tags($m[0]), '${} ');
-                    if (strpos($tag, '#') !== false) return $m[0];
-                    return '${' . $tag . '#' . $i . '}';
-                }, $newRow);
-                $clones .= $newRow;
-            }
-            // Safe replacement without preg_replace to avoid PCRE limits on large XML strings
-            $pos = strpos($xml, $rowXml);
-            if ($pos !== false) {
-                return substr_replace($xml, $clones, $pos, strlen($rowXml));
-            }
-        }
-        return $xml;
-    }
 
     private function fastSetValues($xml, $replacements) {
         $stats = ['found' => 0, 'replaced' => 0, 'missing' => []];
