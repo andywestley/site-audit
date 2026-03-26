@@ -293,10 +293,6 @@ class WordRenderer {
                         $replacements["ji_remediation$suf"] = $iss['pi_remediation'] ?? ($iss['remediation'] ?? 'N/A');
                         $replacements["ji_impact$suf"] = $iss['pi_impact'] ?? ($iss['impact'] ?? 'N/A');
                         $replacements["ji_references$suf"] = $iss['pi_references'] ?? ($iss['references'] ?? 'None');
-                        
-                        // Fallback for pi_ placeholders in journey blocks
-                        $replacements["pi_impact$suf"] = $iss['pi_impact'] ?? ($iss['impact'] ?? 'N/A');
-                        $replacements["pi_remediation$suf"] = $iss['pi_remediation'] ?? ($iss['remediation'] ?? 'N/A');
                     }
                 }
             }

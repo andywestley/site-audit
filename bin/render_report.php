@@ -431,6 +431,7 @@ try {
     }
 
     if ($job['format'] === 'word' && $outputPath) {
+        file_put_contents('c:/Users/Andrew/Documents/github/fourcore/tmp_data_dump.json', json_encode($data, JSON_PRETTY_PRINT));
         $wordRenderer->render($orientation, $data, $outputPath);
         echo "SUCCESS: Report saved to $outputPath\n";
     } else {
