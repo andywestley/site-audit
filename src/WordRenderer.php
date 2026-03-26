@@ -85,7 +85,13 @@ class WordRenderer {
         $this->logger->info("Cloning top-level blocks...");
         $xml = $this->getTemplateXml($template);
         if (!empty($data['engine_summary'])) {
-            $xml = $this->fastCloneBlock($xml, 'ENGINE_BLOCK', count($data['engine_summary']));
+            if (strpos($xml, '${ENGINE_BLOCK}') !== false) {
+                $xml = $this->fastCloneBlock($xml, 'ENGINE_BLOCK', count($data['engine_summary']));
+            } else {
+                // FALLBACK: If user didn't use ENGINE_BLOCK markers, try to clone the row containing e_label
+                $this->logger->info("ENGINE_BLOCK not found, falling back to smart row cloning for e_label");
+                $xml = $this->smartCloneRow($xml, 'e_label', count($data['engine_summary']));
+            }
         }
         if ($type === 'engine') {
             $engines = $data['engines'] ?? [];
@@ -292,17 +298,26 @@ class WordRenderer {
         return $xml;
     }
 
-    private function fastCloneRow(&$xml, $search, $count) {
-        if ($count <= 1) return;
-        $pattern = '/<w:tr(?:(?!<w:tr).)*?\$\{[^}]*?' . preg_quote($search) . '[^}]*?\}.*?<\/w:tr>/s';
+    private function smartCloneRow($xml, $anchorTag, $count) {
+        if ($count <= 1) return $xml;
+        // Find the <tr> containing the anchor tag
+        $pattern = '/<w:tr(?:(?!<w:tr).)*?\$\{' . preg_quote($anchorTag) . '\}.*?<\/w:tr>/s';
         if (preg_match($pattern, $xml, $matches)) {
             $rowXml = $matches[0];
             $clones = '';
             for ($i = 1; $i <= $count; $i++) {
-                $clones .= str_replace($search, $search.'#'.$i, $rowXml);
+                $newRow = $rowXml;
+                // Suffix ALL tags in this row to ensure they match replacement keys
+                $newRow = preg_replace_callback('/\$\{[^}]+\}/', function($m) use ($i) {
+                    $tag = trim(strip_tags($m[0]), '${} ');
+                    if (strpos($tag, '#') !== false) return $m[0];
+                    return '${' . $tag . '#' . $i . '}';
+                }, $newRow);
+                $clones .= $newRow;
             }
-            $xml = str_replace($rowXml, $clones, $xml);
+            return str_replace($rowXml, $clones, $xml);
         }
+        return $xml;
     }
 
     private function fastSetValues($xml, $replacements) {
