@@ -139,10 +139,13 @@ try {
         }
 
         $engines_conf = [
-            ['id' => 'static', 'label' => 'Static'], ['id' => 'heuristic', 'label' => 'Heuristic'],
-            ['id' => 'journey', 'label' => 'Journey'], ['id' => 'insights', 'label' => 'Lighthouse'],
-            ['id' => 'metadata', 'label' => 'Metadata'], ['id' => 'content', 'label' => 'Content'],
-            ['id' => 'values', 'label' => 'Brand Resonance']
+            ['id' => 'static', 'label' => 'Static accessibility'],
+            ['id' => 'heuristic', 'label' => 'Heuristic accessibility'],
+            ['id' => 'journey', 'label' => 'Journey accessibility'],
+            ['id' => 'insights', 'label' => 'Lighthouse insights'],
+            ['id' => 'metadata', 'label' => 'Metadata and social insights'],
+            ['id' => 'content', 'label' => 'Content insights'],
+            ['id' => 'values', 'label' => 'Brand values resonance']
         ];
         $engineSummary = [];
         foreach ($engines_conf as $ec) {
@@ -150,13 +153,15 @@ try {
             $eSnap = ($ec['id'] === 'values') ? null : $repo->getLiveSnapshot($siteId, $ec['id']);
             if ($ec['id'] !== 'values' && (empty($eSnap) || $eSnap['total_issues'] === 0)) continue;
             
-            $eStats = ($ec['id'] === 'values') ? null : $repo->scoringService->calculateScore($eSnap, $targetV, $targetL);
+            // CRITICAL: Pass engine ID to ensure specific scoring rules are applied (e.g. for non-WCAG engines)
+            $eStats = ($ec['id'] === 'values') ? null : $repo->scoringService->calculateScore($eSnap, $targetV, $targetL, $ec['id']);
+            
             $summaryRow = [
                 'e_label' => $ec['label'],
-                'e_unique' => ($ec['id'] === 'values') ? ($data['values_unique'] ?? 0) : count($repo->getViolationRepository()->getViolationsBySource($siteId, $ec['id'])),
+                'e_unique' => ($ec['id'] === 'values') ? ($data['values_unique'] ?? 0) : ($eSnap['total_unique_issues'] ?? 0),
                 'e_total' => ($ec['id'] === 'values') ? ($data['values_total'] ?? 0) : ($eSnap['total_issues'] ?? 0),
                 'e_score' => ($ec['id'] === 'values') ? ($data['values_score'] ?? 0) : ($eStats['score'] ?? 0),
-                'e_coverage' => '100%'
+                'e_coverage' => ($ec['id'] === 'journey' ? (($eSnap['total_pages'] ?? 0) . ' Journeys') : (($eSnap['total_pages'] ?? 0) . ' Pages'))
             ];
             $engineSummary[] = $summaryRow;
             $data["{$ec['id']}_score"] = $summaryRow['e_score'];
