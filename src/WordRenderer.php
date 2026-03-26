@@ -261,8 +261,8 @@ class WordRenderer {
     }
 
     private function healXml($xml) {
-        // Aggressively join text runs that might split a tag
-        $xml = preg_replace('/<\/w:t><\/(?:w:r|w:p)><(?:w:r|w:p)><w:t>/', '', $xml);
+        // Safe join: only join text tags that are immediately adjacent or separated by run tags
+        $xml = preg_replace('/<\/w:t><\/w:r><w:r><w:t>/', '', $xml);
         $xml = preg_replace('/<\/w:t><w:t>/', '', $xml);
         
         // Final pass: ensure ${tag} is clean and greedy
@@ -315,7 +315,9 @@ class WordRenderer {
                 }, $newRow);
                 $clones .= $newRow;
             }
-            return str_replace($rowXml, $clones, $xml);
+            // Use preg_quote and preg_replace with limit 1 to ensure we ONLY replace the row we found,
+            // avoiding side-effects on other identical-looking rows in the document.
+            return preg_replace('/' . preg_quote($rowXml, '/') . '/', $clones, $xml, 1);
         }
         return $xml;
     }
