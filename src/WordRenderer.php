@@ -292,6 +292,22 @@ class WordRenderer {
 
         $this->logger->info("Saving final document to $outputPath...");
         $template->saveAs($outputPath);
+
+        // --- PHASE 6: FORCE TOC UPDATE ON OPEN ---
+        $this->logger->info("Injecting field update settings into ZIP...");
+        $zip = new \ZipArchive();
+        if ($zip->open($outputPath) === true) {
+            $settingsXml = $zip->getFromName('word/settings.xml');
+            if ($settingsXml) {
+                if (strpos($settingsXml, '<w:updateFields') === false) {
+                    $settingsXml = str_replace('</w:settings>', '<w:updateFields w:val="true"/></w:settings>', $settingsXml);
+                } else {
+                    $settingsXml = preg_replace('/<w:updateFields [^>]*\/>/', '<w:updateFields w:val="true"/>', $settingsXml);
+                }
+                $zip->addFromString('word/settings.xml', $settingsXml);
+            }
+            $zip->close();
+        }
         
         // Final sanity check on replacements
         $this->logger->info("ULTRA Render Complete! Final variable count: " . count($replacements));

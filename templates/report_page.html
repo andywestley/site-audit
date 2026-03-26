@@ -151,6 +151,31 @@
     </div>
 
     <div class="content">
+        <h2>Engine Summary</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Engine</th>
+                    <th>Unique</th>
+                    <th>Total</th>
+                    <th>Score</th>
+                    <th>Coverage</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#foreach engine_summary}}
+                <tr>
+                    <td><strong>{{e_label}}</strong></td>
+                    <td>{{e_unique}}</td>
+                    <td>{{e_total}}</td>
+                    <td style="font-weight: bold; color: var(--accent);">{{e_score}}%</td>
+                    <td>{{e_coverage}}</td>
+                </tr>
+                {{/foreach}}
+            </tbody>
+        </table>
+
+        <h2>Page Analysis</h2>
         {{#foreach pages}}
         <div class="page-section">
             <span class="page-url">{{url}}</span>
@@ -180,6 +205,42 @@
             {{/foreach}}
         </div>
         {{/foreach}}
+
+        {{#if journeys}}
+        <h2 style="margin-top: 5rem; color: #a020f0; border-bottom: 2px solid #a020f0;">User Journey Analysis</h2>
+        {{#foreach journeys}}
+        <div class="page-section">
+            <span class="page-url" style="color: #a020f0;">{{j_name}}</span>
+            <div style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+                Identifier: {{j_url}} &bull; Score: <strong>{{p_score}}%</strong>
+            </div>
+            
+            {{#foreach engines}}
+            <div class="engine-group">
+                <div class="engine-title">{{engine_name}}</div>
+                
+                {{#foreach issues}}
+                <div class="issue-item">
+                    <div class="issue-top">
+                        <span class="issue-name">{{message}}</span>
+                        <span class="occurence-count">{{count}} instances</span>
+                    </div>
+
+                    <div style="font-size: 0.85rem; color: var(--text-muted);">
+                        ID: {{code}} | CRITERIA: {{wcag}}
+                    </div>
+
+                    <div class="remediation-text">
+                        <span class="remediation-label">Remediation Guide</span>
+                        {{remediation}}
+                    </div>
+                </div>
+                {{/foreach}}
+            </div>
+            {{/foreach}}
+        </div>
+        {{/foreach}}
+        {{/if}}
     </div>
 
     <div class="footer">

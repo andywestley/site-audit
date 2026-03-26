@@ -7,10 +7,19 @@
 ## Executive Summary
 | Metric | Value |
 | :--- | :--- |
-| **Health Score** | {{health_score}}% |
+| **Health Score** | {{health_score}}% ({{status}}) |
 | **Total Issues** | {{total_issues}} |
 | **Pages Scanned** | {{pages_scanned}} |
 | **Unique Issues** | {{total_unique_issues}} |
+
+---
+
+## Engine Summary
+| Engine | Unique | Total | Score | Coverage |
+| :--- | :--- | :--- | :--- | :--- |
+{{#foreach engine_summary}}
+| **{{e_label}}** | {{e_unique}} | {{e_total}} | **{{e_score}}%** | {{e_coverage}} |
+{{/foreach}}
 
 ---
 

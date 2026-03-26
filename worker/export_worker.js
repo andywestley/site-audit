@@ -128,8 +128,7 @@ async function processNextExportJob(phpBinary = 'php', nodeBinary = 'node') {
             let orientationClean = 'Overview';
             if (job.orientation === 'engine') orientationClean = 'Engine';
             if (job.orientation === 'page') orientationClean = 'Page';
-            const audienceClean = (job.audience || 'Technical').charAt(0).toUpperCase() + (job.audience || 'Technical').slice(1);
-            const fileName = `${jobTypeClean}_${siteNameClean}_${orientationClean}_${audienceClean}_${timestamp}.${ext}`;
+            const fileName = `${jobTypeClean}_${siteNameClean}_${orientationClean}_${timestamp}.${ext}`;
             const outPath = path.join(exportDir, fileName);
 
             await db.updateExportProgress(job.id, `Stage 1/${totalStages}: Rendering report content...`);

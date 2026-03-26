@@ -259,7 +259,7 @@
         <div class="stats-grid">
             <div class="stat-card">
                 <span class="stat-value" style="color: var(--accent);">{{health_score}}%</span>
-                <span class="stat-label">Health Score</span>
+                <span class="stat-label">Health Score ({{status}})</span>
             </div>
             <div class="stat-card">
                 <span class="stat-value">{{total_issues}}</span>
@@ -274,6 +274,30 @@
                 <span class="stat-label">Unique Issues</span>
             </div>
         </div>
+
+        <h2>Engine Summary</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Engine</th>
+                    <th>Unique</th>
+                    <th>Total</th>
+                    <th>Score</th>
+                    <th>Coverage</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#foreach engine_summary}}
+                <tr>
+                    <td><strong>{{e_label}}</strong></td>
+                    <td>{{e_unique}}</td>
+                    <td>{{e_total}}</td>
+                    <td style="font-weight: bold; color: var(--accent);">{{e_score}}%</td>
+                    <td>{{e_coverage}}</td>
+                </tr>
+                {{/foreach}}
+            </tbody>
+        </table>
 
         <h2>WCAG Compliance Breakdown</h2>
         <div class="wcag-breakdown">
