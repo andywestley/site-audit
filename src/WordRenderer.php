@@ -239,6 +239,7 @@ class WordRenderer {
                 $replacements["engine_name#$eIdx1"] = $en['engine_name'] ?? 'N/A';
                 
                 if (!empty($en['issues'])) {
+                    $xml = $this->fastCloneBlock($xml, "EI_BLOCK#$eIdx1", count($en['issues']), "#");
                     foreach ($en['issues'] as $iIdx => $iss) {
                         $iIdx1 = $iIdx + 1;
                         $suf = "#$eIdx1#$iIdx1";
@@ -247,18 +248,23 @@ class WordRenderer {
                         $replacements["ei_description$suf"] = $iss['ei_description'] ?? 'N/A';
                         $replacements["ei_impact$suf"] = $iss['ei_impact'] ?? 'N/A';
                         $replacements["ei_solution$suf"] = $iss['ei_solution'] ?? ($iss['solution'] ?? 'N/A');
+                        $replacements["ei_remediation$suf"] = $replacements["ei_solution$suf"]; // Alias
                         $replacements["ei_references$suf"] = $iss['ei_references'] ?? 'None';
                         
                         // Support dynamic limit syntax: ${EIP_BLOCK:X}
                         $eipBlockName = "EIP_BLOCK";
                         $eipLimit = null;
-                        if (preg_match('/\$\{EIP_BLOCK:(\d+)\}/', $xml, $limitMatches)) {
+                        if (preg_match('/\$\{EIP_BLOCK:(\d+)(#[0-9#]+)?\}/', $xml, $limitMatches)) {
                             $eipLimit = (int)$limitMatches[1];
-                            $eipBlockName = "EIP_BLOCK:$eipLimit";
+                            $eipSuffix = $limitMatches[2] ?? "";
+                            $eipBlockName = "EIP_BLOCK:$eipLimit" . $eipSuffix;
                         }
 
                         if (!empty($iss['ei_pages'])) {
-                            $xml = $this->fastCloneBlock($xml, $eipBlockName . $suf, count($iss['ei_pages']), "#", $eipLimit);
+                            // The EIP_BLOCK target needs to be the indexed version (e.g. EIP_BLOCK:20#1)
+                            // But fastCloneBlock expects ONLY the base name or EIP_BLOCK:20.
+                            // Wait, if it's already indexed, I'll pass that exact indexed block name.
+                            $xml = $this->fastCloneBlock($xml, $eipBlockName, count($iss['ei_pages']), "#", $eipLimit);
                             foreach ($iss['ei_pages'] as $pIdx => $p) {
                                 $pIdx1 = $pIdx + 1;
                                 $pSuf = "$suf#$pIdx1";
