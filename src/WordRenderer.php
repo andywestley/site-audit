@@ -186,27 +186,20 @@ class WordRenderer {
                     $replacements["p_reading_time"] = $time;
                     $replacements["p_words"] = $words;
                 }
-            }
-        }
 
-        if ($type === 'page' && !empty($data['pages'])) {
-            foreach ($data['pages'] as $pIdx => $pg) {
-                $idx = $pIdx + 1;
                 $paIssues = [];
-                if (!empty($pg['engines'])) {
-                    foreach ($pg['engines'] as $eg) {
+                if (!empty($p['engines'])) {
+                    foreach ($p['engines'] as $eg) {
                         foreach ($eg['issues'] as $i) {
                             $i['pe_label'] = $eg['engine_label'] ?? ($eg['engine_name'] ?? 'Scanner');
                             $paIssues[] = $i;
                         }
                     }
                 }
+
                 if (!empty($paIssues)) {
                     $this->logger->debug("Cloning " . count($paIssues) . " issues for page $idx");
-                    // We must find the PI_BLOCK structure within this specific page's XML segment
-                    // Since we've already indexed the page tags, we look for PI_BLOCK#idx
                     $xml = $this->fastCloneBlock($xml, "PI_BLOCK#$idx", count($paIssues), "#");
-                    
                     foreach ($paIssues as $iIdx => $iss) {
                         $suf = "#$idx#" . ($iIdx + 1);
                         $replacements["pi_message$suf"] = $iss['message'] ?? ($iss['pi_message'] ?? 'N/A');
@@ -218,11 +211,11 @@ class WordRenderer {
                     }
                 }
 
-                // --- NEW: Page-Level Brand Values Block ---
-                if (!empty($pg['brand_values'])) {
-                    $this->logger->debug("Cloning " . count($pg['brand_values']) . " brand values for page $idx");
-                    $xml = $this->fastCloneBlock($xml, "PV_BLOCK#$idx", count($pg['brand_values']), "#");
-                    foreach ($pg['brand_values'] as $vIdx => $val) {
+                // --- Page-Level Brand Values Block ---
+                if (!empty($p['brand_values'])) {
+                    $this->logger->debug("Cloning " . count($p['brand_values']) . " brand values for page $idx");
+                    $xml = $this->fastCloneBlock($xml, "PV_BLOCK#$idx", count($p['brand_values']), "#");
+                    foreach ($p['brand_values'] as $vIdx => $val) {
                         $suf = "#$idx#" . ($vIdx + 1);
                         $replacements["pv_name$suf"] = $val['pv_name'] ?? 'N/A';
                         $replacements["pv_score$suf"] = $val['pv_score'] ?? '0%';
@@ -442,7 +435,8 @@ class WordRenderer {
         $clones = "";
         for ($i = 1; $i <= $count; $i++) {
             $clonedContent = $blockContent;
-            $clonedContent = preg_replace_callback('/\$\{([a-z0-9_#:]+)\}/i', function($m) use ($suffixChar, $i) {
+            // Suffix Char is #, i is index. Regex must handle closing tags with slashes.
+            $clonedContent = preg_replace_callback('/\$\{([a-z0-9_#:\/]+)\}/i', function($m) use ($suffixChar, $i) {
                 return "\${" . $m[1] . $suffixChar . $i . "}";
             }, $clonedContent);
             $clones .= $clonedContent;

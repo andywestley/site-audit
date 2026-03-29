@@ -151,7 +151,8 @@ try {
         foreach ($engines_conf as $ec) {
             if ($ec['id'] === 'values' && !($site['values_enabled'] ?? false)) continue;
             $eSnap = ($ec['id'] === 'values') ? null : $repo->getLiveSnapshot($siteId, $ec['id']);
-            if ($ec['id'] !== 'values' && (empty($eSnap) || $eSnap['total_issues'] === 0)) continue;
+            
+            // Allow 0-issue engines in summary for completeness
             
             // CRITICAL: Pass engine ID to ensure specific scoring rules are applied (e.g. for non-WCAG engines)
             $eStats = ($ec['id'] === 'values') ? null : $repo->scoringService->calculateScore($eSnap, $targetV, $targetL, $ec['id']);
