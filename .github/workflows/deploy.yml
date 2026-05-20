@@ -1,32 +1,97 @@
-name: Deploy to Plesk
+name: Deploy FourCore
 
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
+    inputs:
+      deployment_mode:
+        description: 'Choose deployment method'
+        required: true
+        default: 'ssh'
+        type: choice
+        options:
+          - 'ssh'
+          - 'webhook'
+
+concurrency:
+  group: deployment-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    
+    # We load default settings from repository variables or use fallback defaults
     env:
-      USE_WEBHOOK: true # SET TO 'true' to use Webhook, 'false' for SSH
-    steps:
-      - name: Deploy via Plesk Webhook (Recommended)
-        # 1. In Plesk, go to Git -> Webhook URL.
-        # 2. Add as PLESK_WEBHOOK_URL in GitHub Secrets.
-        if: env.USE_WEBHOOK == 'true'
-        run: |
-          curl -L "${{ secrets.PLESK_WEBHOOK_URL }}"
+      DEPLOY_METHOD: ${{ inputs.deployment_mode || vars.DEPLOY_METHOD || 'ssh' }} # 'ssh' (Recommended) or 'webhook'
 
-      - name: Deploy via SSH (Alternative)
-        # Use this ONLY if you have a .git folder in your target directory
-        if: env.USE_WEBHOOK == 'false'
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # ========================================================================
+      # METHOD 1: SSH + RSYNC DEPLOYMENT (RECOMMENDED & SECURE)
+      # ========================================================================
+      - name: Install SSH Private Key
+        if: env.DEPLOY_METHOD == 'ssh'
+        uses: shimataro/ssh-key-action@v2
+        with:
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          known_hosts: 'placeholder-filled-by-action'
+          if_key_exists: replace
+
+      - name: Add Known Hosts
+        if: env.DEPLOY_METHOD == 'ssh'
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy Files via Rsync over SSH
+        if: env.DEPLOY_METHOD == 'ssh'
+        run: |
+          # Sync files securely, preserving permissions while excluding configuration overrides, local DBs, and temp files.
+          # We also exclude node_modules and vendor, as they are rebuilt natively on the server.
+          rsync -azvr --delete \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.env' \
+            --exclude='.env.example' \
+            --exclude='db/*.sqlite' \
+            --exclude='db/backups/' \
+            --exclude='logs/' \
+            --exclude='node_modules/' \
+            --exclude='vendor/' \
+            --exclude='temp_report_page/' \
+            --exclude='test-results/' \
+            --exclude='playwright-report/' \
+            --exclude='.phpunit.result.cache' \
+            -e "ssh -p ${{ secrets.SSH_PORT || '22' }}" \
+            ./ ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_HOST }}:${{ secrets.DEPLOY_PATH }}
+
+      - name: Run Production Deployment Script
+        if: env.DEPLOY_METHOD == 'ssh'
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USERNAME }}
-          key: ${{ secrets.VPS_SSH_KEY }}
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT || '22' }}
           script: |
             set -e
-            cd ${{ secrets.VPS_TARGET_DIR }}
-            git pull origin main
+            cd ${{ secrets.DEPLOY_PATH }}
+            
+            # Make the deploy script executable and trigger it
+            chmod +x scripts/deploy.sh
+            ./scripts/deploy.sh
+
+      # ========================================================================
+      # METHOD 2: PLESK / GENERIC WEBHOOK DEPLOYMENT (LIGHTWEIGHT ALTERNATIVE)
+      # ========================================================================
+      - name: Trigger Deployment Webhook
+        if: env.DEPLOY_METHOD == 'webhook'
+        run: |
+          echo "🔗 Triggering deployment webhook..."
+          curl -L -f "${{ secrets.DEPLOY_WEBHOOK_URL }}"
+          echo "✅ Webhook successfully triggered."

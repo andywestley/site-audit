@@ -1,0 +1,241 @@
+# FourCore Production Deployment Guide
+
+This guide details the steps required to set up automated production deployment for **FourCore** on a new domain using GitHub Actions.
+
+---
+
+## 📋 1. Production Server Prerequisites
+
+Ensure your target server (VPS, Dedicated, or SSH-enabled Plesk/cPanel) satisfies the following environment specifications:
+
+### PHP & Extensions
+- **PHP Version**: `8.1` or newer.
+- **Required Extensions**:
+  - `pdo_sqlite` (essential for SQLite data storage)
+  - `mbstring` (for multi-byte text rendering)
+  - `curl` (for network crawler requests)
+  - `xml` & `zip` (required by PHPWord for DOCX/PDF export generation)
+  - `json` & `gd` (general requirements)
+
+### Node.js & NPM
+- **Node.js**: `18.x` or newer (Active LTS recommended).
+- **NPM**: `9.x` or newer.
+
+### Puppeteer Dependencies (Important)
+Since the scanning worker uses Puppeteer to render and inspect dynamic pages in Chrome, the server must have Chromium system libraries installed.
+On **Ubuntu/Debian**, run the following to install all necessary browser-rendering packages:
+```bash
+sudo apt-get update
+sudo apt-get install -y \
+  ca-certificates \
+  fonts-liberation \
+  libasound2 \
+  libatk-bridge2.0-0 \
+  libatk1.0-0 \
+  libc6 \
+  libcairo2 \
+  libcups2 \
+  libdbus-1-3 \
+  libexpat1 \
+  libfontconfig1 \
+  libgbm1 \
+  libgcc1 \
+  libglib2.0-0 \
+  libgtk-3-0 \
+  libnspr4 \
+  libnss3 \
+  libpango-1.0-0 \
+  libpangocairo-1.0-0 \
+  libstdc++6 \
+  libx11-6 \
+  libx11-xcb1 \
+  libxcb1 \
+  libxcomposite1 \
+  libxcursor1 \
+  libxdamage1 \
+  libext6 \
+  libxfixes3 \
+  libxi6 \
+  libxrandr2 \
+  libxrender1 \
+  libxss1 \
+  libxtst6 \
+  lsb-release \
+  xdg-utils \
+  wget
+```
+
+---
+
+## 🌐 2. Domain & Web Server Setup
+
+For security and proper path resolution, your web server **must** serve the application with its Document Root pointing directly to the `/public` subdirectory of FourCore. This prevents external users from downloading your SQLite database file (`db/database.sqlite`), accessing raw configuration profiles, or seeing your system logs.
+
+### Domain Pointer (DNS)
+1. In your domain registrar, add an **A Record** pointing your new domain (e.g., `accessibility.yourdomain.com`) to the IP address of your production server.
+2. Set a low TTL (e.g., 3600 seconds) so the pointer propagates quickly.
+
+### SSL Encryption (Let's Encrypt / Certbot)
+To run scans on secure targets and load administrative interfaces safely, secure your domain with SSL.
+Run Certbot on Ubuntu/Debian:
+```bash
+sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx -d accessibility.yourdomain.com
+```
+
+### Web Server Configuration Examples
+
+#### Option A: Nginx Configuration
+Add this block to your `/etc/nginx/sites-available/fourcore` directory (remember to symlink to `/etc/nginx/sites-enabled/` and reload nginx):
+
+```nginx
+server {
+    listen 80;
+    listen 443 ssl http2;
+    server_name accessibility.yourdomain.com;
+
+    # POINT DOCUMENT ROOT TO /public SUBFOLDER
+    root /var/www/fourcore/public;
+    index index.php index.html;
+
+    # SSL Config (If managed by Certbot, this will auto-populate)
+    ssl_certificate /etc/letsencrypt/live/accessibility.yourdomain.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/accessibility.yourdomain.com/privkey.pem;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    # Pass PHP scripts to FastCGI server
+    location ~ \.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:/var/run/php/php8.1-fpm.sock; # Adjust PHP version socket
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        include fastcgi_params;
+    }
+
+    # Strictly block direct access to database, backups, or logs if served directly
+    location ~* \.(sqlite|log|sql)$ {
+        deny all;
+        return 404;
+    }
+
+    location ~ /\.ht {
+        deny all;
+    }
+}
+```
+
+#### Option B: Apache Configuration (`.htaccess`)
+If you use Apache, the root directory of the repository includes an `.htaccess` file that automatically rewrites all requests to the `public/` folder. Ensure your Apache virtual host file has `AllowOverride All` enabled:
+
+```apache
+<VirtualHost *:80>
+    ServerName accessibility.yourdomain.com
+    DocumentRoot /var/www/fourcore
+    
+    <Directory /var/www/fourcore>
+        Options Indexes FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
+</VirtualHost>
+```
+
+---
+
+## 🔑 3. GitHub Action Parameters Setup
+
+To configure automated deployments via the revamped **GitHub Action** workflow, you need to register several secrets and variables in your GitHub Repository.
+
+### Step-by-Step GitHub Setup
+1. In your GitHub repository, click on **Settings** -> **Secrets and variables** -> **Actions**.
+2. Register the following **Repository Secrets** (under the "Secrets" tab):
+   - `SSH_HOST`: The public IP or domain name of your production server.
+   - `SSH_USERNAME`: The SSH deployment user (e.g., `ubuntu`, `deploy`, or your server account user).
+   - `SSH_PRIVATE_KEY`: The **private key** of your deployment SSH keypair.
+     - *Note: Ensure the matching public key is added to the `/home/YOUR_USER/.ssh/authorized_keys` file on the production server.*
+   - `SSH_PORT`: The SSH port (usually `22`, but can be customized).
+   - `DEPLOY_PATH`: The absolute file path on your server where the project is placed, e.g., `/var/www/fourcore`.
+   - `DEPLOY_WEBHOOK_URL`: (Only if using Webhook mode) Your Plesk or server Git sync Webhook URL.
+
+3. *(Optional)* Register **Repository Variables** (under the "Variables" tab):
+   - `DEPLOY_METHOD`: Set to `ssh` (recommended) or `webhook`. If not provided, it defaults to `ssh`.
+
+---
+
+## 🗄️ 4. Production Environment & SQLite Initialization
+
+For security and standard practice, the GitHub Action deployment workflow **strictly excludes** `.env` configuration files and SQLite databases (`db/*.sqlite`) from being overwritten or synced. This guarantees your production data remains isolated.
+
+### Step 1: Initialize the Production `.env`
+Log into your production server via SSH, navigate to your target deployment folder, copy the example template, and set up your production flags:
+```bash
+cd /var/www/fourcore
+cp .env.example .env
+```
+Open `.env` in an editor (like `nano .env`) and configure:
+```env
+# Disable authentication for development (ALWAYS FALSE in production!)
+DISABLE_LOGIN=false
+```
+
+### Step 2: Headless Database Schema Initialization
+During your initial deployment, you must initialize the database and install the baseline tables. Since we created the headless migration utility `scripts/migrate_cli.php`, you can do this securely right from the CLI:
+```bash
+php scripts/migrate_cli.php --init
+```
+This command:
+1. Creates the `db/` folder structure if it is missing.
+2. Injects the initial tables from `db/schema.sql`.
+3. Checks for and executes any incremental database update scripts located in `db/updates/`.
+4. Successfully creates your default administrator credentials:
+   - **Username**: `admin`
+   - **Password**: `password`
+
+> [!WARNING]
+> **Change the Default Password Immediately**: Log in to `https://accessibility.yourdomain.com/` using the default credentials, go to **Admin Settings** -> **Access Control**, and change your administrator password to a secure, unique password.
+
+---
+
+## ⚙️ 5. Setting up the Background Schedulers (Cron Jobs)
+
+To process page scans, execute dynamic user journeys, compute compliance scores, and compile exportable reports, you must set up the recurrent background workers on the server using **cron**.
+
+Log in to the server as your deployment user and open the system crontab editor:
+```bash
+crontab -e
+```
+
+Paste the following configurations at the bottom of the crontab file, making sure to replace `/var/www/fourcore` with your actual absolute deployment directory:
+
+```cron
+# 1. Queue Scanner Worker (Runs every 10 minutes)
+# Claims jobs, starts the headless browser engine, parses rules, and logs outcomes.
+*/10 * * * * /usr/bin/node /var/www/fourcore/worker/index.js >> /var/www/fourcore/logs/cron-scanner.log 2>&1
+
+# 2. Report Exporter Worker (Runs every 2 minutes)
+# Builds native MS Word (.docx), PDF, and Markdown whitepapers in a separate thread.
+*/2 * * * * /usr/bin/node /var/www/fourcore/worker/export_worker.js >> /var/www/fourcore/logs/cron-export.log 2>&1
+```
+
+### How the Post-Deployment Recycling Works:
+When the GitHub Action completes a deploy, it runs `scripts/deploy.sh`. 
+This script locates any currently active, running worker processes (`node worker/index.js` or `node worker/export_worker.js`) and terminates them gracefully. Because the cron job runs every few minutes, the system will automatically launch a fresh worker instance on the next cron cycle, instantly running your newly deployed code with zero downtime.
+
+---
+
+## 🛡️ 6. Troubleshooting & Permissions
+
+### Permissions Issues
+If you encounter database write lock warnings or "log not writable" errors, verify directory permissions on the server:
+```bash
+cd /var/www/fourcore
+chmod -R 775 db logs temp_report_page
+```
+
+### Puppeteer Sandbox Issues (VPS environments)
+In some containerized or VPS Linux environments (like OpenVZ or root containers), Puppeteer's Chrome sandbox might throw permission errors. 
+If workers fail to start with a sandbox-related error:
+1. Ensure the user running the cron job has proper permissions.
+2. If necessary, you can configure Puppeteer to run without the sandbox flag inside your custom worker startup commands by adding `--no-sandbox` to the launch arguments in `worker/BrowserManager.js`.
