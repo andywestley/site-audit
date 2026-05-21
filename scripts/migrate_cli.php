@@ -64,16 +64,17 @@ if (file_exists($dbPath) && filesize($dbPath) > 0) {
     }
 }
 
-// Check if migrations table exists, if not, create it
-$pdo->exec("CREATE TABLE IF NOT EXISTS migrations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    filename TEXT UNIQUE NOT NULL,
-    executed_at DATETIME DEFAULT CURRENT_TIMESTAMP
-)");
+// Check if DB is initialized (has tables)
+$tablesCount = $pdo->query("SELECT count(*) FROM sqlite_master WHERE type='table'")->fetchColumn();
+$isFreshInstall = ($tablesCount == 0);
 
-// If --init was requested, apply the base schema
-if ($initMode) {
-    echo "Initializing base database schema...\n";
+// If --init was requested or this is a fresh database (no tables), apply the base schema first
+if ($initMode || $isFreshInstall) {
+    if ($isFreshInstall) {
+        echo "Fresh database detected. Initializing base database schema...\n";
+    } else {
+        echo "Initializing base database schema (forced)...\n";
+    }
     $schemaFile = __DIR__ . '/../db/schema.sql';
     if (file_exists($schemaFile)) {
         $sql = file_get_contents($schemaFile);
@@ -88,6 +89,13 @@ if ($initMode) {
         fwrite(STDERR, "Warning: Schema file not found at $schemaFile\n");
     }
 }
+
+// Check if migrations table exists, if not, create it
+$pdo->exec("CREATE TABLE IF NOT EXISTS migrations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    filename TEXT UNIQUE NOT NULL,
+    executed_at DATETIME DEFAULT CURRENT_TIMESTAMP
+)");
 
 // Locate pending update scripts in db/updates
 $updatesDir = __DIR__ . '/../db/updates';
