@@ -325,9 +325,9 @@
                 {{#if wcag3_is_bronze}}
                 <div class="bronze-badge">BRONZE ELIGIBLE (ESTIMATED)</div>
                 {{/if}}
-                {{#unless wcag3_is_bronze}}
+                {{^wcag3_is_bronze}}
                 <div class="below-bronze">UNRANKED (BELOW BRONZE)</div>
-                {{/unless}}
+                {{/if}}
                 <div style="font-size: 2.5rem; font-weight: 800; font-family: 'Outfit', sans-serif; color: var(--primary);">
                     {{wcag3_avg_score}}<span style="font-size: 1rem; opacity: 0.5;"> / 4.0</span>
                 </div>
@@ -434,11 +434,38 @@
             </tbody>
         </table>
 
-        <!-- Placeholder for future visualizations -->
-        <div style="margin-top: 4rem; padding: 4rem; background: var(--light); border-radius: 12px; text-align: center; border: 2px dashed var(--border);">
-            <div style="font-size: 1.5rem; color: var(--text-muted);">Visualizations & Trend Analysis</div>
-            <div style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.5rem;">Historical data and charts will be integrated here in future versions.</div>
-        </div>
+        <h2>Historical Progress & Trend Analysis</h2>
+        <p>A chronological record of the site's overall SevenCore Omni-Score and individual engine performance metrics over time.</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th style="font-weight: bold; color: #4f46e5;">Omni-Score</th>
+                    <th>Static</th>
+                    <th>Journey</th>
+                    <th>Heuristic</th>
+                    <th>Insights</th>
+                    <th>Metadata</th>
+                    <th>Content</th>
+                    <th>Resonance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#foreach historical_trends}}
+                <tr>
+                    <td><strong>{{date}}</strong></td>
+                    <td style="font-weight: bold; color: #4f46e5;">{{omni_score}}%</td>
+                    <td>{{static_score}}%</td>
+                    <td>{{#if journey_score}}{{journey_score}}%{{/if}}{{^journey_score}}--{{/if}}</td>
+                    <td>{{#if heuristic_score}}{{heuristic_score}}%{{/if}}{{^heuristic_score}}--{{/if}}</td>
+                    <td>{{#if insights_score}}{{insights_score}}%{{/if}}{{^insights_score}}--{{/if}}</td>
+                    <td>{{#if metadata_score}}{{metadata_score}}%{{/if}}{{^metadata_score}}--{{/if}}</td>
+                    <td>{{#if content_score}}{{content_score}}%{{/if}}{{^content_score}}--{{/if}}</td>
+                    <td style="color: #d63384; font-weight: bold;">{{#if values_score}}{{values_score}}%{{/if}}{{^values_score}}--{{/if}}</td>
+                </tr>
+                {{/foreach}}
+            </tbody>
+        </table>
     </div>
 
     <div class="footer">

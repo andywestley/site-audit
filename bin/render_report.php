@@ -207,14 +207,166 @@ try {
                     $name = $displayUrl;
                 }
 
+                // Query and aggregate engine counts for this page to populate inventory columns
+                $pageIssues = $repo->getPageIssuesSummary($p['id']);
+                $counts = [
+                    'static'    => ['unique' => 0, 'instances' => 0],
+                    'heuristic' => ['unique' => 0, 'instances' => 0],
+                    'journey'   => ['unique' => 0, 'instances' => 0],
+                    'insights'  => ['unique' => 0, 'instances' => 0],
+                    'metadata'  => ['unique' => 0, 'instances' => 0],
+                    'content'   => ['unique' => 0, 'instances' => 0]
+                ];
+                $distinctTotal = 0;
+                $instancesTotal = 0;
+
+                foreach ($pageIssues as $iss) {
+                    $eId = $iss['source_type'] ?? 'static';
+                    $code = $iss['code'] ?? '';
+                    $isJourneyPage = (strpos($p['url'] ?? '', 'JOURNEY:') === 0);
+
+                    // Normalize engine ID to match database classification
+                    $normId = 'static';
+                    if (in_array($eId, ['static', 'axe'])) {
+                        $normId = 'static';
+                    } elseif ($eId === 'journey' || ($eId === 'heuristic' && $isJourneyPage)) {
+                        $normId = 'journey';
+                    } elseif ($eId === 'heuristic' && !$isJourneyPage && strpos($code, 'BP.') !== 0) {
+                        $normId = 'heuristic';
+                    } elseif (strpos($code, 'BP.') === 0 || in_array($eId, ['insight', 'insights', 'lighthouse'])) {
+                        $normId = 'insights';
+                    } elseif ($eId === 'metadata') {
+                        $normId = 'metadata';
+                    } elseif ($eId === 'content') {
+                        $normId = 'content';
+                    } else {
+                        $normId = $eId;
+                    }
+
+                    if (isset($counts[$normId])) {
+                        $counts[$normId]['unique']++;
+                        $counts[$normId]['instances'] += (int)($iss['count'] ?? 1);
+                    }
+                    if ($normId !== 'values') {
+                        $distinctTotal++;
+                        $instancesTotal += (int)($iss['count'] ?? 1);
+                    }
+                }
+
                 $data['pages'][] = [
                     'url' => $displayUrl, 
                     'p_url' => $displayUrl, 
                     'p_name' => $name,
                     'p_issues' => $p['issue_count'] ?? 0, 
-                    'p_resonance' => $p['values_score'] ?? 0
+                    'p_resonance' => $p['values_score'] ?? 0,
+                    'resonance' => $p['values_score'] ?? 0,
+                    'distinct_count' => $distinctTotal,
+                    'total_count' => $instancesTotal,
+                    'static_unique' => $counts['static']['unique'],
+                    'static_instances' => $counts['static']['instances'],
+                    'journey_unique' => $counts['journey']['unique'],
+                    'journey_instances' => $counts['journey']['instances'],
+                    'heuristic_unique' => $counts['heuristic']['unique'],
+                    'heuristic_instances' => $counts['heuristic']['instances'],
+                    'insights_unique' => $counts['insights']['unique'],
+                    'insights_instances' => $counts['insights']['instances'],
+                    'metadata_unique' => $counts['metadata']['unique'],
+                    'metadata_instances' => $counts['metadata']['instances'],
+                    'content_unique' => $counts['content']['unique'],
+                    'content_instances' => $counts['content']['instances']
                 ];
             }
+
+            // Calculate historical trends chronologically
+            $limit = 30;
+            $hStatic = $repo->getSiteHistory($siteId, 'static', $limit);
+            $hHeuristic = $repo->getSiteHistory($siteId, 'heuristic', $limit);
+            $hInsights = $repo->getSiteHistory($siteId, 'insights', $limit);
+            $hMetadata = $repo->getSiteHistory($siteId, 'metadata', $limit);
+            $hContent = $repo->getSiteHistory($siteId, 'content', $limit);
+            $hJourney = $repo->getJourneyHistory($siteId, $limit);
+            $hValues = $repo->getSiteHistory($siteId, 'values', $limit);
+
+            $allDates = [];
+            $historiesList = [
+                'static'    => $hStatic,
+                'heuristic' => $hHeuristic,
+                'insights'  => $hInsights,
+                'metadata'  => $hMetadata,
+                'content'   => $hContent,
+                'journey'   => $hJourney,
+                'values'    => $hValues
+            ];
+
+            foreach ($historiesList as $hArr) {
+                foreach ($hArr as $record) {
+                    if (!empty($record['recorded_at'])) {
+                        $d = date('Y-m-d', strtotime($record['recorded_at']));
+                        $allDates[$d] = true;
+                    }
+                }
+            }
+            ksort($allDates);
+            $uniqueDates = array_keys($allDates);
+            if (count($uniqueDates) > $limit) {
+                $uniqueDates = array_slice($uniqueDates, -$limit);
+            }
+
+            if (!function_exists('getRecordForDate')) {
+                function getRecordForDate(array $history, string $day) {
+                    $latest = null;
+                    foreach ($history as $record) {
+                        $recDay = date('Y-m-d', strtotime($record['recorded_at']));
+                        if ($recDay <= $day) {
+                            $latest = $record;
+                        } else {
+                            break;
+                        }
+                    }
+                    return $latest;
+                }
+            }
+
+            $historicalTrends = [];
+            foreach ($uniqueDates as $day) {
+                $staticRec = getRecordForDate($hStatic, $day);
+                $heuristicRec = getRecordForDate($hHeuristic, $day);
+                $journeyRec = getRecordForDate($hJourney, $day);
+                $metadataRec = getRecordForDate($hMetadata, $day);
+                $contentRec = getRecordForDate($hContent, $day);
+                $insightsRec = getRecordForDate($hInsights, $day);
+                $valuesRec = getRecordForDate($hValues, $day);
+
+                $sStats = $staticRec ? $repo->scoringService->calculateScore($staticRec, $targetV, $targetL, 'static') : ['score' => 0, 'total_pages' => 0];
+                $hStats = $heuristicRec ? $repo->scoringService->calculateScore($heuristicRec, $targetV, $targetL, 'heuristic') : ['score' => null, 'total_pages' => 0];
+                
+                $jStats = ['score' => null, 'total_pages' => 0];
+                if ($journeyRec) {
+                    $journeyRecMapped = $journeyRec;
+                    $journeyRecMapped['total_pages'] = $journeyRecMapped['total_journeys'] ?? 0;
+                    $jStats = $repo->scoringService->calculateScore($journeyRecMapped, $targetV, $targetL, 'journey');
+                }
+
+                $mStats = $metadataRec ? $repo->scoringService->calculateScore($metadataRec, $targetV, $targetL, 'metadata') : ['score' => null, 'total_pages' => 0];
+                $cStats = $contentRec ? $repo->scoringService->calculateScore($contentRec, $targetV, $targetL, 'content') : ['score' => null, 'total_pages' => 0];
+                $iStats = $insightsRec ? $repo->scoringService->calculateScore($insightsRec, $targetV, $targetL, 'insights') : ['score' => null, 'total_pages' => 0];
+                $vStats = $valuesRec ? $repo->scoringService->calculateScore($valuesRec, $targetV, $targetL, 'values') : ['score' => null, 'total_pages' => 0];
+
+                $unified = $repo->calculateUnifiedScore($sStats, $hStats, $jStats, $mStats, $cStats, $iStats, $vStats);
+
+                $historicalTrends[] = [
+                    'date' => date('M d, Y', strtotime($day)),
+                    'omni_score' => $unified['score'],
+                    'static_score' => $sStats['score'] ?? 0,
+                    'heuristic_score' => $hStats['score'] ?? null,
+                    'journey_score' => $jStats['score'] ?? null,
+                    'metadata_score' => $mStats['score'] ?? null,
+                    'content_score' => $cStats['score'] ?? null,
+                    'insights_score' => $iStats['score'] ?? null,
+                    'values_score' => $vStats['score'] ?? null
+                ];
+            }
+            $data['historical_trends'] = $historicalTrends;
 
             $tpl = ($job['format'] === 'md') ? 'report_overview.md' : 'report_overview.html';
             $content = $renderer->render($tpl, $data);

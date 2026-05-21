@@ -200,7 +200,7 @@ class ScoringService {
                 $uniqueReview += $uniqueCount;
             }
 
-            $isInScopeEngine = in_array($engine, ['metadata', 'content', 'insights', 'heuristic']);
+            $isInScopeEngine = in_array($engine, ['metadata', 'content', 'insights', 'heuristic', 'values']);
             
             if ($classification === 'IN_SCOPE' || $isInScopeEngine) {
                 $weight = $this->getTagWeight($tag);

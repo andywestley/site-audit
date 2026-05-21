@@ -73,4 +73,24 @@ class ScoringServiceTest extends TestCase {
         $this->assertEquals(87, $result['breakdown']['compliance']);
         $this->assertEquals(10, $result['counts']['AA']);
     }
+
+    public function testCalculateScoreValuesEngine() {
+        $snapshot = [
+            'total_pages' => 5,
+            'issue_breakdown' => json_encode([
+                'brand-value' => 5,
+            ]),
+            'unique_breakdown' => json_encode([
+                'brand-value' => 1,
+            ])
+        ];
+        
+        $result = $this->service->calculateScore($snapshot, '2.2', 'AA', 'values');
+        
+        // brand-value tag weight is 1.0 because $isInScopeEngine is true and tag does not contain wcag.
+        // inScopeTotal = ((1 * 0.8) + (5 * 0.2)) * 1.0 = 1.8 * 1.0 = 1.8
+        // density = 1.8 / 5 = 0.36
+        // densityScore = 100 / (1 + (0.36 / 5)) = 100 / 1.072 = 93.28
+        $this->assertEquals(93, $result['breakdown']['compliance']);
+    }
 }

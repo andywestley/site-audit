@@ -15,15 +15,19 @@
  */
 $chartId = $chartId ?? 'complianceChart';
 $labels = $chartLabels ?? [];
-$datasets = $chartDatasets ?? [];
+$datasets = $passedDatasets ?? $chartDatasets ?? [];
 $title = $chartTitle ?? 'Compliance history';
+$noCard = $noCard ?? false;
+$isScoreChart = $isScoreChart ?? false;
 ?>
 
+<?php if (!$noCard): ?>
 <div class="card h-100 shadow-sm">
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
         <span class="fw-bold text-muted"><?= htmlspecialchars($title) ?></span>
     </div>
     <div class="card-body">
+<?php endif; ?>
         <?php if (!empty($labels)): ?>
             <div style="height: 250px;">
                 <canvas id="<?= htmlspecialchars($chartId) ?>"></canvas>
@@ -36,8 +40,10 @@ $title = $chartTitle ?? 'Compliance history';
                 </div>
             </div>
         <?php endif; ?>
+<?php if (!$noCard): ?>
     </div>
 </div>
+<?php endif; ?>
 
 <?php if (!empty($labels)): ?>
 <script>
@@ -92,10 +98,17 @@ document.addEventListener('DOMContentLoaded', function() {
                     type: 'linear',
                     display: true,
                     position: 'left',
+                    <?php if ($isScoreChart): ?>
+                    min: 0,
+                    max: 100,
+                    title: { display: true, text: 'Score (%)' },
+                    <?php else: ?>
                     beginAtZero: true, 
-                    grid: { borderDash: [2, 2] },
-                    title: { display: true, text: 'Issues' }
+                    title: { display: true, text: 'Issues' },
+                    <?php endif; ?>
+                    grid: { borderDash: [2, 2] }
                 },
+                <?php if (!$isScoreChart): ?>
                 y1: {
                     type: 'linear',
                     display: true,
@@ -105,6 +118,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     grid: { display: false },
                     title: { display: true, text: 'Score' }
                 },
+                <?php endif; ?>
                 x: { grid: { display: false } }
             }
         }

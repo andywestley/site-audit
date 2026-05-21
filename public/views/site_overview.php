@@ -144,10 +144,45 @@
     <!-- History Chart -->
     <div class="row g-4">
         <div class="col-md-8">
-            <?php 
-            $chartTitle = 'Compliance Trend';
-            require __DIR__ . '/../includes/compliance_history_chart.php'; 
-            ?>
+            <div class="card border shadow-sm h-100">
+                <div class="card-header bg-white border-bottom-0 pb-0 pt-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold mb-0 text-muted small text-uppercase"><i class="bi bi-graph-up text-primary me-2"></i>Site History & Progression</h6>
+                        <ul class="nav nav-pills bg-light rounded p-1" id="trendTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active btn-sm py-1 px-3 fw-bold text-uppercase rounded" id="scores-tab" data-bs-toggle="pill" data-bs-target="#scores-trend-pane" type="button" role="tab" aria-controls="scores-trend-pane" aria-selected="true" style="font-size: 0.7rem; letter-spacing: 0.05em;">Scores Trend</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link btn-sm py-1 px-3 fw-bold text-uppercase rounded" id="issues-tab" data-bs-toggle="pill" data-bs-target="#issues-trend-pane" type="button" role="tab" aria-controls="issues-trend-pane" aria-selected="false" style="font-size: 0.7rem; letter-spacing: 0.05em;">Issues Trend</button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="card-body pt-1">
+                    <div class="tab-content" id="trendTabsContent">
+                        <div class="tab-pane fade show active" id="scores-trend-pane" role="tabpanel" aria-labelledby="scores-tab">
+                            <?php 
+                            $chartTitle = 'Omni & Engine Scores Trend (0-100)';
+                            $isScoreChart = true;
+                            $chartId = 'scoresHistoryChart';
+                            $passedDatasets = $scoreChartDatasets;
+                            $noCard = true;
+                            require __DIR__ . '/../includes/compliance_history_chart.php'; 
+                            ?>
+                        </div>
+                        <div class="tab-pane fade" id="issues-trend-pane" role="tabpanel" aria-labelledby="issues-tab">
+                            <?php 
+                            $chartTitle = 'Issue Volume & Instance Trend';
+                            $isScoreChart = false;
+                            $chartId = 'issuesHistoryChart';
+                            $passedDatasets = $chartDatasets;
+                            $noCard = true;
+                            require __DIR__ . '/../includes/compliance_history_chart.php'; 
+                            ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
         <div class="col-md-4">
             <div class="card border shadow-sm h-100">
