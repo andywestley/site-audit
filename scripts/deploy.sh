@@ -37,6 +37,42 @@ if ! command -v php &> /dev/null; then
     exit 1
 fi
 
+# Auto-detect Node.js & NPM binaries on Plesk, NVM, or standard VPS environments and add to PATH
+echo "🔍 Locating Node.js and NPM binaries..."
+# Source NVM if it exists
+for nvm_sh in "$HOME/.nvm/nvm.sh" "/home/$(whoami)/.nvm/nvm.sh" "/root/.nvm/nvm.sh"; do
+    if [ -f "$nvm_sh" ]; then
+        echo "   - Sourcing NVM from $nvm_sh"
+        . "$nvm_sh" || true
+        break
+    fi
+done
+
+# Add common Node/NPM paths to PATH
+for node_path in \
+    /opt/plesk/node/22/bin \
+    /opt/plesk/node/20/bin \
+    /opt/plesk/node/18/bin \
+    /opt/plesk/node/16/bin \
+    /usr/local/bin \
+    /usr/bin \
+    /bin \
+    "$HOME/.nvm/versions/node"/*/bin \
+    "/home/$(whoami)/.nvm/versions/node"/*/bin; do
+    if [ -d "$node_path" ] && [ -x "$node_path/node" ]; then
+        echo "   - Found Node/NPM directory: $node_path. Adding to PATH."
+        export PATH="$node_path:$PATH"
+        break
+    fi
+done
+
+# Verify Node.js is available
+if command -v node &> /dev/null; then
+    echo "   - Found Node.js: $(node -v) at $(command -v node)"
+else
+    echo "⚠️  Warning: 'node' binary could not be found in PATH."
+fi
+
 # 1. Install Composer PHP dependencies
 if [ -f "composer.json" ]; then
     echo "📦 Installing Composer production dependencies..."
@@ -55,7 +91,9 @@ if [ -f "package.json" ]; then
     if command -v npm &> /dev/null; then
         npm install --omit=dev --no-audit --no-fund
     else
-        echo "⚠️  Warning: 'npm' command not found. Skipping Node dependencies install."
+        echo "❌ Error: 'npm' command not found! Cannot install Node dependencies."
+        echo "   Please make sure Node.js and NPM are installed on the server."
+        exit 1
     fi
 else
     echo "ℹ️  No package.json found. Skipping."
@@ -112,7 +150,10 @@ fi
 # 6. Syntax check verification for scanner worker
 echo "🔍 Performing integrity checks..."
 if [ -f "worker/index.js" ] && command -v node &> /dev/null; then
-    node -e "try { require('./worker/index.js'); console.log('   - Worker syntax check: OK'); } catch(e) { if(e.message.includes('cannot find module') || e.code === 'MODULE_NOT_FOUND') { console.log('   - Worker syntax check: OK (Modules ready)'); } else { console.error('❌ Worker syntax error:', e); process.exit(1); } }" || true
+    echo "   - Verifying scanner worker dependencies and syntax..."
+    node -e "try { require('./worker/index.js'); console.log('   - Worker syntax check: PASS (All modules loaded successfully)'); } catch(e) { console.error('❌ Worker load error:', e); process.exit(1); }"
+else
+    echo "⚠️  Warning: 'node' command not found or 'worker/index.js' missing. Skipping integrity checks."
 fi
 
 echo "========================================================================"
