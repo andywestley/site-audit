@@ -26,6 +26,7 @@ jobs:
     # We load default settings from repository variables or use fallback defaults
     env:
       DEPLOY_METHOD: ${{ inputs.deployment_mode || vars.DEPLOY_METHOD || 'ssh' }} # 'ssh' (Recommended) or 'webhook'
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     steps:
       - name: Checkout Code

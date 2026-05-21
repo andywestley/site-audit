@@ -21,6 +21,22 @@ PROJECT_ROOT="$( dirname "$SCRIPT_DIR" )"
 cd "$PROJECT_ROOT"
 echo "Working Directory: $PROJECT_ROOT"
 
+# Auto-detect PHP binary on Plesk or VPS environments and add to PATH
+echo "🔍 Locating PHP binary..."
+for php_dir in /opt/plesk/php/8.3/bin /opt/plesk/php/8.2/bin /opt/plesk/php/8.1/bin /opt/plesk/php/8.0/bin /usr/local/bin /usr/bin; do
+    if [ -d "$php_dir" ] && [ -x "$php_dir/php" ]; then
+        echo "   - Found PHP at: $php_dir/php. Adding to PATH."
+        export PATH="$php_dir:$PATH"
+        break
+    fi
+done
+
+# Verify php is available
+if ! command -v php &> /dev/null; then
+    echo "❌ Error: 'php' binary could not be found in PATH. Please ensure PHP is installed."
+    exit 1
+fi
+
 # 1. Install Composer PHP dependencies
 if [ -f "composer.json" ]; then
     echo "📦 Installing Composer production dependencies..."
