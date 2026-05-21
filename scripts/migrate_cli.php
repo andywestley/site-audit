@@ -68,6 +68,28 @@ if (file_exists($dbPath) && filesize($dbPath) > 0) {
 $pagesTableExists = $pdo->query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='pages'")->fetchColumn() > 0;
 $isFreshInstall = !$pagesTableExists;
 
+// If this is a fresh install but there are some other tables (half-initialized/broken database),
+// wipe the broken file and recreate it to avoid "table already exists" errors during initialization.
+if ($isFreshInstall && !$initMode) {
+    $totalTables = $pdo->query("SELECT count(*) FROM sqlite_master WHERE type='table'")->fetchColumn();
+    if ($totalTables > 0) {
+        echo "Database is in a partially initialized state ($totalTables tables found, but 'pages' is missing). Wiping and rebuilding clean database...\n";
+        
+        // Close connections
+        $pdo = null;
+        $db = null;
+        
+        // Delete the broken database file
+        if (file_exists($dbPath)) {
+            unlink($dbPath);
+        }
+        
+        // Re-initialize a brand new clean database file
+        $db = new Database($dbPath);
+        $pdo = $db->getPdo();
+    }
+}
+
 // If --init was requested or this is a fresh database (no tables), apply the base schema first
 if ($initMode || $isFreshInstall) {
     if ($isFreshInstall) {
