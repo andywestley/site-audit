@@ -64,9 +64,9 @@ if (file_exists($dbPath) && filesize($dbPath) > 0) {
     }
 }
 
-// Check if DB is initialized (has tables)
-$tablesCount = $pdo->query("SELECT count(*) FROM sqlite_master WHERE type='table'")->fetchColumn();
-$isFreshInstall = ($tablesCount == 0);
+// Check if DB is initialized (has critical tables like 'pages')
+$pagesTableExists = $pdo->query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='pages'")->fetchColumn() > 0;
+$isFreshInstall = !$pagesTableExists;
 
 // If --init was requested or this is a fresh database (no tables), apply the base schema first
 if ($initMode || $isFreshInstall) {
