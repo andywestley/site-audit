@@ -146,18 +146,18 @@ If you use Apache, the root directory of the repository includes an `.htaccess` 
 
 ## 🔑 3. GitHub Action Parameters Setup
 
-To configure automated deployments via the revamped **GitHub Action** workflow, you need to register several secrets and variables in your GitHub Repository.
+To configure automated deployments via the revamped **GitHub Action** workflow, your GitHub Repository uses your pre-existing secrets and variables.
 
 ### Step-by-Step GitHub Setup
 1. In your GitHub repository, click on **Settings** -> **Secrets and variables** -> **Actions**.
-2. Register the following **Repository Secrets** (under the "Secrets" tab):
-   - `SSH_HOST`: The public IP or domain name of your production server.
-   - `SSH_USERNAME`: The SSH deployment user (e.g., `ubuntu`, `deploy`, or your server account user).
-   - `SSH_PRIVATE_KEY`: The **private key** of your deployment SSH keypair.
+2. Verify or register the following **Repository Secrets** (under the "Secrets" tab):
+   - `VPS_HOST`: The public IP or domain name of your production server (e.g., your VPS IP).
+   - `VPS_USERNAME`: The SSH deployment user (e.g., `ubuntu`, `deploy`, or your server account user).
+   - `VPS_SSH_KEY`: The **private key** of your deployment SSH keypair.
      - *Note: Ensure the matching public key is added to the `/home/YOUR_USER/.ssh/authorized_keys` file on the production server.*
-   - `SSH_PORT`: The SSH port (usually `22`, but can be customized).
-   - `DEPLOY_PATH`: The absolute file path on your server where the project is placed, e.g., `/var/www/site-audit`.
-   - `DEPLOY_WEBHOOK_URL`: (Only if using Webhook mode) Your Plesk or server Git sync Webhook URL.
+   - `VPS_PORT`: (Optional) The SSH port (usually `22`, but can be customized).
+   - `VPS_TARGET_DIR`: The absolute file path on your server where the project is placed, e.g., `/var/www/site-audit`.
+   - `PLESK_WEBHOOK_URL`: (Only if using Webhook mode) Your Plesk or server Git sync Webhook URL.
 
 3. *(Optional)* Register **Repository Variables** (under the "Variables" tab):
    - `DEPLOY_METHOD`: Set to `ssh` (recommended) or `webhook`. If not provided, it defaults to `ssh`.
