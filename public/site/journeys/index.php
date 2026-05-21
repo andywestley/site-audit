@@ -5,8 +5,8 @@
  * Controller for the User Journeys section. Lists all defined 
  * journeys and their compliance status.
  * 
- * @package FourCore\UI\Site
- * @author  FourCore
+ * @package Site Audit\UI\Site
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../boot.php';
 

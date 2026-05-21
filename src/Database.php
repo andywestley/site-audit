@@ -2,8 +2,8 @@
 /**
  * @file Database.php
  * @description SQLite database wrapper with foreign key and regex support.
- * @package FourCore\Core
- * @author  FourCore
+ * @package Site Audit\Core
+ * @author  Site Audit
  * @addtogroup App_Core
  */
 

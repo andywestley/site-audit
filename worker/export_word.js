@@ -1,7 +1,7 @@
 /**
  * @file export_word.js
  * @description CLI utility for converting HTML reports into DOCX format.
- * @author FourCore
+ * @author Site Audit
  */
 const htmlToDocx = require('html-to-docx');
 const fs = require('fs');

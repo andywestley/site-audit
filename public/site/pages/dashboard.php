@@ -5,8 +5,8 @@
  * Summary dashboard for a specific page, showing score distribution 
  * and key findings from all analysis engines.
  * 
- * @package FourCore\UI\Site
- * @author  FourCore
+ * @package Site Audit\UI\Site
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../boot.php';
 

@@ -3,8 +3,8 @@
  * @file ScoringService.php
  * @description Core engine for calculating accessibility scores and classifying WCAG tags.
  * Employs density-based penalties where unique violation types are weighted higher than total instances.
- * @package FourCore\Analytics
- * @author  FourCore
+ * @package Site Audit\Analytics
+ * @author  Site Audit
  * @addtogroup App_Core
  */
 

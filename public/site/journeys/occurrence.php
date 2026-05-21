@@ -5,8 +5,8 @@
  * View for a specific instance of an accessibility issue within a 
  * journey step, including visual context.
  * 
- * @package FourCore\UI\Site
- * @author  FourCore
+ * @package Site Audit\UI\Site
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../boot.php';
 

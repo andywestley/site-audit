@@ -1,7 +1,7 @@
 /**
  * @file scheduler.js
  * @description Background service that manages scan persistence, frequency, and site discovery.
- * @author FourCore
+ * @author Site Audit
  */
 
 const { exec } = require('child_process');
@@ -164,7 +164,7 @@ class Scheduler {
 
                 // 2. Queue pages
                 await db.resetQueuedPages(site.id);
-                // 3. Queue Journeys (Ensure FourCore is complete)
+                // 3. Queue Journeys (Ensure Site Audit is complete)
                 await db.queueAllJourneys(site.id);
                 // 4. Update last scan
                 await db.updateLastScan(site.id);

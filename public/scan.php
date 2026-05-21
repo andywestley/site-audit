@@ -4,8 +4,8 @@
  *
  * Ad-hoc utility for manual sitemap parsing and page discovery.
  * 
- * @package FourCore\UI
- * @author  FourCore
+ * @package Site Audit\UI
+ * @author  Site Audit
  */
 
 require_once __DIR__ . '/../vendor/autoload.php';

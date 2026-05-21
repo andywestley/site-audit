@@ -5,8 +5,8 @@
  * Standardized header branding and navigation for all site sections, 
  * including contextual colors and action buttons.
  * 
- * @package FourCore\UI\Views
- * @author  FourCore
+ * @package Site Audit\UI\Views
+ * @author  Site Audit
  * 
  * @var string      $view          (overview, issues, pages, journeys, heuristics, insights)
  * @var array       $site

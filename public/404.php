@@ -5,9 +5,9 @@
  * Custom error page for missing resources. includes logic to detect 
  * missing image assets from background scans.
  * 
- * @package FourCore\UI
- * @namespace FourCore\UI
- * @author  FourCore
+ * @package Site Audit\UI
+ * @namespace Site Audit\UI
+ * @author  Site Audit
  */
 // Bypass auth for error pages to ensure they always render
 define('SKIP_AUTH_CHECK', true); // Optional flag if header respects it, effectively handled by handling logic below

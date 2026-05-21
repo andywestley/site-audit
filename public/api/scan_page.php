@@ -3,8 +3,8 @@
  * @file scan_page.php
  * @description API for triggering an immediate, synchronous scan of a single specified URL.
  * 
- * @package FourCore\API\Queue
- * @author  FourCore
+ * @package Site Audit\API\Queue
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;

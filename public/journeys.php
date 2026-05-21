@@ -3,8 +3,8 @@
  * @file journeys.php
  * @description Management dashboard for site-specific user journeys and interactivity testing profiles.
  * 
- * @package FourCore\UI
- * @author  FourCore
+ * @package Site Audit\UI
+ * @author  Site Audit
  */
 require_once 'includes/init.php';
 

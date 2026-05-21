@@ -3,8 +3,8 @@
  * @file PageRepository.php
  * @description Manages database operations for individual pages and user journeys.
  * Part of the modular 3-layer architecture: Repositories (Data) -> Controllers (Logic) -> Views (UI).
- * @package FourCore\Repositories
- * @author  FourCore
+ * @package Site Audit\Repositories
+ * @author  Site Audit
  * @addtogroup App_Core
  */
 
@@ -49,7 +49,7 @@ class PageRepository {
      * @return array List of pages with aggregated issue metrics.
      */
     public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null, string $sort = 'url', string $dir = 'ASC', ?string $search = null, bool $includeJourneys = true): array {
-        // Issue Engines (FourCore: Static, Journey, Heuristic, Insights)
+        // Issue Engines (Site Audit: Static, Journey, Heuristic, Insights)
         $sql = "SELECT p.*, 
                 CASE 
                     WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)

@@ -5,8 +5,8 @@
  * Displays a summary of all monitored sites, their accessibility scores, 
  * and recent scan activity. Aggregates data from core repositories.
  * 
- * @package FourCore\UI
- * @author  FourCore
+ * @package Site Audit\UI
+ * @author  Site Audit
  */
 
 require_once __DIR__ . '/includes/init.php';

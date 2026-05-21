@@ -3,8 +3,8 @@
  * @file system_worker_kill.php
  * @description Administrative API for emergency termination of Node.js and Chrome processes. Resets worker table and stuck jobs.
  * 
- * @package FourCore\API\Admin
- * @author  FourCore
+ * @package Site Audit\API\Admin
+ * @author  Site Audit
  */
 header('Content-Type: application/json');
 

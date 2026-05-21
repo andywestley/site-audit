@@ -5,8 +5,8 @@
  * Log viewer for system administrators. Provides real-time tailing of 
  * worker, crawler, and PHP error logs.
  * 
- * @package FourCore\UI\Admin
- * @author  FourCore
+ * @package Site Audit\UI\Admin
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../vendor/autoload.php';
 

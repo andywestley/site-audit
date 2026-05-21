@@ -3,8 +3,8 @@
  * @file debug_screenshots.php
  * @description API for listing and serving screenshots stored in the temporary assets directory.
  * 
- * @package FourCore\API\Debug
- * @author  FourCore
+ * @package Site Audit\API\Debug
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../includes/init.php';
 

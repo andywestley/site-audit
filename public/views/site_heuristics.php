@@ -3,8 +3,8 @@
  * @file site_heuristics.php
  * @description View for displaying heuristic analysis results and interaction friction points.
  * 
- * @package FourCore\UI\Views
- * @author  FourCore
+ * @package Site Audit\UI\Views
+ * @author  Site Audit
  */
 /**
  * Heuristic Master List

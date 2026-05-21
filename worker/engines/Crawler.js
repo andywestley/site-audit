@@ -1,7 +1,7 @@
 /**
  * @file Crawler.js
  * @description Web crawler engine for automated site discovery. Follows robots.txt and sitemap structures.
- * @author FourCore
+ * @author Site Audit
  * @addtogroup Worker_Engines
  */
 const puppeteer = require('puppeteer');

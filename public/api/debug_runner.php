@@ -3,8 +3,8 @@
  * @file debug_runner.php
  * @description API endpoint for triggering specialized debug scripts or experiments.
  * 
- * @package FourCore\API\Debug
- * @author  FourCore
+ * @package Site Audit\API\Debug
+ * @author  Site Audit
  */
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);

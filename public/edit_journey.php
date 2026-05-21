@@ -5,8 +5,8 @@
  * Visual builder for user journeys. Supports manual step creation 
  * and Chrome DevTools Recorder JSON imports.
  * 
- * @package FourCore\UI
- * @author  FourCore
+ * @package Site Audit\UI
+ * @author  Site Audit
  */
 require_once 'includes/init.php';
 

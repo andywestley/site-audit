@@ -3,8 +3,8 @@
  * @file Auth.php
  * @description Handles user authentication, session management, and user account operations.
  * 
- * @package FourCore\Auth
- * @author  FourCore
+ * @package Site Audit\Auth
+ * @author  Site Audit
  */
 
 namespace App;

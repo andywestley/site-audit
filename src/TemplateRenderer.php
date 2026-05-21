@@ -3,8 +3,8 @@
  * @file TemplateRenderer.php
  * @description Lightweight template engine supporting loops, conditionals, and variables.
  * 
- * @package FourCore\Core
- * @author  FourCore
+ * @package Site Audit\Core
+ * @author  Site Audit
  */
 
 namespace App;

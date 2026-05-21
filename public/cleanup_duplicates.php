@@ -5,8 +5,8 @@
  * Identifies and merges duplicate page records and pruning obsolete 
  * scan history.
  * 
- * @package FourCore\UI\Admin
- * @author  FourCore
+ * @package Site Audit\UI\Admin
+ * @author  Site Audit
  */
 // Enable Error Reporting for Debugging
 ini_set('display_errors', 1);

@@ -5,8 +5,8 @@
  * Background worker monitor dashboard. Tracks queue depth, 
  * worker heartbeats, and system resource usage.
  * 
- * @package FourCore\UI\Monitor
- * @author  FourCore
+ * @package Site Audit\UI\Monitor
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../../vendor/autoload.php';
 

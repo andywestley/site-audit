@@ -3,8 +3,8 @@
  * @file issue_card_visuals.php
  * @description REUSABLE PARTIAL: Issue Visualization Card. Handles overlays for screenshots, contrast previews, and heading maps.
  * 
- * @package FourCore\UI\Partials
- * @author  FourCore
+ * @package Site Audit\UI\Partials
+ * @author  Site Audit
  * 
  * @var array  $issue           The issue data
  * @var string $screenshotPath  Main screenshot for overlays

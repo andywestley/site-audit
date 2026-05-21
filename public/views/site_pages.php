@@ -3,8 +3,8 @@
  * @file site_pages.php
  * @description Comprehensive list of scanned pages with multi-engine issue counts and pagination support.
  * 
- * @package FourCore\UI\Views
- * @author  FourCore
+ * @package Site Audit\UI\Views
+ * @author  Site Audit
  */
 // Support both direct include (from site.php) and AJAX include (from site_pages_render.php)
 $currentFilter = $filter ?? $_GET['filter'] ?? 'scannable';

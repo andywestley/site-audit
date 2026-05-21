@@ -5,8 +5,8 @@
  * Controller for adding new sites to the monitoring system. 
  * Handles form submission and initial scan triggers.
  * 
- * @package FourCore\UI
- * @author  FourCore
+ * @package Site Audit\UI
+ * @author  Site Audit
  */
 
 require_once __DIR__ . '/includes/init.php';

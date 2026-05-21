@@ -4,8 +4,8 @@
  *
  * Manages database schema versioning and executes update scripts.
  * 
- * @package FourCore\UI\Admin
- * @author  FourCore
+ * @package Site Audit\UI\Admin
+ * @author  Site Audit
  */
 require_once __DIR__ . '/includes/init.php';
 use App\Database;

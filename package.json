@@ -1,7 +1,7 @@
 {
   "name": "accessibility-analyser-worker",
   "version": "1.0.0",
-  "description": "Node.js worker for FourCore using Axe-core (JSDOM)",
+  "description": "Node.js worker for Site Audit using Axe-core (JSDOM)",
   "main": "worker.js",
   "dependencies": {
     "array-differ": "^4.0.0",

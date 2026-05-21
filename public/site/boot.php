@@ -3,8 +3,8 @@
  * @file boot.php
  * @description Site context bootstrapper. Resolves site ID from the URL and initializes common site-specific variables.
  * 
- * @package FourCore\Site
- * @author  FourCore
+ * @package Site Audit\Site
+ * @author  Site Audit
  */
 
 require_once __DIR__ . '/../includes/init.php';

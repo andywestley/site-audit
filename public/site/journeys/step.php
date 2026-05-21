@@ -5,8 +5,8 @@
  * Detailed analyst view for a single step within a user journey, 
  * providing interaction logs and speech announcements.
  * 
- * @package FourCore\UI\Site
- * @author  FourCore
+ * @package Site Audit\UI\Site
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../../includes/init.php';
 

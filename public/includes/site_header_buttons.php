@@ -3,8 +3,8 @@
  * @file site_header_buttons.php
  * @description Shared button set for site headers. Provides context-aware actions like scanning, editing, and exporting data.
  * 
- * @package FourCore\UI\Partials
- * @author  FourCore
+ * @package Site Audit\UI\Partials
+ * @author  Site Audit
  * 
  * @var int    $site_id
  * @var string $view      (overview, issues, pages, journeys, etc.)

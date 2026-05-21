@@ -3,8 +3,8 @@
  * @file export_status.php
  * @description API for retrieving export worker health and queue depth.
  * 
- * @package FourCore\API\Exports
- * @author  FourCore
+ * @package Site Audit\API\Exports
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;

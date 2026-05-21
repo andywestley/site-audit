@@ -3,8 +3,8 @@
  * @file job_latest.php
  * @description Redirector service that locates and forwards the user to the most recent scan report for a specific page.
  * 
- * @package FourCore\Monitor
- * @author  FourCore
+ * @package Site Audit\Monitor
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;

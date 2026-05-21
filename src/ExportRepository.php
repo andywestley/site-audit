@@ -2,8 +2,8 @@
 /**
  * @file ExportRepository.php
  * @description Manages asynchronous export jobs.
- * @package FourCore\Repositories
- * @author  FourCore
+ * @package Site Audit\Repositories
+ * @author  Site Audit
  */
 
 namespace App;

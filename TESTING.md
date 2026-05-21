@@ -1,6 +1,6 @@
-# FourCore Testing Strategy & Instructions
+# Site Audit Testing Strategy & Instructions
 
-This document outlines the automated testing strategy for the FourCore project and provides instructions for running and extending the test suite.
+This document outlines the automated testing strategy for the Site Audit project and provides instructions for running and extending the test suite.
 
 ## 1. Testing Strategy
 
@@ -18,7 +18,7 @@ We employ a three-tier testing strategy to ensure reliability across the entire 
 ### End-to-End (E2E) Testing (User Journey)
 - **Tool**: **Playwright**.
 - Simulates real user interactions in a browser (e.g., login, site scanning).
-- Includes **Accessibility Regression** using Axe-core to ensure the FourCore dashboard itself remains accessible.
+- Includes **Accessibility Regression** using Axe-core to ensure the Site Audit dashboard itself remains accessible.
 
 ---
 

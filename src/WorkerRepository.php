@@ -3,8 +3,8 @@
  * @file WorkerRepository.php
  * @description Manages worker processes, job queues, and system performance monitoring.
  * 
- * @package FourCore\Repositories
- * @author  FourCore
+ * @package Site Audit\Repositories
+ * @author  Site Audit
  */
 
 namespace App;

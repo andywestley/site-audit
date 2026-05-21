@@ -1,7 +1,7 @@
 /**
  * @file InteractionHeuristics.js
  * @description Analyzes user interaction logs and mutations for WCAG violations like focus traps and silent updates.
- * @author FourCore
+ * @author Site Audit
  */
 const HeuristicUtils = require('./HeuristicUtils');
 const Logger = require('../../Logger');

@@ -1,6 +1,6 @@
 # Word Report Template Guide
 
-This guide describes how to create professional `.docx` templates for the Three standard FourCore report orientations.
+This guide describes how to create professional `.docx` templates for the Three standard Site Audit report orientations.
 
 ## Placeholder Format
 All placeholders follow the format `${placeholder_name}`. You can apply any formatting (color, bold, font size) to the placeholder in Word, and it will be preserved.

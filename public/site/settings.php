@@ -5,8 +5,8 @@
  * UI for managing site-specific configuration, scan targets, 
  * and compliance mandates.
  * 
- * @package FourCore\UI\Site
- * @author  FourCore
+ * @package Site Audit\UI\Site
+ * @author  Site Audit
  */
 
 require_once __DIR__ . '/boot.php';

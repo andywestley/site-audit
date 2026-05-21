@@ -5,8 +5,8 @@
  * Dashboard view providing a high-level summary of a site's 
  * accessibility health using the Trinity scoring model.
  * 
- * @package FourCore\UI\Views
- * @author  FourCore
+ * @package Site Audit\UI\Views
+ * @author  Site Audit
  */
 ?>
 <div class="card-header bg-white">

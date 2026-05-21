@@ -4,8 +4,8 @@
  *
  * CLI controller for automated sitemap imports and crawler triggers.
  * 
- * @package FourCore\Core
- * @author  FourCore
+ * @package Site Audit\Core
+ * @author  Site Audit
  */
 
 if (php_sapi_name() !== 'cli') {

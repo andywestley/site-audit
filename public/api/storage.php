@@ -3,8 +3,8 @@
  * @file storage.php
  * @description API for managing temporary file storage, including screenshot cleanup and log rotation.
  * 
- * @package FourCore\API\Admin
- * @author  FourCore
+ * @package Site Audit\API\Admin
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../includes/init.php';
 use App\Database;

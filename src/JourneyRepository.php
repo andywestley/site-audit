@@ -3,8 +3,8 @@
  * @file JourneyRepository.php
  * @description Manages user journey definitions and their associated "Zombie" pages.
  * 
- * @package FourCore\Repositories
- * @author  FourCore
+ * @package Site Audit\Repositories
+ * @author  Site Audit
  */
 
 namespace App;

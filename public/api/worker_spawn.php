@@ -3,8 +3,8 @@
  * @file worker_spawn.php
  * @description API endpoint to manually trigger a new background worker instance.
  * 
- * @package FourCore\API\Jobs
- * @author  FourCore
+ * @package Site Audit\API\Jobs
+ * @author  Site Audit
  */
 header('Content-Type: application/json');
 

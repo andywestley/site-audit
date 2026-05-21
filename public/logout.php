@@ -5,8 +5,8 @@
  * Session termination service. Clears authentication state and 
  * redirects to the login page.
  * 
- * @package FourCore\UI
- * @author  FourCore
+ * @package Site Audit\UI
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../vendor/autoload.php';
 use App\Database;

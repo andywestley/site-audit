@@ -5,9 +5,9 @@
  * Main site-specific dashboard view. Displays compliance scores, 
  * historical trends, and summary metrics for the selected site.
  * 
- * @package FourCore\UI\Site
- * @namespace FourCore\UI\Site
- * @author  FourCore
+ * @package Site Audit\UI\Site
+ * @namespace Site Audit\UI\Site
+ * @author  Site Audit
  */
 require_once __DIR__ . '/boot.php';
 

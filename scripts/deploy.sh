@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# FourCore Production Deployment Script
+# Site Audit Production Deployment Script
 # ==============================================================================
 # Designed to run post-deployment on the production Linux server to install 
 # dependencies, set permissions, run migrations, and recycle worker processes.
@@ -11,7 +11,7 @@ set -e
 
 # Clear screen or print neat separator
 echo "========================================================================"
-echo "          🚀 Starting FourCore Post-Deployment Steps..."
+echo "          🚀 Starting Site Audit Post-Deployment Steps..."
 echo "========================================================================"
 
 # Get the directory of the script and resolve to the project root
@@ -100,6 +100,6 @@ if [ -f "worker/index.js" ] && command -v node &> /dev/null; then
 fi
 
 echo "========================================================================"
-echo "          🎉 Deployment Complete! FourCore is up to date."
+echo "          🎉 Deployment Complete! Site Audit is up to date."
 echo "========================================================================"
 exit 0

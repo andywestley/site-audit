@@ -3,8 +3,8 @@
  * @file site_dashboard.php
  * @description Dynamic dashboard rendering logic. Aggregates and displays metrics for issues, pages, journeys, and heuristics based on the active view.
  * 
- * @package FourCore\UI\Partials
- * @author  FourCore
+ * @package Site Audit\UI\Partials
+ * @author  Site Audit
  */
 if ($view === 'issues' || $view === 'pages' || $view === 'journeys' || $view === 'heuristics' || $view === 'insights'): ?>
     <?php if ($view === 'insights'): ?>

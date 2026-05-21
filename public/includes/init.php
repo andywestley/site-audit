@@ -5,8 +5,8 @@
  * Shared initialization script that sets up error logging, 
  * the Composer autoloader, and project-wide utility functions.
  * 
- * @package FourCore\Core
- * @author  FourCore
+ * @package Site Audit\Core
+ * @author  Site Audit
  */
 /**
  * Global Initialization Script

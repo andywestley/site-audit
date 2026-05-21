@@ -1,4 +1,4 @@
-# FourCore
+# Site Audit
 
 **Comprehensive accessibility, powered by four distinct engines.**
 
@@ -103,7 +103,7 @@ The export worker is an orchestrator responsible for generating professional **P
     *   **Page Report**: A thorough page-by-page breakdown of all discovered issues, providing the ultimate developer-focused audit trail.
 
 *   **Architecture & Native Rendering**:
-    *   **Native DOCX Generation**: Unlike traditional HTML-to-Word conversions, FourCore now uses **PHPWord** to build native `.docx` files from scratch. This ensures perfect layout integrity, automatic **Table of Contents**, and footer **Page Numbering**.
+    *   **Native DOCX Generation**: Unlike traditional HTML-to-Word conversions, Site Audit now uses **PHPWord** to build native `.docx` files from scratch. This ensures perfect layout integrity, automatic **Table of Contents**, and footer **Page Numbering**.
     *   **Asynchronous Processing**: Reports are rendered by a decoupled PHP backend (`bin/render_report.php`) and managed by the Node.js export worker to ensure generation never blocks the scanning queue.
     *   **Performance Optimized**: Aggregation queries are backed by dedicated database indexes on the `issues` table, ensuring even large-scale audits generate in seconds.
     *   **Memory Guards**: Checks for available system memory before starting a job to prevent server crashes during large document generation.
@@ -121,7 +121,7 @@ The system is designed to audit against specific legal mandates while simultaneo
 
 ### Issue Categories Glossary
 
-FourCore classifies discovered issues into several core categories. These categories reflect both established standards (like WCAG) and our own custom interaction and journey heuristics.
+Site Audit classifies discovered issues into several core categories. These categories reflect both established standards (like WCAG) and our own custom interaction and journey heuristics.
 
 | Category | Source | Description |
 | :--- | :--- | :--- |
@@ -345,7 +345,7 @@ This separation ensures that business logic (Scoring), data access (Repositories
         *   **Chrome Pruning**: Manually kill orphaned browser instances if they accumulate during server crashes.
 
 ### Regression Testing
-FourCore includes a comprehensive automated regression test suite covering the entire stack.
+Site Audit includes a comprehensive automated regression test suite covering the entire stack.
 
 *   **PHP (Backend)**: PHPUnit 11 for isolation and integration testing of repositories and services.
 *   **Node.js (Worker)**: Vitest for fast heuristic and engine logic validation.

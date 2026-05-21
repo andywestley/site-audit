@@ -5,8 +5,8 @@
  * Controller for the Metadata Engine view. Lists all Open Graph, 
  * Twitter Card, and technical metadata issues.
  * 
- * @package FourCore\UI\Site
- * @author  FourCore
+ * @package Site Audit\UI\Site
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../boot.php';
 

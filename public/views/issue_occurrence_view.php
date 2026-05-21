@@ -3,8 +3,8 @@
  * @file issue_occurrence_view.php
  * @description View fragment for displaying a specific occurrence of an accessibility issue, including selectors, snippets, and context.
  * 
- * @package FourCore\UI\Views
- * @author  FourCore
+ * @package Site Audit\UI\Views
+ * @author  Site Audit
  * 
  * @var array       $page
  * @var array       $issues

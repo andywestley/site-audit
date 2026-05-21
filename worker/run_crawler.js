@@ -1,7 +1,7 @@
 /**
  * @file run_crawler.js
  * @description CLI wrapper for running the discovery crawler on a specific site.
- * @author FourCore
+ * @author Site Audit
  */
 
 const Database = require('./database');

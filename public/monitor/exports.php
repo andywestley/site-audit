@@ -4,8 +4,8 @@
  *
  * Dedicated dashboard for tracking document export jobs and worker status.
  * 
- * @package FourCore\UI\Monitor
- * @author  FourCore
+ * @package Site Audit\UI\Monitor
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../../vendor/autoload.php';
 

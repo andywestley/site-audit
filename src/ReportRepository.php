@@ -4,8 +4,8 @@
  * @description Facade Repository that delegates to domain-specific Repositories/Services.
  * Part of the modular 3-layer architecture: Repositories (Data) -> Controllers (Logic) -> Views (UI).
  * 
- * @package FourCore\Repositories
- * @author  FourCore
+ * @package Site Audit\Repositories
+ * @author  Site Audit
  * @addtogroup App_Core
  */
 

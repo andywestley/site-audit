@@ -3,8 +3,8 @@
  * @file compliance_history_chart.php
  * @description Reusable chart component for displaying accessibility compliance trends over time.
  * 
- * @package FourCore\UI\Charts
- * @author  FourCore
+ * @package Site Audit\UI\Charts
+ * @author  Site Audit
  */
 /**
  * Modular Compliance History Chart Component

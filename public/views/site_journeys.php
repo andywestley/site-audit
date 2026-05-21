@@ -3,8 +3,8 @@
  * @file site_journeys.php
  * @description View for listing and managing user journeys and their associated accessibility scores.
  * 
- * @package FourCore\UI\Views
- * @author  FourCore
+ * @package Site Audit\UI\Views
+ * @author  Site Audit
  */
 ?>
 <div class="card-body">

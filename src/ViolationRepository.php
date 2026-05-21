@@ -3,8 +3,8 @@
  * @file ViolationRepository.php
  * @description Manages checking, filtering, mapping, and remediation of accessibility violations.
  * Handles contextual fingerprinting using SHA-256 for stable issue identification and deduplication.
- * @package FourCore\Repositories
- * @author  FourCore
+ * @package Site Audit\Repositories
+ * @author  Site Audit
  * @addtogroup App_Core
  */
 

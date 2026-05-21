@@ -5,8 +5,8 @@
  * Comprehensive report for a specific user journey, aggregating 
  * accessibility issues across all interaction steps.
  * 
- * @package FourCore\UI\Site
- * @author  FourCore
+ * @package Site Audit\UI\Site
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../../includes/init.php';
 

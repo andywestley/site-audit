@@ -5,15 +5,15 @@
  * Contains closing HTML tags, copyright information, and 
  * script inclusions for project-wide JS resources.
  * 
- * @package FourCore\UI
- * @author  FourCore
+ * @package Site Audit\UI
+ * @author  Site Audit
  */
 ?>
     </main>
     <footer class="bg-white border-top mt-5 py-3">
         <div class="container text-center text-muted">
             <small>
-                FourCore &copy; <?= date('Y') ?> &bull; 
+                Site Audit &copy; <?= date('Y') ?> &bull; 
                 <a href="#" data-bs-toggle="modal" data-bs-target="#categoriesModal" class="text-decoration-none text-muted hover-primary">Categories Glossary</a>
             </small>
         </div>

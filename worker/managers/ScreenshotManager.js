@@ -6,7 +6,7 @@ const logger = new Logger();
 /**
  * @file ScreenshotManager.js
  * @description Centralized utility for capturing screenshots (desktop, mobile, spacing, and journey steps).
- * @author FourCore
+ * @author Site Audit
  */
 class ScreenshotManager {
     /**

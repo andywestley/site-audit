@@ -3,8 +3,8 @@
  * @file SitemapParser.php
  * @description Fetches and parses XML sitemaps for page discovery.
  * 
- * @package FourCore\Core
- * @author  FourCore
+ * @package Site Audit\Core
+ * @author  Site Audit
  */
 
 namespace App;

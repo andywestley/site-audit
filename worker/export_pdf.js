@@ -1,7 +1,7 @@
 /**
  * @file export_pdf.js
  * @description CLI utility for generating PDF reports using Puppeteer.
- * @author FourCore
+ * @author Site Audit
  */
 
 const puppeteer = require('puppeteer');

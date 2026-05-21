@@ -1,6 +1,6 @@
 # Heuristics Scanner Logic Review
 
-This document explains the logic used by the FourCore Heuristics Scanner to identify accessibility issues demonstrated in the [Accessibility Testbed](https://inaccessible.andrewwestley.co.uk/heuristics/index.php).
+This document explains the logic used by the Site Audit Heuristics Scanner to identify accessibility issues demonstrated in the [Accessibility Testbed](https://inaccessible.andrewwestley.co.uk/heuristics/index.php).
 
 ## Overview
 The scanner employs a combination of **Static Analysis** (inspecting the DOM and computed styles) and **Dynamic Analysis** (monitoring mutations and browser events during simulated user interactions).

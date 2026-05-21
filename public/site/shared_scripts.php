@@ -3,8 +3,8 @@
  * @file shared_scripts.php
  * @description Shared JavaScript components and UI logic for site views, including score breakdown modals and chart initializations.
  * 
- * @package FourCore\Site
- * @author  FourCore
+ * @package Site Audit\Site
+ * @author  Site Audit
  */
 ?>
 <!-- Global JS Dependencies -->

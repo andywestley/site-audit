@@ -5,8 +5,8 @@
  * Controller for the Heuristic Engine view. Lists all identified 
  * heuristic violations for the site.
  * 
- * @package FourCore\UI\Site
- * @author  FourCore
+ * @package Site Audit\UI\Site
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../boot.php';
 

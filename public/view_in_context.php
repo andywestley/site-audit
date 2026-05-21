@@ -5,8 +5,8 @@
  * Proxies target pages and injects highlighting scripts to overlay 
  * accessibility violations in situ.
  * 
- * @package FourCore\UI
- * @author  FourCore
+ * @package Site Audit\UI
+ * @author  Site Audit
  */
 // Simple proxy to show page content with injected highlighting script
 $url = $_GET['url'] ?? null;

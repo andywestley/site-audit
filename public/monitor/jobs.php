@@ -5,8 +5,8 @@
  * Historical log of completed scans. Provides filtering, sorting, 
  * and database pruning tools for job history.
  * 
- * @package FourCore\UI\Monitor
- * @author  FourCore
+ * @package Site Audit\UI\Monitor
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../../vendor/autoload.php';
 

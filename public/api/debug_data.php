@@ -3,8 +3,8 @@
  * @file debug_data.php
  * @description Debug utility API for database inspection, schema retrieval, and raw query execution. Primarily used for remote diagnostics.
  * 
- * @package FourCore\API\Debug
- * @author  FourCore
+ * @package Site Audit\API\Debug
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../includes/init.php';
 

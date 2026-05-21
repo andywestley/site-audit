@@ -3,8 +3,8 @@
  * @file BestPracticeEvaluator.php
  * @description Custom engine for auditing accessibility best practices beyond WCAG.
  * 
- * @package FourCore\Analytics
- * @author  FourCore
+ * @package Site Audit\Analytics
+ * @author  Site Audit
  */
 
 namespace App;

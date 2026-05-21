@@ -5,8 +5,8 @@
  * Detailed view for a specific insight, including rationale 
  * and suggested remediations.
  * 
- * @package FourCore\UI\Site
- * @author  FourCore
+ * @package Site Audit\UI\Site
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../../includes/init.php';
 use App\Database;

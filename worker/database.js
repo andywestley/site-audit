@@ -1,7 +1,7 @@
 /**
  * @file database.js
  * @description SQLite abstraction layer for the Node.js worker. Handles atomic job claiming and result persistence.
- * @author FourCore
+ * @author Site Audit
  */
 
 const sqlite3 = require('sqlite3').verbose();

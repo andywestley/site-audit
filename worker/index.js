@@ -1,7 +1,7 @@
 /**
  * @file index.js
  * @description Main entry point for the Node.js scan worker. Handles job orchestration and life-cycle management.
- * @author FourCore
+ * @author Site Audit
  */
 
 console.log("DEBUG: Starting Worker Load...");

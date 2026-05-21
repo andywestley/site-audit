@@ -3,8 +3,8 @@
  * @file Logger.php
  * @description Application logging service with automatic rotation management.
  * 
- * @package FourCore\Core
- * @author  FourCore
+ * @package Site Audit\Core
+ * @author  Site Audit
  */
 
 namespace App;

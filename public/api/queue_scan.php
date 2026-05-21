@@ -3,8 +3,8 @@
  * @file queue_scan.php
  * @description Primary API for triggering new site scans, handling crawl depth and engine selection.
  * 
- * @package FourCore\API\Queue
- * @author  FourCore
+ * @package Site Audit\API\Queue
+ * @author  Site Audit
  */
 
 header('Content-Type: application/json');

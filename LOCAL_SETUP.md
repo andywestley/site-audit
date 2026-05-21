@@ -1,6 +1,6 @@
 # Local Development Setup Guide
 
-To run FourCore on your local machine for development and testing, follow these steps.
+To run Site Audit on your local machine for development and testing, follow these steps.
 
 ## 1. Prerequisites
 Ensure you have the following installed:

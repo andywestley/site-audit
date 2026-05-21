@@ -3,8 +3,8 @@
  * @file site_form.php
  * @description Comprehensive form view for adding and editing site configurations, including scan settings and reporting metadata.
  * 
- * @package FourCore\UI\Views
- * @author  FourCore
+ * @package Site Audit\UI\Views
+ * @author  Site Audit
  */
 /**
  * Shared Site Form View

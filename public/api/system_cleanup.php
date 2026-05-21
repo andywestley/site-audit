@@ -3,8 +3,8 @@
  * @file system_cleanup.php
  * @description Administrative API for performing routine system maintenance and purging stale data.
  * 
- * @package FourCore\API\Admin
- * @author  FourCore
+ * @package Site Audit\API\Admin
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;

@@ -3,8 +3,8 @@
  * @file debug_logs.php
  * @description API for retrieving and tailing application and worker log files.
  * 
- * @package FourCore\API\Debug
- * @author  FourCore
+ * @package Site Audit\API\Debug
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../includes/init.php';
 

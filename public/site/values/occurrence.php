@@ -3,7 +3,7 @@
  * @file occurrence.php
  * @description View for a specific instance of a Brand Value insight on a page.
  * 
- * @package FourCore\Site\Values
+ * @package Site Audit\Site\Values
  */
 require_once __DIR__ . '/../boot.php';
 

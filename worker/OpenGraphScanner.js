@@ -2,7 +2,7 @@
  * @file OpenGraphScanner.js
  * @description 5th Core Engine for Metadata and Social validation.
  * Uses direct Puppeteer DOM extraction for high reliability.
- * @author FourCore
+ * @author Site Audit
  */
 
 const Logger = require('../Logger');

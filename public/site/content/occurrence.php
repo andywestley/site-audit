@@ -3,8 +3,8 @@
  * @file occurrence.php
  * @description View for a specific instance of a content insight (NLP) on a page.
  * 
- * @package FourCore\Site\Content
- * @author  FourCore
+ * @package Site Audit\Site\Content
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../boot.php';
 

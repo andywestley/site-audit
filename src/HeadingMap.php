@@ -3,8 +3,8 @@
  * @file HeadingMap.php
  * @description Extracts and visualizes the heading hierarchy for accessibility auditing.
  * 
- * @package FourCore\Analytics
- * @author  FourCore
+ * @package Site Audit\Analytics
+ * @author  Site Audit
  */
 
 namespace App;

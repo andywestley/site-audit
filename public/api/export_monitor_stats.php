@@ -3,8 +3,8 @@
  * @file export_monitor_stats.php
  * @description API for retrieving detailed export monitoring data.
  * 
- * @package FourCore\API\Exports
- * @author  FourCore
+ * @package Site Audit\API\Exports
+ * @author  Site Audit
  */
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;

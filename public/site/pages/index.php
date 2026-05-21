@@ -5,8 +5,8 @@
  * Controller for the site-specific pages searchable catalog. Supports 
  * searching, sorting, and filtering based on scan status.
  * 
- * @package FourCore\UI\Site
- * @author  FourCore
+ * @package Site Audit\UI\Site
+ * @author  Site Audit
  */
 
 require_once __DIR__ . '/../boot.php';

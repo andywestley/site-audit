@@ -1,7 +1,7 @@
 /**
  * @file scanner.js
  * @description Orchestrates the multi-engine scanning process (Puppeteer, Axe, JSDOM).
- * @author FourCore
+ * @author Site Audit
  */
 
 console.log("DEBUG: Top of scanner.js");

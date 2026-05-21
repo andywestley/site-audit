@@ -3,8 +3,8 @@
  * @file index.php
  * @description Global administrative dashboard. Modularized version.
  * 
- * @package FourCore\Admin
- * @author  FourCore
+ * @package Site Audit\Admin
+ * @author  Site Audit
  */
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);

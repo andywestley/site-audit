@@ -1,6 +1,6 @@
-# FourCore Production Deployment Guide
+# Site Audit Production Deployment Guide
 
-This guide details the steps required to set up automated production deployment for **FourCore** on a new domain using GitHub Actions.
+This guide details the steps required to set up automated production deployment for **Site Audit** on a new domain using GitHub Actions.
 
 ---
 
@@ -69,7 +69,7 @@ sudo apt-get install -y \
 
 ## 🌐 2. Domain & Web Server Setup
 
-For security and proper path resolution, your web server **must** serve the application with its Document Root pointing directly to the `/public` subdirectory of FourCore. This prevents external users from downloading your SQLite database file (`db/database.sqlite`), accessing raw configuration profiles, or seeing your system logs.
+For security and proper path resolution, your web server **must** serve the application with its Document Root pointing directly to the `/public` subdirectory of Site Audit. This prevents external users from downloading your SQLite database file (`db/database.sqlite`), accessing raw configuration profiles, or seeing your system logs.
 
 ### Domain Pointer (DNS)
 1. In your domain registrar, add an **A Record** pointing your new domain (e.g., `accessibility.yourdomain.com`) to the IP address of your production server.
@@ -86,7 +86,7 @@ sudo certbot --nginx -d accessibility.yourdomain.com
 ### Web Server Configuration Examples
 
 #### Option A: Nginx Configuration
-Add this block to your `/etc/nginx/sites-available/fourcore` directory (remember to symlink to `/etc/nginx/sites-enabled/` and reload nginx):
+Add this block to your `/etc/nginx/sites-available/site-audit` directory (remember to symlink to `/etc/nginx/sites-enabled/` and reload nginx):
 
 ```nginx
 server {
@@ -95,7 +95,7 @@ server {
     server_name accessibility.yourdomain.com;
 
     # POINT DOCUMENT ROOT TO /public SUBFOLDER
-    root /var/www/fourcore/public;
+    root /var/www/site-audit/public;
     index index.php index.html;
 
     # SSL Config (If managed by Certbot, this will auto-populate)
@@ -132,9 +132,9 @@ If you use Apache, the root directory of the repository includes an `.htaccess` 
 ```apache
 <VirtualHost *:80>
     ServerName accessibility.yourdomain.com
-    DocumentRoot /var/www/fourcore
+    DocumentRoot /var/www/site-audit
     
-    <Directory /var/www/fourcore>
+    <Directory /var/www/site-audit>
         Options Indexes FollowSymLinks
         AllowOverride All
         Require all granted
@@ -156,7 +156,7 @@ To configure automated deployments via the revamped **GitHub Action** workflow, 
    - `SSH_PRIVATE_KEY`: The **private key** of your deployment SSH keypair.
      - *Note: Ensure the matching public key is added to the `/home/YOUR_USER/.ssh/authorized_keys` file on the production server.*
    - `SSH_PORT`: The SSH port (usually `22`, but can be customized).
-   - `DEPLOY_PATH`: The absolute file path on your server where the project is placed, e.g., `/var/www/fourcore`.
+   - `DEPLOY_PATH`: The absolute file path on your server where the project is placed, e.g., `/var/www/site-audit`.
    - `DEPLOY_WEBHOOK_URL`: (Only if using Webhook mode) Your Plesk or server Git sync Webhook URL.
 
 3. *(Optional)* Register **Repository Variables** (under the "Variables" tab):
@@ -171,7 +171,7 @@ For security and standard practice, the GitHub Action deployment workflow **stri
 ### Step 1: Initialize the Production `.env`
 Log into your production server via SSH, navigate to your target deployment folder, copy the example template, and set up your production flags:
 ```bash
-cd /var/www/fourcore
+cd /var/www/site-audit
 cp .env.example .env
 ```
 Open `.env` in an editor (like `nano .env`) and configure:
@@ -207,16 +207,16 @@ Log in to the server as your deployment user and open the system crontab editor:
 crontab -e
 ```
 
-Paste the following configurations at the bottom of the crontab file, making sure to replace `/var/www/fourcore` with your actual absolute deployment directory:
+Paste the following configurations at the bottom of the crontab file, making sure to replace `/var/www/site-audit` with your actual absolute deployment directory:
 
 ```cron
 # 1. Queue Scanner Worker (Runs every 10 minutes)
 # Claims jobs, starts the headless browser engine, parses rules, and logs outcomes.
-*/10 * * * * /usr/bin/node /var/www/fourcore/worker/index.js >> /var/www/fourcore/logs/cron-scanner.log 2>&1
+*/10 * * * * /usr/bin/node /var/www/site-audit/worker/index.js >> /var/www/site-audit/logs/cron-scanner.log 2>&1
 
 # 2. Report Exporter Worker (Runs every 2 minutes)
 # Builds native MS Word (.docx), PDF, and Markdown whitepapers in a separate thread.
-*/2 * * * * /usr/bin/node /var/www/fourcore/worker/export_worker.js >> /var/www/fourcore/logs/cron-export.log 2>&1
+*/2 * * * * /usr/bin/node /var/www/site-audit/worker/export_worker.js >> /var/www/site-audit/logs/cron-export.log 2>&1
 ```
 
 ### How the Post-Deployment Recycling Works:
@@ -230,7 +230,7 @@ This script locates any currently active, running worker processes (`node worker
 ### Permissions Issues
 If you encounter database write lock warnings or "log not writable" errors, verify directory permissions on the server:
 ```bash
-cd /var/www/fourcore
+cd /var/www/site-audit
 chmod -R 775 db logs temp_report_page
 ```
 

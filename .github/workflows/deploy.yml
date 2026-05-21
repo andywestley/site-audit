@@ -1,4 +1,4 @@
-name: Deploy FourCore
+name: Deploy Site Audit
 
 on:
   push:

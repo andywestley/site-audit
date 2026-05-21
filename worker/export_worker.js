@@ -1,7 +1,7 @@
 /**
  * @file export_worker.js
  * @description Dedicated worker for processing asynchronous export jobs.
- * @author FourCore
+ * @author Site Audit
  */
 
 const db = require('./database');

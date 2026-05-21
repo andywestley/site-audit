@@ -5,8 +5,8 @@
  * Internal server error handler designed to remain robust and render 
  * even when core services (like the database) are unavailable.
  * 
- * @package FourCore\UI
- * @author  FourCore
+ * @package Site Audit\UI
+ * @author  Site Audit
  */
 // 500 Error Page - Should be robust against system failures
 http_response_code(500);
@@ -59,7 +59,7 @@ if (isset($GLOBALS['last_exception_message'])) {
                         </div>
                     </div>
                     <div class="card-footer text-muted small">
-                        FourCore
+                        Site Audit
                     </div>
                 </div>
             </div>

@@ -3,8 +3,8 @@
  * @file Scanner.php
  * @description Core scanning engine for standard static analysis.
  * 
- * @package FourCore\Core
- * @author  FourCore
+ * @package Site Audit\Core
+ * @author  Site Audit
  */
 
 namespace App;
