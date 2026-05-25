@@ -157,7 +157,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         </div>
                         
                         <!-- Chart Area -->
-                        <div class="p-3" style="padding-left: 45px !important;">
+                        <div class="p-3" style="padding-left: 55px !important;">
                             <div id="performanceChart" style="height: 120px; display: flex; align-items: flex-end; gap: 2px;">
                                 <div class="text-white-50 small w-100 text-center py-4">Waiting for performance data...</div>
                             </div>
@@ -559,7 +559,16 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                         })()}
                                     </td>
                                     <td class="align-middle"><small class="text-muted">${(job.duration_ms / 1000).toFixed(2)}s</small></td>
-                                    <td class="align-middle pe-3"><small>${job.created_at.split(' ')[1]}</small></td>
+                                    <td class="align-middle pe-3"><small>${
+                                        (() => {
+                                            try {
+                                                const d = new Date(job.created_at.replace(' ', 'T') + 'Z');
+                                                return d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', timeZone: 'Europe/London'});
+                                            } catch(e) {
+                                                return job.created_at.split(' ')[1];
+                                            }
+                                        })()
+                                    }</small></td>
                                 </tr>
                             `;
                         }).join('');
@@ -628,14 +637,18 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         const maxJpm = Math.max(...stats.map(s => parseFloat(s.jobs_per_min || 0)), 0.1);
                         
                         // Update scale labels
-                        document.getElementById('scaleMax').innerText = maxJpm.toFixed(1);
-                        document.getElementById('scaleMid').innerText = (maxJpm / 2).toFixed(2);
+                        document.getElementById('scaleMax').innerText = maxJpm.toFixed(1) + ' j/m';
+                        document.getElementById('scaleMid').innerText = (maxJpm / 2).toFixed(2) + ' j/m';
 
                         chartEl.innerHTML = stats.map(s => {
                             const jpm = parseFloat(s.jobs_per_min || 0);
                             const height = Math.max((jpm / maxJpm) * 100, 2); // Min 2% height
-                            const time = s.hour_time.split(' ')[1].substring(0, 5);
-                            const date = s.hour_time.split(' ')[0].substring(5); // MM-DD
+                            
+                            // Safe date parsing for cross browser
+                            const dateStr = s.hour_time.replace(/-/g, '/');
+                            const dateObj = new Date(dateStr);
+                            const time = dateObj.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                            const date = dateObj.toLocaleDateString([], {month: 'short', day: 'numeric'});
                             
                             let color = 'bg-primary';
                             if (jpm > (maxJpm * 0.75)) color = 'bg-success';
@@ -650,10 +663,28 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         }).join('');
 
                         // Update X-Axis labels (start, mid, end)
-                        if (stats.length >= 2) {
-                            const first = stats[0].hour_time.split(' ')[0].substring(5);
-                            const last = stats[stats.length - 1].hour_time.split(' ')[0].substring(5);
-                            labelsEl.innerHTML = `<span>${first}</span><span>${last} (Current)</span>`;
+                        if (stats.length > 0) {
+                            let lastDate = '';
+                            const days = [];
+                            stats.forEach(s => {
+                                const dateStr = s.hour_time.replace(/-/g, '/');
+                                const dateObj = new Date(dateStr);
+                                const shortDate = dateObj.toLocaleDateString([], {month: 'short', day: 'numeric'});
+                                if (shortDate !== lastDate) {
+                                    days.push(shortDate);
+                                    lastDate = shortDate;
+                                }
+                            });
+                            
+                            // Show max 7 labels, evenly distributed
+                            const step = Math.max(1, Math.floor(days.length / 7));
+                            const displayDays = days.filter((d, i) => i % step === 0 || i === days.length - 1);
+                            
+                            labelsEl.innerHTML = displayDays.map((d, i) => {
+                                // Add "Current" to the last element
+                                const isLast = i === displayDays.length - 1;
+                                return `<span>${d}${isLast ? ' (Current)' : ''}</span>`;
+                            }).join('');
                         }
                     } else if (data.performance_stats) {
                         document.getElementById('performanceChart').innerHTML = '<div class="text-white-50 small w-100 text-center py-4">No performance history recorded yet.</div>';
