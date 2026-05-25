@@ -353,11 +353,31 @@ class StatsRepository {
             if ($hasResonance) $totalResonatingPages++;
         }
 
+        $issueBreakdown = [];
+        $uniqueBreakdown = [];
+        $totalIssues = 0;
+
         foreach ($aggregates as $name => &$agg) {
             $agg['avg_score'] = $agg['count'] > 0 ? round($agg['total_score'] / $agg['count'], 1) : 0;
+            $issueBreakdown[$name] = $agg['avg_score'];
+            $uniqueBreakdown[$name] = $agg['total_occurrences'];
+            $totalIssues += $agg['total_occurrences'];
         }
 
         return [
+            // Standard Snapshot Fields
+            'site_id' => $siteId,
+            'source_type' => 'values',
+            'total_issues' => $totalIssues,
+            'total_pages' => $totalResonatingPages,
+            'total_unique_issues' => count($aggregates),
+            'site_wide_issues' => 0,
+            'issue_breakdown' => json_encode($issueBreakdown),
+            'unique_breakdown' => json_encode($uniqueBreakdown),
+            'code_breakdown' => json_encode($uniqueBreakdown),
+            'recorded_at' => date('Y-m-d H:i:s'),
+
+            // Original Expected Fields
             'aggregates' => $aggregates,
             'total_resonating_pages' => $totalResonatingPages,
             'total_values' => count($aggregates)

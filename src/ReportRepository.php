@@ -240,15 +240,23 @@ class ReportRepository {
      * @return void
      */
     public function captureSiteSnapshot(int $siteId): void {
-        // Need to pass data from live to capture? 
-        // StatsRepo::captureSiteSnapshot expects data relative to how it was designed.
-        // Original: `captureSiteSnapshot($id)` did both fetch and insert.
-        // New: `captureSiteSnapshot($id, $data)` inserts. 
-        // Let's check StatsRepository definition.
-        // I defined it as `captureSiteSnapshot(int, array)`. 
-        // So we need to fetch first.
-        $snapshot = $this->statsRepo->getLiveSnapshot($siteId);
-        $this->statsRepo->captureSiteSnapshot($siteId, $snapshot);
+        $site = $this->getSite($siteId);
+        if (!$site) return;
+
+        $engines = ['static', 'heuristic', 'insights', 'metadata', 'content'];
+        foreach ($engines as $engine) {
+            $snapshot = $this->statsRepo->getLiveSnapshot($siteId, $engine);
+            if ($snapshot) $this->statsRepo->captureSiteSnapshot($siteId, $snapshot);
+        }
+
+        // Values
+        if ($site['values_enabled'] ?? false) {
+            $snapshot = $this->statsRepo->getLiveValuesSnapshot($siteId);
+            $this->statsRepo->captureSiteSnapshot($siteId, $snapshot);
+        }
+
+        // Journey uses a separate table currently
+        $this->statsRepo->captureJourneySnapshot($siteId);
     }
     
     public function captureJourneySnapshot(int $siteId): void {

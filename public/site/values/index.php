@@ -89,6 +89,50 @@ unset($agg);
 $dashUnique = count($siteIssues);
 $dashInstances = array_sum(array_column($siteIssues, 'total_count'));
 
+$historyData = $repo->getSiteHistory($site_id, 'values');
+$chartLabels = [];
+$datasetsByValue = []; // name => array of scores
+
+// Initialize datasets for all known dictionary values
+foreach ($dictionary as $valName => $entry) {
+    $datasetsByValue[$valName] = [];
+}
+
+foreach ($historyData as $h) {
+    if (!$h['recorded_at']) continue;
+    $chartLabels[] = date('M d', strtotime($h['recorded_at']));
+    
+    $breakdown = json_decode($h['issue_breakdown'] ?? '{}', true) ?: [];
+    foreach ($datasetsByValue as $valName => &$dataArr) {
+        $dataArr[] = isset($breakdown[$valName]) ? (float)$breakdown[$valName] : 0;
+    }
+    unset($dataArr);
+}
+
+// Live injection if data changed (optional, omitting for now to keep it simple or we can just append current)
+$chartLabels[] = 'Live';
+foreach ($datasetsByValue as $valName => &$dataArr) {
+    $dataArr[] = $valueAggregates[$valName]['avg_score'] ?? 0;
+}
+unset($dataArr);
+
+$chartDatasets = [];
+$colors = ['#20c997', '#0dcaf0', '#fd7e14', '#dc3545', '#6f42c1', '#d63384', '#198754', '#0d6efd'];
+$cIdx = 0;
+foreach ($datasetsByValue as $valName => $dataArr) {
+    $color = $colors[$cIdx % count($colors)];
+    $chartDatasets[] = [
+        'label' => $valName,
+        'data' => $dataArr,
+        'borderColor' => $color,
+        'backgroundColor' => 'transparent',
+        'tension' => 0.4,
+        'borderWidth' => 2,
+        'pointRadius' => 3
+    ];
+    $cIdx++;
+}
+
 $breadcrumbs[] = ['label' => 'Brand Values'];
 
 require_once __DIR__ . '/../../includes/header.php';
@@ -119,6 +163,16 @@ require __DIR__ . '/../../views/section_header.php';
              <div class="small text-muted mb-1">Language Flagged Issues</div>
              <div class="h3 mb-0 text-danger"><?= number_format($dashInstances) ?></div>
         </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <?php 
+        $chartTitle = 'Brand Values Resonance Trend';
+        $isScoreChart = true;
+        require __DIR__ . '/../../includes/compliance_history_chart.php'; 
+        ?>
     </div>
 </div>
 
