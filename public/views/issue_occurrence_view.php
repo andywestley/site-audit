@@ -259,6 +259,21 @@ $references = $remData['references'] ?? [];
                             onclick="if (typeof window.Logger !== 'undefined') window.Logger.info('Remediating instance with hash', { hash: this.dataset.hash }); openRemediationModal('<?= $page['site_id'] ?>', '<?= $page['id'] ?>', '<?= addslashes($code) ?>', '<?= addslashes($mHash) ?>', '<?= addslashes($page['url']) ?>', 'instance')">
                         <i class="bi bi-shield-check"></i> Remediate
                     </button>
+                    <?php
+                    $promptData = [
+                        'url' => $page['url'],
+                        'issue' => $displayMessage,
+                        'selector' => $issue['selector'] ?? 'N/A',
+                        'context' => $issue['context'] ?? 'N/A',
+                        'remediation' => $issueHelp ?? 'N/A'
+                    ];
+                    $promptJson = htmlspecialchars(json_encode($promptData), ENT_QUOTES, 'UTF-8');
+                    ?>
+                    <button type="button" class="btn btn-sm btn-outline-secondary ms-2" 
+                            data-prompt="<?= $promptJson ?>"
+                            onclick="copyAgentPrompt(this)">
+                        <i class="bi bi-robot"></i> Copy Prompt
+                    </button>
                 </div>
                 <?php if (!empty($issue['line_number'])): ?>
                     <span class="badge bg-primary">Line <?= (int)$issue['line_number'] ?></span>
@@ -327,3 +342,75 @@ $references = $remData['references'] ?? [];
         ?>
     </div>
 </div>
+
+<!-- Agent Prompt Modal -->
+<div class="modal fade" id="agentPromptModal" tabindex="-1" aria-labelledby="agentPromptModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="agentPromptModalLabel">Agentic Prompt</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small">You can copy the prompt below and paste it into an AI assistant (like ChatGPT, Claude, or Gemini) to help fix this issue.</p>
+        <textarea id="agentPromptTextarea" class="form-control font-monospace" rows="12" readonly></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-primary" onclick="executeCopyPrompt()">
+            <i class="bi bi-clipboard"></i> Copy to Clipboard
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function copyAgentPrompt(btn) {
+    try {
+        const data = JSON.parse(btn.dataset.prompt);
+        let promptText = `I am working on fixing accessibility issues on a webpage. Please help me fix the following issue:\n\n`;
+        promptText += `URL: ${data.url}\n`;
+        promptText += `Issue: ${data.issue}\n`;
+        if (data.selector && data.selector !== 'N/A') {
+            promptText += `Element Selector: ${data.selector}\n`;
+        }
+        if (data.context && data.context !== 'N/A') {
+            promptText += `Context/Source:\n${data.context}\n\n`;
+        }
+        if (data.remediation && data.remediation !== 'N/A') {
+            let cleanRemediation = data.remediation.replace(/<[^>]*>?/gm, '');
+            promptText += `Suggested Remediation:\n${cleanRemediation}\n`;
+        }
+        
+        document.getElementById('agentPromptTextarea').value = promptText;
+        
+        const modal = new bootstrap.Modal(document.getElementById('agentPromptModal'));
+        modal.show();
+    } catch (e) {
+        console.error('Failed to parse prompt data', e);
+        alert('Could not generate prompt data.');
+    }
+}
+
+function executeCopyPrompt() {
+    const textarea = document.getElementById('agentPromptTextarea');
+    textarea.select();
+    textarea.setSelectionRange(0, 99999); 
+    
+    try {
+        document.execCommand('copy');
+        const btn = document.querySelector('#agentPromptModal .btn-primary');
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-check2"></i> Copied!';
+        btn.classList.replace('btn-primary', 'btn-success');
+        setTimeout(() => {
+            btn.innerHTML = originalHtml;
+            btn.classList.replace('btn-success', 'btn-primary');
+        }, 2000);
+    } catch (err) {
+        console.error('Failed to copy text: ', err);
+        alert('Failed to copy to clipboard.');
+    }
+}
+</script>
