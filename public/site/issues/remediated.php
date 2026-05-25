@@ -6,7 +6,32 @@
 require_once __DIR__ . '/../boot.php';
 
 $view = 'remediated';
-$remediatedIssues = $repo->getRemediatedIssues($site_id);
+$rawIssues = $repo->getRemediatedIssues($site_id);
+
+$remediatedIssues = [];
+$uniqueEngines = [];
+
+foreach ($rawIssues as $issue) {
+    $engine = 'Static';
+    if (str_starts_with($issue['url'], 'JOURNEY:') || ($issue['source_type'] ?? '') === 'journey') {
+        $engine = 'Journey';
+    } elseif (($issue['source_type'] ?? '') === 'heuristic') {
+        $engine = 'Heuristic';
+    } elseif (str_starts_with($issue['code'], 'BP.') || in_array(($issue['source_type'] ?? ''), ['insight', 'lighthouse'])) {
+        $engine = 'Insights';
+    } elseif (($issue['source_type'] ?? '') === 'metadata') {
+        $engine = 'Metadata';
+    } elseif (($issue['source_type'] ?? '') === 'content') {
+        $engine = 'Content';
+    }
+    
+    $issue['mapped_engine'] = $engine;
+    $remediatedIssues[] = $issue;
+    $uniqueEngines[$engine] = true;
+}
+
+$uniqueEngines = array_keys($uniqueEngines);
+sort($uniqueEngines);
 
 $breadcrumbs[] = ['label' => 'Issues', 'url' => "/site/$site_id/issues/"];
 $breadcrumbs[] = ['label' => 'Remediated & Ignored'];
@@ -27,16 +52,38 @@ require __DIR__ . '/../../views/section_header.php';
 </div>
 
 <div class="card shadow-sm mb-4 border-0">
-    <div class="card-header bg-white py-3">
-        <h5 class="mb-0">Remediated & Ignored Issues</h5>
-        <p class="text-muted small mb-0">The following issues have been manually discounted for this site.</p>
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="mb-0">Remediated & Ignored Issues</h5>
+            <p class="text-muted small mb-0">The following issues have been manually discounted for this site.</p>
+        </div>
+        <div class="dropdown">
+            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" id="engineFilterDropdown" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside">
+                <i class="bi bi-funnel"></i> Filter by Engine
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="engineFilterDropdown">
+                <?php foreach ($uniqueEngines as $engine): ?>
+                    <li>
+                        <div class="dropdown-item">
+                            <div class="form-check m-0">
+                                <input class="form-check-input engine-filter-cb" type="checkbox" value="<?= htmlspecialchars($engine) ?>" id="filter_<?= htmlspecialchars($engine) ?>" checked>
+                                <label class="form-check-label w-100" style="cursor: pointer;" for="filter_<?= htmlspecialchars($engine) ?>">
+                                    <?= htmlspecialchars($engine) ?>
+                                </label>
+                            </div>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
     </div>
     <div class="card-body p-0">
         <table class="table table-hover mb-0">
             <thead class="table-light">
                 <tr>
-                    <th style="width: 30%">Issue</th>
-                    <th style="width: 30%">Page / Context</th>
+                    <th style="width: 25%">Issue</th>
+                    <th style="width: 25%">Page / Context</th>
+                    <th style="width: 10%">Engine</th>
                     <th style="width: 15%">Status</th>
                     <th style="width: 15%">Justification</th>
                     <th class="text-end" style="width: 10%">Actions</th>
@@ -45,7 +92,7 @@ require __DIR__ . '/../../views/section_header.php';
             <tbody>
                 <?php if (count($remediatedIssues) > 0): ?>
                     <?php foreach ($remediatedIssues as $issue): ?>
-                    <tr>
+                    <tr class="issue-row" data-engine="<?= htmlspecialchars($issue['mapped_engine']) ?>">
                         <td>
                             <div class="fw-bold fs-6"><?= htmlspecialchars($repo->getIssueMessage($issue['code'])) ?></div>
                             <div class="small text-muted font-monospace"><?= htmlspecialchars($issue['code']) ?></div>
@@ -57,6 +104,9 @@ require __DIR__ . '/../../views/section_header.php';
                             <div class="small text-muted text-truncate mt-1" style="max-width: 250px;" title="<?= htmlspecialchars($issue['selector']) ?>">
                                 <code><?= htmlspecialchars($issue['selector']) ?></code>
                             </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border"><?= htmlspecialchars($issue['mapped_engine']) ?></span>
                         </td>
                         <td>
                             <?php 
@@ -86,7 +136,7 @@ require __DIR__ . '/../../views/section_header.php';
                     </tr>
                     <?php endforeach; ?>
                 <?php else: ?>
-                    <tr><td colspan="5" class="text-center py-5 text-muted">No remediated issues found.</td></tr>
+                    <tr id="no-issues-row"><td colspan="6" class="text-center py-5 text-muted">No remediated issues found.</td></tr>
                 <?php endif; ?>
             </tbody>
         </table>
@@ -94,6 +144,45 @@ require __DIR__ . '/../../views/section_header.php';
 </div>
 
 <script>
+document.addEventListener('DOMContentLoaded', function() {
+    const checkboxes = document.querySelectorAll('.engine-filter-cb');
+    const rows = document.querySelectorAll('.issue-row');
+
+    function filterRows() {
+        const selectedEngines = Array.from(checkboxes)
+            .filter(cb => cb.checked)
+            .map(cb => cb.value);
+
+        let visibleCount = 0;
+        rows.forEach(row => {
+            if (selectedEngines.includes(row.dataset.engine)) {
+                row.style.display = '';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        
+        let emptyRow = document.getElementById('no-issues-row');
+        if (visibleCount === 0 && rows.length > 0) {
+            if (!emptyRow) {
+                const tbody = document.querySelector('tbody');
+                emptyRow = document.createElement('tr');
+                emptyRow.id = 'no-issues-row';
+                emptyRow.innerHTML = '<td colspan="6" class="text-center py-5 text-muted">No issues match the selected filters.</td>';
+                tbody.appendChild(emptyRow);
+            }
+            emptyRow.style.display = '';
+        } else if (emptyRow) {
+            emptyRow.style.display = 'none';
+        }
+    }
+
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', filterRows);
+    });
+});
+
 function restoreIssue(siteId, hash, url) {
     if (!confirm('Are you sure you want to restore this issue? it will reappear in the next scan and main dashboards.')) return;
     
