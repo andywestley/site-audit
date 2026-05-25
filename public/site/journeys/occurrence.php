@@ -16,6 +16,8 @@ $code = $_GET['code'] ?? null;
 
 if (!$journey_id || $step === null || !$code) die("Journey ID, Step, and Issue Code required");
 
+$backUrl = "/site/" . $site['id'] . "/journeys/" . $journey_id . "/step/" . $step . "/";
+
 // Logic from step.php to find the page record
 $pdo = $db->getPdo();
 $stmt = $pdo->prepare("SELECT id, site_id FROM pages WHERE url = ? AND site_id = ?");
@@ -32,8 +34,14 @@ $allIssues = $repo->getIssueInstances($page['id'], $code);
 // Filter issues for THIS step
 $issues = [];
 foreach ($allIssues as $iss) {
-    if (preg_match('/^\[Step '.preg_quote($step).'[:\]]/', $iss['context'] ?? '')) {
-        $issues[] = $iss;
+    if (preg_match('/^\[Step (\d+)[:\]]/', $iss['context'] ?? '', $m)) {
+        if ((int)$m[1] === $step) {
+            $issues[] = $iss;
+        }
+    } else {
+        if ($step === 0) {
+            $issues[] = $iss;
+        }
     }
 }
 
@@ -42,9 +50,19 @@ if (count($issues) === 0) {
     exit;
 }
 
+$historyData = $repo->getIssueHistory((int)$page['site_id'], $code);
+$chartLabels = []; $dataInstances = [];
+foreach ($historyData as $h) {
+    $chartLabels[] = date('M d', strtotime($h['recorded_at']));
+    $dataInstances[] = (int)$h['instance_count'];
+}
+
+if (!empty($historyData)) {
+    $chartDatasets = [['label' => 'Total Instances (Site Wide)', 'data' => $dataInstances, 'borderColor' => '#20c997', 'backgroundColor' => 'rgba(32, 201, 151, 0.05)', 'tension' => 0.4, 'fill' => true]];
+}
+
 $view = 'journeys';
 $lensLabel = 'Journey Step';
-$backUrl = "/site/" . $site['id'] . "/journeys/" . $journey_id . "/step/" . $step . "/";
 
 $breadcrumbs[] = ['label' => 'Journeys', 'url' => "/site/" . $site['id'] . "/journeys/"];
 $breadcrumbs[] = ['label' => 'Journey Steps', 'url' => "/site/" . $site['id'] . "/journeys/" . $journey_id . "/"];

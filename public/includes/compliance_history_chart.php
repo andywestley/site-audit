@@ -135,3 +135,13 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 <?php endif; ?>
 <?php endif; ?>
+<?php
+// Clean up variables to prevent global state pollution across multiple includes in the same request.
+unset($passedDatasets);
+unset($chartDatasets);
+unset($chartLabels);
+unset($chartId);
+unset($chartTitle);
+unset($isScoreChart);
+unset($noCard);
+?>

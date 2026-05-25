@@ -59,7 +59,7 @@ if (preg_match('#^/site/([0-9]+)/(issues|pages|journeys|heuristics|insights|stat
 }
 // Existing details logic...
 // /site/[SID]/pages/[PID]/issue/[CODE]/
-if (preg_match('#^/site/([0-9]+)/pages/([0-9]+)/issue/([^/]+)/?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/pages/([0-9]+)/issue/([^/]+)/(index\.php)?$#', $uri, $matches)) {
     $_GET['site_id'] = $matches[1];
     $_GET['page_id'] = $matches[2];
     $_GET['code'] = $matches[3];
@@ -68,7 +68,7 @@ if (preg_match('#^/site/([0-9]+)/pages/([0-9]+)/issue/([^/]+)/?$#', $uri, $match
 }
 
 // /site/[SID]/pages/[PID]/
-if (preg_match('#^/site/([0-9]+)/pages/([0-9]+)/?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/pages/([0-9]+)/(index\.php)?$#', $uri, $matches)) {
     $_GET['site_id'] = $matches[1];
     $_GET['page_id'] = $matches[2];
     require __DIR__ . '/public/site/pages/details.php';
@@ -76,7 +76,7 @@ if (preg_match('#^/site/([0-9]+)/pages/([0-9]+)/?$#', $uri, $matches)) {
 }
 
 // /site/[SID]/insights/[PID]/
-if (preg_match('#^/site/([0-9]+)/insights/([0-9]+)/?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/insights/([0-9]+)/(index\.php)?$#', $uri, $matches)) {
     $_GET['site_id'] = $matches[1];
     $_GET['page_id'] = $matches[2];
     require __DIR__ . '/public/site/insights/details.php';
@@ -84,15 +84,51 @@ if (preg_match('#^/site/([0-9]+)/insights/([0-9]+)/?$#', $uri, $matches)) {
 }
 
 // /site/[SID]/journeys/[JID]/
-if (preg_match('#^/site/([0-9]+)/journeys/([0-9]+)/?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/journeys/([0-9]+)/(index\.php)?$#', $uri, $matches)) {
     $_GET['site_id'] = $matches[1];
     $_GET['journey_id'] = $matches[2];
     require __DIR__ . '/public/site/journeys/details.php';
     exit;
 }
 
+// /site/[SID]/journeys/[JID]/step/[STEP]/issue/[CODE]/
+if (preg_match('#^/site/([0-9]+)/journeys/([0-9]+)/step/([0-9]+)/issue/([^/]+)/(index\.php)?$#', $uri, $matches)) {
+    $_GET['id'] = $matches[1];
+    $_GET['journey_id'] = $matches[2];
+    $_GET['step'] = $matches[3];
+    $_GET['code'] = $matches[4];
+    require __DIR__ . '/public/site/journeys/occurrence.php';
+    exit;
+}
+
+// /site/[SID]/journeys/[JID]/step/[STEP]/
+if (preg_match('#^/site/([0-9]+)/journeys/([0-9]+)/step/([0-9]+)/(index\.php)?$#', $uri, $matches)) {
+    $_GET['site_id'] = $matches[1];
+    $_GET['journey_id'] = $matches[2];
+    $_GET['step'] = $matches[3];
+    require __DIR__ . '/public/site/journeys/step.php';
+    exit;
+}
+
+// /site/[SID]/values/[VAL]/[PID]/
+if (preg_match('#^/site/([0-9]+)/values/([^/]+)/([0-9]+)/(index\.php)?$#', $uri, $matches)) {
+    $_GET['id'] = $matches[1];
+    $_GET['v'] = $matches[2];
+    $_GET['page_id'] = $matches[3];
+    require __DIR__ . '/public/site/values/occurrence.php';
+    exit;
+}
+
+// /site/[SID]/values/[VAL]/
+if (preg_match('#^/site/([0-9]+)/values/([^/]+)/(index\.php)?$#', $uri, $matches)) {
+    $_GET['id'] = $matches[1];
+    $_GET['v'] = $matches[2];
+    require __DIR__ . '/public/site/values/value.php';
+    exit;
+}
+
 // /site/[SID]/[LENS]/[CODE]/[PID]/
-if (preg_match('#^/site/([0-9]+)/(issues|heuristics|insights|metadata|content|static)/([^/]+)/([0-9]+)/?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/(issues|heuristics|insights|metadata|content|static)/([^/]+)/([0-9]+)/(index\.php)?$#', $uri, $matches)) {
     $_GET['id'] = $matches[1];
     $_GET['code'] = $matches[3];
     $_GET['page_id'] = $matches[4];
@@ -109,7 +145,7 @@ if (preg_match('#^/site/([0-9]+)/(issues|heuristics|insights|metadata|content|st
 }
 
 // /site/[SID]/issues/[CODE]/ etc
-if (preg_match('#^/site/([0-9]+)/(issues)/([^/]+)/?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/(issues)/([^/]+)/(index\.php)?$#', $uri, $matches)) {
     $_GET['site_id'] = $matches[1];
     $_GET['code'] = $matches[3];
     require __DIR__ . '/public/site/' . $matches[2] . '/details.php';
@@ -117,7 +153,7 @@ if (preg_match('#^/site/([0-9]+)/(issues)/([^/]+)/?$#', $uri, $matches)) {
 }
 
 // Specialized lenses mapping to issues/details.php
-if (preg_match('#^/site/([0-9]+)/(insights|metadata|content|static|heuristics)/([^/]+)/?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/(insights|metadata|content|static|heuristics)/([^/]+)/(index\.php)?$#', $uri, $matches)) {
     $_GET['site_id'] = $matches[1];
     $_GET['code'] = $matches[3];
     $_GET['lens'] = $matches[2];
