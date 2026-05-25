@@ -14,14 +14,39 @@ class ContentScanner {
         const extractionResult = await page.evaluate(() => {
             const getCleanText = (root) => {
                 if (!root) return '';
-                const clone = root.cloneNode(true);
+                
+                // Only extract text from elements that typically contain prose/long-form content
+                // This avoids extracting UI microcopy (buttons, tooltips, small labels, etc.)
+                const proseSelectors = ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote', 'article', 'section > span'];
                 const excludeSelectors = ['nav', 'footer', 'header', 'pre', 'code', 'script', 'style', 'noscript', 'sup', 'sub', '.cookie-banner', '#cookie-consent'];
-
+                
+                const clone = root.cloneNode(true);
                 excludeSelectors.forEach(sel => {
                     const elements = clone.querySelectorAll(sel);
                     elements.forEach(el => el.remove());
                 });
-                return clone.innerText || clone.textContent || '';
+
+                let extractedText = [];
+                const proseElements = clone.querySelectorAll(proseSelectors.join(', '));
+                
+                if (proseElements.length === 0) {
+                    // Fallback to all text if no prose elements exist, but still avoid buttons/inputs/links
+                    ['button', 'input', 'a', 'select', 'label'].forEach(sel => {
+                        const elements = clone.querySelectorAll(sel);
+                        elements.forEach(el => el.remove());
+                    });
+                    return clone.innerText || clone.textContent || '';
+                }
+
+                // If we found prose elements, extract only their text
+                proseElements.forEach(el => {
+                    const text = (el.innerText || el.textContent || '').trim();
+                    if (text.length > 10) { // Only keep meaningful chunks
+                        extractedText.push(text);
+                    }
+                });
+                
+                return extractedText.join('\n\n');
             };
 
             const main = document.querySelector('main') || document.querySelector('[role="main"]') || document.querySelector('article');

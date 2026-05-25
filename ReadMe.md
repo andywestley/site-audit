@@ -204,8 +204,8 @@ The tool employs a seven-engine approach ("SevenCore") to ensure comprehensive c
 *   **Goal**: Ensure the page is represented clearly, securely, and accessibly when shared on social platforms or discovered by search engines.
 
 #### 6. Content Complexity Analysis (Language)
-*   **Method**: Extracts readable text from key semantic regions of the page, ignoring boilerplate and navigation.
-*   **Technique**: Integrates an advanced NLP pipeline utilizing the `retext` ecosystem, `franc`, and `flesch-kincaid`.
+*   **Method**: Extracts readable text exclusively from prose-heavy semantic elements (e.g., `<p>`, `<h1>`-`<h6>`, `<li>`, `<blockquote>`), aggressively filtering out UI microcopy (buttons, tooltips, form labels) and boilerplate navigation.
+*   **Technique**: Integrates an advanced NLP pipeline utilizing the `retext` ecosystem (the industry standard for static language analysis), `franc`, and `flesch-kincaid`.
 *   **Coverage**: 100% of discovered page content.
 *   **Goal**: Calculate readability (Grade Level), detect unexpanded jargon, flag insensitive or profane language, ensure accurate `lang` attributes, and output keyword and sentiment metadata for cognitive accessibility adherence (WCAG 3.1.2, 3.1.3, 3.1.4, 3.1.5).
 
