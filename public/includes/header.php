@@ -130,7 +130,7 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Admin</a>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                            <li><a class="dropdown-item" href="/monitor/index.php"><i class="bi bi-speedometer2 me-2"></i>System Monitor</a></li>
+                            <li><a class="dropdown-item" href="/monitor/index.php"><i class="bi bi-speedometer2 me-2"></i>Scan queue monitor</a></li>
                             <li><a class="dropdown-item" href="/monitor/exports.php"><i class="bi bi-file-earmark-pdf me-2"></i>Export Monitor</a></li>
                             <li><a class="dropdown-item" href="/admin/remediation/index.php"><i class="bi bi-journal-medical me-2"></i>Remediation Dictionary</a></li>
                             <li><a class="dropdown-item" href="/admin/index.php"><i class="bi bi-shield-lock me-2"></i>Admin Area</a></li>

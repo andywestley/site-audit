@@ -15,7 +15,7 @@ $db = new Database(__DIR__ . '/../../db/database.sqlite');
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => 'System Monitor', 'url' => '/monitor/index.php'],
+    ['label' => 'Scan queue monitor', 'url' => '/monitor/index.php'],
     ['label' => 'Export Monitor']
 ];
 

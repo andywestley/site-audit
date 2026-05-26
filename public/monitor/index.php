@@ -27,7 +27,7 @@ monitorLog("Monitor page accessed by IP: " . ($_SERVER['REMOTE_ADDR'] ?? 'unknow
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => 'System Monitor']
+    ['label' => 'Scan queue monitor']
 ];
 
 require_once __DIR__ . '/../includes/header.php'; ?>
@@ -41,7 +41,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                             <i class="bi bi-speedometer2 fs-3"></i>
                         </div>
                         <div>
-                            <h2 class="h3 mb-0">Background Worker Monitor</h2>
+                            <h2 class="h3 mb-0">Scan queue monitor</h2>
                             <p class="mb-0 opacity-75">Real-time system performance and job queue tracking.</p>
                         </div>
                     </div>

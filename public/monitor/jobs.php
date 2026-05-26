@@ -17,7 +17,7 @@ error_reporting(E_ALL);
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => 'System Monitor', 'url' => '/monitor/index.php'],
+    ['label' => 'Scan queue monitor', 'url' => '/monitor/index.php'],
     ['label' => 'Completed Jobs']
 ];
 
