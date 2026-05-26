@@ -48,7 +48,7 @@ class OpenGraphScanner {
                     keywords: getMeta('keywords'),
                     robots: getMeta('robots'),
                     description: getMeta('description'),
-                    theme_color: getMeta('theme_color'),
+                    theme_color: getMeta('theme-color'),
                     title: document.title,
                     lang: document.documentElement.getAttribute('lang'),
 
