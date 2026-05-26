@@ -49,7 +49,7 @@ class PageRepository {
      * @return array List of pages with aggregated issue metrics.
      */
     public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null, string $sort = 'url', string $dir = 'ASC', ?string $search = null, bool $includeJourneys = true): array {
-        $stmtSite = $this->pdo->prepare("SELECT engines_static, engines_heuristics, engines_metadata, engines_content, engines_lighthouse, values_enabled FROM sites WHERE id = ?");
+        $stmtSite = $this->pdo->prepare("SELECT engines_static, engines_heuristics, engines_metadata, engines_content, engines_lighthouse, engines_journey, values_enabled FROM sites WHERE id = ?");
         $stmtSite->execute([$siteId]);
         $siteConfig = $stmtSite->fetch(PDO::FETCH_ASSOC) ?: [];
 
@@ -58,9 +58,11 @@ class PageRepository {
         $eLighthouse = ($siteConfig['engines_lighthouse'] ?? 1) == 1;
         $eMeta = ($siteConfig['engines_metadata'] ?? 1) == 1;
         $eContent = ($siteConfig['engines_content'] ?? 1) == 1;
+        $eJourney = ($siteConfig['engines_journey'] ?? 1) == 1;
         $eValues = ($siteConfig['values_enabled'] ?? 1) == 1;
 
-        $allowedSources = ["(i.source_type = 'journey')"];
+        $allowedSources = [];
+        if ($eJourney) $allowedSources[] = "(i.source_type = 'journey')";
         if ($eStatic) $allowedSources[] = "(i.source_type IN ('static', 'axe'))";
         if ($eHeur) $allowedSources[] = "(i.source_type = 'heuristic')";
         if ($eLighthouse) $allowedSources[] = "(i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse'))";

@@ -114,7 +114,7 @@ class StatsRepository {
             case 'static': 
                 $engineSql = "i.source_type IN ('static', 'axe') AND IFNULL(s.engines_static, 1) = 1"; break;
             case 'journey': 
-                $engineSql = "(i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%')"; break;
+                $engineSql = "(i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%') AND IFNULL(s.engines_journey, 1) = 1"; break;
             case 'heuristic': 
                 $engineSql = "i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%' AND IFNULL(s.engines_heuristics, 1) = 1"; break;
             case 'insights': 

@@ -47,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // Engines toggles
         $engines_static = isset($_POST['engines_static']) ? 1 : 0;
+        $engines_journey = isset($_POST['engines_journey']) ? 1 : 0;
         $engines_metadata = isset($_POST['engines_metadata']) ? 1 : 0;
         $engines_content = isset($_POST['engines_content']) ? 1 : 0;
         $engines_heuristics = isset($_POST['engines_heuristics']) ? 1 : 0;
@@ -73,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 cookie_selector = ?, cookie_strategy = ?, extra_css = ?,
                 discovery_mode = ?, max_pages = ?, crawl_throttle = ?, run_crawl_on_import = ?,
                 target_version = ?, target_level = ?,
-                engines_static = ?, engines_metadata = ?, engines_content = ?, engines_heuristics = ?, engines_lighthouse = ?,
+                engines_static = ?, engines_metadata = ?, engines_content = ?, engines_heuristics = ?, engines_lighthouse = ?, engines_journey = ?,
                 values_enabled = ?, values_dictionary = ?, values_thesaurus = ?
                 WHERE id = ?";
                 
@@ -85,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $cookie_selector, $cookie_strategy, $extra_css,
             $discovery_mode, $max_pages, $crawl_throttle, $run_crawl_on_import,
             $target_version, $target_level,
-            $engines_static, $engines_metadata, $engines_content, $engines_heuristics, $engines_lighthouse,
+            $engines_static, $engines_metadata, $engines_content, $engines_heuristics, $engines_lighthouse, $engines_journey,
             $values_enabled, $values_dictionary, $values_thesaurus,
             $id
         ]);

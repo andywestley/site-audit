@@ -51,12 +51,13 @@ $eHeur = ($site['engines_heuristics'] ?? 1) == 1;
 $eLight = ($site['engines_lighthouse'] ?? 1) == 1;
 $eMeta = ($site['engines_metadata'] ?? 1) == 1;
 $eContent = ($site['engines_content'] ?? 1) == 1;
+$eJourney = ($site['engines_journey'] ?? 1) == 1;
 $eValues = ($site['values_enabled'] ?? 1) == 1;
 
 // Live Snapshots
 $staticSnapshot = $eStatic ? $repo->getLiveSnapshot($site_id) : [];
 $heuristicSnapshot = $eHeur ? $repo->getLiveHeuristicSnapshot($site_id) : [];
-$journeySnapshot = $repo->getLiveJourneySnapshot($site_id);
+$journeySnapshot = $eJourney ? $repo->getLiveJourneySnapshot($site_id) : [];
 $metadataSnapshot = $eMeta ? $repo->getLiveMetadataSnapshot($site_id) : [];
 $contentSnapshot = $eContent ? $repo->getLiveContentSnapshot($site_id) : [];
 $insightSnapshot = $eLight ? $repo->getLiveSnapshot($site_id, 'insights') : [];
@@ -64,7 +65,7 @@ $insightSnapshot = $eLight ? $repo->getLiveSnapshot($site_id, 'insights') : [];
 // Computed Stats
 $staticStats = $eStatic ? $repo->calculateScore($staticSnapshot) : [];
 $heuristicStats = $eHeur ? $repo->calculateScore($heuristicSnapshot) : [];
-$journeyStats = $repo->calculateScore($journeySnapshot);
+$journeyStats = $eJourney ? $repo->calculateScore($journeySnapshot) : [];
 $metadataStats = $eMeta ? $repo->calculateScore($metadataSnapshot) : [];
 $contentStats = $eContent ? $repo->calculateScore($contentSnapshot) : [];
 $insightStats = $eLight ? $repo->calculateScore($insightSnapshot) : [];

@@ -181,13 +181,13 @@ class ViolationRepository {
     }
 
     private function getEngineViolations(int $siteId, string $engine, $wcagFilter, string $sort, string $dir): array {
-        $stmtSite = $this->pdo->prepare("SELECT engines_static, engines_heuristics, engines_metadata, engines_content, engines_lighthouse, values_enabled FROM sites WHERE id = ?");
+        $stmtSite = $this->pdo->prepare("SELECT engines_static, engines_heuristics, engines_metadata, engines_content, engines_lighthouse, engines_journey, values_enabled FROM sites WHERE id = ?");
         $stmtSite->execute([$siteId]);
         $siteConfig = $stmtSite->fetch(PDO::FETCH_ASSOC) ?: [];
 
         switch ($engine) {
             case 'static': if (($siteConfig['engines_static'] ?? 1) == 0) return []; break;
-            case 'journey': break; // Journey respects site config per page
+            case 'journey': if (($siteConfig['engines_journey'] ?? 1) == 0) return []; break;
             case 'heuristic': if (($siteConfig['engines_heuristics'] ?? 1) == 0) return []; break;
             case 'insights': if (($siteConfig['engines_lighthouse'] ?? 1) == 0) return []; break;
             case 'metadata': if (($siteConfig['engines_metadata'] ?? 1) == 0) return []; break;

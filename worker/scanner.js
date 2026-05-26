@@ -402,6 +402,10 @@ class Scanner {
     }
 
     async scanJourney(journey, options = {}) {
+        if (options.engines?.journey === false) {
+            logger.info(`[v${VERSION}] [Journey] Skipping Journey analysis (Engine disabled by site configuration)`);
+            return [];
+        }
         let browser;
         let page;
 

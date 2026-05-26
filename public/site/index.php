@@ -107,8 +107,9 @@ if (($site['engines_metadata'] ?? 1) == 1) {
 if (($site['engines_content'] ?? 1) == 1) {
     $engines['content'] = ['label' => 'Content quality', 'color' => '#6f42c1', 'history' => $hContent];
 }
-// Journey is always included unless we add a journey toggle
-$engines['journey'] = ['label' => 'Journey accessibility', 'color' => '#20c997', 'history' => $hJourney];
+if (($site['engines_journey'] ?? 1) == 1) {
+    $engines['journey'] = ['label' => 'Journey accessibility', 'color' => '#20c997', 'history' => $hJourney];
+}
 
 if (($site['values_enabled'] ?? 1) == 1) {
     $engines['values'] = ['label' => 'Brand values resonance', 'color' => '#fd7e14', 'history' => $hValues];

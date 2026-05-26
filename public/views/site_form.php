@@ -268,6 +268,12 @@
                                         </div>
                                         <div class="col-md-4">
                                             <div class="form-check form-switch">
+                                                <input class="form-check-input engine-toggle" type="checkbox" id="engines_journey" name="engines_journey" value="1" data-target="" <?= !isset($site['engines_journey']) || $site['engines_journey'] ? 'checked' : '' ?>>
+                                                <label class="form-check-label fw-bold" for="engines_journey">Journey Scans</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check form-switch">
                                                 <input class="form-check-input engine-toggle" type="checkbox" id="values_enabled" name="values_enabled" value="1" data-target="accordion-values-container" <?= !isset($site['values_enabled']) || $site['values_enabled'] ? 'checked' : '' ?>>
                                                 <label class="form-check-label fw-bold" for="values_enabled">Brand Values</label>
                                             </div>

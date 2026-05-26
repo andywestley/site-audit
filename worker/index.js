@@ -306,6 +306,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
                         content: journey.engines_content !== undefined ? !!journey.engines_content : true,
                         heuristics: journey.engines_heuristics !== undefined ? !!journey.engines_heuristics : true,
                         lighthouse: journey.engines_lighthouse !== undefined ? !!journey.engines_lighthouse : true,
+                        journey: journey.engines_journey !== undefined ? !!journey.engines_journey : true,
                         values: journey.values_enabled !== undefined ? !!journey.values_enabled : true
                     },
                     browser: sharedBrowser,
@@ -316,8 +317,19 @@ async function processNextJob(includeBestPractices, scanDelay) {
                     }
                 };
 
-                issues = await scanner.scanJourney(journey, scanOptions);
+                if (scanOptions.engines.journey === false) {
+                    logger.info(`Job [${page.id}] Journey engine disabled. Skipping scan and retaining existing data.`);
+                    await db.updatePageStatus(page.id, 'scanned', 0);
+                    const pending = await db.getPendingPageCount(page.site_id);
+                    if (pending === 0) {
+                        try { await db.captureSnapshot(page.site_id); } catch(e){}
+                    }
+                    jobsProcessed++;
+                    await db.updateHeartbeat();
+                    return true;
+                }
 
+                issues = await scanner.scanJourney(journey, scanOptions);
             } else {
                 let parsedDict = {};
                 try { if (page.values_dictionary) parsedDict = JSON.parse(page.values_dictionary); } catch(e){}
@@ -337,6 +349,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
                         content: page.engines_content !== undefined ? !!page.engines_content : true,
                         heuristics: page.engines_heuristics !== undefined ? !!page.engines_heuristics : true,
                         lighthouse: page.engines_lighthouse !== undefined ? !!page.engines_lighthouse : true,
+                        journey: page.engines_journey !== undefined ? !!page.engines_journey : true,
                         values: page.values_enabled !== undefined ? !!page.values_enabled : true
                     },
                     browser: sharedBrowser,

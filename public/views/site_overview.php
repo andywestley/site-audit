@@ -41,7 +41,9 @@
                                     if (($site['engines_heuristics'] ?? 1) == 1) {
                                         $engines_ui[] = ['id' => 'heuristic', 'label' => 'Heuristic accessibility', 'color' => '#fd7e14', 'snap' => $heuristicSnapshot, 'stats' => $heuristicStats, 'url' => "/site/$site_id/heuristics/", 'modal' => '#heuristicScoreModal'];
                                     }
-                                    $engines_ui[] = ['id' => 'journey',   'label' => 'Journey accessibility',      'color' => '#198754', 'snap' => $journeySnapshot,   'stats' => $journeyStats, 'url' => "/site/$site_id/journeys/", 'modal' => '#journeyScoreModal'];
+                                    if (($site['engines_journey'] ?? 1) == 1) {
+                                        $engines_ui[] = ['id' => 'journey',   'label' => 'Journey accessibility',      'color' => '#198754', 'snap' => $journeySnapshot,   'stats' => $journeyStats, 'url' => "/site/$site_id/journeys/", 'modal' => '#journeyScoreModal'];
+                                    }
                                     
                                     if (($site['engines_lighthouse'] ?? 1) == 1) {
                                         $engines_ui[] = ['id' => 'insights',  'label' => 'Lighthouse insights',   'color' => '#ffc107', 'snap' => $insightSnapshot,   'stats' => $insightStats, 'url' => "/site/$site_id/insights/", 'modal' => '#insightsScoreModal'];
@@ -231,7 +233,7 @@
                             
                             if (($site['engines_static'] ?? 1) == 1) { $activeWeights['static'] = $baseWeights['static']; $totalBaseWeight += $baseWeights['static']['weight']; }
                             if (($site['engines_heuristics'] ?? 1) == 1) { $activeWeights['heuristic'] = $baseWeights['heuristic']; $totalBaseWeight += $baseWeights['heuristic']['weight']; }
-                            $activeWeights['journey'] = $baseWeights['journey']; $totalBaseWeight += $baseWeights['journey']['weight'];
+                            if (($site['engines_journey'] ?? 1) == 1) { $activeWeights['journey'] = $baseWeights['journey']; $totalBaseWeight += $baseWeights['journey']['weight']; }
                             if (($site['engines_metadata'] ?? 1) == 1) { $activeWeights['metadata'] = $baseWeights['metadata']; $totalBaseWeight += $baseWeights['metadata']['weight']; }
                             if (($site['engines_content'] ?? 1) == 1) { $activeWeights['content'] = $baseWeights['content']; $totalBaseWeight += $baseWeights['content']['weight']; }
                             if (($site['values_enabled'] ?? 1) == 1) { $activeWeights['values'] = $baseWeights['values']; $totalBaseWeight += $baseWeights['values']['weight']; }
