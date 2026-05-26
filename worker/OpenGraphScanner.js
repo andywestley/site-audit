@@ -53,13 +53,13 @@ class OpenGraphScanner {
                     lang: document.documentElement.getAttribute('lang'),
 
                     // Link tags
-                    canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href'),
-                    favicon: document.querySelector('link[rel="icon"], link[rel="shortcut icon"]')?.getAttribute('href'),
-                    apple_touch_icon: document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute('href'),
-                    manifest: document.querySelector('link[rel="manifest"]')?.getAttribute('href'),
+                    canonical: document.querySelector('link[rel~="canonical" i]')?.getAttribute('href'),
+                    favicon: document.querySelector('link[rel~="icon" i], link[rel~="shortcut" i][rel~="icon" i]')?.getAttribute('href'),
+                    apple_touch_icon: document.querySelector('link[rel~="apple-touch-icon" i]')?.getAttribute('href'),
+                    manifest: document.querySelector('link[rel~="manifest" i]')?.getAttribute('href'),
 
                     // Structured Data Detection
-                    has_json_ld: !!document.querySelector('script[type="application/ld+json"]'),
+                    has_json_ld: !!document.querySelector('script[type="application/ld+json" i]'),
                     has_schema_org: !!document.querySelector('[itemscope], [itemtype], [itemprop]')
                 };
             });
