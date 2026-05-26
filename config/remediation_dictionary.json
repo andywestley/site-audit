@@ -1719,7 +1719,7 @@
         "seo-missing-theme-color": {
             "description": "Add theme-color for mobile branding",
             "impact": "The absence of a theme color misses an opportunity for a polished, app-like experience in mobile browsers where the UI adopts your brand color.",
-            "remediation": "Add <meta name=\"theme-color\" content=\"#你的颜色代码\"> to your document <head>.",
+            "remediation": "Add <meta name=\"theme-color\" content=\"#your-hex-code\"> to your document <head>.",
             "references": []
         },
         "seo-missing-favicon": {
