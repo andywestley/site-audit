@@ -45,23 +45,31 @@ foreach ($wcagTags as $tag) $tagLabelMap[$tag['value']] = $tag['label'];
 $targetV = $site['target_version'] ?? '2.2';
 $targetL = $site['target_level'] ?? 'AA';
 
+// Helper to check if engine is enabled
+$eStatic = ($site['engines_static'] ?? 1) == 1;
+$eHeur = ($site['engines_heuristics'] ?? 1) == 1;
+$eLight = ($site['engines_lighthouse'] ?? 1) == 1;
+$eMeta = ($site['engines_metadata'] ?? 1) == 1;
+$eContent = ($site['engines_content'] ?? 1) == 1;
+$eValues = ($site['values_enabled'] ?? 1) == 1;
+
 // Live Snapshots
-$staticSnapshot = $repo->getLiveSnapshot($site_id);
-$heuristicSnapshot = $repo->getLiveHeuristicSnapshot($site_id);
+$staticSnapshot = $eStatic ? $repo->getLiveSnapshot($site_id) : [];
+$heuristicSnapshot = $eHeur ? $repo->getLiveHeuristicSnapshot($site_id) : [];
 $journeySnapshot = $repo->getLiveJourneySnapshot($site_id);
-$metadataSnapshot = $repo->getLiveMetadataSnapshot($site_id);
-$contentSnapshot = $repo->getLiveContentSnapshot($site_id);
-$insightSnapshot = $repo->getLiveSnapshot($site_id, 'insights');
+$metadataSnapshot = $eMeta ? $repo->getLiveMetadataSnapshot($site_id) : [];
+$contentSnapshot = $eContent ? $repo->getLiveContentSnapshot($site_id) : [];
+$insightSnapshot = $eLight ? $repo->getLiveSnapshot($site_id, 'insights') : [];
 
 // Computed Stats
-$staticStats = $repo->calculateScore($staticSnapshot);
-$heuristicStats = $repo->calculateScore($heuristicSnapshot);
+$staticStats = $eStatic ? $repo->calculateScore($staticSnapshot) : [];
+$heuristicStats = $eHeur ? $repo->calculateScore($heuristicSnapshot) : [];
 $journeyStats = $repo->calculateScore($journeySnapshot);
-$metadataStats = $repo->calculateScore($metadataSnapshot);
-$contentStats = $repo->calculateScore($contentSnapshot);
-$insightStats = $repo->calculateScore($insightSnapshot);
-$valuesSnapshot = $repo->getLiveValuesSnapshot($site_id);
-$valuesStats = $repo->scoringService->calculateValuesScore($valuesSnapshot);
+$metadataStats = $eMeta ? $repo->calculateScore($metadataSnapshot) : [];
+$contentStats = $eContent ? $repo->calculateScore($contentSnapshot) : [];
+$insightStats = $eLight ? $repo->calculateScore($insightSnapshot) : [];
+$valuesSnapshot = $eValues ? $repo->getLiveValuesSnapshot($site_id) : [];
+$valuesStats = $eValues ? $repo->scoringService->calculateValuesScore($valuesSnapshot) : [];
 
 $unifiedResults = $repo->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats, $contentStats, $insightStats, $valuesStats);
 $dashUnified = $unifiedResults['score'];

@@ -34,15 +34,27 @@
                             </thead>
                             <tbody>
                                 <?php 
-                                    $engines_ui = [
-                                        ['id' => 'static',    'label' => 'Static accessibility', 'color' => '#dc3545', 'snap' => $staticSnapshot,    'stats' => $staticStats, 'url' => "/site/$site_id/static/", 'modal' => '#staticScoreModal'],
-                                        ['id' => 'heuristic', 'label' => 'Heuristic accessibility', 'color' => '#fd7e14', 'snap' => $heuristicSnapshot, 'stats' => $heuristicStats, 'url' => "/site/$site_id/heuristics/", 'modal' => '#heuristicScoreModal'],
-                                        ['id' => 'journey',   'label' => 'Journey accessibility',      'color' => '#198754', 'snap' => $journeySnapshot,   'stats' => $journeyStats, 'url' => "/site/$site_id/journeys/", 'modal' => '#journeyScoreModal'],
-                                        ['id' => 'insights',  'label' => 'Lighthouse insights',   'color' => '#ffc107', 'snap' => $insightSnapshot,   'stats' => $insightStats, 'url' => "/site/$site_id/insights/", 'modal' => '#insightsScoreModal'],
-                                        ['id' => 'metadata',  'label' => 'Metadata and social insights',       'color' => '#0dcaf0', 'snap' => $metadataSnapshot,  'stats' => $metadataStats, 'url' => "/site/$site_id/metadata/", 'modal' => '#metadataScoreModal'],
-                                        ['id' => 'content',   'label' => 'Content insights',  'color' => '#6610f2', 'snap' => $contentSnapshot,   'stats' => $contentStats, 'url' => "/site/$site_id/content/", 'modal' => '#contentScoreModal'],
-                                        ['id' => 'values',    'label' => 'Brand values resonance', 'color' => '#d63384', 'snap' => $valuesSnapshot ?? [], 'stats' => $valuesStats ?? [], 'url' => "/site/$site_id/values/", 'modal' => '#valuesScoreModal']
-                                    ];
+                                    $engines_ui = [];
+                                    if (($site['engines_static'] ?? 1) == 1) {
+                                        $engines_ui[] = ['id' => 'static',    'label' => 'Static accessibility', 'color' => '#dc3545', 'snap' => $staticSnapshot,    'stats' => $staticStats, 'url' => "/site/$site_id/static/", 'modal' => '#staticScoreModal'];
+                                    }
+                                    if (($site['engines_heuristics'] ?? 1) == 1) {
+                                        $engines_ui[] = ['id' => 'heuristic', 'label' => 'Heuristic accessibility', 'color' => '#fd7e14', 'snap' => $heuristicSnapshot, 'stats' => $heuristicStats, 'url' => "/site/$site_id/heuristics/", 'modal' => '#heuristicScoreModal'];
+                                    }
+                                    $engines_ui[] = ['id' => 'journey',   'label' => 'Journey accessibility',      'color' => '#198754', 'snap' => $journeySnapshot,   'stats' => $journeyStats, 'url' => "/site/$site_id/journeys/", 'modal' => '#journeyScoreModal'];
+                                    
+                                    if (($site['engines_lighthouse'] ?? 1) == 1) {
+                                        $engines_ui[] = ['id' => 'insights',  'label' => 'Lighthouse insights',   'color' => '#ffc107', 'snap' => $insightSnapshot,   'stats' => $insightStats, 'url' => "/site/$site_id/insights/", 'modal' => '#insightsScoreModal'];
+                                    }
+                                    if (($site['engines_metadata'] ?? 1) == 1) {
+                                        $engines_ui[] = ['id' => 'metadata',  'label' => 'Metadata and social insights',       'color' => '#0dcaf0', 'snap' => $metadataSnapshot,  'stats' => $metadataStats, 'url' => "/site/$site_id/metadata/", 'modal' => '#metadataScoreModal'];
+                                    }
+                                    if (($site['engines_content'] ?? 1) == 1) {
+                                        $engines_ui[] = ['id' => 'content',   'label' => 'Content insights',  'color' => '#6610f2', 'snap' => $contentSnapshot,   'stats' => $contentStats, 'url' => "/site/$site_id/content/", 'modal' => '#contentScoreModal'];
+                                    }
+                                    if (($site['values_enabled'] ?? 1) == 1) {
+                                        $engines_ui[] = ['id' => 'values',    'label' => 'Brand values resonance', 'color' => '#d63384', 'snap' => $valuesSnapshot ?? [], 'stats' => $valuesStats ?? [], 'url' => "/site/$site_id/values/", 'modal' => '#valuesScoreModal'];
+                                    }
 
                                     $grandTotalUnique = 0;
                                     $grandTotalInstances = 0;
@@ -201,61 +213,38 @@
                     
                     <strong class="text-uppercase text-muted" style="font-size: 0.75rem;">Analysis Hierarchy</strong>
                     <div class="mt-2">
-                        <div class="d-flex justify-content-between mb-1">
-                            <span>Static Compliance</span>
-                            <span class="fw-bold">25%</span>
-                        </div>
-                        <div class="progress mb-2" style="height: 6px;">
-                            <div class="progress-bar bg-danger" style="width: 25%"></div>
-                        </div>
-                        
-                        <div class="d-flex justify-content-between mb-1">
-                            <span>Interactive Heuristics</span>
-                            <span class="fw-bold">10%</span>
-                        </div>
-                        <div class="progress mb-2" style="height: 6px;">
-                            <div class="progress-bar bg-warning" style="width: 10%"></div>
-                        </div>
+                        <?php
+                            $baseWeights = [
+                                'static' => ['label' => 'Static Compliance', 'weight' => 0.25, 'bg' => 'bg-danger'],
+                                'heuristic' => ['label' => 'Interactive Heuristics', 'weight' => 0.10, 'bg' => 'bg-warning'],
+                                'journey' => ['label' => 'User Journeys', 'weight' => 0.15, 'bg' => 'bg-success'],
+                                'metadata' => ['label' => 'Metadata/Social', 'weight' => 0.10, 'bg' => 'bg-info'],
+                                'content' => ['label' => 'Content Insights', 'weight' => 0.15, 'bg' => 'bg-primary'],
+                                'values' => ['label' => 'Brand Resonance', 'weight' => 0.15, 'bg' => 'bg-pink'],
+                                'insights' => ['label' => 'Lighthouse Insights', 'weight' => 0.10, 'bg' => 'bg-dark'],
+                            ];
+                            $activeWeights = [];
+                            $totalBaseWeight = 0;
+                            
+                            if (($site['engines_static'] ?? 1) == 1) { $activeWeights['static'] = $baseWeights['static']; $totalBaseWeight += $baseWeights['static']['weight']; }
+                            if (($site['engines_heuristics'] ?? 1) == 1) { $activeWeights['heuristic'] = $baseWeights['heuristic']; $totalBaseWeight += $baseWeights['heuristic']['weight']; }
+                            $activeWeights['journey'] = $baseWeights['journey']; $totalBaseWeight += $baseWeights['journey']['weight'];
+                            if (($site['engines_metadata'] ?? 1) == 1) { $activeWeights['metadata'] = $baseWeights['metadata']; $totalBaseWeight += $baseWeights['metadata']['weight']; }
+                            if (($site['engines_content'] ?? 1) == 1) { $activeWeights['content'] = $baseWeights['content']; $totalBaseWeight += $baseWeights['content']['weight']; }
+                            if (($site['values_enabled'] ?? 1) == 1) { $activeWeights['values'] = $baseWeights['values']; $totalBaseWeight += $baseWeights['values']['weight']; }
+                            if (($site['engines_lighthouse'] ?? 1) == 1) { $activeWeights['insights'] = $baseWeights['insights']; $totalBaseWeight += $baseWeights['insights']['weight']; }
 
-                        <div class="d-flex justify-content-between mb-1">
-                            <span>User Journeys</span>
-                            <span class="fw-bold">15%</span>
-                        </div>
-                        <div class="progress mb-2" style="height: 6px;">
-                            <div class="progress-bar bg-success" style="width: 15%"></div>
-                        </div>
-                        
-                        <div class="d-flex justify-content-between mb-1">
-                            <span>Metadata/Social</span>
-                            <span class="fw-bold">10%</span>
-                        </div>
-                        <div class="progress mb-2" style="height: 6px;">
-                            <div class="progress-bar bg-info" style="width: 10%"></div>
-                        </div>
-
-                        <div class="d-flex justify-content-between mb-1">
-                            <span>Content Insights</span>
-                            <span class="fw-bold">15%</span>
-                        </div>
-                        <div class="progress mb-2" style="height: 6px;">
-                            <div class="progress-bar bg-primary" style="width: 15%"></div>
-                        </div>
-
-                        <div class="d-flex justify-content-between mb-1">
-                            <span>Brand Resonance</span>
-                            <span class="fw-bold">15%</span>
-                        </div>
-                        <div class="progress mb-2" style="height: 6px;">
-                            <div class="progress-bar bg-pink" style="width: 15%"></div>
-                        </div>
-
-                        <div class="d-flex justify-content-between mb-1">
-                            <span>Lighthouse Insights</span>
-                            <span class="fw-bold">10%</span>
-                        </div>
-                        <div class="progress mb-3" style="height: 6px;">
-                            <div class="progress-bar bg-dark" style="width: 10%"></div>
-                        </div>
+                            foreach ($activeWeights as $aw): 
+                                $relPct = $totalBaseWeight > 0 ? round(($aw['weight'] / $totalBaseWeight) * 100) : 0;
+                        ?>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span><?= $aw['label'] ?></span>
+                                <span class="fw-bold"><?= $relPct ?>%</span>
+                            </div>
+                            <div class="progress mb-2" style="height: 6px;">
+                                <div class="progress-bar <?= $aw['bg'] ?>" style="width: <?= $relPct ?>%"></div>
+                            </div>
+                        <?php endforeach; ?>
 
                         <div class="d-flex justify-content-between mb-1 pt-2 border-top">
                             <span class="text-pink fw-bold"><i class="bi bi-heart-fill me-1"></i> Brand Resonance</span>

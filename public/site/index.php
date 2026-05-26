@@ -91,15 +91,28 @@ $scoreDatasets = [
 ];
 
 // Engine Datasets Configuration
-$engines = [
-    'static'    => ['label' => 'Static accessibility',    'color' => '#dc3545', 'history' => $hStatic],
-    'heuristic' => ['label' => 'Heuristic accessibility', 'color' => '#ffc107', 'history' => $hHeuristic],
-    'insights'  => ['label' => 'Lighthouse insights',      'color' => '#212529', 'history' => $hInsights],
-    'metadata'  => ['label' => 'Metadata and social',     'color' => '#6610f2', 'history' => $hMetadata],
-    'content'   => ['label' => 'Content quality',         'color' => '#6f42c1', 'history' => $hContent],
-    'journey'   => ['label' => 'Journey accessibility',   'color' => '#20c997', 'history' => $hJourney],
-    'values'    => ['label' => 'Brand values resonance',  'color' => '#fd7e14', 'history' => $hValues]
-];
+$engines = [];
+if (($site['engines_static'] ?? 1) == 1) {
+    $engines['static'] = ['label' => 'Static accessibility', 'color' => '#dc3545', 'history' => $hStatic];
+}
+if (($site['engines_heuristics'] ?? 1) == 1) {
+    $engines['heuristic'] = ['label' => 'Heuristic accessibility', 'color' => '#ffc107', 'history' => $hHeuristic];
+}
+if (($site['engines_lighthouse'] ?? 1) == 1) {
+    $engines['insights'] = ['label' => 'Lighthouse insights', 'color' => '#212529', 'history' => $hInsights];
+}
+if (($site['engines_metadata'] ?? 1) == 1) {
+    $engines['metadata'] = ['label' => 'Metadata and social', 'color' => '#6610f2', 'history' => $hMetadata];
+}
+if (($site['engines_content'] ?? 1) == 1) {
+    $engines['content'] = ['label' => 'Content quality', 'color' => '#6f42c1', 'history' => $hContent];
+}
+// Journey is always included unless we add a journey toggle
+$engines['journey'] = ['label' => 'Journey accessibility', 'color' => '#20c997', 'history' => $hJourney];
+
+if (($site['values_enabled'] ?? 1) == 1) {
+    $engines['values'] = ['label' => 'Brand values resonance', 'color' => '#fd7e14', 'history' => $hValues];
+}
 
 $datasetMap = [];
 foreach ($engines as $key => $conf) {

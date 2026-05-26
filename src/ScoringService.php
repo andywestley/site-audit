@@ -44,7 +44,7 @@ class ScoringService {
     ];
     
     public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = [], array $contentStats = [], array $insightStats = [], array $valuesStats = []): array {
-        $sScore = $staticStats['score'] ?? 0;
+        $sScore = $staticStats['score'] ?? null;
         $hScore = $heuristicStats['score'] ?? null;
         $jScore = $journeyStats['score'] ?? null;
         $mScore = $metadataStats['score'] ?? null;
@@ -52,19 +52,20 @@ class ScoringService {
         $iScore = $insightStats['score'] ?? null;
         $vScore = $valuesStats['score'] ?? null;
         
-        $hasHeuristic = ($heuristicStats['total_pages'] ?? 0) > 0;
-        $hasJourneys = ($journeyStats['total_pages'] ?? 0) > 0;
-        $hasMetadata = ($metadataStats['total_pages'] ?? 0) > 0;
-        $hasContent = ($contentStats['total_pages'] ?? 0) > 0;
-        $hasInsights = ($insightStats['total_pages'] ?? 0) > 0;
-        $hasValues = !empty($valuesStats) && isset($valuesStats['score']);
+        $hasStatic = ($staticStats['total_pages'] ?? 0) > 0 || $sScore !== null;
+        $hasHeuristic = ($heuristicStats['total_pages'] ?? 0) > 0 || $hScore !== null;
+        $hasJourneys = ($journeyStats['total_pages'] ?? 0) > 0 || $jScore !== null;
+        $hasMetadata = ($metadataStats['total_pages'] ?? 0) > 0 || $mScore !== null;
+        $hasContent = ($contentStats['total_pages'] ?? 0) > 0 || $cScore !== null;
+        $hasInsights = ($insightStats['total_pages'] ?? 0) > 0 || $iScore !== null;
+        $hasValues = !empty($valuesStats) && isset($valuesStats['score']) && ($valuesStats['score'] !== null);
         
         // Mode Determination
-        if (!$hasHeuristic && !$hasJourneys && !$hasMetadata && !$hasContent && !$hasInsights && !$hasValues) {
+        if (!$hasStatic && !$hasHeuristic && !$hasJourneys && !$hasMetadata && !$hasContent && !$hasInsights && !$hasValues) {
             return [
-                'score' => $sScore,
-                'label' => 'Static Page Only',
-                'static_score' => $sScore,
+                'score' => 0,
+                'label' => 'No Data Available',
+                'static_score' => null,
                 'heuristic_score' => null,
                 'journey_score' => null,
                 'metadata_score' => null,
@@ -75,42 +76,47 @@ class ScoringService {
         }
         
         // Composite Calculation: SevenCore
-        // Weights: 25% Static, 10% Heuristic, 15% Journey, 10% Metadata, 15% Content, 10% Insights, 15% Brand Values
+        // Base Weights: 25% Static, 10% Heuristic, 15% Journey, 10% Metadata, 15% Content, 10% Insights, 15% Brand Values
         
-        $totalWeight = 0.25;
-        $weightedSum = ($sScore * 0.25);
+        $totalWeight = 0;
+        $weightedSum = 0;
         
-        if ($hasHeuristic) {
+        if ($hasStatic && $sScore !== null) {
+            $weightedSum += ($sScore * 0.25);
+            $totalWeight += 0.25;
+        }
+
+        if ($hasHeuristic && $hScore !== null) {
             $weightedSum += ($hScore * 0.10);
             $totalWeight += 0.10;
         }
         
-        if ($hasJourneys) {
+        if ($hasJourneys && $jScore !== null) {
             $weightedSum += ($jScore * 0.15);
             $totalWeight += 0.15;
         }
 
-        if ($hasMetadata) {
+        if ($hasMetadata && $mScore !== null) {
             $weightedSum += ($mScore * 0.10);
             $totalWeight += 0.10;
         }
 
-        if ($hasContent) {
+        if ($hasContent && $cScore !== null) {
             $weightedSum += ($cScore * 0.15);
             $totalWeight += 0.15;
         }
 
-        if ($hasInsights) {
+        if ($hasInsights && $iScore !== null) {
             $weightedSum += ($iScore * 0.10);
             $totalWeight += 0.10;
         }
 
-        if ($hasValues) {
+        if ($hasValues && $vScore !== null) {
             $weightedSum += ($vScore * 0.15);
             $totalWeight += 0.15;
         }
         
-        $composite = $weightedSum / $totalWeight;
+        $composite = $totalWeight > 0 ? ($weightedSum / $totalWeight) : 0;
         $label = 'SevenCore unified model';
         
         // --- SAFETY VALVES ---
