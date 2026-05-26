@@ -162,13 +162,27 @@ $references = $remData['references'] ?? [];
                 <h2 class="card-title text-muted text-uppercase small">Severity</h2>
                 <?php 
                     $isError = ($firstIssue['type'] === 'error');
-                    $badgeClass = $isError ? 'bg-danger' : 'bg-warning text-dark';
+                    $isRecommendation = ($firstIssue['type'] === 'recommendation');
+                    
+                    if ($isError) {
+                        $badgeClass = 'bg-danger';
+                        $textClass = 'text-danger';
+                        $severityLabel = 'Critical Fix';
+                    } elseif ($isRecommendation) {
+                        $badgeClass = 'bg-info text-dark';
+                        $textClass = 'text-info';
+                        $severityLabel = 'Opportunity';
+                    } else {
+                        $badgeClass = 'bg-warning text-dark';
+                        $textClass = 'text-warning';
+                        $severityLabel = 'Recommended';
+                    }
                 ?>
-                <div class="display-4 fw-bold my-2 <?= $isError ? 'text-danger' : 'text-warning' ?>">
+                <div class="display-4 fw-bold my-2 <?= $textClass ?>">
                     <?= ucfirst($firstIssue['type'] ?? 'Issue') ?>
                 </div>
                 <div>
-                    <span class="badge <?= $badgeClass ?>"><?= $isError ? 'Critical Fix' : 'Recommended' ?></span>
+                    <span class="badge <?= $badgeClass ?>"><?= $severityLabel ?></span>
                 </div>
             </div>
         </div>

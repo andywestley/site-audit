@@ -168,6 +168,23 @@ require __DIR__ . '/../../includes/site_header.php';
                 No pages found for the current filter.
             </div>
         <?php else: ?>
+            <?php if ($filter === 'gaps' && !empty($dictionary[$valueTarget]['keywords'])): ?>
+                <div class="alert alert-info m-3 mb-0 shadow-sm border-info d-flex align-items-start">
+                    <i class="bi bi-lightbulb-fill text-info fs-4 me-3 mt-1"></i>
+                    <div>
+                        <h6 class="alert-heading fw-bold">Optimization Opportunity</h6>
+                        <p class="mb-1">To instantly improve resonance on these pages, try weaving some of these keywords into the content naturally:</p>
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <?php 
+                            $injections = array_slice($dictionary[$valueTarget]['keywords'], 0, 5);
+                            foreach ($injections as $kw): ?>
+                                <span class="badge bg-white text-dark border"><?= htmlspecialchars($kw) ?></span>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </div>
+            <?php endif; ?>
+
             <div class="p-2 bg-light border-bottom d-flex align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2 ps-3">
                     <span class="small text-muted text-nowrap">Rows:</span>

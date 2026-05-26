@@ -223,9 +223,9 @@ class ValuesScanner {
 
                     issues.push({
                         code: 'brand-value-' + category.toLowerCase().replace(/\s+/g, '-'),
-                        type: 'info',
+                        type: isExpanded ? 'recommendation' : 'info',
                         message: isExpanded 
-                            ? `Resonates with Brand Value: ${category} (Contextual match: "${matchString}" related to "${primaryTerm}")`
+                            ? `Recommendation: Swap "${matchString}" for your core brand value "${primaryTerm}" to improve alignment for "${category}".`
                             : `Resonates with Brand Value: ${category} ("${matchString}")`,
                         context: context,
                         selector: specificSelector,
@@ -243,6 +243,14 @@ class ValuesScanner {
             logger.warn(`ValuesScanner NLP failed: ${err.message}. Diagnostics: ${diag}`);
             if (options.scanLog) options.scanLog.push(`ValuesScanner NLP failed: ${err.message}. [${diag}]`);
         }
+
+        // Calculate missing value injections for categories scoring 0
+        Object.keys(metadata.values_metrics).forEach(cat => {
+            const m = metadata.values_metrics[cat];
+            if (m.score === 0 && pluginDictionary[cat] && pluginDictionary[cat].length > 0) {
+                m.suggested_injections = pluginDictionary[cat].slice(0, 5);
+            }
+        });
 
         // Stringify metrics for SQLite storage JSON
         metadata.values_metrics = JSON.stringify(metadata.values_metrics);
