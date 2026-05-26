@@ -112,19 +112,19 @@ class StatsRepository {
         
         switch ($sourceType) {
             case 'static': 
-                $engineSql = "i.source_type IN ('static', 'axe')"; break;
+                $engineSql = "i.source_type IN ('static', 'axe') AND IFNULL(s.engines_static, 1) = 1"; break;
             case 'journey': 
                 $engineSql = "(i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%')"; break;
             case 'heuristic': 
-                $engineSql = "i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%'"; break;
+                $engineSql = "i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%' AND IFNULL(s.engines_heuristics, 1) = 1"; break;
             case 'insights': 
-                $engineSql = "(i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse'))"; break;
+                $engineSql = "(i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse')) AND IFNULL(s.engines_lighthouse, 1) = 1"; break;
             case 'metadata':
-                $engineSql = "i.source_type = 'metadata'"; break;
+                $engineSql = "i.source_type = 'metadata' AND IFNULL(s.engines_metadata, 1) = 1"; break;
             case 'content':
-                $engineSql = "i.source_type = 'content'"; break;
+                $engineSql = "i.source_type = 'content' AND IFNULL(s.engines_content, 1) = 1"; break;
             case 'values':
-                $engineSql = "i.source_type = 'values'"; break;
+                $engineSql = "i.source_type = 'values' AND IFNULL(s.values_enabled, 1) = 1"; break;
             default: $engineSql = "1=1";
         }
 
@@ -132,6 +132,7 @@ class StatsRepository {
             SELECT COUNT(i.id) 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
+            JOIN sites s ON p.site_id = s.id
             WHERE p.site_id = ? AND p.status = 'scanned' AND $urlFilter AND $engineSql
             AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
         ");
@@ -168,6 +169,7 @@ class StatsRepository {
              SELECT i.wcag_criteria, i.code, i.message
              FROM issues i 
              JOIN pages p ON i.page_id = p.id 
+             JOIN sites s ON p.site_id = s.id
              WHERE p.site_id = ? AND p.status = 'scanned' AND $urlFilter AND $engineSql
              AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
         ");

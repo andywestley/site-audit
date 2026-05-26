@@ -49,40 +49,69 @@ class PageRepository {
      * @return array List of pages with aggregated issue metrics.
      */
     public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null, string $sort = 'url', string $dir = 'ASC', ?string $search = null, bool $includeJourneys = true): array {
+        $stmtSite = $this->pdo->prepare("SELECT engines_static, engines_heuristics, engines_metadata, engines_content, engines_lighthouse, values_enabled FROM sites WHERE id = ?");
+        $stmtSite->execute([$siteId]);
+        $siteConfig = $stmtSite->fetch(PDO::FETCH_ASSOC) ?: [];
+
+        $eStatic = ($siteConfig['engines_static'] ?? 1) == 1;
+        $eHeur = ($siteConfig['engines_heuristics'] ?? 1) == 1;
+        $eLighthouse = ($siteConfig['engines_lighthouse'] ?? 1) == 1;
+        $eMeta = ($siteConfig['engines_metadata'] ?? 1) == 1;
+        $eContent = ($siteConfig['engines_content'] ?? 1) == 1;
+        $eValues = ($siteConfig['values_enabled'] ?? 1) == 1;
+
+        $allowedSources = ["(i.source_type = 'journey')"];
+        if ($eStatic) $allowedSources[] = "(i.source_type IN ('static', 'axe'))";
+        if ($eHeur) $allowedSources[] = "(i.source_type = 'heuristic')";
+        if ($eLighthouse) $allowedSources[] = "(i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse'))";
+        if ($eMeta) $allowedSources[] = "(i.source_type = 'metadata')";
+        if ($eContent) $allowedSources[] = "(i.source_type = 'content')";
+        if ($eValues) $allowedSources[] = "(i.source_type = 'values')";
+
+        $sourceFilter = implode(' OR ', $allowedSources);
+        $globalIssueFilter = " AND ($sourceFilter)";
+
+        $staticFilter = $eStatic ? "" : " AND 1=0";
+        $heurFilter = $eHeur ? "" : " AND 1=0";
+        $lightFilter = $eLighthouse ? "" : " AND 1=0";
+        $metaFilter = $eMeta ? "" : " AND 1=0";
+        $contentFilter = $eContent ? "" : " AND 1=0";
+        $valuesFilter = $eValues ? "" : " AND 1=0";
+
         // Issue Engines (Site Audit: Static, Journey, Heuristic, Insights)
         $sql = "SELECT p.*, 
                 CASE 
                     WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
                     ELSE p.url 
                 END as display_url,
-                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.status IN ('active', 'needs_review')) as issue_count,
-                (SELECT COUNT(DISTINCT code) FROM issues i WHERE i.page_id = p.id AND i.status IN ('active', 'needs_review')) as distinct_issue_count,
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.status IN ('active', 'needs_review') $globalIssueFilter) as issue_count,
+                (SELECT COUNT(DISTINCT code) FROM issues i WHERE i.page_id = p.id AND i.status IN ('active', 'needs_review') $globalIssueFilter) as distinct_issue_count,
                 
                 -- ENGINE 1: STATIC
-                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.source_type IN ('static', 'axe') AND i.status IN ('active', 'needs_review')) as count_static_instances,
-                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type IN ('static', 'axe') AND i.status IN ('active', 'needs_review')) as count_static_unique,
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.source_type IN ('static', 'axe') AND i.status IN ('active', 'needs_review') $staticFilter) as count_static_instances,
+                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type IN ('static', 'axe') AND i.status IN ('active', 'needs_review') $staticFilter) as count_static_unique,
                 
                 -- ENGINE 2: JOURNEY
                 (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND (i.source_type = 'journey' OR (i.source_type = 'heuristic' AND p.url LIKE 'JOURNEY:%')) AND i.status IN ('active', 'needs_review')) as count_journey_instances,
                 (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND (i.source_type = 'journey' OR (i.source_type = 'heuristic' AND p.url LIKE 'JOURNEY:%')) AND i.status IN ('active', 'needs_review')) as count_journey_unique,
                 
                 -- ENGINE 3: HEURISTIC
-                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%' AND i.status IN ('active', 'needs_review')) as count_heuristic_instances,
-                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%' AND i.status IN ('active', 'needs_review')) as count_heuristic_unique,
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%' AND i.status IN ('active', 'needs_review') $heurFilter) as count_heuristic_instances,
+                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%' AND i.status IN ('active', 'needs_review') $heurFilter) as count_heuristic_unique,
                 
                 -- ENGINE 4: INSIGHTS
-                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND (i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse')) AND i.status IN ('active', 'needs_review')) as count_insights_instances,
-                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND (i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse')) AND i.status IN ('active', 'needs_review')) as count_insights_unique,
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND (i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse')) AND i.status IN ('active', 'needs_review') $lightFilter) as count_insights_instances,
+                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND (i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse')) AND i.status IN ('active', 'needs_review') $lightFilter) as count_insights_unique,
 
                 -- ENGINE 5: METADATA
-                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'metadata' AND i.status IN ('active', 'needs_review')) as count_metadata_instances,
-                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'metadata' AND i.status IN ('active', 'needs_review')) as count_metadata_unique,
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'metadata' AND i.status IN ('active', 'needs_review') $metaFilter) as count_metadata_instances,
+                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'metadata' AND i.status IN ('active', 'needs_review') $metaFilter) as count_metadata_unique,
 
                 -- ENGINE 6: CONTENT
-                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'content' AND i.status IN ('active', 'needs_review')) as count_content_instances,
-                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'content' AND i.status IN ('active', 'needs_review')) as count_content_unique,
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'content' AND i.status IN ('active', 'needs_review') $contentFilter) as count_content_instances,
+                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'content' AND i.status IN ('active', 'needs_review') $contentFilter) as count_content_unique,
 
-                (SELECT GROUP_CONCAT(wcag_criteria) FROM issues i WHERE i.page_id = p.id AND i.status IN ('active', 'needs_review')) as all_tags
+                (SELECT GROUP_CONCAT(wcag_criteria) FROM issues i WHERE i.page_id = p.id AND i.status IN ('active', 'needs_review') $globalIssueFilter) as all_tags
                 FROM pages p 
                 LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
                 WHERE p.site_id = ? ";

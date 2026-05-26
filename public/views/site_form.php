@@ -32,13 +32,10 @@
                         <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#discovery" type="button">Discovery</button>
                     </li>
                     <li class="nav-item">
-                        <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#scanner" type="button">Scanner</button>
+                        <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#scanner" type="button">Scanning engine configuration</button>
                     </li>
                     <li class="nav-item">
                         <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#statement" type="button">Statement</button>
-                    </li>
-                    <li class="nav-item">
-                        <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#values" type="button">Brand Values</button>
                     </li>
                     <?php if (!$isNew): ?>
                     <li class="nav-item">
@@ -233,120 +230,226 @@
 
                         <!-- TAB: SCANNER -->
                         <div class="tab-pane fade" id="scanner">
-                            <h5 class="mb-3 text-secondary">Scanner Configuration</h5>
+                            <h5 class="mb-3 text-secondary">Scanning Engine Configuration</h5>
                             
-                            <div class="mb-3">
-                                <div class="input-group">
-                                    <input type="text" class="form-control" name="cookie_selector" id="cookie_selector_input" value="<?= htmlspecialchars($site['cookie_selector'] ?? '') ?>" placeholder="e.g. #accept-cookies-btn">
-                                    <button class="btn btn-outline-secondary" type="button" id="btnDetectCookie">
-                                        <i class="bi bi-magic"></i> Detect
-                                    </button>
-                                </div>
-                                <div class="form-text">CSS selector for the "Accept" button.</div>
-                                <div id="detectStatus" class="small mt-1"></div>
-                                
-                                <?php if (!empty($site['detected_cookie_platform'])): ?>
-                                    <div class="alert alert-info d-flex align-items-center mt-2 py-2">
-                                        <i class="bi bi-robot me-2 fs-4"></i>
-                                        <div class="flex-grow-1 small">
-                                            <strong>Auto-Detected:</strong> <?= htmlspecialchars($site['detected_cookie_platform']) ?>
-                                            <div class="text-muted">Selector: <code><?= htmlspecialchars($site['detected_cookie_selector'] ?? 'N/A') ?></code></div>
-                                        </div>
-                                        <?php if (!empty($site['detected_cookie_selector']) && ($site['cookie_selector'] ?? '') !== $site['detected_cookie_selector']): ?>
-                                            <button type="button" class="btn btn-sm btn-primary" onclick="document.getElementById('cookie_selector_input').value = '<?= htmlspecialchars($site['detected_cookie_selector']) ?>';">
-                                                Use This
-                                            </button>
-                                        <?php endif; ?>
-                                    </div>
-                                <?php endif; ?>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Cookie Strategy</label>
-                                <select name="cookie_strategy" class="form-select">
-                                    <option value="default" <?= ($site['cookie_strategy'] ?? 'default') === 'default' ? 'selected' : '' ?>>Default (Click + Safety Hide)</option>
-                                    <option value="hide" <?= ($site['cookie_strategy'] ?? '') === 'hide' ? 'selected' : '' ?>>Force Hide (CSS injection only)</option>
-                                    <option value="none" <?= ($site['cookie_strategy'] ?? '') === 'none' ? 'selected' : '' ?>>None (Leave visible)</option>
-                                </select>
-                                <div class="form-text">How the scanner should handle cookie banners.</div>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Extra CSS (Hide Elements)</label>
-                                <textarea class="form-control font-monospace" name="extra_css" rows="4" placeholder="#cookie-banner { display: none !important; }"><?= htmlspecialchars($site['extra_css'] ?? '') ?></textarea>
-                            </div>
-                        </div>
-
-                        <!-- TAB: STATEMENT -->
-                        <div class="tab-pane fade" id="statement">
-                            <h5 class="mb-3 text-secondary">Accessibility Statement Defaults</h5>
-                            <div class="mb-3">
-                                <label class="form-label">Organisation Name</label>
-                                <input type="text" class="form-control" name="org_name" value="<?= htmlspecialchars($site['org_name'] ?? '') ?>">
-                            </div>
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Status Contact Email</label>
-                                    <input type="email" class="form-control" name="statement_contact_email" value="<?= htmlspecialchars($site['statement_contact_email'] ?? '') ?>">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Status Contact Phone</label>
-                                    <input type="text" class="form-control" name="statement_contact_phone" value="<?= htmlspecialchars($site['statement_contact_phone'] ?? '') ?>">
-                                </div>
-                                <div class="col-md-6">
-                                     <label class="form-label">Response Time (Days)</label>
-                                     <input type="text" class="form-control" name="statement_response_days" value="<?= htmlspecialchars($site['statement_response_days'] ?? '') ?>">
-                                </div>
-                                <div class="col-md-6">
-                                     <label class="form-label">Planned Fix Date</label>
-                                     <input type="text" class="form-control" name="statement_fix_date" value="<?= htmlspecialchars($site['statement_fix_date'] ?? '') ?>">
-                                </div>
-                                <div class="col-12">
-                                     <label class="form-label">Feedback Contact (Dept/Role)</label>
-                                     <input type="text" class="form-control" name="statement_feedback_contact" value="<?= htmlspecialchars($site['statement_feedback_contact'] ?? '') ?>">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- TAB: VALUES -->
-                        <div class="tab-pane fade" id="values">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h5 class="mb-0 text-secondary">Brand Values Dictionary</h5>
-                                <div class="d-flex gap-2">
-                                    <input type="file" id="importValuesFile" accept=".json" style="display:none;" onchange="window.importDictionary(this.files[0])">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('importValuesFile').click()">
-                                        <i class="bi bi-download me-1"></i> Import JSON
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.exportDictionary()">
-                                        <i class="bi bi-upload me-1"></i> Export JSON
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addValueModal">
-                                        <i class="bi bi-plus-circle me-1"></i> Add New Value
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="alert alert-info small mb-3">
-                                Define your brand's core values. The custom scanning engine will analyze your content's resonance against these values.
-                            </div>
-
                             <div class="card bg-light border-0 mb-4">
-                                <div class="card-body py-2">
-                                    <div class="form-check form-switch mb-0">
-                                        <input class="form-check-input" type="checkbox" name="values_thesaurus" id="values_thesaurus" value="1" <?= ($site['values_thesaurus'] ?? 0) ? 'checked' : '' ?>>
-                                        <label class="form-check-label small fw-bold" for="values_thesaurus">
-                                            Enable Thesaurus Expansion for "Keywords & Phrases"
-                                        </label>
-                                        <div class="form-text mt-0" style="font-size: 0.7rem;">
-                                            Automatically detect synonyms of your defined terms to catch a broader range of brand-aligned language.
+                                <div class="card-body py-3">
+                                    <h6 class="fw-bold mb-3">Enabled Engines</h6>
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input engine-toggle" type="checkbox" id="engines_static" name="engines_static" value="1" data-target="accordion-static-container" <?= !isset($site['engines_static']) || $site['engines_static'] ? 'checked' : '' ?>>
+                                                <label class="form-check-label fw-bold" for="engines_static">Static Accessibility</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input engine-toggle" type="checkbox" id="engines_heuristics" name="engines_heuristics" value="1" data-target="accordion-heuristics-container" <?= !isset($site['engines_heuristics']) || $site['engines_heuristics'] ? 'checked' : '' ?>>
+                                                <label class="form-check-label fw-bold" for="engines_heuristics">Heuristics Engine</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input engine-toggle" type="checkbox" id="engines_lighthouse" name="engines_lighthouse" value="1" data-target="accordion-lighthouse-container" <?= !isset($site['engines_lighthouse']) || $site['engines_lighthouse'] ? 'checked' : '' ?>>
+                                                <label class="form-check-label fw-bold" for="engines_lighthouse">Lighthouse Metrics</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input engine-toggle" type="checkbox" id="engines_metadata" name="engines_metadata" value="1" data-target="accordion-metadata-container" <?= !isset($site['engines_metadata']) || $site['engines_metadata'] ? 'checked' : '' ?>>
+                                                <label class="form-check-label fw-bold" for="engines_metadata">Metadata Insights</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input engine-toggle" type="checkbox" id="engines_content" name="engines_content" value="1" data-target="accordion-content-container" <?= !isset($site['engines_content']) || $site['engines_content'] ? 'checked' : '' ?>>
+                                                <label class="form-check-label fw-bold" for="engines_content">Content Complexity</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input engine-toggle" type="checkbox" id="values_enabled" name="values_enabled" value="1" data-target="accordion-values-container" <?= !isset($site['values_enabled']) || $site['values_enabled'] ? 'checked' : '' ?>>
+                                                <label class="form-check-label fw-bold" for="values_enabled">Brand Values</label>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                            
-                            <div id="valuesListContainer">
-                                <!-- Dynamic Values List -->
-                                <div id="valuesList" class="row g-3"></div>
-                            </div>
 
-                            <input type="hidden" name="values_dictionary" id="values_dictionary_hidden" value="<?= htmlspecialchars($site['values_dictionary'] ?? "{}") ?>">
+                            <div class="accordion mb-3" id="scannerAccordion">
+                                <!-- Generic / Cookie Settings -->
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#accordion-generic">
+                                            Generic Configuration (Cookies)
+                                        </button>
+                                    </h2>
+                                    <div id="accordion-generic" class="accordion-collapse collapse show" data-bs-parent="#scannerAccordion">
+                                        <div class="accordion-body">
+                                            <div class="mb-3">
+                                                <div class="input-group">
+                                                    <input type="text" class="form-control" name="cookie_selector" id="cookie_selector_input" value="<?= htmlspecialchars($site['cookie_selector'] ?? '') ?>" placeholder="e.g. #accept-cookies-btn">
+                                                    <button class="btn btn-outline-secondary" type="button" id="btnDetectCookie">
+                                                        <i class="bi bi-magic"></i> Detect
+                                                    </button>
+                                                </div>
+                                                <div class="form-text">CSS selector for the "Accept" button.</div>
+                                                <div id="detectStatus" class="small mt-1"></div>
+                                                
+                                                <?php if (!empty($site['detected_cookie_platform'])): ?>
+                                                    <div class="alert alert-info d-flex align-items-center mt-2 py-2">
+                                                        <i class="bi bi-robot me-2 fs-4"></i>
+                                                        <div class="flex-grow-1 small">
+                                                            <strong>Auto-Detected:</strong> <?= htmlspecialchars($site['detected_cookie_platform']) ?>
+                                                            <div class="text-muted">Selector: <code><?= htmlspecialchars($site['detected_cookie_selector'] ?? 'N/A') ?></code></div>
+                                                        </div>
+                                                        <?php if (!empty($site['detected_cookie_selector']) && ($site['cookie_selector'] ?? '') !== $site['detected_cookie_selector']): ?>
+                                                            <button type="button" class="btn btn-sm btn-primary" onclick="document.getElementById('cookie_selector_input').value = '<?= htmlspecialchars($site['detected_cookie_selector']) ?>';">
+                                                                Use This
+                                                            </button>
+                                                        <?php endif; ?>
+                                                    </div>
+                                                <?php endif; ?>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Cookie Strategy</label>
+                                                <select name="cookie_strategy" class="form-select">
+                                                    <option value="default" <?= ($site['cookie_strategy'] ?? 'default') === 'default' ? 'selected' : '' ?>>Default (Click + Safety Hide)</option>
+                                                    <option value="hide" <?= ($site['cookie_strategy'] ?? '') === 'hide' ? 'selected' : '' ?>>Force Hide (CSS injection only)</option>
+                                                    <option value="none" <?= ($site['cookie_strategy'] ?? '') === 'none' ? 'selected' : '' ?>>None (Leave visible)</option>
+                                                </select>
+                                                <div class="form-text">How the scanner should handle cookie banners.</div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Extra CSS (Hide Elements)</label>
+                                                <textarea class="form-control font-monospace" name="extra_css" rows="4" placeholder="#cookie-banner { display: none !important; }"><?= htmlspecialchars($site['extra_css'] ?? '') ?></textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Static -->
+                                <div class="accordion-item" id="accordion-static-container">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#accordion-static">
+                                            Static Accessibility (Axe-Core) <span class="badge bg-secondary ms-2 fw-normal" style="font-size: 0.7em;">No config required</span>
+                                        </button>
+                                    </h2>
+                                    <div id="accordion-static" class="accordion-collapse collapse" data-bs-parent="#scannerAccordion">
+                                        <div class="accordion-body text-muted small">
+                                            There is no additional configuration required for this engine. It will run automatically when enabled.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Heuristics -->
+                                <div class="accordion-item" id="accordion-heuristics-container">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#accordion-heuristics">
+                                            Heuristics Engine <span class="badge bg-secondary ms-2 fw-normal" style="font-size: 0.7em;">No config required</span>
+                                        </button>
+                                    </h2>
+                                    <div id="accordion-heuristics" class="accordion-collapse collapse" data-bs-parent="#scannerAccordion">
+                                        <div class="accordion-body text-muted small">
+                                            There is no additional configuration required for this engine. It will run automatically when enabled.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Lighthouse -->
+                                <div class="accordion-item" id="accordion-lighthouse-container">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#accordion-lighthouse">
+                                            Lighthouse Quality Metrics <span class="badge bg-secondary ms-2 fw-normal" style="font-size: 0.7em;">No config required</span>
+                                        </button>
+                                    </h2>
+                                    <div id="accordion-lighthouse" class="accordion-collapse collapse" data-bs-parent="#scannerAccordion">
+                                        <div class="accordion-body text-muted small">
+                                            There is no additional configuration required for this engine. It will run automatically when enabled.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Metadata -->
+                                <div class="accordion-item" id="accordion-metadata-container">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#accordion-metadata">
+                                            Metadata Insights <span class="badge bg-secondary ms-2 fw-normal" style="font-size: 0.7em;">No config required</span>
+                                        </button>
+                                    </h2>
+                                    <div id="accordion-metadata" class="accordion-collapse collapse" data-bs-parent="#scannerAccordion">
+                                        <div class="accordion-body text-muted small">
+                                            There is no additional configuration required for this engine. It will run automatically when enabled.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Content -->
+                                <div class="accordion-item" id="accordion-content-container">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#accordion-content">
+                                            Content Complexity <span class="badge bg-secondary ms-2 fw-normal" style="font-size: 0.7em;">No config required</span>
+                                        </button>
+                                    </h2>
+                                    <div id="accordion-content" class="accordion-collapse collapse" data-bs-parent="#scannerAccordion">
+                                        <div class="accordion-body text-muted small">
+                                            There is no additional configuration required for this engine. It will run automatically when enabled.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Brand Values -->
+                                <div class="accordion-item" id="accordion-values-container">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#accordion-values">
+                                            Brand Values
+                                        </button>
+                                    </h2>
+                                    <div id="accordion-values" class="accordion-collapse collapse" data-bs-parent="#scannerAccordion">
+                                        <div class="accordion-body">
+                                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                                <h6 class="mb-0 fw-bold">Brand Values Dictionary</h6>
+                                                <div class="d-flex gap-2">
+                                                    <input type="file" id="importValuesFile" accept=".json" style="display:none;" onchange="window.importDictionary(this.files[0])">
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('importValuesFile').click()">
+                                                        <i class="bi bi-download me-1"></i> Import JSON
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.exportDictionary()">
+                                                        <i class="bi bi-upload me-1"></i> Export JSON
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addValueModal">
+                                                        <i class="bi bi-plus-circle me-1"></i> Add New Value
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="alert alert-info small mb-3">
+                                                Define your brand's core values. The custom scanning engine will analyze your content's resonance against these values.
+                                            </div>
+
+                                            <div class="card bg-light border-0 mb-4">
+                                                <div class="card-body py-2">
+                                                    <div class="form-check form-switch mb-0">
+                                                        <input class="form-check-input" type="checkbox" name="values_thesaurus" id="values_thesaurus" value="1" <?= ($site['values_thesaurus'] ?? 0) ? 'checked' : '' ?>>
+                                                        <label class="form-check-label small fw-bold" for="values_thesaurus">
+                                                            Enable Thesaurus Expansion for "Keywords & Phrases"
+                                                        </label>
+                                                        <div class="form-text mt-0" style="font-size: 0.7rem;">
+                                                            Automatically detect synonyms of your defined terms to catch a broader range of brand-aligned language.
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div id="valuesListContainer">
+                                                <!-- Dynamic Values List -->
+                                                <div id="valuesList" class="row g-3"></div>
+                                            </div>
+
+                                            <input type="hidden" name="values_dictionary" id="values_dictionary_hidden" value="<?= htmlspecialchars($site['values_dictionary'] ?? "{}") ?>">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- TAB: STORAGE -->
@@ -927,6 +1030,27 @@
     function syncHidden() {
         valuesHidden.value = JSON.stringify(dictionary, null, 2);
     }
+
+    // Engine Toggles Logic
+    document.querySelectorAll('.engine-toggle').forEach(toggle => {
+        toggle.addEventListener('change', function() {
+            const targetId = this.getAttribute('data-target');
+            const targetEl = document.getElementById(targetId);
+            if (targetEl) {
+                if (this.checked) {
+                    targetEl.classList.remove('opacity-50');
+                    targetEl.style.pointerEvents = 'auto';
+                    targetEl.querySelectorAll('input, select, textarea, button').forEach(el => el.disabled = false);
+                } else {
+                    targetEl.classList.add('opacity-50');
+                    targetEl.style.pointerEvents = 'none';
+                    targetEl.querySelectorAll('input, select, textarea, button').forEach(el => el.disabled = true);
+                }
+            }
+        });
+        // trigger on load
+        toggle.dispatchEvent(new Event('change'));
+    });
 
         // Initialize UI
         renderValues();

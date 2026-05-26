@@ -300,6 +300,14 @@ async function processNextJob(includeBestPractices, scanDelay) {
                     cookieStrategy: (journey.cookie_strategy && journey.cookie_strategy !== 'default') ? journey.cookie_strategy : (journey.site_cookie_strategy || 'default'),
                     valuesDictionary: parsedDict,
                     valuesThesaurus: !!journey.values_thesaurus,
+                    engines: {
+                        static: journey.engines_static !== undefined ? !!journey.engines_static : true,
+                        metadata: journey.engines_metadata !== undefined ? !!journey.engines_metadata : true,
+                        content: journey.engines_content !== undefined ? !!journey.engines_content : true,
+                        heuristics: journey.engines_heuristics !== undefined ? !!journey.engines_heuristics : true,
+                        lighthouse: journey.engines_lighthouse !== undefined ? !!journey.engines_lighthouse : true,
+                        values: journey.values_enabled !== undefined ? !!journey.values_enabled : true
+                    },
                     browser: sharedBrowser,
                     scanDelay: scanDelay,
                     onCookieDetected: async (platform, selector) => {
@@ -323,6 +331,14 @@ async function processNextJob(includeBestPractices, scanDelay) {
                     cookieStrategy: page.cookie_strategy,
                     valuesDictionary: parsedDict,
                     valuesThesaurus: !!page.values_thesaurus,
+                    engines: {
+                        static: page.engines_static !== undefined ? !!page.engines_static : true,
+                        metadata: page.engines_metadata !== undefined ? !!page.engines_metadata : true,
+                        content: page.engines_content !== undefined ? !!page.engines_content : true,
+                        heuristics: page.engines_heuristics !== undefined ? !!page.engines_heuristics : true,
+                        lighthouse: page.engines_lighthouse !== undefined ? !!page.engines_lighthouse : true,
+                        values: page.values_enabled !== undefined ? !!page.values_enabled : true
+                    },
                     browser: sharedBrowser,
                     scanDelay: scanDelay,
                     forcePassive: !!page.force_passive,

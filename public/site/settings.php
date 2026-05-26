@@ -43,9 +43,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         $target_version = $_POST['target_version'] ?? '2.2';
         $target_level = $_POST['target_level'] ?? 'AA';
+        $target_level = $_POST['target_level'] ?? 'AA';
 
-        // Values engine settings (always enabled if dictionary is managed)
-        $values_enabled = 1;
+        // Engines toggles
+        $engines_static = isset($_POST['engines_static']) ? 1 : 0;
+        $engines_metadata = isset($_POST['engines_metadata']) ? 1 : 0;
+        $engines_content = isset($_POST['engines_content']) ? 1 : 0;
+        $engines_heuristics = isset($_POST['engines_heuristics']) ? 1 : 0;
+        $engines_lighthouse = isset($_POST['engines_lighthouse']) ? 1 : 0;
+
+        // Values engine settings
+        $values_enabled = isset($_POST['values_enabled']) ? 1 : 0;
         $values_thesaurus = isset($_POST['values_thesaurus']) ? 1 : 0;
         $values_dictionary = !empty($_POST['values_dictionary']) ? $_POST['values_dictionary'] : null;
         if ($values_dictionary) {
@@ -65,6 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 cookie_selector = ?, cookie_strategy = ?, extra_css = ?,
                 discovery_mode = ?, max_pages = ?, crawl_throttle = ?, run_crawl_on_import = ?,
                 target_version = ?, target_level = ?,
+                engines_static = ?, engines_metadata = ?, engines_content = ?, engines_heuristics = ?, engines_lighthouse = ?,
                 values_enabled = ?, values_dictionary = ?, values_thesaurus = ?
                 WHERE id = ?";
                 
@@ -76,6 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $cookie_selector, $cookie_strategy, $extra_css,
             $discovery_mode, $max_pages, $crawl_throttle, $run_crawl_on_import,
             $target_version, $target_level,
+            $engines_static, $engines_metadata, $engines_content, $engines_heuristics, $engines_lighthouse,
             $values_enabled, $values_dictionary, $values_thesaurus,
             $id
         ]);

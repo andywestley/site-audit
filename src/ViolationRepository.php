@@ -181,6 +181,19 @@ class ViolationRepository {
     }
 
     private function getEngineViolations(int $siteId, string $engine, $wcagFilter, string $sort, string $dir): array {
+        $stmtSite = $this->pdo->prepare("SELECT engines_static, engines_heuristics, engines_metadata, engines_content, engines_lighthouse, values_enabled FROM sites WHERE id = ?");
+        $stmtSite->execute([$siteId]);
+        $siteConfig = $stmtSite->fetch(PDO::FETCH_ASSOC) ?: [];
+
+        switch ($engine) {
+            case 'static': if (($siteConfig['engines_static'] ?? 1) == 0) return []; break;
+            case 'journey': break; // Journey respects site config per page
+            case 'heuristic': if (($siteConfig['engines_heuristics'] ?? 1) == 0) return []; break;
+            case 'insights': if (($siteConfig['engines_lighthouse'] ?? 1) == 0) return []; break;
+            case 'metadata': if (($siteConfig['engines_metadata'] ?? 1) == 0) return []; break;
+            case 'content': if (($siteConfig['engines_content'] ?? 1) == 0) return []; break;
+        }
+
         $params = [$siteId];
         $filterClause = "";
         
@@ -284,7 +297,8 @@ class ViolationRepository {
                 SELECT i.code, i.message, i.type, i.wcag_criteria, 'static' as source_engine, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND i.source_type IN ('static', 'axe') AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
+                JOIN sites s ON p.site_id = s.id
+                WHERE p.site_id = ? AND IFNULL(s.engines_static, 1) = 1 AND i.source_type IN ('static', 'axe') AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
                 
                 UNION ALL
                 
@@ -300,7 +314,8 @@ class ViolationRepository {
                 SELECT i.code, i.message, i.type, i.wcag_criteria, 'heuristic' as source_engine, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%' AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
+                JOIN sites s ON p.site_id = s.id
+                WHERE p.site_id = ? AND IFNULL(s.engines_heuristics, 1) = 1 AND i.source_type = 'heuristic' AND p.url NOT LIKE 'JOURNEY:%' AND i.code NOT LIKE 'BP.%' AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
 
                 UNION ALL
 
@@ -308,7 +323,8 @@ class ViolationRepository {
                 SELECT i.code, i.message, i.type, i.wcag_criteria, 'insights' as source_engine, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND (i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse')) AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
+                JOIN sites s ON p.site_id = s.id
+                WHERE p.site_id = ? AND IFNULL(s.engines_lighthouse, 1) = 1 AND (i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse')) AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
 
                 UNION ALL
 
@@ -316,7 +332,8 @@ class ViolationRepository {
                 SELECT i.code, i.message, i.type, i.wcag_criteria, 'metadata' as source_engine, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND i.source_type = 'metadata' AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
+                JOIN sites s ON p.site_id = s.id
+                WHERE p.site_id = ? AND IFNULL(s.engines_metadata, 1) = 1 AND i.source_type = 'metadata' AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
 
                 UNION ALL
 
@@ -324,7 +341,8 @@ class ViolationRepository {
                 SELECT i.code, i.message, i.type, i.wcag_criteria, 'content' as source_engine, i.page_id
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
-                WHERE p.site_id = ? AND i.source_type = 'content' AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
+                JOIN sites s ON p.site_id = s.id
+                WHERE p.site_id = ? AND IFNULL(s.engines_content, 1) = 1 AND i.source_type = 'content' AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
             ) as combined
             WHERE 1=1 $filterClause
             GROUP BY code, message, type, wcag_criteria

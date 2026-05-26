@@ -231,24 +231,33 @@ class Scanner {
                 }
 
                 // --- AXE SCAN (Static) ---
-                log("[SixCore] Analysis 1/6: Static accessibility (Axe Core)...");
-                const axeIssues = await StaticScanner.run(page, options);
-                log(`[SixCore] Static accessibility Complete: Found ${axeIssues.length} violations.`);
+                let axeIssues = [];
+                if (options.engines?.static !== false) {
+                    log("[SixCore] Analysis 1/6: Static accessibility (Axe Core)...");
+                    axeIssues = await StaticScanner.run(page, options);
+                    log(`[SixCore] Static accessibility Complete: Found ${axeIssues.length} violations.`);
+                } else {
+                    log("[SixCore] Analysis 1/6: Static accessibility (Axe Core) skipped by configuration.");
+                }
 
                 let heuristicIssues = [];
-                try {
-                    log("[SixCore] Analysis 2/6: Heuristic accessibility...");
-                    heuristicIssues = await HeuristicsScanner.run(page, interactionLogs, options);
-                    log(`[SixCore] Heuristic accessibility Complete: Found ${heuristicIssues.length} issues.`);
+                if (options.engines?.heuristics !== false) {
+                    try {
+                        log("[SixCore] Analysis 2/6: Heuristic accessibility...");
+                        heuristicIssues = await HeuristicsScanner.run(page, interactionLogs, options);
+                        log(`[SixCore] Heuristic accessibility Complete: Found ${heuristicIssues.length} issues.`);
 
-                    // Merge any issues caught intermittently during the click workout (e.g. modals that closed)
-                    if (midScanVisualIssues && midScanVisualIssues.length > 0) {
-                        heuristicIssues.push(...midScanVisualIssues);
-                        // Deduplicate based on issue code and selector context
-                        heuristicIssues = heuristicIssues.filter((v, i, a) => a.findIndex(t => t.code === v.code && t.selector === v.selector) === i);
+                        // Merge any issues caught intermittently during the click workout (e.g. modals that closed)
+                        if (midScanVisualIssues && midScanVisualIssues.length > 0) {
+                            heuristicIssues.push(...midScanVisualIssues);
+                            // Deduplicate based on issue code and selector context
+                            heuristicIssues = heuristicIssues.filter((v, i, a) => a.findIndex(t => t.code === v.code && t.selector === v.selector) === i);
+                        }
+                    } catch (heurErr) {
+                        logger.warn(`Heuristic scan failed: ${heurErr.message}`);
                     }
-                } catch (heurErr) {
-                    logger.warn(`Heuristic scan failed: ${heurErr.message}`);
+                } else {
+                    log("[SixCore] Analysis 2/6: Heuristic accessibility skipped by configuration.");
                 }
 
                 // --- VISUAL CAPTURE ---
@@ -258,7 +267,7 @@ class Scanner {
 
                 // --- QUALITY & PERFORMANCE (Lighthouse) ---
                 let lighthouseIssues = [];
-                if (options.includeBestPractices) {
+                if (options.includeBestPractices && options.engines?.lighthouse !== false) {
                     log("[SixCore] Analysis 3/6: Lighthouse insights...");
                     try {
                         lighthouseIssues = await LighthouseScanner.run(page, options);
@@ -267,85 +276,99 @@ class Scanner {
                         log(`[SixCore] Lighthouse insights Failed: ${lhErr.message}`);
                         logger.warn(`Lighthouse failed: ${lhErr.message}`);
                     }
+                } else {
+                    log("[SixCore] Analysis 3/6: Lighthouse insights skipped by configuration.");
                 }
 
                 // --- METADATA SCAN (OG/Social) ---
                 let metadataIssues = [];
                 let metadataResult = { score: 0, data: {} };
-                try {
-                    log("[SixCore] Analysis 4/6: Metadata and social insights...");
-                    const html = await page.content();
-                    metadataResult = await OpenGraphScanner.run(page, html, url);
-                    metadataIssues = metadataResult.issues;
-                    log(`[SixCore] Metadata and social insights Complete: Found ${metadataIssues.length} issues.`);
+                if (options.engines?.metadata !== false) {
+                    try {
+                        log("[SixCore] Analysis 4/6: Metadata and social insights...");
+                        const html = await page.content();
+                        metadataResult = await OpenGraphScanner.run(page, html, url);
+                        metadataIssues = metadataResult.issues;
+                        log(`[SixCore] Metadata and social insights Complete: Found ${metadataIssues.length} issues.`);
 
-                    // Add Metric to issues for index.js extraction
-                    metadataIssues.push({
-                        code: 'METRIC_METADATA',
-                        message: JSON.stringify({
-                            score: metadataResult.score,
-                            data: metadataResult.data
-                        }),
-                        type: 'info',
-                        context: 'Metadata Metric Data',
-                        selector: 'head',
-                        wcag: 'best-practice',
-                        source_type: 'metadata'
-                    });
-                } catch (metaErr) {
-                    logger.warn(`Metadata scan failed: ${metaErr.message}`);
+                        // Add Metric to issues for index.js extraction
+                        metadataIssues.push({
+                            code: 'METRIC_METADATA',
+                            message: JSON.stringify({
+                                score: metadataResult.score,
+                                data: metadataResult.data
+                            }),
+                            type: 'info',
+                            context: 'Metadata Metric Data',
+                            selector: 'head',
+                            wcag: 'best-practice',
+                            source_type: 'metadata'
+                        });
+                    } catch (metaErr) {
+                        logger.warn(`Metadata scan failed: ${metaErr.message}`);
+                    }
+                } else {
+                    log("[SixCore] Analysis 4/6: Metadata and social insights skipped by configuration.");
                 }
 
                 // --- CONTENT COMPLEXITY SCAN (WCAG 3.1) ---
                 let contentIssues = [];
                 let contentMetadata = null;
-                try {
-                    log("[SixCore] Analysis 5/6: Content insights (NLP)...");
-                    const html = await page.content();
-                    const contentResult = await ContentScanner.run(page, url, { ...options, sourceHtml: html });
-                    contentIssues = contentResult.issues;
-                    contentMetadata = contentResult.metadata;
-                    log(`[SixCore] Content insights Complete: Found ${contentIssues.length} insights.`);
+                if (options.engines?.content !== false) {
+                    try {
+                        log("[SixCore] Analysis 5/6: Content insights (NLP)...");
+                        const html = await page.content();
+                        const contentResult = await ContentScanner.run(page, url, { ...options, sourceHtml: html });
+                        contentIssues = contentResult.issues;
+                        contentMetadata = contentResult.metadata;
+                        log(`[SixCore] Content insights Complete: Found ${contentIssues.length} insights.`);
 
-                    if (contentMetadata) {
-                        // Store the metadata so the outer processor can save it to the DB
-                        metadataIssues.push({
-                            code: 'METRIC_CONTENT_COMPLEXITY',
-                            message: JSON.stringify(contentMetadata),
-                            type: 'info',
-                            context: 'Content Complexity Metrics',
-                            selector: 'main',
-                            wcag: 'wcag315',
-                            source_type: 'content'
-                        });
+                        if (contentMetadata) {
+                            // Store the metadata so the outer processor can save it to the DB
+                            metadataIssues.push({
+                                code: 'METRIC_CONTENT_COMPLEXITY',
+                                message: JSON.stringify(contentMetadata),
+                                type: 'info',
+                                context: 'Content Complexity Metrics',
+                                selector: 'main',
+                                wcag: 'wcag315',
+                                source_type: 'content'
+                            });
+                        }
+                    } catch (contentErr) {
+                        logger.warn(`Content Complexity scan failed: ${contentErr.message}`);
                     }
-                } catch (contentErr) {
-                    logger.warn(`Content Complexity scan failed: ${contentErr.message}`);
+                } else {
+                    log("[SixCore] Analysis 5/6: Content insights (NLP) skipped by configuration.");
                 }
 
                 // --- VALUES ENGINE SCAN (7th Engine) ---
                 let valuesIssues = [];
-                try {
-                    log("[SevenCore] Analysis 6/7: Values / Brand adherence...");
-                    const html = await page.content();
-                    const valuesResult = await ValuesScanner.run(page, url, { ...options, sourceHtml: html });
-                    valuesIssues = valuesResult.issues;
-                    log(`[SevenCore] Values insights Complete: Found ${valuesIssues.length} insights.`);
+                if (options.engines?.values !== false) {
+                    try {
+                        log("[SevenCore] Analysis 6/7: Values / Brand adherence...");
+                        const html = await page.content();
+                        const valuesResult = await ValuesScanner.run(page, url, { ...options, sourceHtml: html });
+                        valuesIssues = valuesResult.issues;
+                        log(`[SevenCore] Values insights Complete: Found ${valuesIssues.length} insights.`);
 
-                    // Only push metric if valuesDictionary was actually present and scanned
-                    if (valuesResult.metadata && valuesResult.metadata.values_metrics && options.valuesDictionary && Object.keys(options.valuesDictionary).length > 0) {
-                        metadataIssues.push({
-                            code: 'METRIC_VALUES_ADHERENCE',
-                            message: valuesResult.metadata.values_metrics,
-                            type: 'info',
-                            context: 'Values Metric Data',
-                            selector: 'main',
-                            wcag: 'best-practice',
-                            source_type: 'values'
-                        });
+                        // Only push metric if valuesDictionary was actually present and scanned
+                        if (valuesResult.metadata && valuesResult.metadata.values_metrics && options.valuesDictionary && Object.keys(options.valuesDictionary).length > 0) {
+                            metadataIssues.push({
+                                code: 'METRIC_VALUES_ADHERENCE',
+                                message: valuesResult.metadata.values_metrics,
+                                type: 'info',
+                                context: 'Values Metric Data',
+                                selector: 'main',
+                                wcag: 'best-practice',
+                                source_type: 'values'
+                            });
+                        }
+                    } catch (valuesErr) {
+                        logger.warn(`Values scan failed: ${valuesErr.message}`);
                     }
-                } catch (valuesErr) {
-                    logger.warn(`Values scan failed: ${valuesErr.message}`);
+                } else {
+                    log("[SevenCore] Analysis 6/7: Values / Brand adherence skipped by configuration.");
                 }
 
                 // --- MERGE RESULTS ---
