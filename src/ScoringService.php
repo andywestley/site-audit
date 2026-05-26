@@ -52,13 +52,13 @@ class ScoringService {
         $iScore = $insightStats['score'] ?? null;
         $vScore = $valuesStats['score'] ?? null;
         
-        $hasStatic = ($staticStats['total_pages'] ?? 0) > 0 || $sScore !== null;
-        $hasHeuristic = ($heuristicStats['total_pages'] ?? 0) > 0 || $hScore !== null;
-        $hasJourneys = ($journeyStats['total_pages'] ?? 0) > 0 || $jScore !== null;
-        $hasMetadata = ($metadataStats['total_pages'] ?? 0) > 0 || $mScore !== null;
-        $hasContent = ($contentStats['total_pages'] ?? 0) > 0 || $cScore !== null;
-        $hasInsights = ($insightStats['total_pages'] ?? 0) > 0 || $iScore !== null;
-        $hasValues = !empty($valuesStats) && isset($valuesStats['score']) && ($valuesStats['score'] !== null);
+        $hasStatic = ($staticStats['total_pages'] ?? 0) > 0;
+        $hasHeuristic = ($heuristicStats['total_pages'] ?? 0) > 0;
+        $hasJourneys = ($journeyStats['total_pages'] ?? 0) > 0;
+        $hasMetadata = ($metadataStats['total_pages'] ?? 0) > 0;
+        $hasContent = ($contentStats['total_pages'] ?? 0) > 0;
+        $hasInsights = ($insightStats['total_pages'] ?? 0) > 0;
+        $hasValues = !empty($valuesStats) && ($valuesStats['total_matches'] ?? 0) > 0;
         
         // Mode Determination
         if (!$hasStatic && !$hasHeuristic && !$hasJourneys && !$hasMetadata && !$hasContent && !$hasInsights && !$hasValues) {
