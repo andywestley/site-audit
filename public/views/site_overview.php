@@ -103,7 +103,10 @@
                                         <?= $totalPages ?> Pages / <?= $journeySnapshot['total_pages'] ?? 0 ?> Journeys
                                     </td>
                                     <td class="text-center pe-4 py-3">
-                                        <span class="badge bg-info" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#compositeScoreModal">SevenCore Omni-Score</span>
+                                        <div class="d-flex flex-column align-items-center">
+                                            <div class="h3 mb-0 fw-bold text-primary" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#compositeScoreModal"><?= $dashUnified ?? 0 ?></div>
+                                            <span class="badge bg-info mt-1" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#compositeScoreModal">Audit summary score</span>
+                                        </div>
                                     </td>
                                 </tr>
                             </tfoot>
@@ -246,6 +249,7 @@
                             </div>
                         <?php endforeach; ?>
 
+                        <?php if (($site['values_enabled'] ?? 1) == 1): ?>
                         <div class="d-flex justify-content-between mb-1 pt-2 border-top">
                             <span class="text-pink fw-bold"><i class="bi bi-heart-fill me-1"></i> Brand Resonance</span>
                             <span class="fw-bold"><?= $valuesStats['resonance'] ?? 0 ?>%</span>
@@ -253,6 +257,7 @@
                         <p class="text-muted mb-0" style="font-size: 0.75rem;">
                             Overall brand alignment based on keyword dictionary adherence across all scanned pages.
                         </p>
+                        <?php endif; ?>
                     </div>
                     <p class="text-muted mb-0" style="font-size: 0.85rem;">
                         <em>Excellence bonus points are awarded for WCAG AAA compliance and adherence to accessibility best practices.</em>
