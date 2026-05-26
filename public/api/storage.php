@@ -18,7 +18,7 @@ $siteId = $_GET['site_id'] ?? null;
 $screenshotDir = realpath(__DIR__ . '/../data/screenshots');
 
 function getDirSize($path) {
-    if (!is_dir($path)) return 0;
+    if (!is_dir($path)) return ['size' => 0, 'count' => 0];
     $size = 0;
     $count = 0;
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path)) as $file) {
@@ -107,7 +107,10 @@ if ($action === 'stats') {
     }
 
     $free = disk_free_space($screenshotDir);
+    if ($free === false) $free = 0;
+    
     $total = disk_total_space($screenshotDir);
+    if ($total === false || $total == 0) $total = 1; // Prevent division by zero
 
     header('Content-Type: application/json');
     echo json_encode([
