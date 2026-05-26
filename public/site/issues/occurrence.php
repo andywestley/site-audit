@@ -18,7 +18,44 @@ if (!$page) die("Page not found");
 
 $issues = $repo->getIssueInstances($page_id, $code);
 if (count($issues) === 0) {
-    header("Location: $backUrl");
+    $otherPages = $repo->getPagesWithViolation((int)$site['id'], $code, true);
+    $view = $_GET['lens'] ?? 'issues';
+    
+    if (count($otherPages) > 0) {
+        $redirectUrl = "/site/" . $site['id'] . "/" . $view . "/" . urlencode($code) . "/";
+        $message = "There are no longer any instances of this issue on this page, but it still exists on other pages.";
+    } else {
+        $redirectUrl = "/site/" . $site['id'] . "/" . $view . "/";
+        $message = "Great news! There are no longer any instances of this issue anywhere on the site.";
+    }
+
+    require_once __DIR__ . '/../../includes/header.php';
+    require __DIR__ . '/../../views/section_header.php';
+    ?>
+    <div class="container mt-5 text-center">
+        <div class="card shadow-sm border-0 mx-auto" style="max-width: 600px;">
+            <div class="card-body py-5">
+                <i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>
+                <h3 class="mt-4 mb-3">Issue Addressed</h3>
+                <p class="lead text-muted"><?= htmlspecialchars($message) ?></p>
+                <p class="small text-muted mb-4">Redirecting you in <span id="countdown">5</span> seconds...</p>
+                <a href="<?= htmlspecialchars($redirectUrl) ?>" class="btn btn-primary px-4">Continue Now</a>
+            </div>
+        </div>
+    </div>
+    <script>
+        let count = 5;
+        const timer = setInterval(() => {
+            count--;
+            document.getElementById('countdown').innerText = count;
+            if (count <= 0) {
+                clearInterval(timer);
+                window.location.href = "<?= addslashes($redirectUrl) ?>";
+            }
+        }, 1000);
+    </script>
+    <?php
+    require_once __DIR__ . '/../../includes/footer.php';
     exit;
 }
 
