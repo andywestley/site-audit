@@ -240,8 +240,6 @@ class ValuesScanner {
                         context += "|||" + JSON.stringify(msg.boundingBox);
                     }
 
-                    const isExpanded = msg.data && msg.data.isExpanded;
-                    const primaryTerm = (msg.data && msg.data.primaryTerm) || definition || 'Value';
 
                     issues.push({
                         code: 'brand-value-' + category.toLowerCase().replace(/\s+/g, '-'),
