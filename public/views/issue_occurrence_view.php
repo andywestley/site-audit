@@ -237,6 +237,13 @@ $references = $remData['references'] ?? [];
                     <a href="#instance-<?= $idx ?>" class="list-group-item list-group-item-action py-2">
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="fw-bold small">Instance #<?= $idx + 1 ?></span>
+                            <?php if (($iss['source_type'] ?? '') === 'values'): ?>
+                                <?php if (($iss['type'] ?? '') === 'recommendation'): ?>
+                                    <span class="badge bg-info text-dark ms-2">Synonym/Upgrade</span>
+                                <?php else: ?>
+                                    <span class="badge bg-success ms-2">Keyword Match</span>
+                                <?php endif; ?>
+                            <?php endif; ?>
                             <?php if (!empty($iss['line_number'])): ?>
                                 <span class="badge bg-light text-dark border">Line <?= (int)$iss['line_number'] ?></span>
                             <?php endif; ?>
@@ -257,6 +264,13 @@ $references = $remData['references'] ?? [];
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <div>
                     <h3 class="mb-0 d-inline-block h5">Instance #<?= $index + 1 ?></h3>
+                    <?php if (($issue['source_type'] ?? '') === 'values'): ?>
+                        <?php if (($issue['type'] ?? '') === 'recommendation'): ?>
+                            <span class="badge bg-info text-dark ms-2 align-top">Synonym/Upgrade</span>
+                        <?php else: ?>
+                            <span class="badge bg-success ms-2 align-top">Keyword Match</span>
+                        <?php endif; ?>
+                    <?php endif; ?>
                     <?php 
                     $mHash = $issue['match_hash'] ?? '';
                     if (empty($mHash)) {
