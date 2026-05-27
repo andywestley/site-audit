@@ -18,7 +18,7 @@ $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 25;
 $currentPage = isset($_GET['page']) ? (int)$_GET['page'] : 1;
 $filter = $_GET['filter'] ?? 'matches'; // 'matches' or 'gaps'
 
-$stmt = $db->getPdo()->prepare("SELECT id, url, values_metrics FROM pages WHERE site_id = ? AND values_metrics IS NOT NULL");
+$stmt = $db->getPdo()->prepare("SELECT id, url, values_metrics FROM pages WHERE site_id = ?");
 $stmt->execute([$site_id]);
 $pages = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -30,9 +30,8 @@ $matchingPageCount = 0;
 $gapCount = 0;
 
 foreach ($pages as $p) {
-    if (!$p['values_metrics']) continue;
-    $metrics = json_decode($p['values_metrics'], true);
-    if (!is_array($metrics)) continue;
+    $metrics = $p['values_metrics'] ? json_decode($p['values_metrics'], true) : [];
+    if (!is_array($metrics)) $metrics = [];
     
     $m = $metrics[$valueTarget] ?? null;
     
