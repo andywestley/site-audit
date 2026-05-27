@@ -166,16 +166,6 @@ require __DIR__ . '/../../views/section_header.php';
     </div>
 </div>
 
-<div class="row mb-4">
-    <div class="col-12">
-        <?php 
-        $chartTitle = 'Brand Values Resonance Trend';
-        $isScoreChart = true;
-        require __DIR__ . '/../../includes/compliance_history_chart.php'; 
-        ?>
-    </div>
-</div>
-
 <h5 class="mb-3 text-secondary">Site-Wide Brand Values Adherence</h5>
 
 <style>
@@ -276,6 +266,16 @@ require __DIR__ . '/../../views/section_header.php';
                 </tbody>
             </table>
         </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <?php 
+        $chartTitle = 'Brand Values Resonance Trend';
+        $isScoreChart = true;
+        require __DIR__ . '/../../includes/compliance_history_chart.php'; 
+        ?>
     </div>
 </div>
 
