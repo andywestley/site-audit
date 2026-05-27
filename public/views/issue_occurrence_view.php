@@ -268,13 +268,11 @@ $references = $remData['references'] ?? [];
                         $mHash = hash('sha256', $normalizedCode . '|' . ($issue['selector'] ?? '') . '|' . $normalizedContext);
                     }
                     ?>
-                    <?php if (($firstIssue['source_type'] ?? '') !== 'values'): ?>
                     <button type="button" class="btn btn-sm btn-link text-decoration-none ms-2" 
                             data-hash="<?= htmlspecialchars($mHash) ?>"
                             onclick="if (typeof window.Logger !== 'undefined') window.Logger.info('Remediating instance with hash', { hash: this.dataset.hash }); openRemediationModal('<?= $page['site_id'] ?>', '<?= $page['id'] ?>', '<?= addslashes($code) ?>', '<?= addslashes($mHash) ?>', '<?= addslashes($page['url']) ?>', 'instance')">
                         <i class="bi bi-shield-check"></i> Remediate
                     </button>
-                    <?php endif; ?>
                     <?php
                     $promptData = [
                         'url' => $page['url'],

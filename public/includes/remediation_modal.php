@@ -48,10 +48,10 @@
                     <div class="mb-3">
                         <label class="form-label fw-bold">Reason / Category</label>
                         <select class="form-select" name="status" id="rem_status">
-                            <option value="remediated">Remediated (Fixed Offline)</option>
+                            <option value="remediated">Remediated / Content Updated</option>
                             <option value="false_positive">False Positive</option>
-                            <option value="wont_fix">Won't Fix / Accepted Risk</option>
-                            <option value="third_party">Third-Party Issue</option>
+                            <option value="wont_fix">Won't Fix / Strategic Choice / Accepted Risk</option>
+                            <option value="third_party">Third-Party / External Source</option>
                             <option value="misidentified">Misidentified</option>
                         </select>
                     </div>
