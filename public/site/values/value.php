@@ -31,9 +31,9 @@ $matchingPageCount = 0;
 foreach ($pages as $p) {
     if (!$p['values_metrics']) continue;
     $metrics = json_decode($p['values_metrics'], true);
-    if (!is_array($metrics) || !isset($metrics[$valueTarget])) continue;
+    if (!is_array($metrics)) continue;
     
-    $m = $metrics[$valueTarget];
+    $m = $metrics[$valueTarget] ?? null;
     
     // Handle both old flat format (numeric) and new object format
     $score = is_array($m) ? ($m['score'] ?? 0) : (is_numeric($m) ? $m : 0);
