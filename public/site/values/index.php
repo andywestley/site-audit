@@ -49,7 +49,7 @@ $valueAggregates = [];
 
 // Initialize with all values from dictionary to ensure we show 0-match values
 foreach ($dictionary as $valName => $entry) {
-    $valueAggregates[$valName] = ['total_score' => 0, 'count' => 0, 'total_matches' => 0, 'total_occurrences' => 0];
+    $valueAggregates[$valName] = ['total_score' => 0, 'count' => 0, 'total_matches' => 0, 'total_occurrences' => 0, 'total_occurrences_core' => 0, 'total_occurrences_expanded' => 0];
 }
 
 $totalResonatingPages = 0;
@@ -62,13 +62,15 @@ foreach ($pages as $p) {
     $hasResonance = false;
     foreach ($metrics as $valName => $metric) {
         if (!isset($valueAggregates[$valName])) {
-            $valueAggregates[$valName] = ['total_score' => 0, 'count' => 0, 'total_matches' => 0, 'total_occurrences' => 0];
+            $valueAggregates[$valName] = ['total_score' => 0, 'count' => 0, 'total_matches' => 0, 'total_occurrences' => 0, 'total_occurrences_core' => 0, 'total_occurrences_expanded' => 0];
         }
         
         // Handle both old flat format (0) and new object format ({"score": 0, ...})
         $mScore = is_array($metric) ? ($metric['score'] ?? 0) : (is_numeric($metric) ? $metric : 0);
         $mMatches = is_array($metric) ? ($metric['matches'] ?? 0) : 0;
         $mOccurrences = is_array($metric) ? ($metric['occurrences'] ?? 0) : 0;
+        $mOccurrencesCore = is_array($metric) ? ($metric['occurrences_core'] ?? 0) : 0;
+        $mOccurrencesExpanded = is_array($metric) ? ($metric['occurrences_expanded'] ?? 0) : 0;
 
         $valueAggregates[$valName]['total_score'] += $mScore;
         if ($mScore > 0) {
@@ -77,6 +79,8 @@ foreach ($pages as $p) {
         }
         $valueAggregates[$valName]['total_matches'] += $mMatches;
         $valueAggregates[$valName]['total_occurrences'] += $mOccurrences;
+        $valueAggregates[$valName]['total_occurrences_core'] += $mOccurrencesCore;
+        $valueAggregates[$valName]['total_occurrences_expanded'] += $mOccurrencesExpanded;
     }
     if ($hasResonance) $totalResonatingPages++;
 }
@@ -194,7 +198,8 @@ require __DIR__ . '/../../views/section_header.php';
                             </span>
                         </th>
                         <th class="text-center">Pages Matched</th>
-                        <th class="text-center">Total Occurrences</th>
+                        <th class="text-center">Keyword Occurrences</th>
+                        <th class="text-center">Synonym/Upgrade Opportunities</th>
                         <th class="text-end pe-4">Action</th>
                     </tr>
                 </thead>
@@ -249,7 +254,10 @@ require __DIR__ . '/../../views/section_header.php';
                         </td>
                         <td class="text-center"><?= number_format($agg['count']) ?></td>
                         <td class="text-center">
-                            <?= number_format($agg['total_occurrences']) ?>
+                            <?= number_format($agg['total_occurrences_core']) ?>
+                        </td>
+                        <td class="text-center">
+                            <?= number_format($agg['total_occurrences_expanded']) ?>
                             <?php if ($score > 0 && $agg['total_matches'] == 0): ?>
                                 <div class="small text-info mt-1" data-bs-toggle="tooltip" title="Contextual match from related terms (Thesaurus expansion).">
                                     <i class="bi bi-magic me-1"></i> Contextual

@@ -50,7 +50,7 @@ class ValuesScanner {
         
         // Initialize empty metrics map per value so each value shows up with at least 0
         Object.keys(valuesDictionary).forEach(val => {
-            metadata.values_metrics[val] = { score: 0, matches: 0, occurrences: 0 };
+            metadata.values_metrics[val] = { score: 0, matches: 0, occurrences: 0, occurrences_core: 0, occurrences_expanded: 0 };
         });
 
         try {
@@ -104,8 +104,10 @@ class ValuesScanner {
                     const isExpanded = msg.data && msg.data.isExpanded;
                     if (!isExpanded) {
                         categoriesCore[category].add(primaryTerm);
+                        metadata.values_metrics[category].occurrences_core = (metadata.values_metrics[category].occurrences_core || 0) + 1;
                     } else {
                         categoriesExpanded[category].add(primaryTerm);
+                        metadata.values_metrics[category].occurrences_expanded = (metadata.values_metrics[category].occurrences_expanded || 0) + 1;
                     }
                 }
             });
