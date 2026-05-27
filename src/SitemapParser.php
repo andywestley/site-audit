@@ -50,7 +50,9 @@ class SitemapParser {
         $options = [
              "http" => [
                  "method" => "GET",
-                 "header" => "User-Agent: Mozilla/5.0 (compatible; AccessibilityAnalyser/1.0; +https://accessibility.andrewwestley.co.uk/)\r\n"
+                 "header" => "User-Agent: Mozilla/5.0 (compatible; AccessibilityAnalyser/1.0; +https://accessibility.andrewwestley.co.uk/)\r\n" .
+                             "Cache-Control: no-cache, no-store, must-revalidate\r\n" .
+                             "Pragma: no-cache\r\n"
              ]
         ];
         $context = stream_context_create($options);

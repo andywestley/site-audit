@@ -67,18 +67,18 @@ try {
     if ($page_id) {
         // Single Page Scan
         $forcePassive = isset($data['force_passive']) ? (int)$data['force_passive'] : 0;
-        $stmt = $pdo->prepare("UPDATE pages SET status = 'queued', force_passive = ? WHERE id = ?");
+        $stmt = $pdo->prepare("UPDATE pages SET status = 'queued', force_passive = ?, priority = 10 WHERE id = ?");
         $stmt->execute([$forcePassive, $page_id]);
         $message = "Page queued for re-scan" . ($forcePassive ? " (Passive Explorer Forced)" : "") . ".";
     } elseif ($journey_id) {
         // Single Journey Scan
         $pseudoUrl = "JOURNEY:" . $journey_id;
-        $stmt = $pdo->prepare("UPDATE pages SET status = 'queued' WHERE url = ? AND site_id = ?");
+        $stmt = $pdo->prepare("UPDATE pages SET status = 'queued', priority = 10 WHERE url = ? AND site_id = ?");
         $stmt->execute([$pseudoUrl, $site_id]);
         
         // If it doesn't exist in pages table, create it (should exist if journey exists)
         if ($stmt->rowCount() === 0) {
-            $stmt = $pdo->prepare("INSERT INTO pages (site_id, url, status) VALUES (?, ?, 'queued')");
+            $stmt = $pdo->prepare("INSERT INTO pages (site_id, url, status, priority) VALUES (?, ?, 'queued', 10)");
             $stmt->execute([$site_id, $pseudoUrl]);
         }
         $message = "Journey queued for re-scan.";
