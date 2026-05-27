@@ -45,13 +45,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 let dir = 'asc';
                 const currentDir = header.getAttribute('aria-sort');
 
-                if (currentDir) {
-                    // Toggle
-                    dir = currentDir === 'ascending' ? 'desc' : 'asc';
+                if (currentDir === 'ascending') {
+                    dir = 'desc';
+                } else if (currentDir === 'descending') {
+                    dir = 'none';
                 } else {
-                    // Initial Sort Defaults
-                    if (type === 'numeric') dir = 'desc';
-                    else dir = 'asc';
+                    dir = type === 'numeric' ? 'desc' : 'asc';
                 }
 
                 // Reset other headers
@@ -59,11 +58,24 @@ document.addEventListener('DOMContentLoaded', function () {
                     h.removeAttribute('aria-sort');
                 });
 
-                // Set current header state
-                header.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending');
+                if (dir === 'none') {
+                    header.removeAttribute('aria-sort');
+                } else {
+                    header.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending');
+                }
+
+                // Ensure original index is stored
+                rows.forEach((row, idx) => {
+                    if (row.dataset.originalIndex === undefined) {
+                        row.dataset.originalIndex = idx;
+                    }
+                });
 
                 // Sort Rows
                 rows.sort((a, b) => {
+                    if (dir === 'none') {
+                        return parseInt(a.dataset.originalIndex) - parseInt(b.dataset.originalIndex);
+                    }
                     const aCell = a.children[index];
                     const bCell = b.children[index];
 
