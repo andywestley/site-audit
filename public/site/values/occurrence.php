@@ -122,11 +122,20 @@ require __DIR__ . '/../../views/section_header.php';
                 <div class="text-muted small text-uppercase fw-bold mb-1">Resonance match</div>
                 <div class="h6 mb-0">
                     <i class="bi bi-heart-fill text-pink me-2"></i>
-                    <?php if (!empty($issues)): ?>
-                        Resonates with Brand Value: <span class="text-pink fw-bold"><?= htmlspecialchars($valueTarget) ?></span>
-                        <span class="ms-2 text-muted fw-normal">(<?= count($issues) ?> explicit keyword/synonym matches found)</span>
+                    <?php if (!empty($issues)): 
+                        $coreCount = 0;
+                        $recCount = 0;
+                        foreach ($issues as $iss) {
+                            if (($iss['type'] ?? '') === 'recommendation') $recCount++;
+                            else $coreCount++;
+                        }
+                    ?>
+                        Brand Value Target: <span class="text-pink fw-bold"><?= htmlspecialchars($valueTarget) ?></span>
+                        <span class="ms-2 text-muted fw-normal">
+                            (<?= $coreCount ?> core match<?= $coreCount !== 1 ? 'es' : '' ?><?= $recCount > 0 ? ", $recCount upgrade opportunit" . ($recCount !== 1 ? 'ies' : 'y') : '' ?>)
+                        </span>
                     <?php else: ?>
-                        Resonates with Brand Value: <span class="text-pink fw-bold"><?= htmlspecialchars($valueTarget) ?></span>
+                        Brand Value Target: <span class="text-pink fw-bold"><?= htmlspecialchars($valueTarget) ?></span>
                         <span class="ms-2 text-muted fw-normal">(Contextual match via related terms and synonyms)</span>
                     <?php endif; ?>
                 </div>
