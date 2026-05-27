@@ -225,10 +225,11 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                 <th style="width: 40px;"><input type="checkbox" id="selectAllQueue" onclick="toggleSelectAll()"></th>
                                 <th>Site</th>
                                 <th>Job Target</th>
+                                <th>Estimated Completion</th>
                             </tr>
                         </thead>
                         <tbody id="queuedJobsTable">
-                            <tr><td colspan="3" class="text-center">Loading...</td></tr>
+                            <tr><td colspan="4" class="text-center">Loading...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -472,10 +473,35 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                     // Queued Pages List
                     const queuedTableBody = document.getElementById('queuedJobsTable');
                     if (!data.queued_list || data.queued_list.length === 0) {
-                            queuedTableBody.innerHTML = '<tr><td colspan="3" class="text-center">Queue empty.</td></tr>';
+                            queuedTableBody.innerHTML = '<tr><td colspan="4" class="text-center">Queue empty.</td></tr>';
                     } else {
-                        queuedTableBody.innerHTML = data.queued_list.map(job => {
+                        // Calculate Average Duration
+                        let avgDurationMs = 30000; // Default 30s
+                        if (data.recent_jobs && data.recent_jobs.length > 0) {
+                            const successfulJobs = data.recent_jobs.filter(j => j.success == 1 && j.duration_ms > 0);
+                            if (successfulJobs.length > 0) {
+                                const totalMs = successfulJobs.reduce((sum, j) => sum + parseInt(j.duration_ms), 0);
+                                avgDurationMs = totalMs / successfulJobs.length;
+                            }
+                        }
+                        const activeWorkersCount = (data.active_workers && data.active_workers.length > 0) ? data.active_workers.length : 0;
+
+                        queuedTableBody.innerHTML = data.queued_list.map((job, index) => {
                             const label = formatDisplayUrl(job.display_url || job.url);
+                            
+                            let estTimeStr = '<span class="text-muted small">Paused (No workers)</span>';
+                            if (activeWorkersCount > 0) {
+                                const globalIndex = (data.queued_pagination ? ((data.queued_pagination.current_page - 1) * data.queued_pagination.limit) : 0) + index + 1;
+                                const msFromNow = (globalIndex / activeWorkersCount) * avgDurationMs;
+                                const estDate = new Date(now * 1000 + msFromNow);
+                                
+                                if (msFromNow < 3600000) {
+                                    const mins = Math.max(1, Math.ceil(msFromNow / 60000));
+                                    estTimeStr = `<small class="text-muted" title="Based on ${Math.round(avgDurationMs/1000)}s avg">Ready in ${mins} min${mins !== 1 ? 's' : ''}</small>`;
+                                } else {
+                                    estTimeStr = `<small class="text-muted" title="Based on ${Math.round(avgDurationMs/1000)}s avg">Ready at ${estDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</small>`;
+                                }
+                            }
                             
                             return `
                                 <tr>
@@ -485,6 +511,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                         ${job.priority > 0 ? '<span class="badge bg-warning text-dark me-1" title="Prioritized">Priority</span>' : ''}
                                         <a href="${job.link_url || '#'}" title="${job.url}" class="text-break">${label}</a>
                                     </td>
+                                    <td>${estTimeStr}</td>
                                 </tr>
                             `;
                         }).join('');
