@@ -150,10 +150,10 @@ require __DIR__ . '/../../includes/site_header.php';
     <div class="card-body p-0">
         <div class="p-3 border-bottom d-flex align-items-center justify-content-between bg-light">
             <div class="btn-group btn-group-sm">
-                <a href="?v=<?= urlencode($valueTarget) ?>&filter=matches" class="btn btn-outline-primary <?= $filter === 'matches' ? 'active' : '' ?>">
+                <a href="?filter=matches" class="btn btn-outline-primary <?= $filter === 'matches' ? 'active' : '' ?>">
                     Resonating Pages
                 </a>
-                <a href="?v=<?= urlencode($valueTarget) ?>&filter=gaps" class="btn btn-outline-danger <?= $filter === 'gaps' ? 'active' : '' ?>">
+                <a href="?filter=gaps" class="btn btn-outline-danger <?= $filter === 'gaps' ? 'active' : '' ?>">
                     Gap Analysis (0%)
                 </a>
             </div>
@@ -188,7 +188,7 @@ require __DIR__ . '/../../includes/site_header.php';
             <div class="p-2 bg-light border-bottom d-flex align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2 ps-3">
                     <span class="small text-muted text-nowrap">Rows:</span>
-                    <select class="form-select form-select-sm" style="width: auto;" onchange="window.location.href='?v=<?= urlencode($valueTarget) ?>&limit='+this.value">
+                    <select class="form-select form-select-sm" style="width: auto;" onchange="window.location.href='?limit='+this.value">
                         <?php foreach ([10, 25, 50, 100, 250] as $l): ?>
                             <option value="<?= $l ?>" <?= $limit == $l ? 'selected' : '' ?>><?= $l ?></option>
                         <?php endforeach; ?>
@@ -199,12 +199,12 @@ require __DIR__ . '/../../includes/site_header.php';
                 <nav aria-label="Page navigation" class="pe-3">
                     <ul class="pagination pagination-sm mb-0">
                         <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=1&limit=<?= $limit ?>" aria-label="First">
+                            <a class="page-link" href="?page=1&limit=<?= $limit ?>" aria-label="First">
                                 <span aria-hidden="true">&laquo;&laquo;</span>
                             </a>
                         </li>
                         <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $currentPage - 1 ?>&limit=<?= $limit ?>" aria-label="Previous">
+                            <a class="page-link" href="?page=<?= $currentPage - 1 ?>&limit=<?= $limit ?>" aria-label="Previous">
                                 <span aria-hidden="true">&laquo;</span>
                             </a>
                         </li>
@@ -215,17 +215,17 @@ require __DIR__ . '/../../includes/site_header.php';
                         for ($i = $startPage; $i <= $endPage; $i++): 
                         ?>
                             <li class="page-item <?= $i == $currentPage ? 'active' : '' ?>">
-                                <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $i ?>&limit=<?= $limit ?>"><?= $i ?></a>
+                                <a class="page-link" href="?page=<?= $i ?>&limit=<?= $limit ?>"><?= $i ?></a>
                             </li>
                         <?php endfor; ?>
 
                         <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $currentPage + 1 ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Next">
+                            <a class="page-link" href="?page=<?= $currentPage + 1 ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Next">
                                 <span aria-hidden="true">&raquo;</span>
                             </a>
                         </li>
                         <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $totalPagesCount ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Last">
+                            <a class="page-link" href="?page=<?= $totalPagesCount ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Last">
                                 <span aria-hidden="true">&raquo;&raquo;</span>
                             </a>
                         </li>
@@ -239,9 +239,9 @@ require __DIR__ . '/../../includes/site_header.php';
                     <thead class="table-light">
                         <tr>
                             <th class="ps-4">Page Path</th>
-                            <th class="text-center" data-bs-toggle="tooltip" title="Direct matches against your explicit dictionary definitions.">Core</th>
-                            <th class="text-center" data-bs-toggle="tooltip" title="Matches found via Thesaurus expansions.">Expanded</th>
-                            <th class="text-center" data-bs-toggle="tooltip" title="Keyword Coverage: (Core Matches + 0.5 * Unique Expanded Matches) / Dictionary Size">
+                            <th class="text-center" data-bs-toggle="tooltip" title="Direct matches against your explicit dictionary definitions.">Keyword</th>
+                            <th class="text-center" data-bs-toggle="tooltip" title="Matches found via Thesaurus expansions.">Synonym/Upgrade</th>
+                            <th class="text-center" data-bs-toggle="tooltip" title="Keyword Coverage: (Keyword Matches + 0.5 * Unique Synonym/Upgrade Matches) / Dictionary Size">
                                 Coverage <i class="bi bi-info-circle small ms-1"></i>
                             </th>
                             <th class="text-center">Occurrences</th>
@@ -309,12 +309,12 @@ require __DIR__ . '/../../includes/site_header.php';
                 <nav aria-label="Page navigation bottom">
                     <ul class="pagination pagination-sm mb-0">
                         <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=1&limit=<?= $limit ?>" aria-label="First">
+                            <a class="page-link" href="?page=1&limit=<?= $limit ?>" aria-label="First">
                                 <span aria-hidden="true">&laquo;&laquo;</span>
                             </a>
                         </li>
                         <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $currentPage - 1 ?>&limit=<?= $limit ?>" aria-label="Previous">
+                            <a class="page-link" href="?page=<?= $currentPage - 1 ?>&limit=<?= $limit ?>" aria-label="Previous">
                                 <span aria-hidden="true">&laquo;</span>
                             </a>
                         </li>
@@ -325,17 +325,17 @@ require __DIR__ . '/../../includes/site_header.php';
                         for ($i = $startPage; $i <= $endPage; $i++): 
                         ?>
                             <li class="page-item <?= $i == $currentPage ? 'active' : '' ?>">
-                                <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $i ?>&limit=<?= $limit ?>"><?= $i ?></a>
+                                <a class="page-link" href="?page=<?= $i ?>&limit=<?= $limit ?>"><?= $i ?></a>
                             </li>
                         <?php endfor; ?>
 
                         <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $currentPage + 1 ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Next">
+                            <a class="page-link" href="?page=<?= $currentPage + 1 ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Next">
                                 <span aria-hidden="true">&raquo;</span>
                             </a>
                         </li>
                         <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?v=<?= urlencode($valueTarget) ?>&page=<?= $totalPagesCount ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Last">
+                            <a class="page-link" href="?page=<?= $totalPagesCount ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Last">
                                 <span aria-hidden="true">&raquo;&raquo;</span>
                             </a>
                         </li>
