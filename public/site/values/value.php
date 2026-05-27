@@ -27,6 +27,7 @@ $totalScore = 0;
 $totalMatches = 0;
 $totalOccurrences = 0;
 $matchingPageCount = 0;
+$gapCount = 0;
 
 foreach ($pages as $p) {
     if (!$p['values_metrics']) continue;
@@ -50,10 +51,15 @@ foreach ($pages as $p) {
         'occurrences' => $occurrences
     ];
 
-    if ($filter === 'gaps') {
-        if ($score == 0) $pageScores[] = $pData;
+    if ($score == 0) {
+        $gapCount++;
+        if ($filter === 'gaps') {
+            $pageScores[] = $pData;
+        }
     } else {
-        if ($score > 0) $pageScores[] = $pData;
+        if ($filter !== 'gaps') {
+            $pageScores[] = $pData;
+        }
     }
 
     if ($score > 0) {
@@ -150,11 +156,18 @@ require __DIR__ . '/../../includes/site_header.php';
     <div class="card-body p-0">
         <div class="p-3 border-bottom d-flex align-items-center justify-content-between bg-light">
             <div class="btn-group btn-group-sm">
-                <a href="?filter=matches" class="btn btn-outline-primary <?= $filter === 'matches' ? 'active' : '' ?>">
+                <?php
+                $gapsUrl = '?' . http_build_query(array_merge($_GET, ['filter' => 'gaps', 'page' => 1]));
+                $matchesUrl = '?' . http_build_query(array_merge($_GET, ['filter' => 'matches', 'page' => 1]));
+                
+                $totalPagesWithMetrics = $gapCount + $matchingPageCount;
+                $gapPercentage = $totalPagesWithMetrics > 0 ? round(($gapCount / $totalPagesWithMetrics) * 100) : 0;
+                ?>
+                <a href="<?= htmlspecialchars($matchesUrl) ?>" class="btn btn-outline-primary <?= $filter === 'matches' ? 'active' : '' ?>">
                     Resonating Pages
                 </a>
-                <a href="?filter=gaps" class="btn btn-outline-danger <?= $filter === 'gaps' ? 'active' : '' ?>">
-                    Gap Analysis (0%)
+                <a href="<?= htmlspecialchars($gapsUrl) ?>" class="btn btn-outline-danger <?= $filter === 'gaps' ? 'active' : '' ?>">
+                    Gap Analysis (<?= $gapPercentage ?>%)
                 </a>
             </div>
             <div class="small text-muted">
