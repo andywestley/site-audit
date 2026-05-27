@@ -432,19 +432,8 @@
                                                 Define your brand's core values. The custom scanning engine will analyze your content's resonance against these values.
                                             </div>
 
-                                            <div class="card bg-light border-0 mb-4">
-                                                <div class="card-body py-2">
-                                                    <div class="form-check form-switch mb-0">
-                                                        <input class="form-check-input" type="checkbox" name="values_thesaurus" id="values_thesaurus" value="1" <?= ($site['values_thesaurus'] ?? 0) ? 'checked' : '' ?>>
-                                                        <label class="form-check-label small fw-bold" for="values_thesaurus">
-                                                            Enable Thesaurus Expansion for "Keywords & Phrases"
-                                                        </label>
-                                                        <div class="form-text mt-0" style="font-size: 0.7rem;">
-                                                            Automatically detect synonyms of your defined terms to catch a broader range of brand-aligned language.
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
+                                            <!-- Thesaurus expansion hardcoded to ON for accurate recommendations -->
+                                            <input type="hidden" name="values_thesaurus" id="values_thesaurus" value="1">
                                             
                                             <div id="valuesListContainer">
                                                 <!-- Dynamic Values List -->

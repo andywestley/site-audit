@@ -55,8 +55,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // Values engine settings
         $values_enabled = isset($_POST['values_enabled']) ? 1 : 0;
-        $values_thesaurus = isset($_POST['values_thesaurus']) ? 1 : 0;
-        $values_dictionary = !empty($_POST['values_dictionary']) ? $_POST['values_dictionary'] : null;
+        $values_dictionary = $_POST['values_dictionary'] ?? '{}';
+        // Thesaurus expansion is now hardcoded to ON to ensure recommendations work
+        $values_thesaurus = 1;
         if ($values_dictionary) {
             $decoded = json_decode($values_dictionary, true);
             if (json_last_error() === JSON_ERROR_NONE) {
