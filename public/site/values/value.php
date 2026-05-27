@@ -280,8 +280,15 @@ require __DIR__ . '/../../includes/site_header.php';
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-light text-dark border">
-                                    <?= ($ps['matches_core'] ?? 0) ?>C + <?= ($ps['matches_expanded'] ?? 0) ?>E / <?= $totalPossible ?>
+                                <?php
+                                $cMatches = $ps['matches_core'] ?? 0;
+                                $eMatches = $ps['matches_expanded'] ?? 0;
+                                $weighted = $cMatches + ($eMatches * 0.5);
+                                $coveragePct = $totalPossible > 0 ? min(100, ($weighted / $totalPossible) * 100) : 0;
+                                $tooltipTxt = "Coverage formula: ($cMatches Keywords + ($eMatches Synonyms * 0.5)) / $totalPossible Dictionary Words";
+                                ?>
+                                <span class="badge bg-light text-dark border" data-bs-toggle="tooltip" title="<?= $tooltipTxt ?>">
+                                    <?= round($coveragePct, 1) ?>%
                                 </span>
                                 <?php if ($vScore > 0 && $ps['matches'] == 0): ?>
                                     <div class="small text-info mt-1" data-bs-toggle="tooltip" title="Resonance derived from related terms and context (Thesaurus expansion).">
