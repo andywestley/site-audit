@@ -63,14 +63,30 @@ $contentSnapshot = $eContent ? $repo->getLiveContentSnapshot($site_id) : [];
 $insightSnapshot = $eLight ? $repo->getLiveSnapshot($site_id, 'insights') : [];
 
 // Computed Stats
-$staticStats = $eStatic ? $repo->calculateScore($staticSnapshot) : [];
-$heuristicStats = $eHeur ? $repo->calculateScore($heuristicSnapshot) : [];
-$journeyStats = $eJourney ? $repo->calculateScore($journeySnapshot) : [];
-$metadataStats = $eMeta ? $repo->calculateScore($metadataSnapshot) : [];
-$contentStats = $eContent ? $repo->calculateScore($contentSnapshot) : [];
-$insightStats = $eLight ? $repo->calculateScore($insightSnapshot) : [];
+$defaultStats = ['score' => 'N/A', 'total_pages' => 0, 'unique_issues' => 0, 'total_issues' => 0];
+$defaultValuesStats = ['score' => 'N/A', 'total_matches' => 0, 'resonance' => 0, 'resonating_pages' => 0];
+
+$sRaw = $eStatic ? $repo->calculateScore($staticSnapshot) : [];
+$staticStats = array_merge($defaultStats, is_array($sRaw) ? $sRaw : []);
+
+$hRaw = $eHeur ? $repo->calculateScore($heuristicSnapshot) : [];
+$heuristicStats = array_merge($defaultStats, is_array($hRaw) ? $hRaw : []);
+
+$jRaw = $eJourney ? $repo->calculateScore($journeySnapshot) : [];
+$journeyStats = array_merge($defaultStats, is_array($jRaw) ? $jRaw : []);
+
+$mRaw = $eMeta ? $repo->calculateScore($metadataSnapshot) : [];
+$metadataStats = array_merge($defaultStats, is_array($mRaw) ? $mRaw : []);
+
+$cRaw = $eContent ? $repo->calculateScore($contentSnapshot) : [];
+$contentStats = array_merge($defaultStats, is_array($cRaw) ? $cRaw : []);
+
+$iRaw = $eLight ? $repo->calculateScore($insightSnapshot) : [];
+$insightStats = array_merge($defaultStats, is_array($iRaw) ? $iRaw : []);
+
 $valuesSnapshot = $eValues ? $repo->getLiveValuesSnapshot($site_id) : [];
-$valuesStats = $eValues ? $repo->scoringService->calculateValuesScore($valuesSnapshot) : [];
+$vRaw = $eValues ? $repo->scoringService->calculateValuesScore($valuesSnapshot) : [];
+$valuesStats = array_merge($defaultValuesStats, is_array($vRaw) ? $vRaw : []);
 
 $unifiedResults = $repo->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats, $contentStats, $insightStats, $valuesStats);
 $dashUnified = $unifiedResults['score'];
