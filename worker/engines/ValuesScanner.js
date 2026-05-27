@@ -216,9 +216,10 @@ class ValuesScanner {
 
                     // Standard format: Snippet ||| Explanation ||| MetaJSON
                     let snippet = matchString;
-                    if (msg.position && msg.position.start && msg.position.end) {
-                        const startOffset = msg.position.start.offset;
-                        const endOffset = msg.position.end.offset;
+                    const place = msg.place || msg.position;
+                    if (place && place.start && place.end) {
+                        const startOffset = place.start.offset;
+                        const endOffset = place.end.offset;
                         const contextStart = Math.max(0, startOffset - 60);
                         const contextEnd = Math.min(rawText.length, endOffset + 60);
                         let extended = rawText.substring(contextStart, contextEnd);
@@ -226,7 +227,15 @@ class ValuesScanner {
                         if (contextEnd < rawText.length) extended = extended + "...";
                         snippet = extended.replace(/\s+/g, ' ');
                     }
-                    let context = snippet + "|||" + (msg.reason || `Matched Brand Value term: ${matchString}`);
+                    
+                    const isExpanded = msg.data && msg.data.isExpanded;
+                    const primaryTerm = (msg.data && msg.data.primaryTerm) || definition || 'Value';
+                    
+                    let customMessage = isExpanded 
+                        ? `Opportunity: The word "${matchString}" is a synonym for your core brand value "${primaryTerm}". Consider upgrading it to strengthen resonance.`
+                        : `Core Keyword Match: "${matchString}" strongly aligns with your brand value.`;
+                        
+                    let context = snippet + "|||" + customMessage;
                     if (msg.boundingBox) {
                         context += "|||" + JSON.stringify(msg.boundingBox);
                     }

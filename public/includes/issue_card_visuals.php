@@ -51,6 +51,25 @@ if (str_starts_with(trim($failureDetails), '{')) {
     $failureDetails = $issue['message'];
 }
 
+// DYNAMIC OVERRIDE FOR VALUES ISSUES (Legacy Row Support)
+if (($issue['source_type'] ?? '') === 'values') {
+    if (str_contains($failureDetails, 'Found value phrase:') || str_contains($failureDetails, 'Matched Brand Value term:')) {
+        $isRecommendation = ($issue['type'] ?? '') === 'recommendation';
+        $matchStr = '';
+        if (preg_match('/(?:Found value phrase:\s*|Matched Brand Value term:\s*)["\']?(.*?)["\']?$/i', $failureDetails, $m)) {
+            $matchStr = $m[1];
+        } else {
+            $matchStr = $htmlSnippet ?: 'Unknown word';
+        }
+        
+        if ($isRecommendation) {
+            $failureDetails = "Opportunity: The word \"$matchStr\" is a synonym/upgrade option. Consider swapping it to strengthen resonance.";
+        } else {
+            $failureDetails = "Core Keyword Match: \"$matchStr\" strongly aligns with your brand value.";
+        }
+    }
+}
+
 // 2. PRE-STRIP PARSING (Contrast, ARIA, etc.)
 // We must parse these technical details BEFORE we strip "noise" or links from failureDetails
 $fgColor = null; $bgColor = null; $ratio = null; $expected = null;

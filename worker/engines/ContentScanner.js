@@ -308,9 +308,10 @@ class ContentScanner {
 
                 // Standard format: Snippet ||| Explanation ||| MetaJSON
                 let snippet = msg.actual || '';
-                if (msg.position && msg.position.start && msg.position.end) {
-                    const startOffset = msg.position.start.offset;
-                    const endOffset = msg.position.end.offset;
+                const place = msg.place || msg.position;
+                if (place && place.start && place.end) {
+                    const startOffset = place.start.offset;
+                    const endOffset = place.end.offset;
                     const contextStart = Math.max(0, startOffset - 60);
                     const contextEnd = Math.min(rawText.length, endOffset + 60);
                     let extended = rawText.substring(contextStart, contextEnd);
