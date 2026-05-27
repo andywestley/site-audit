@@ -117,7 +117,7 @@ class ScoringService {
         }
         
         $composite = $totalWeight > 0 ? ($weightedSum / $totalWeight) : 0;
-        $label = 'SevenCore unified model';
+        $label = 'Site Audit unified model';
         
         // --- SAFETY VALVES ---
         

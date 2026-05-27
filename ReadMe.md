@@ -15,7 +15,7 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
     - [Issue Categories Glossary](#issue-categories-glossary)
     - [In-Tool Remediation & Flagging](#in-tool-remediation--flagging)
     - [Advanced Scanning Logic](#advanced-scanning-logic)
-    - [The SevenCore Analysis Model](#the-sevencore-analysis-model)
+    - [The Site Audit Analysis Model](#the-sevencore-analysis-model)
     - [Scoring Algorithm](#scoring-algorithm-the-composite-score)
     - [Interaction Heuristics Engine](#interaction-heuristics-engine-implemented--planned)
     - [Modular PHP Architecture](#modular-php-architecture)
@@ -39,7 +39,7 @@ The Node.js worker processing the queue features a modular, separation-of-concer
 *   **Heuristics Engine**: Pluggable modules (`InteractionHeuristics`) that passively monitor the page for complex dynamic issues like focus loss, ghost states, and layout shifts during interactions.
 *   **Content Complexity Engine**: An advanced NLP pipeline powered by `retext` and `Puppeteer` to evaluate readability, cognitive accessibility, sentiment, jargon, and language mismatches.
 *   **Brand Resonance Engine**: A specialized NLP scanner (`ValuesScanner`) that identifies alignment with brand-specific keyword dictionaries. It uses thesaurus expansion and contextual fuzzy matching to evaluate how well page content resonates with defined core values.
-*   **Hybrid Weighted Scoring**: Uses a sophisticated SevenCore algorithm combining Static Compliance, Heuristics, Journeys, Metadata, Content, Insights, and Brand Resonance.
+*   **Hybrid Weighted Scoring**: Uses a sophisticated Site Audit algorithm combining Static Compliance, Heuristics, Journeys, Metadata, Content, Insights, and Brand Resonance.
 *   **Self-Healing Worker**: Includes a real-time heartbeat to prevent pileups, auto-reset for zombie jobs, and an auto-restart **Memory Guard** if memory exceeds 800MB.
 *   **[Technical Deep Dive: Scan Lifecycle](SCAN_PATH.md)**: A detailed walkthrough of how jobs are processed from queue to completion by these engines.
 
@@ -172,9 +172,9 @@ To prevent "alert fatigue" during user journeys, the scanner employs sophisticat
 *   **Signature Awareness**: If a user action (like a click) doesn't change the page structure (e.g., a tab switch), repeating issues are automatically suppressed.
 *   **Global vs Page Scope**: Systemic issues (like header errors) are identified and can be addressed site-wide.
 
-### The SevenCore Analysis Model
+### The Site Audit Analysis Model
 
-The tool employs a seven-engine approach ("SevenCore") to ensure comprehensive coverage, combining static code analysis, dynamic behavioral testing, exploratory discovery, cognitive language analysis, and brand value resonance.
+The tool employs a seven-engine approach ("Site Audit") to ensure comprehensive coverage, combining static code analysis, dynamic behavioral testing, exploratory discovery, cognitive language analysis, and brand value resonance.
 
 #### 1. Static Page Compliance (Breadth)
 *   **Method**: Crawls public pages and parses the DOM state.
@@ -216,7 +216,7 @@ The tool employs a seven-engine approach ("SevenCore") to ensure comprehensive c
 
 ### Scoring Algorithm (The "Composite Score")
 
-The final score is a weighted average of the SevenCore engines, providing a holistic view of site health:
+The final score is a weighted average of the Site Audit engines, providing a holistic view of site health:
 - **Static Audit (25%)**: Baseline technical accessibility and WCAG 2.2 criteria.
 - **Interactive Heuristics (10%)**: Dynamic UX behaviors and focus management.
 - **User Journeys (15%)**: Completion of critical business flows.

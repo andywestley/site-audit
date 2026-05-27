@@ -54,7 +54,7 @@
 ---
 
 ## Historical Progress & Trend Analysis
-A chronological record of the site's overall SevenCore Omni-Score and individual engine performance metrics over time.
+A chronological record of the site's overall Site Audit Omni-Score and individual engine performance metrics over time.
 
 | Date | Omni-Score | Static | Journey | Heuristic | Insights | Metadata | Content | Resonance |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |

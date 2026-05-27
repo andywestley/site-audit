@@ -346,11 +346,11 @@ class Scanner {
                 let valuesIssues = [];
                 if (options.engines?.values !== false) {
                     try {
-                        log("[SevenCore] Analysis 6/7: Values / Brand adherence...");
+                        log("[Site Audit] Analysis 6/7: Values / Brand adherence...");
                         const html = await page.content();
                         const valuesResult = await ValuesScanner.run(page, url, { ...options, sourceHtml: html });
                         valuesIssues = valuesResult.issues;
-                        log(`[SevenCore] Values insights Complete: Found ${valuesIssues.length} insights.`);
+                        log(`[Site Audit] Values insights Complete: Found ${valuesIssues.length} insights.`);
 
                         // Only push metric if valuesDictionary was actually present and scanned
                         if (valuesResult.metadata && valuesResult.metadata.values_metrics && options.valuesDictionary && Object.keys(options.valuesDictionary).length > 0) {
@@ -368,7 +368,7 @@ class Scanner {
                         logger.warn(`Values scan failed: ${valuesErr.message}`);
                     }
                 } else {
-                    log("[SevenCore] Analysis 6/7: Values / Brand adherence skipped by configuration.");
+                    log("[Site Audit] Analysis 6/7: Values / Brand adherence skipped by configuration.");
                 }
 
                 // --- MERGE RESULTS ---

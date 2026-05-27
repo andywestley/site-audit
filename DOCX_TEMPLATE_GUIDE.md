@@ -117,7 +117,7 @@ Journeys simulate user flows and are reported separately from static URLs.
 |:---|:---|:---|
 | `${site_name}` | The name of the audit site | "IET PEMD" |
 | `${site_url}` | The base URL of the site | "https://example.com" |
-| `${health_score}` | SevenCore Omni-Score (0-100) | "64%" |
+| `${health_score}` | Site Audit Omni-Score (0-100) | "64%" |
 | `${status}` | Score-based status | "POOR", "FAIR", "EXCELLENT" |
 
 ## B. Engine Report Details (Technical)

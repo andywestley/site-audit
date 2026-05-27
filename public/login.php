@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div class="card login-card">
         <div class="text-center mb-4">
-            <h1 class="h3">Access Analyser</h1>
+            <h1 class="h3">Site Audit</h1>
             <p class="text-muted">Please sign in to continue</p>
         </div>
 

@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header bg-dark text-white">
-        <h5 class="modal-title"><i class="bi bi-cpu me-2"></i>SevenCore Analysis Engine</h5>
+        <h5 class="modal-title"><i class="bi bi-cpu me-2"></i>Site Audit Analysis Engine</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
