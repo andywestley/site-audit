@@ -26,9 +26,6 @@ $hContent = $repo->getSiteHistory($site_id, 'content', $limit);
 $hJourney = $repo->getJourneyHistory($site_id, $limit);
 $hValues = $repo->getSiteHistory($site_id, 'values', $limit);
 
-// 1b. Fetch Brand Values Data
-$valuesSnapshot = $repo->getLiveValuesSnapshot($site_id);
-$valuesStats = $repo->scoringService->calculateValuesScore($valuesSnapshot);
 
 // 1c. Fetch WCAG 3.0 Preview Data
 $staticSnapshot = $repo->getLiveSnapshot($site_id, 'static');
