@@ -46,11 +46,32 @@ class Scanner {
      */
     async scan(url, options = {}) {
         options._scanStartTime = Date.now();
-        const logPush = (msg) => {
-            if (options.scanLog) {
+        options._currentEngine = 'System';
+        
+        if (options.scanLog && Array.isArray(options.scanLog) && !options.scanLog._patched) {
+            const originalPush = options.scanLog.push.bind(options.scanLog);
+            options.scanLog.push = function(...args) {
+                if (!args[0] || typeof args[0] !== 'string') return originalPush(...args);
+                let msg = args[0];
+
+                const hasTime = /^\[\d+\.\d+s\]/.test(msg);
+                const hasEngine = hasTime ? /^\[\d+\.\d+s\] \[[a-zA-Z0-9\s/.-]+\]/.test(msg) : /^\[[a-zA-Z0-9\s/.-]+\]/.test(msg);
                 const elapsed = ((Date.now() - options._scanStartTime) / 1000).toFixed(2);
-                options.scanLog.push(`[${elapsed}s] ${msg}`);
-            }
+                
+                let finalMsg = msg;
+                if (!hasEngine && options._currentEngine) {
+                    finalMsg = `[${options._currentEngine}] ${finalMsg}`;
+                }
+                if (!hasTime) {
+                    finalMsg = `[${elapsed}s] ${finalMsg}`;
+                }
+                return originalPush(finalMsg);
+            };
+            options.scanLog._patched = true;
+        }
+
+        const logPush = (msg) => {
+            if (options.scanLog) options.scanLog.push(msg);
         };
         
         try {
@@ -106,11 +127,8 @@ class Scanner {
      */
     async scanWithPuppeteer(url, options = {}) {
         const log = (msg) => {
-            logger.info(`[v${VERSION}] [PuppeteerSetup] ${msg}`);
-            if (options.scanLog) {
-                const elapsed = ((Date.now() - (options._scanStartTime || Date.now())) / 1000).toFixed(2);
-                options.scanLog.push(`[${elapsed}s] ${msg}`);
-            }
+            logger.info(`[v${VERSION}] [${options._currentEngine || 'PuppeteerSetup'}] ${msg}`);
+            if (options.scanLog) options.scanLog.push(msg);
         };
 
         let browser;
@@ -124,6 +142,7 @@ class Scanner {
             });
 
             const workPromise = (async () => {
+                options._currentEngine = 'BrowserManager';
                 log("Phase 1: Launching/Acquiring Browser...");
                 browser = await BrowserManager.launch(options);
                 log("Phase 2: Creating New Page...");
@@ -162,21 +181,21 @@ class Scanner {
                 }
 
                 // --- COOKIE & MODAL HANDLING ---
+                options._currentEngine = 'ConsentManager';
                 await ConsentManager.setupPage(page, options);
 
                 // --- INTERACTIVITY CHECK (Passive) ---
+                options._currentEngine = 'Interaction Workout';
                 const interactionLogs = [];
                 if (!options.forcePassive) {
                     if (options.scanLog) {
-                        const elapsed = ((Date.now() - (options._scanStartTime || Date.now())) / 1000).toFixed(2);
-                        options.scanLog.push(`[${elapsed}s] [Interaction Workout] Injecting interaction observers...`);
+                        options.scanLog.push(`Injecting interaction observers...`);
                     }
                     await HeuristicsScanner.setupInteractionObserver(page, interactionLogs);
 
                     // --- ACTIVE INTERACTIVITY WORKOUT (Exploratory) ---
                     if (options.scanLog) {
-                        const elapsed = ((Date.now() - (options._scanStartTime || Date.now())) / 1000).toFixed(2);
-                        options.scanLog.push(`[${elapsed}s] [Interaction Workout] Performing active interactivity workout (exploratory)...`);
+                        options.scanLog.push(`Performing active interactivity workout (exploratory)...`);
                     }
                     const midScanVisualIssues = [];
                     try {
@@ -257,21 +276,23 @@ class Scanner {
                 }
 
                 // --- AXE SCAN (Static) ---
+                options._currentEngine = 'Static Engine';
                 let axeIssues = [];
                 if (options.engines?.static !== false) {
-                    log("[Static Engine] Analysis 1/6: Static accessibility (Axe Core)...");
+                    log("Analysis 1/6: Static accessibility (Axe Core)...");
                     axeIssues = await StaticScanner.run(page, options);
-                    log(`[Static Engine] Static accessibility Complete: Found ${axeIssues.length} violations.`);
+                    log(`Static accessibility Complete: Found ${axeIssues.length} violations.`);
                 } else {
-                    log("[Static Engine] Analysis 1/6: Static accessibility (Axe Core) skipped by configuration.");
+                    log("Analysis 1/6: Static accessibility (Axe Core) skipped by configuration.");
                 }
 
+                options._currentEngine = 'Heuristics Engine';
                 let heuristicIssues = [];
                 if (options.engines?.heuristics !== false) {
                     try {
-                        log("[Heuristics Engine] Analysis 2/6: Heuristic accessibility...");
+                        log("Analysis 2/6: Heuristic accessibility...");
                         heuristicIssues = await HeuristicsScanner.run(page, interactionLogs, options);
-                        log(`[Heuristics Engine] Heuristic accessibility Complete: Found ${heuristicIssues.length} issues.`);
+                        log(`Heuristic accessibility Complete: Found ${heuristicIssues.length} issues.`);
 
                         // Merge any issues caught intermittently during the click workout (e.g. modals that closed)
                         if (midScanVisualIssues && midScanVisualIssues.length > 0) {
@@ -288,34 +309,37 @@ class Scanner {
 
                 // --- VISUAL CAPTURE ---
                 if (options.pageId) {
+                    options._currentEngine = 'ScreenshotManager';
                     await this.captureVisuals(page, options.pageId, options);
                 }
 
                 // --- QUALITY & PERFORMANCE (Lighthouse) ---
+                options._currentEngine = 'Lighthouse Engine';
                 let lighthouseIssues = [];
                 if (options.includeBestPractices && options.engines?.lighthouse !== false) {
-                    log("[Lighthouse Engine] Analysis 3/6: Lighthouse insights...");
+                    log("Analysis 3/6: Lighthouse insights...");
                     try {
                         lighthouseIssues = await LighthouseScanner.run(page, options);
-                        log(`[Lighthouse Engine] Lighthouse insights Complete: Found ${lighthouseIssues.length} insights.`);
+                        log(`Lighthouse insights Complete: Found ${lighthouseIssues.length} insights.`);
                     } catch (lhErr) {
-                        log(`[Lighthouse Engine] Lighthouse insights Failed: ${lhErr.message}`);
+                        log(`Lighthouse insights Failed: ${lhErr.message}`);
                         logger.warn(`Lighthouse failed: ${lhErr.message}`);
                     }
                 } else {
-                    log("[Lighthouse Engine] Analysis 3/6: Lighthouse insights skipped by configuration.");
+                    log("Analysis 3/6: Lighthouse insights skipped by configuration.");
                 }
 
                 // --- METADATA SCAN (OG/Social) ---
+                options._currentEngine = 'Metadata Engine';
                 let metadataIssues = [];
                 let metadataResult = { score: 0, data: {} };
                 if (options.engines?.metadata !== false) {
                     try {
-                        log("[Metadata Engine] Analysis 4/6: Metadata and social insights...");
+                        log("Analysis 4/6: Metadata and social insights...");
                         const html = await page.content();
                         metadataResult = await OpenGraphScanner.run(page, html, url);
                         metadataIssues = metadataResult.issues;
-                        log(`[Metadata Engine] Metadata and social insights Complete: Found ${metadataIssues.length} issues.`);
+                        log(`Metadata and social insights Complete: Found ${metadataIssues.length} issues.`);
 
                         // Add Metric to issues for index.js extraction
                         metadataIssues.push({
@@ -334,20 +358,21 @@ class Scanner {
                         logger.warn(`Metadata scan failed: ${metaErr.message}`);
                     }
                 } else {
-                    log("[Metadata Engine] Analysis 4/6: Metadata and social insights skipped by configuration.");
+                    log("Analysis 4/6: Metadata and social insights skipped by configuration.");
                 }
 
                 // --- CONTENT COMPLEXITY SCAN (WCAG 3.1) ---
+                options._currentEngine = 'Content Engine';
                 let contentIssues = [];
                 let contentMetadata = null;
                 if (options.engines?.content !== false) {
                     try {
-                        log("[Content Engine] Analysis 5/6: Content insights (NLP)...");
+                        log("Analysis 5/6: Content insights (NLP)...");
                         const html = await page.content();
                         const contentResult = await ContentScanner.run(page, url, { ...options, sourceHtml: html });
                         contentIssues = contentResult.issues;
                         contentMetadata = contentResult.metadata;
-                        log(`[Content Engine] Content insights Complete: Found ${contentIssues.length} insights.`);
+                        log(`Content insights Complete: Found ${contentIssues.length} insights.`);
 
                         if (contentMetadata) {
                             // Store the metadata so the outer processor can save it to the DB
@@ -365,18 +390,19 @@ class Scanner {
                         logger.warn(`Content Complexity scan failed: ${contentErr.message}`);
                     }
                 } else {
-                    log("[Content Engine] Analysis 5/6: Content insights (NLP) skipped by configuration.");
+                    log("Analysis 5/6: Content insights (NLP) skipped by configuration.");
                 }
 
                 // --- VALUES ENGINE SCAN (7th Engine) ---
+                options._currentEngine = 'Brand Resonance Engine';
                 let valuesIssues = [];
                 if (options.engines?.values !== false) {
                     try {
-                        log("[Brand Resonance Engine] Analysis 6/7: Values / Brand adherence...");
+                        log("Analysis 6/7: Values / Brand adherence...");
                         const html = await page.content();
                         const valuesResult = await ValuesScanner.run(page, url, { ...options, sourceHtml: html });
                         valuesIssues = valuesResult.issues;
-                        log(`[Brand Resonance Engine] Values insights Complete: Found ${valuesIssues.length} insights.`);
+                        log(`Values insights Complete: Found ${valuesIssues.length} insights.`);
 
                         // Only push metric if valuesDictionary was actually present and scanned
                         if (valuesResult.metadata && valuesResult.metadata.values_metrics && options.valuesDictionary && Object.keys(options.valuesDictionary).length > 0) {
@@ -394,13 +420,13 @@ class Scanner {
                         logger.warn(`Values scan failed: ${valuesErr.message}`);
                     }
                 } else {
-                    log("[Brand Resonance Engine] Analysis 6/7: Values / Brand adherence skipped by configuration.");
+                    log("Analysis 6/7: Values / Brand adherence skipped by configuration.");
                 }
 
                 // --- MERGE RESULTS ---
+                options._currentEngine = 'System';
                 if (options.scanLog) {
-                    const elapsed = ((Date.now() - (options._scanStartTime || Date.now())) / 1000).toFixed(2);
-                    options.scanLog.push(`[${elapsed}s] Merging results...Scan Complete.`);
+                    options.scanLog.push(`Merging results...Scan Complete.`);
                 }
                 return [...axeIssues, ...heuristicIssues, ...lighthouseIssues, ...metadataIssues, ...contentIssues, ...valuesIssues];
             })();
@@ -440,11 +466,11 @@ class Scanner {
 
         try {
             options._scanStartTime = Date.now();
+            options._currentEngine = 'Journey Engine';
             const log = (msg) => {
                 logger.info(`[v${VERSION}] [Journey Engine] ${msg}`);
                 if (options.scanLog) {
-                    const elapsed = ((Date.now() - options._scanStartTime) / 1000).toFixed(2);
-                    options.scanLog.push(`[${elapsed}s] [Journey Engine] ${msg}`);
+                    options.scanLog.push(msg);
                 }
             };
 

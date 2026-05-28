@@ -143,9 +143,12 @@ require_once __DIR__ . '/../../includes/header.php';
 
     <?php if (!empty($job['message'])): ?>
     <div class="card mb-4">
-        <div class="card-header">Log Message / Output</div>
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Log Message / Output</span>
+            <button class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText(document.getElementById('logOutput').innerText).then(() => { const orig = this.innerHTML; this.innerHTML = '<i class=\'bi bi-check2\'></i> Copied!'; setTimeout(() => this.innerHTML = orig, 2000); })"><i class="bi bi-clipboard"></i> Copy</button>
+        </div>
         <div class="card-body bg-light">
-            <pre class="mb-0" style="white-space: pre-wrap;"><?= htmlspecialchars($job['message']) ?></pre>
+            <pre id="logOutput" class="mb-0" style="white-space: pre-wrap;"><?= htmlspecialchars($job['message']) ?></pre>
         </div>
     </div>
     <?php endif; ?>
