@@ -47,6 +47,8 @@ foreach ($pages as $p) {
         'matches' => $matches,
         'matches_core' => is_array($m) ? ($m['matches_core'] ?? null) : null,
         'matches_expanded' => is_array($m) ? ($m['matches_expanded'] ?? null) : null,
+        'occurrences_core' => is_array($m) ? ($m['occurrences_core'] ?? null) : null,
+        'occurrences_expanded' => is_array($m) ? ($m['occurrences_expanded'] ?? null) : null,
         'occurrences' => $occurrences
     ];
 
@@ -356,7 +358,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <th class="text-center" data-bs-toggle="tooltip" title="Keyword Coverage: (Keyword Matches + 0.5 * Unique Synonym/Upgrade Matches) / Dictionary Size">
                                 Coverage <i class="bi bi-info-circle small ms-1"></i>
                             </th>
-                            <th class="text-center">Occurrences</th>
+                            <th class="text-center">Total Occurrences</th>
                             <th class="text-center" data-bs-toggle="tooltip" title="Resonance Score: Weighted keyword coverage (70%) + occurrence density (30%). Core matches weighed 1.0, Expanded matches weighted 0.5.">
                                 Resonance Score <i class="bi bi-info-circle small ms-1"></i>
                             </th>
@@ -378,15 +380,15 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
-                                <?php if ($ps['matches_core'] !== null): ?>
-                                    <span class="badge bg-light text-dark border"><?= number_format($ps['matches_core']) ?></span>
+                                <?php if ($ps['occurrences_core'] !== null): ?>
+                                    <span class="badge bg-light text-dark border"><?= number_format($ps['occurrences_core']) ?></span>
                                 <?php else: ?>
                                     <span class="text-muted small" title="Re-scan required for breakdown">-</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
-                                <?php if ($ps['matches_expanded'] !== null): ?>
-                                    <span class="badge bg-light text-info border"><?= number_format($ps['matches_expanded']) ?></span>
+                                <?php if ($ps['occurrences_expanded'] !== null): ?>
+                                    <span class="badge bg-light text-info border"><?= number_format($ps['occurrences_expanded']) ?></span>
                                 <?php else: ?>
                                     <span class="text-muted small" title="Re-scan required for breakdown">-</span>
                                 <?php endif; ?>
