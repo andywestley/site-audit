@@ -45,11 +45,18 @@ class Scanner {
      * @returns {Promise<Array>} List of found issues.
      */
     async scan(url, options = {}) {
-        try {
+            options._scanStartTime = Date.now();
+            const logPush = (msg) => {
+                if (options.scanLog) {
+                    const elapsed = ((Date.now() - options._scanStartTime) / 1000).toFixed(2);
+                    options.scanLog.push(`[${elapsed}s] ${msg}`);
+                }
+            };
+            
             const browserMode = options.browser ? 'Shared Browser' : 'Dedicated Browser';
             const startMsg = `[v${VERSION}] Starting scan for: ${url} [Mode: ${browserMode}]`;
             logger.info(startMsg);
-            if (options.scanLog) options.scanLog.push(startMsg);
+            logPush(startMsg);
 
             return await this.scanWithPuppeteer(url, options);
         } catch (error) {
@@ -63,7 +70,10 @@ class Scanner {
 
             if (isEnvError) {
                 logger.error(`Puppeteer environment error. Falling back to JSDOM. Error: ${msg}`);
-                if (options.scanLog) options.scanLog.push(`Puppeteer environment error. Falling back to JSDOM...`);
+                if (options.scanLog) {
+                    const elapsed = ((Date.now() - (options._scanStartTime || Date.now())) / 1000).toFixed(2);
+                    options.scanLog.push(`[${elapsed}s] Puppeteer environment error. Falling back to JSDOM...`);
+                }
                 return await JsDomScanner.run(url, options);
             }
 
@@ -73,7 +83,10 @@ class Scanner {
             logger.error(logMsg);
             if (error.stack) logger.debug(`Puppeteer Error Stack: ${error.stack}`);
 
-            if (options.scanLog) options.scanLog.push(`Puppeteer scan failed (${errorType}). Retrying with JSDOM...`);
+            if (options.scanLog) {
+                const elapsed = ((Date.now() - (options._scanStartTime || Date.now())) / 1000).toFixed(2);
+                options.scanLog.push(`[${elapsed}s] Puppeteer scan failed (${errorType}). Retrying with JSDOM...`);
+            }
             return await JsDomScanner.run(url, options);
         }
     }
@@ -93,7 +106,10 @@ class Scanner {
     async scanWithPuppeteer(url, options = {}) {
         const log = (msg) => {
             logger.info(`[v${VERSION}] [PuppeteerSetup] ${msg}`);
-            if (options.scanLog) options.scanLog.push(msg);
+            if (options.scanLog) {
+                const elapsed = ((Date.now() - (options._scanStartTime || Date.now())) / 1000).toFixed(2);
+                options.scanLog.push(`[${elapsed}s] ${msg}`);
+            }
         };
 
         let browser;
@@ -119,7 +135,10 @@ class Scanner {
                 const response = await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
 
                 if (!response) {
-                    if (options.scanLog) options.scanLog.push(`ERROR: No Response from Page`);
+                    if (options.scanLog) {
+                        const elapsed = ((Date.now() - (options._scanStartTime || Date.now())) / 1000).toFixed(2);
+                        options.scanLog.push(`[${elapsed}s] ERROR: No Response from Page`);
+                    }
                     throw { custom: true, status: 'error', reason: 'No Response from Page' };
                 }
 
@@ -147,11 +166,17 @@ class Scanner {
                 // --- INTERACTIVITY CHECK (Passive) ---
                 const interactionLogs = [];
                 if (!options.forcePassive) {
-                    if (options.scanLog) options.scanLog.push(`Injecting interaction observers...`);
+                    if (options.scanLog) {
+                        const elapsed = ((Date.now() - (options._scanStartTime || Date.now())) / 1000).toFixed(2);
+                        options.scanLog.push(`[${elapsed}s] [Interaction Workout] Injecting interaction observers...`);
+                    }
                     await HeuristicsScanner.setupInteractionObserver(page, interactionLogs);
 
                     // --- ACTIVE INTERACTIVITY WORKOUT (Exploratory) ---
-                    if (options.scanLog) options.scanLog.push(`Performing active interactivity workout (exploratory)...`);
+                    if (options.scanLog) {
+                        const elapsed = ((Date.now() - (options._scanStartTime || Date.now())) / 1000).toFixed(2);
+                        options.scanLog.push(`[${elapsed}s] [Interaction Workout] Performing active interactivity workout (exploratory)...`);
+                    }
                     const midScanVisualIssues = [];
                     try {
                         await new Promise(r => setTimeout(r, 1000));
@@ -233,19 +258,19 @@ class Scanner {
                 // --- AXE SCAN (Static) ---
                 let axeIssues = [];
                 if (options.engines?.static !== false) {
-                    log("[SixCore] Analysis 1/6: Static accessibility (Axe Core)...");
+                    log("[Static Engine] Analysis 1/6: Static accessibility (Axe Core)...");
                     axeIssues = await StaticScanner.run(page, options);
-                    log(`[SixCore] Static accessibility Complete: Found ${axeIssues.length} violations.`);
+                    log(`[Static Engine] Static accessibility Complete: Found ${axeIssues.length} violations.`);
                 } else {
-                    log("[SixCore] Analysis 1/6: Static accessibility (Axe Core) skipped by configuration.");
+                    log("[Static Engine] Analysis 1/6: Static accessibility (Axe Core) skipped by configuration.");
                 }
 
                 let heuristicIssues = [];
                 if (options.engines?.heuristics !== false) {
                     try {
-                        log("[SixCore] Analysis 2/6: Heuristic accessibility...");
+                        log("[Heuristics Engine] Analysis 2/6: Heuristic accessibility...");
                         heuristicIssues = await HeuristicsScanner.run(page, interactionLogs, options);
-                        log(`[SixCore] Heuristic accessibility Complete: Found ${heuristicIssues.length} issues.`);
+                        log(`[Heuristics Engine] Heuristic accessibility Complete: Found ${heuristicIssues.length} issues.`);
 
                         // Merge any issues caught intermittently during the click workout (e.g. modals that closed)
                         if (midScanVisualIssues && midScanVisualIssues.length > 0) {
@@ -257,7 +282,7 @@ class Scanner {
                         logger.warn(`Heuristic scan failed: ${heurErr.message}`);
                     }
                 } else {
-                    log("[SixCore] Analysis 2/6: Heuristic accessibility skipped by configuration.");
+                    log("[Heuristics Engine] Analysis 2/6: Heuristic accessibility skipped by configuration.");
                 }
 
                 // --- VISUAL CAPTURE ---
@@ -268,16 +293,16 @@ class Scanner {
                 // --- QUALITY & PERFORMANCE (Lighthouse) ---
                 let lighthouseIssues = [];
                 if (options.includeBestPractices && options.engines?.lighthouse !== false) {
-                    log("[SixCore] Analysis 3/6: Lighthouse insights...");
+                    log("[Lighthouse Engine] Analysis 3/6: Lighthouse insights...");
                     try {
                         lighthouseIssues = await LighthouseScanner.run(page, options);
-                        log(`[SixCore] Lighthouse insights Complete: Found ${lighthouseIssues.length} insights.`);
+                        log(`[Lighthouse Engine] Lighthouse insights Complete: Found ${lighthouseIssues.length} insights.`);
                     } catch (lhErr) {
-                        log(`[SixCore] Lighthouse insights Failed: ${lhErr.message}`);
+                        log(`[Lighthouse Engine] Lighthouse insights Failed: ${lhErr.message}`);
                         logger.warn(`Lighthouse failed: ${lhErr.message}`);
                     }
                 } else {
-                    log("[SixCore] Analysis 3/6: Lighthouse insights skipped by configuration.");
+                    log("[Lighthouse Engine] Analysis 3/6: Lighthouse insights skipped by configuration.");
                 }
 
                 // --- METADATA SCAN (OG/Social) ---
@@ -285,11 +310,11 @@ class Scanner {
                 let metadataResult = { score: 0, data: {} };
                 if (options.engines?.metadata !== false) {
                     try {
-                        log("[SixCore] Analysis 4/6: Metadata and social insights...");
+                        log("[Metadata Engine] Analysis 4/6: Metadata and social insights...");
                         const html = await page.content();
                         metadataResult = await OpenGraphScanner.run(page, html, url);
                         metadataIssues = metadataResult.issues;
-                        log(`[SixCore] Metadata and social insights Complete: Found ${metadataIssues.length} issues.`);
+                        log(`[Metadata Engine] Metadata and social insights Complete: Found ${metadataIssues.length} issues.`);
 
                         // Add Metric to issues for index.js extraction
                         metadataIssues.push({
@@ -308,7 +333,7 @@ class Scanner {
                         logger.warn(`Metadata scan failed: ${metaErr.message}`);
                     }
                 } else {
-                    log("[SixCore] Analysis 4/6: Metadata and social insights skipped by configuration.");
+                    log("[Metadata Engine] Analysis 4/6: Metadata and social insights skipped by configuration.");
                 }
 
                 // --- CONTENT COMPLEXITY SCAN (WCAG 3.1) ---
@@ -316,12 +341,12 @@ class Scanner {
                 let contentMetadata = null;
                 if (options.engines?.content !== false) {
                     try {
-                        log("[SixCore] Analysis 5/6: Content insights (NLP)...");
+                        log("[Content Engine] Analysis 5/6: Content insights (NLP)...");
                         const html = await page.content();
                         const contentResult = await ContentScanner.run(page, url, { ...options, sourceHtml: html });
                         contentIssues = contentResult.issues;
                         contentMetadata = contentResult.metadata;
-                        log(`[SixCore] Content insights Complete: Found ${contentIssues.length} insights.`);
+                        log(`[Content Engine] Content insights Complete: Found ${contentIssues.length} insights.`);
 
                         if (contentMetadata) {
                             // Store the metadata so the outer processor can save it to the DB
@@ -339,18 +364,18 @@ class Scanner {
                         logger.warn(`Content Complexity scan failed: ${contentErr.message}`);
                     }
                 } else {
-                    log("[SixCore] Analysis 5/6: Content insights (NLP) skipped by configuration.");
+                    log("[Content Engine] Analysis 5/6: Content insights (NLP) skipped by configuration.");
                 }
 
                 // --- VALUES ENGINE SCAN (7th Engine) ---
                 let valuesIssues = [];
                 if (options.engines?.values !== false) {
                     try {
-                        log("[Site Audit] Analysis 6/7: Values / Brand adherence...");
+                        log("[Brand Resonance Engine] Analysis 6/7: Values / Brand adherence...");
                         const html = await page.content();
                         const valuesResult = await ValuesScanner.run(page, url, { ...options, sourceHtml: html });
                         valuesIssues = valuesResult.issues;
-                        log(`[Site Audit] Values insights Complete: Found ${valuesIssues.length} insights.`);
+                        log(`[Brand Resonance Engine] Values insights Complete: Found ${valuesIssues.length} insights.`);
 
                         // Only push metric if valuesDictionary was actually present and scanned
                         if (valuesResult.metadata && valuesResult.metadata.values_metrics && options.valuesDictionary && Object.keys(options.valuesDictionary).length > 0) {
@@ -368,11 +393,14 @@ class Scanner {
                         logger.warn(`Values scan failed: ${valuesErr.message}`);
                     }
                 } else {
-                    log("[Site Audit] Analysis 6/7: Values / Brand adherence skipped by configuration.");
+                    log("[Brand Resonance Engine] Analysis 6/7: Values / Brand adherence skipped by configuration.");
                 }
 
                 // --- MERGE RESULTS ---
-                if (options.scanLog) options.scanLog.push(`Merging results...Scan Complete.`);
+                if (options.scanLog) {
+                    const elapsed = ((Date.now() - (options._scanStartTime || Date.now())) / 1000).toFixed(2);
+                    options.scanLog.push(`[${elapsed}s] Merging results...Scan Complete.`);
+                }
                 return [...axeIssues, ...heuristicIssues, ...lighthouseIssues, ...metadataIssues, ...contentIssues, ...valuesIssues];
             })();
 
@@ -410,18 +438,22 @@ class Scanner {
         let page;
 
         try {
+            options._scanStartTime = Date.now();
             const log = (msg) => {
-                logger.info(`[v${VERSION}] [Journey] ${msg}`);
-                if (options.scanLog) options.scanLog.push(msg);
+                logger.info(`[v${VERSION}] [Journey Engine] ${msg}`);
+                if (options.scanLog) {
+                    const elapsed = ((Date.now() - options._scanStartTime) / 1000).toFixed(2);
+                    options.scanLog.push(`[${elapsed}s] [Journey Engine] ${msg}`);
+                }
             };
 
-            log(`[SixCore] Analysis 6/6: Journey accessibility flow: ${journey.name || journey.id}`);
+            log(`Analysis: Journey accessibility flow: ${journey.name || journey.id}`);
             browser = await BrowserManager.launch(options);
             page = await BrowserManager.createPage(browser, options);
 
             const results = await JourneyScanner.run(page, journey, options);
 
-            log(`[SixCore] Journey accessibility Complete: Found ${results.length} issues during flow.`);
+            log(`Journey accessibility Complete: Found ${results.length} issues during flow.`);
             await BrowserManager.close(browser, page, options);
             return results;
         } catch (error) {
