@@ -7,6 +7,7 @@
     "array-differ": "^4.0.0",
     "axe-core": "^4.8.0",
     "axios": "^1.7.9",
+    "better-sqlite3": "^12.10.0",
     "flesch-kincaid": "^2.0.1",
     "franc": "^6.2.0",
     "html-to-docx": "^1.8.0",
@@ -33,7 +34,6 @@
     "retext-simplify": "^8.0.0",
     "retext-values": "github:andywestley/retetxt-values",
     "robots-parser": "^3.0.1",
-    "sqlite3": "^6.0.1",
     "syllable": "^5.0.1",
     "unist-util-visit": "^5.1.0",
     "unist-util-visit-parents": "^6.0.2"
