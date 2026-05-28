@@ -53,8 +53,8 @@ ErrorDocument 404 /404.php
 
     # Brand Values Detail & Occurrences
     RewriteRule ^site/([0-9]+)/values/gaps\.php$ site/values/gaps.php?id=$1 [QSA,L]
-    RewriteRule ^site/([0-9]+)/values/([^/]+)/([0-9]+)/(index\.php)?$ site/values/occurrence.php?id=$1&v=$2&page_id=$3 [QSA,L]
-    RewriteRule ^site/([0-9]+)/values/([^/]+)/(index\.php)?$ site/values/value.php?id=$1&v=$2 [QSA,L]
+    RewriteRule ^site/([0-9]+)/values/([^/]+)/([0-9]+)/(index\.php)?$ site/values/occurrence.php?id=$1&v=$2&page_id=$3 [QSA,B,L]
+    RewriteRule ^site/([0-9]+)/values/([^/]+)/(index\.php)?$ site/values/value.php?id=$1&v=$2 [QSA,B,L]
 
     # Monitor Job Details
     RewriteRule ^monitor/job/([0-9]+)/(index\.php)?$ monitor/job/index.php?id=$1 [QSA,L]
