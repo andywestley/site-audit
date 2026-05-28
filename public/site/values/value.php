@@ -381,14 +381,14 @@ document.addEventListener('DOMContentLoaded', function() {
                             </td>
                             <td class="text-center">
                                 <?php if ($ps['occurrences_core'] !== null): ?>
-                                    <span class="badge bg-light text-dark border"><?= number_format($ps['occurrences_core']) ?></span>
+                                    <?= number_format($ps['occurrences_core']) ?>
                                 <?php else: ?>
                                     <span class="text-muted small" title="Re-scan required for breakdown">-</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
                                 <?php if ($ps['occurrences_expanded'] !== null): ?>
-                                    <span class="badge bg-light text-info border"><?= number_format($ps['occurrences_expanded']) ?></span>
+                                    <span class="text-info"><?= number_format($ps['occurrences_expanded']) ?></span>
                                 <?php else: ?>
                                     <span class="text-muted small" title="Re-scan required for breakdown">-</span>
                                 <?php endif; ?>
@@ -401,7 +401,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 $coveragePct = $totalPossible > 0 ? min(100, ($weighted / $totalPossible) * 100) : 0;
                                 $tooltipTxt = "Coverage formula: ($cMatches Keywords + ($eMatches Synonyms * 0.5)) / $totalPossible Dictionary Words";
                                 ?>
-                                <span class="badge bg-light text-dark border" data-bs-toggle="tooltip" title="<?= $tooltipTxt ?>">
+                                <span data-bs-toggle="tooltip" title="<?= $tooltipTxt ?>">
                                     <?= round($coveragePct, 1) ?>%
                                 </span>
                                 <?php if ($vScore > 0 && $ps['matches'] == 0): ?>
