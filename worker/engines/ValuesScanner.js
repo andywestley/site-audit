@@ -162,8 +162,9 @@ class ValuesScanner {
 
                     const lineNum = (sourceHtml && matchString) ? HeuristicUtils.identifyLineNumber(sourceHtml, matchString) : 0;
                     
-                    // Deduplicate: same category + same snippet + same line
-                    const dupKey = `${category}|${matchString}|${lineNum}`;
+                    // Deduplicate: same category + same snippet + exact position
+                    const offset = (msg.place && msg.place.start) ? msg.place.start.offset : 0;
+                    const dupKey = `${category}|${matchString}|${offset}`;
                     if (seenIssues.has(dupKey)) continue;
                     seenIssues.add(dupKey);
 

@@ -123,12 +123,9 @@ require __DIR__ . '/../../views/section_header.php';
                 <div class="h6 mb-0">
                     <i class="bi bi-heart-fill text-pink me-2"></i>
                     <?php if (!empty($issues)): 
-                        $coreCount = 0;
-                        $recCount = 0;
-                        foreach ($issues as $iss) {
-                            if (($iss['type'] ?? '') === 'recommendation') $recCount++;
-                            else $coreCount++;
-                        }
+                        $coreCount = $valMetrics['occurrences_core'] ?? 0;
+                        $recCount = $valMetrics['occurrences_expanded'] ?? 0;
+                        $totalInstances = count($issues);
                     ?>
                         Brand Value Target: <span class="text-pink fw-bold"><?= htmlspecialchars($valueTarget) ?></span>
                         <span class="ms-2 text-muted fw-normal">

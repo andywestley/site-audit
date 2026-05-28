@@ -148,9 +148,9 @@ $references = $remData['references'] ?? [];
     <div class="col-md-3">
         <div class="card h-100 shadow-sm border-0 border-start border-4 border-info">
             <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h2 class="card-title text-muted text-uppercase small">Instances on Page</h2>
-                <div class="display-4 fw-bold text-dark my-2"><?= count($issues) ?></div>
-                <small class="text-muted">Total occurrences</small>
+                <h2 class="card-title text-muted text-uppercase small">Total Occurrences</h2>
+                <div class="display-4 fw-bold text-dark my-2"><?= $valMetrics['occurrences'] ?? count($issues) ?></div>
+                <small class="text-muted"><?= count($issues) ?> distinct instances shown</small>
             </div>
         </div>
     </div>
