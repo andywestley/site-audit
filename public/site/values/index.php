@@ -198,8 +198,8 @@ require __DIR__ . '/../../views/section_header.php';
                             </span>
                         </th>
                         <th class="text-center">Pages Matched</th>
-                        <th class="text-center">Keyword Occurrences</th>
-                        <th class="text-center">Synonym/Upgrade Opportunities</th>
+                        <th class="text-center">Resonance occurrences</th>
+                        <th class="text-center">Resonance opportunity</th>
                         <th class="text-end pe-4">Action</th>
                     </tr>
                 </thead>

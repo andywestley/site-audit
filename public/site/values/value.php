@@ -151,6 +151,106 @@ require __DIR__ . '/../../includes/site_header.php';
     </div>
 </div>
 
+<?php
+// Prepare Trend Chart Data
+$chartLabels = [];
+$occurrencesData = [];
+$resonanceData = [];
+
+$fallbackCode = 'brand-value-' . preg_replace('/\s+/', '-', strtolower(trim((string)$valueTarget)));
+$historyData = $repo->getIssueHistory((int)$site_id, $fallbackCode);
+
+foreach ($historyData as $h) {
+    if (!$h['recorded_at']) continue;
+    $chartLabels[] = date('M d', strtotime($h['recorded_at']));
+    $occurrencesData[] = (int)$h['instance_count'];
+    // Historical resonance and opportunity split were not tracked in DB previously
+    $resonanceData[] = null;
+}
+
+// Add Live Data
+$chartLabels[] = 'Live';
+$occurrencesData[] = $totalOccurrences;
+$resonanceData[] = $avgScore;
+
+$chartDatasets = [
+    [
+        'label' => 'Average Resonance (%)',
+        'data' => $resonanceData,
+        'borderColor' => '#e83e8c', // Pink
+        'backgroundColor' => 'rgba(232, 62, 140, 0.1)',
+        'yAxisID' => 'y',
+        'tension' => 0.4,
+        'spanGaps' => true,
+        'borderWidth' => 3,
+        'pointRadius' => 4
+    ],
+    [
+        'label' => 'Total Occurrences',
+        'data' => $occurrencesData,
+        'borderColor' => '#0dcaf0', // Cyan
+        'backgroundColor' => 'transparent',
+        'yAxisID' => 'y1',
+        'tension' => 0.4,
+        'borderWidth' => 2,
+        'borderDash' => [5, 5]
+    ]
+];
+?>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">Trend Analysis</h5>
+                <small class="text-muted"><i class="bi bi-info-circle me-1"></i> Historical resonance scoring is only available from today onward.</small>
+            </div>
+            <div class="card-body">
+                <canvas id="trendChart" height="80"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('trendChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: <?= json_encode($chartLabels) ?>,
+            datasets: <?= json_encode($chartDatasets) ?>
+        },
+        options: {
+            responsive: true,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            scales: {
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    title: { display: true, text: 'Resonance Score (%)' },
+                    min: 0,
+                    max: 100
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    title: { display: true, text: 'Occurrences' },
+                    grid: { drawOnChartArea: false },
+                    min: 0
+                }
+            }
+        }
+    });
+});
+</script>
+
 <div class="card shadow-sm border-0">
     <div class="card-body p-0">
         <div class="p-3 border-bottom d-flex align-items-center justify-content-between bg-light">
@@ -251,8 +351,8 @@ require __DIR__ . '/../../includes/site_header.php';
                     <thead class="table-light">
                         <tr>
                             <th class="ps-4">Page Path</th>
-                            <th class="text-center" data-bs-toggle="tooltip" title="Direct matches against your explicit dictionary definitions.">Keyword</th>
-                            <th class="text-center" data-bs-toggle="tooltip" title="Matches found via Thesaurus expansions.">Synonym/Upgrade</th>
+                            <th class="text-center" data-bs-toggle="tooltip" title="Direct matches against your explicit dictionary definitions.">Resonance occurrence</th>
+                            <th class="text-center" data-bs-toggle="tooltip" title="Matches found via Thesaurus expansions.">Resonance opportunity</th>
                             <th class="text-center" data-bs-toggle="tooltip" title="Keyword Coverage: (Keyword Matches + 0.5 * Unique Synonym/Upgrade Matches) / Dictionary Size">
                                 Coverage <i class="bi bi-info-circle small ms-1"></i>
                             </th>

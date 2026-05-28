@@ -236,7 +236,12 @@ $references = $remData['references'] ?? [];
                 <?php foreach ($issues as $idx => $iss): ?>
                     <a href="#instance-<?= $idx ?>" class="list-group-item list-group-item-action py-2">
                         <div class="d-flex justify-content-between align-items-center">
-                            <span class="fw-bold small">Instance #<?= $idx + 1 ?></span>
+                            <span class="fw-bold small">
+                                Instance #<?= $idx + 1 ?>
+                                <?php if (($iss['type'] ?? '') === 'recommendation'): ?>
+                                    <span class="badge rounded-pill bg-pink text-white ms-1" style="font-size: 0.65em; padding: 0.25em 0.5em;" title="Resonance Opportunity">?</span>
+                                <?php endif; ?>
+                            </span>
                             <?php if (!empty($iss['line_number'])): ?>
                                 <span class="badge bg-light text-dark border">Line <?= (int)$iss['line_number'] ?></span>
                             <?php endif; ?>

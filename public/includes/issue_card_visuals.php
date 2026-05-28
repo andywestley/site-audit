@@ -65,7 +65,7 @@ if (($issue['source_type'] ?? '') === 'values') {
         if ($isRecommendation) {
             $failureDetails = "Opportunity: The word \"$matchStr\" is a synonym/upgrade option. Consider swapping it to strengthen resonance.";
         } else {
-            $failureDetails = "Core Keyword Match: \"$matchStr\" strongly aligns with your brand value.";
+            $failureDetails = "Resonance: \"$matchStr\" strongly aligns with your brand value.";
         }
     }
 }
