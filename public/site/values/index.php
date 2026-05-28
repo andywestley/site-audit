@@ -52,6 +52,7 @@ foreach ($dictionary as $valName => $entry) {
     $valueAggregates[$valName] = ['total_score' => 0, 'count' => 0, 'total_matches' => 0, 'total_occurrences' => 0, 'total_occurrences_core' => 0, 'total_occurrences_expanded' => 0];
 }
 
+$totalScannedPages = count($pages);
 $totalResonatingPages = 0;
 
 foreach ($pages as $p) {
@@ -152,8 +153,13 @@ require __DIR__ . '/../../views/section_header.php';
 <div class="row mb-4">
     <div class="col-md-4">
         <div class="card shadow-sm border-0 text-center p-3 h-100">
-            <div class="small text-muted mb-1">Total Resonating Pages</div>
-            <div class="h3 mb-0 text-primary"><?= number_format($totalResonatingPages) ?></div>
+            <div class="small text-muted mb-1">Total Scanned Pages</div>
+            <div class="h3 mb-0 text-dark"><?= number_format($totalScannedPages) ?></div>
+            <div class="mt-2 small d-flex justify-content-center gap-3">
+                <span class="text-success" title="Pages with at least one Resonance match"><i class="bi bi-check-circle-fill"></i> <?= number_format($totalResonatingPages) ?> Resonating</span>
+                <?php $globalGaps = $totalScannedPages - $totalResonatingPages; ?>
+                <a href="gaps.php" class="text-danger text-decoration-none" title="Pages with zero Resonance across all values"><i class="bi bi-exclamation-circle-fill"></i> <?= number_format($globalGaps) ?> Gaps</a>
+            </div>
         </div>
     </div>
     <div class="col-md-4">
