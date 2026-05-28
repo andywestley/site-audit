@@ -45,14 +45,15 @@ class Scanner {
      * @returns {Promise<Array>} List of found issues.
      */
     async scan(url, options = {}) {
-            options._scanStartTime = Date.now();
-            const logPush = (msg) => {
-                if (options.scanLog) {
-                    const elapsed = ((Date.now() - options._scanStartTime) / 1000).toFixed(2);
-                    options.scanLog.push(`[${elapsed}s] ${msg}`);
-                }
-            };
-            
+        options._scanStartTime = Date.now();
+        const logPush = (msg) => {
+            if (options.scanLog) {
+                const elapsed = ((Date.now() - options._scanStartTime) / 1000).toFixed(2);
+                options.scanLog.push(`[${elapsed}s] ${msg}`);
+            }
+        };
+        
+        try {
             const browserMode = options.browser ? 'Shared Browser' : 'Dedicated Browser';
             const startMsg = `[v${VERSION}] Starting scan for: ${url} [Mode: ${browserMode}]`;
             logger.info(startMsg);
