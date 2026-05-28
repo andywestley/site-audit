@@ -52,6 +52,7 @@ ErrorDocument 404 /404.php
     RewriteRule ^site/([0-9]+)/content/([^/]+)/(index\.php)?$ site/issues/details.php?site_id=$1&code=$2&lens=content [QSA,L]
 
     # Brand Values Detail & Occurrences
+    RewriteRule ^site/([0-9]+)/values/gaps\.php$ site/values/gaps.php?id=$1 [QSA,L]
     RewriteRule ^site/([0-9]+)/values/([^/]+)/([0-9]+)/(index\.php)?$ site/values/occurrence.php?id=$1&v=$2&page_id=$3 [QSA,L]
     RewriteRule ^site/([0-9]+)/values/([^/]+)/(index\.php)?$ site/values/value.php?id=$1&v=$2 [QSA,L]
 
