@@ -53,6 +53,13 @@ class ValuesScanner {
             metadata.values_metrics[val] = { score: 0, matches: 0, occurrences: 0, occurrences_core: 0, occurrences_expanded: 0 };
         });
 
+        // Reformat dictionary if it contains objects instead of arrays
+        const pluginDictionary = {};
+        Object.keys(valuesDictionary).forEach(term => {
+            const entry = valuesDictionary[term];
+            pluginDictionary[term] = Array.isArray(entry) ? entry : (entry.keywords || []);
+        });
+
         try {
             // Dynamic Imports for ESM packages inside CommonJS
             const { retext } = await import('retext');
@@ -60,13 +67,6 @@ class ValuesScanner {
             const customRetextValues = (await import('retext-values')).default; // Note: installed from github
 
             if (options.scanLog) options.scanLog.push(`Running Values NLP pipeline...`);
-            
-            // Reformat dictionary if it contains objects instead of arrays
-            const pluginDictionary = {};
-            Object.keys(valuesDictionary).forEach(term => {
-                const entry = valuesDictionary[term];
-                pluginDictionary[term] = Array.isArray(entry) ? entry : (entry.keywords || []);
-            });
 
             const processor = retext()
                 .use(retextEnglish)
