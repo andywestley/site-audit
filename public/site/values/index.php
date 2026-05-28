@@ -229,7 +229,7 @@ require __DIR__ . '/../../views/section_header.php';
                     <tr>
                         <td class="ps-4">
                             <div class="d-flex align-items-center">
-                                <a href="/site/<?= $site_id ?>/values/<?= urlencode($valName) ?>/" class="text-decoration-none fw-bold text-dark me-2">
+                                <a href="/site/<?= $site_id ?>/values/<?= rawurlencode($valName) ?>/" class="text-decoration-none fw-bold text-dark me-2">
                                     <?= htmlspecialchars($valName) ?>
                                 </a>
                                 <button class="btn btn-link btn-sm p-0 border-0 text-muted" type="button" data-bs-toggle="collapse" data-bs-target="#<?= $safeId ?>" aria-expanded="false" title="View Definition">
@@ -271,7 +271,7 @@ require __DIR__ . '/../../views/section_header.php';
                             <?php endif; ?>
                         </td>
                         <td class="text-end pe-4">
-                            <a href="/site/<?= $site_id ?>/values/<?= urlencode($valName) ?>/" class="btn btn-sm btn-outline-primary">
+                            <a href="/site/<?= $site_id ?>/values/<?= rawurlencode($valName) ?>/" class="btn btn-sm btn-outline-primary">
                                 View Detail
                             </a>
                         </td>

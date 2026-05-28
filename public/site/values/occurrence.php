@@ -84,7 +84,7 @@ $view = 'values';
 $lensLabel = 'Brand Values';
 $backUrl = "/site/" . $site['id'] . "/values/";
 if ($valueTarget) {
-    $backUrl .= urlencode($valueTarget) . "/";
+    $backUrl .= rawurlencode($valueTarget) . "/";
 }
 
 $breadcrumbs[] = ['label' => 'Brand Values', 'url' => "/site/" . $site['id'] . "/values/"];

@@ -372,7 +372,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         ?>
                         <tr>
                             <td class="ps-4">
-                                <a href="/site/<?= $site_id ?>/values/<?= urlencode($valueTarget) ?>/<?= $ps['id'] ?>/" class="text-decoration-none fw-bold text-dark">
+                                <a href="/site/<?= $site_id ?>/values/<?= rawurlencode($valueTarget) ?>/<?= $ps['id'] ?>/" class="text-decoration-none fw-bold text-dark">
                                     <?= htmlspecialchars(parse_url($ps['url'], PHP_URL_PATH) ?: '/') ?>
                                 </a>
                                 <?php if (str_starts_with($ps['url'], 'JOURNEY:')): ?>
