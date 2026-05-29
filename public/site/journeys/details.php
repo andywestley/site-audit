@@ -497,31 +497,12 @@ require __DIR__ . '/../../views/section_header.php';
                             </div>
 
                             <script>
-                            document.querySelectorAll('.sort-action').forEach(item => {
-                                item.addEventListener('click', function(e) {
-                                    e.preventDefault();
-                                    const sortType = this.getAttribute('data-sort');
-                                    const label = this.getAttribute('data-label');
-                                    document.getElementById('currentSortLabel').textContent = label;
-                                    
-                                    const container = document.getElementById('issuesAccordion');
-                                    const items = Array.from(container.querySelectorAll('.accordion-item'));
-                                    
-                                    items.sort((a, b) => {
-                                        if (sortType === 'count') {
-                                            return parseInt(b.getAttribute('data-count')) - parseInt(a.getAttribute('data-count'));
-                                        } else if (sortType === 'title') {
-                                            return a.getAttribute('data-title').localeCompare(b.getAttribute('data-title'));
-                                        } else {
-                                            // Default: code a-z
-                                            return a.getAttribute('data-code').localeCompare(b.getAttribute('data-code'));
-                                        }
-                                    });
-                                    
-                                    items.forEach(item => container.appendChild(item));
-                                });
-                            });
+                            window.JourneyDetailsConfig = {
+                                scanLabels: <?= json_encode(array_map(fn($h) => date('M j, H:i', strtotime($h['created_at'])), $scanHistory)) ?>,
+                                scanDurations: <?= json_encode(array_map(fn($v) => round($v / 1000, 2), array_column($scanHistory, 'duration_ms'))) ?>
+                            };
                             </script>
+                            <script src="/assets/js/journey_details.js"></script>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -579,71 +560,7 @@ require __DIR__ . '/../../views/section_header.php';
 
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-    const ctx = document.getElementById('durationChart').getContext('2d');
-    new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: <?= json_encode(array_map(fn($h) => date('M j, H:i', strtotime($h['created_at'])), $scanHistory)) ?>,
-            datasets: [{
-                label: 'Duration (s)',
-                data: <?= json_encode(array_map(fn($v) => round($v / 1000, 2), array_column($scanHistory, 'duration_ms'))) ?>,
 
-                borderColor: '#0d6efd',
-                backgroundColor: 'rgba(13, 110, 253, 0.1)',
-                tension: 0.3,
-                fill: true,
-                pointRadius: 3
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-                y: { beginAtZero: true, title: { display: true, text: 'seconds' } },
-
-                x: { display: false }
-            }
-        }
-    });
-    </script>
-
-    <script>
-    document.querySelectorAll('.btn-scan-journey').forEach(btn => {
-        btn.addEventListener('click', function() {
-            if (!confirm('Queue this journey for immediate scanning?')) return;
-            
-            const id = this.getAttribute('data-id');
-            const origText = this.innerHTML;
-            this.disabled = true;
-            this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Scanning...';
-
-            fetch('/api/queue_scan.php', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ journey_id: id })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    if (typeof window.showToast !== 'undefined') window.showToast('Journey queued successfully! Results will update in a few moments.', 'success');
-                    setTimeout(() => location.reload(), 2000);
-                } else {
-                    if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + (data.error || 'Unknown error'), 'danger');
-                }
-                this.disabled = false;
-                this.innerHTML = origText;
-            })
-            .catch(err => {
-                if (typeof window.Logger !== 'undefined') window.Logger.error('Journey action failed', { error: err.message });
-                if (typeof window.showToast !== 'undefined') window.showToast('Request failed. See logs for details.', 'danger');
-                this.disabled = false;
-                this.innerHTML = origText;
-            });
-        });
-    });
-    </script>
 <?php include __DIR__ . '/../../includes/footer.php'; ?>
 
 

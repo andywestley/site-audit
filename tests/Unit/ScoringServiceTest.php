@@ -24,7 +24,7 @@ class ScoringServiceTest extends TestCase {
     }
 
     public function testCalculateUnifiedScoreBasic() {
-        $staticStats = ['score' => 80];
+        $staticStats = ['score' => 80, 'total_pages' => 1];
         $heuristicStats = ['score' => 70, 'total_pages' => 1];
         $journeyStats = ['score' => 90, 'total_pages' => 1];
         
@@ -36,11 +36,11 @@ class ScoringServiceTest extends TestCase {
         // Composite = 40.5 / 0.50 = 81
         
         $this->assertEquals(81, $result['score']);
-        $this->assertEquals('SevenCore unified model', $result['label']);
+        $this->assertEquals('Site Audit unified model', $result['label']);
     }
 
     public function testCalculateUnifiedScoreCriticalJourneyFail() {
-        $staticStats = ['score' => 100];
+        $staticStats = ['score' => 100, 'total_pages' => 1];
         $heuristicStats = ['score' => 100, 'total_pages' => 1];
         $journeyStats = ['score' => 30, 'total_pages' => 1]; // Critical fail (< 40)
         

@@ -32,37 +32,7 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     <script src="/js/logger.js"></script>
-    <style>
-        .blink { animation: blinker 1.5s linear infinite; }
-        @keyframes blinker { 50% { opacity: 0.5; } }
-        /* Ensure footer sticks to bottom if content is short */
-        body { display: flex; flex-direction: column; min-height: 100vh; }
-        main { flex: 1; }
-        
-        /* Table Sorting */
-        th[data-type] { position: relative; padding-right: 20px; }
-        th[data-type]:hover { color: #0d6efd; background-color: #f8f9fa; }
-        th[data-type]::after {
-            content: '↕'; /* Default Sort Icon */
-            position: absolute;
-            right: 5px;
-            opacity: 0.3;
-            font-size: 0.8em;
-        }
-        th[aria-sort="ascending"]::after { content: '▲'; opacity: 1; color: #0d6efd; }
-        th[aria-sort="descending"]::after { content: '▼'; opacity: 1; color: #0d6efd; }
-        
-        /* Tooltip Text Alignment */
-        .tooltip-inner { text-align: left !important; }
-        
-        /* Custom Colors */
-        .bg-purple { background-color: #6f42c1 !important; }
-        .bg-indigo { background-color: #6610f2 !important; }
-        .bg-teal   { background-color: #20c997 !important; }
-        .bg-orange { background-color: #fd7e14 !important; }
-        .bg-pink   { background-color: #e83e8c !important; }
-        .text-pink { color: #e83e8c !important; }
-    </style>
+    <link rel="stylesheet" href="/assets/css/app.css">
     <script src="/js/export_manager.js"></script>
     <script>document.addEventListener('DOMContentLoaded', () => ExportManager.init());</script>
 </head>
@@ -145,67 +115,7 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
         <!-- Toasts injected here dynamically -->
     </div>
 
-    <script>
-        /**
-         * Global Toast Helper (Accessibility Enhanced)
-         * @param {string} msg 
-         * @param {string} type 'primary', 'success', 'danger', 'warning'
-         */
-        window.showToast = function(msg, type = 'primary') {
-            const container = document.getElementById('toastPlacement');
-            if (!container) return;
-
-            const toastId = 'toast-' + Date.now();
-            
-            // Determine accessibility attributes
-            // Success/Info are polite, Errors/Warnings are assertive
-            const isAssertive = (type === 'danger' || type === 'warning');
-            const role = isAssertive ? 'alert' : 'status';
-            const ariaLive = isAssertive ? 'assertive' : 'polite';
-            
-            // Icon mapping
-            const icons = {
-                success: { class: 'bi-check-circle', label: 'Success' },
-                danger: { class: 'bi-exclamation-octagon', label: 'Error' },
-                warning: { class: 'bi-exclamation-triangle', label: 'Warning' },
-                primary: { class: 'bi-info-circle', label: 'Notification' }
-            };
-            const icon = icons[type] || icons.primary;
-
-            // Template for the toast
-            const toastHtml = `
-                <div id="${toastId}" class="toast align-items-center text-white bg-${type} border-0 mb-2" 
-                     role="${role}" aria-live="${ariaLive}" aria-atomic="true">
-                    <div class="d-flex">
-                        <div class="toast-body d-flex align-items-center">
-                            <span class="visually-hidden">${icon.label}: </span>
-                            <i class="bi ${icon.class} me-2" aria-hidden="true"></i>
-                            <span>${msg}</span>
-                        </div>
-                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close Notification"></button>
-                    </div>
-                </div>
-            `;
-
-            // Inject and show
-            container.insertAdjacentHTML('beforeend', toastHtml);
-            const toastEl = document.getElementById(toastId);
-            
-            if (typeof bootstrap !== 'undefined') {
-                const bToast = new bootstrap.Toast(toastEl, { autohide: !isAssertive, delay: 5000 });
-                bToast.show();
-                
-                // Cleanup DOM after hidden
-                toastEl.addEventListener('hidden.bs.toast', () => {
-                    toastEl.remove();
-                });
-            } else {
-                console.warn("Bootstrap not loaded yet for toast:", msg);
-                // Fallback cleanup if bootstrap fails
-                setTimeout(() => toastEl.remove(), 6000);
-            }
-        };
-    </script>
+    <script src="/assets/js/app.js"></script>
 
     <main class="container">
         <?php if (!empty($breadcrumbs)): ?>

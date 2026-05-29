@@ -31,7 +31,13 @@ CREATE TABLE sites (
     description TEXT DEFAULT NULL,
     values_dictionary TEXT,
     values_enabled INTEGER DEFAULT 1,
-    values_thesaurus INTEGER DEFAULT 0
+    values_thesaurus INTEGER DEFAULT 0,
+    engines_static INTEGER DEFAULT 1,
+    engines_metadata INTEGER DEFAULT 1,
+    engines_content INTEGER DEFAULT 1,
+    engines_heuristics INTEGER DEFAULT 1,
+    engines_lighthouse INTEGER DEFAULT 1,
+    engines_journey INTEGER DEFAULT 1
 );
 
 CREATE TABLE site_stats_history (

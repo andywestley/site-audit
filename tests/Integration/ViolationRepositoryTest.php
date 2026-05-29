@@ -10,7 +10,7 @@ class ViolationRepositoryTest extends DatabaseTestCase {
 
     protected function setUp(): void {
         parent::setUp();
-        $this->repository = new ViolationRepository($this->pdo);
+        $this->repository = new ViolationRepository($this->db);
 
         // Seed basic data
         $this->pdo->exec("INSERT INTO sites (name, base_url) VALUES ('Test Site', 'https://example.com')");

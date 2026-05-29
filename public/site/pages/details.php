@@ -229,38 +229,13 @@ require __DIR__ . '/../../views/section_header.php';
     <?php endif; ?>
 
     <script>
-    document.getElementById('rescanPage')?.addEventListener('click', function() {
-        if (!confirm('Queue this page for immediate re-scan?')) return;
-        this.disabled = true;
-        this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Queuing...';
-
-        const forcePassive = document.getElementById('forcePassive')?.checked ? 1 : 0;
-
-        fetch('/api/queue_scan.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-                page_id: <?= $page_id ?>,
-                force_passive: forcePassive
-            })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                if (typeof window.showToast !== 'undefined') window.showToast('Page queued successfully!', 'success');
-                location.reload();
-            } else {
-                if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + (data.error || 'Unknown error'), 'danger');
-                this.disabled = false;
-                this.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i> Request manual scan';
-            }
-        })
-        .catch(err => {
-            if (typeof window.showToast !== 'undefined') window.showToast('Connection error', 'danger');
-            this.disabled = false;
-        });
-    });
+    window.PageDetailsConfig = {
+        pageId: <?= (int)$page_id ?>,
+        scanLabels: <?= json_encode(array_map(fn($h) => date('M j, H:i', strtotime($h['created_at'])), $scanHistory)) ?>,
+        scanDurations: <?= json_encode(array_map(fn($v) => round($v / 1000, 2), array_column($scanHistory, 'duration_ms'))) ?>
+    };
     </script>
+    <script src="/assets/js/page_details.js"></script>
 
 
     <!-- FILTER BAR -->
@@ -917,34 +892,6 @@ require __DIR__ . '/../../views/section_header.php';
 
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-    const ctx = document.getElementById('durationChart').getContext('2d');
-    new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: <?= json_encode(array_map(fn($h) => date('M j, H:i', strtotime($h['created_at'])), $scanHistory)) ?>,
-            datasets: [{
-                label: 'Duration (s)',
-                data: <?= json_encode(array_map(fn($v) => round($v / 1000, 2), array_column($scanHistory, 'duration_ms'))) ?>,
 
-                borderColor: '#0d6efd',
-                backgroundColor: 'rgba(13, 110, 253, 0.1)',
-                tension: 0.3,
-                fill: true,
-                pointRadius: 3
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-                y: { beginAtZero: true, title: { display: true, text: 'seconds' } },
-
-                x: { display: false }
-            }
-        }
-    });
-    </script>
 
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

@@ -24,8 +24,8 @@ abstract class DatabaseTestCase extends TestCase
         // though exec() usually handles multiple statements for SQLite if they don't return results.
         $this->pdo->exec($schema);
 
-        // We wrap it in our Database class if needed, but repositories usually take PDO directly.
-        $this->db = new Database(':memory:');
+        // We wrap it in our Database class, sharing the same PDO instance.
+        $this->db = new Database(':memory:', $this->pdo);
     // Actually, we should probably share the same PDO instance.
     // But Database.php creates its own. Let's assume for Repository tests we just use the PDO.
     }

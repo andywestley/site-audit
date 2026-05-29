@@ -57,10 +57,7 @@ class PageRepository {
         $stmt->execute([$forcePassive, $pageId]);
     }
 
-    public function queueJourneyScan(int $siteId, string $pseudoUrl): void {
-        $stmt = $this->pdo->prepare("UPDATE pages SET status = 'queued', priority = 10 WHERE url = ? AND site_id = ?");
-        $stmt->execute([$pseudoUrl, $siteId]);
-    }
+
 
     public function createJourneyPage(int $siteId, string $pseudoUrl): void {
         $stmt = $this->pdo->prepare("INSERT INTO pages (site_id, url, status, priority) VALUES (?, ?, 'queued', 10)");
@@ -154,12 +151,7 @@ class PageRepository {
         return (bool)$stmt->fetch();
     }
 
-    public function getPageIdByUrl(int $siteId, string $url): ?int {
-        $stmt = $this->pdo->prepare("SELECT id FROM pages WHERE site_id = ? AND url = ?");
-        $stmt->execute([$siteId, $url]);
-        $val = $stmt->fetchColumn();
-        return $val !== false ? (int)$val : null;
-    }
+
 
     public function getStaticPageCount(int $siteId): int {
         $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND url NOT LIKE 'JOURNEY:%'");
@@ -385,8 +377,8 @@ class PageRepository {
      * @param int $journeyId
      * @return void
      */
-    public function queueJourneyScan(int $siteId, int $journeyId): void {
-        $jUrl = "JOURNEY:" . $journeyId;
+    public function queueJourneyScan(int $siteId, $journeyIdOrUrl): void {
+        $jUrl = is_numeric($journeyIdOrUrl) ? "JOURNEY:" . $journeyIdOrUrl : $journeyIdOrUrl;
         
         // Upsert page if missing
         if ($this->db->isMysql()) {
@@ -397,7 +389,7 @@ class PageRepository {
         $stmtPage->execute([$siteId, $jUrl]);
         
         // Reset status
-        $stmtUpd = $this->pdo->prepare("UPDATE pages SET status = 'queued', last_checked = NULL WHERE url = ? AND site_id = ?");
+        $stmtUpd = $this->pdo->prepare("UPDATE pages SET status = 'queued', last_checked = NULL, priority = 10 WHERE url = ? AND site_id = ?");
         $stmtUpd->execute([$jUrl, $siteId]);
     }
 

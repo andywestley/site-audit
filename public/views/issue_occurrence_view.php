@@ -39,56 +39,8 @@ $firstIssue = $issues[0];
 <!-- ChartJS and PrismJS for inline snippet (Coy theme) -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" rel="stylesheet" />
-<style> 
-    /* Override Prism pre margin in cards */
-    pre[class*="language-"] { 
-        margin: 0 !important; 
-        border-radius: 4px; 
-        border: 1px solid #e9ecef !important; 
-        background-color: #f8f9fa !important; 
-        box-shadow: none !important; 
-    }
-    pre[class*="language-"]:after, pre[class*="language-"]:before {
-        box-shadow: none !important; 
-    }
-    code[class*="language-"] { box-shadow: none !important; } 
-    
-    /* Sticky Sidebar */
-    .sticky-sidebar {
-        position: -webkit-sticky;
-        position: sticky;
-        top: 20px;
-        max-height: calc(100vh - 40px);
-        overflow-y: auto;
-    }
-</style>
-<script>
-    window.showLoader = function(type, index) {
-        const loader = document.getElementById('loader-' + type + '-' + index);
-        if (loader) loader.classList.remove('d-none');
-    };
-
-    window.hideLoader = function(type, index) {
-        const loader = document.getElementById('loader-' + type + '-' + index);
-        if (loader) loader.classList.add('d-none');
-    };
-
-    window.loadIframe = function(index, urlEncoded, selectorEncoded, code) {
-        const iframe = document.getElementById('iframe-' + index);
-        if (iframe && iframe.src === 'about:blank') {
-            showLoader('visual', index);
-            iframe.src = '/view_in_context.php?url=' + urlEncoded + '&selector=' + selectorEncoded + '&code=' + code;
-        }
-    };
-    
-    window.loadSource = function(index, urlEncoded, lineNumber, snippetEncoded) {
-        const iframe = document.getElementById('iframe-source-' + index);
-        if (iframe && iframe.src === 'about:blank') {
-            showLoader('source', index);
-            iframe.src = '/view_in_context.php?mode=source&url=' + urlEncoded + '&line=' + lineNumber + '&snippet=' + snippetEncoded;
-        }
-    };
-</script>
+<link rel="stylesheet" href="/assets/css/issue_occurrence.css">
+<script src="/assets/js/issue_occurrence.js"></script>
 
 <?php
 // Pattern: Message (https://dequeuniversity.com/...)
@@ -386,52 +338,4 @@ $references = $remData['references'] ?? [];
   </div>
 </div>
 
-<script>
-function copyAgentPrompt(btn) {
-    try {
-        const data = JSON.parse(btn.dataset.prompt);
-        let promptText = `I am working on fixing accessibility issues on a webpage. Please help me fix the following issue:\n\n`;
-        promptText += `URL: ${data.url}\n`;
-        promptText += `Issue: ${data.issue}\n`;
-        if (data.selector && data.selector !== 'N/A') {
-            promptText += `Element Selector: ${data.selector}\n`;
-        }
-        if (data.context && data.context !== 'N/A') {
-            promptText += `Context/Source:\n${data.context}\n\n`;
-        }
-        if (data.remediation && data.remediation !== 'N/A') {
-            let cleanRemediation = data.remediation.replace(/<[^>]*>?/gm, '');
-            promptText += `Suggested Remediation:\n${cleanRemediation}\n`;
-        }
-        
-        document.getElementById('agentPromptTextarea').value = promptText;
-        
-        const modal = new bootstrap.Modal(document.getElementById('agentPromptModal'));
-        modal.show();
-    } catch (e) {
-        console.error('Failed to parse prompt data', e);
-        alert('Could not generate prompt data.');
-    }
-}
 
-function executeCopyPrompt() {
-    const textarea = document.getElementById('agentPromptTextarea');
-    textarea.select();
-    textarea.setSelectionRange(0, 99999); 
-    
-    try {
-        document.execCommand('copy');
-        const btn = document.querySelector('#agentPromptModal .btn-primary');
-        const originalHtml = btn.innerHTML;
-        btn.innerHTML = '<i class="bi bi-check2"></i> Copied!';
-        btn.classList.replace('btn-primary', 'btn-success');
-        setTimeout(() => {
-            btn.innerHTML = originalHtml;
-            btn.classList.replace('btn-success', 'btn-primary');
-        }, 2000);
-    } catch (err) {
-        console.error('Failed to copy text: ', err);
-        alert('Failed to copy to clipboard.');
-    }
-}
-</script>

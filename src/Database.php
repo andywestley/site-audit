@@ -28,7 +28,12 @@ class Database {
      * 
      * @param string $sqliteDbPath Absolute path to the SQLite database file (fallback).
      */
-    public function __construct($sqliteDbPath) {
+    public function __construct($sqliteDbPath, ?PDO $pdoOverride = null) {
+        if ($pdoOverride !== null) {
+            $this->pdo = $pdoOverride;
+            $this->connectionType = 'sqlite';
+            return;
+        }
         $this->connectionType = $_ENV['DB_CONNECTION'] ?? 'sqlite';
 
         if ($this->connectionType === 'mysql') {
