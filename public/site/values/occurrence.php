@@ -63,14 +63,7 @@ if (empty($issues)) {
 }
 
 $filter = $_GET['filter'] ?? 'all';
-if (!empty($issues) && $filter !== 'all') {
-    if ($filter === 'resonance') {
-        $issues = array_filter($issues, fn($iss) => ($iss['type'] ?? '') !== 'recommendation');
-    } elseif ($filter === 'opportunities') {
-        $issues = array_filter($issues, fn($iss) => ($iss['type'] ?? '') === 'recommendation');
-    }
-    $issues = array_values($issues);
-}
+// Removed server-side filtering so all instances are loaded for client-side toggling.
 
 $historyData = [];
 $chartDatasets = [];
@@ -162,24 +155,90 @@ require __DIR__ . '/../../views/section_header.php';
 <?php endif; ?>
 
 <div class="d-flex justify-content-end mb-3 mt-3">
-    <div class="btn-group shadow-sm" role="group" aria-label="Filter instances">
-        <?php
-        $qp = $_GET;
-        $qp['filter'] = 'all';
-        $allUrl = '?' . http_build_query($qp);
-        $qp['filter'] = 'resonance';
-        $resUrl = '?' . http_build_query($qp);
-        $qp['filter'] = 'opportunities';
-        $oppUrl = '?' . http_build_query($qp);
-        ?>
-        <a href="<?= htmlspecialchars($allUrl) ?>" class="btn <?= $filter === 'all' ? 'btn-primary' : 'btn-outline-primary bg-white' ?>">Both</a>
-        <a href="<?= htmlspecialchars($resUrl) ?>" class="btn <?= $filter === 'resonance' ? 'btn-primary' : 'btn-outline-primary bg-white' ?>">Resonance</a>
-        <a href="<?= htmlspecialchars($oppUrl) ?>" class="btn <?= $filter === 'opportunities' ? 'btn-primary' : 'btn-outline-primary bg-white' ?>">Opportunities</a>
+    <div class="btn-group shadow-sm" role="group" aria-label="Filter instances" id="js-filter-group">
+        <button type="button" class="btn btn-primary" data-filter="all">Both</button>
+        <button type="button" class="btn btn-outline-primary bg-white" data-filter="resonance">Resonance</button>
+        <button type="button" class="btn btn-outline-primary bg-white" data-filter="opportunities">Opportunities</button>
     </div>
 </div>
 
 <?php
 $hideTitle = true;
 require __DIR__ . '/../../views/issue_occurrence_view.php';
+?>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const filterButtons = document.querySelectorAll('#js-filter-group .btn');
+    const instanceNavs = document.querySelectorAll('.js-instance-nav');
+    const instanceCards = document.querySelectorAll('.js-instance-card');
+    const totalCount = document.getElementById('js-total-count');
+    const distinctCount = document.getElementById('js-distinct-count');
+    
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialFilter = urlParams.get('filter') || 'all';
+
+    function applyFilter(filter) {
+        let visibleCount = 0;
+        
+        for (let i = 0; i < instanceNavs.length; i++) {
+            const nav = instanceNavs[i];
+            const card = instanceCards[i];
+            
+            if (!nav || !card) continue;
+            
+            const issueType = nav.getAttribute('data-issue-type');
+            
+            let show = false;
+            if (filter === 'all') {
+                show = true;
+            } else if (filter === 'resonance') {
+                show = issueType !== 'recommendation';
+            } else if (filter === 'opportunities') {
+                show = issueType === 'recommendation';
+            }
+            
+            if (show) {
+                nav.style.display = '';
+                if (card) card.style.display = '';
+                visibleCount++;
+            } else {
+                nav.style.display = 'none';
+                if (card) card.style.display = 'none';
+            }
+        }
+        
+        if (totalCount) totalCount.textContent = visibleCount;
+        if (distinctCount) distinctCount.textContent = visibleCount;
+        
+        filterButtons.forEach(btn => {
+            if (btn.getAttribute('data-filter') === filter) {
+                btn.className = 'btn btn-primary';
+            } else {
+                btn.className = 'btn btn-outline-primary bg-white';
+            }
+        });
+        
+        const newUrl = new URL(window.location.href);
+        if (filter === 'all') {
+            newUrl.searchParams.delete('filter');
+        } else {
+            newUrl.searchParams.set('filter', filter);
+        }
+        window.history.replaceState({}, '', newUrl);
+    }
+    
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            applyFilter(this.getAttribute('data-filter'));
+        });
+    });
+    
+    applyFilter(initialFilter);
+});
+</script>
+
+<?php
 require_once __DIR__ . '/../../includes/remediation_modal.php';
 require_once __DIR__ . '/../../includes/footer.php';

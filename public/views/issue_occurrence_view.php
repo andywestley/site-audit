@@ -149,8 +149,8 @@ $references = $remData['references'] ?? [];
         <div class="card h-100 shadow-sm border-0 border-start border-4 border-info">
             <div class="card-body text-center d-flex flex-column justify-content-center">
                 <h2 class="card-title text-muted text-uppercase small">Total Occurrences</h2>
-                <div class="display-4 fw-bold text-dark my-2"><?= $valMetrics['occurrences'] ?? count($issues) ?></div>
-                <small class="text-muted"><?= count($issues) ?> distinct instances shown</small>
+                <div class="display-4 fw-bold text-dark my-2"><span id="js-total-count"><?= $valMetrics['occurrences'] ?? count($issues) ?></span></div>
+                <small class="text-muted"><span id="js-distinct-count"><?= count($issues) ?></span> distinct instances shown</small>
             </div>
         </div>
     </div>
@@ -236,7 +236,7 @@ $references = $remData['references'] ?? [];
             <h2 class="text-uppercase text-muted fw-bold small mb-2">Instances</h2>
             <div class="list-group list-group-flush border rounded overflow-auto" style="max-height: 400px;">
                 <?php foreach ($issues as $idx => $iss): ?>
-                    <a href="#instance-<?= $idx ?>" class="list-group-item list-group-item-action py-2">
+                    <a href="#instance-<?= $idx ?>" class="list-group-item list-group-item-action py-2 js-instance-nav" data-issue-type="<?= htmlspecialchars($iss['type'] ?? '') ?>">
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="fw-bold small">
                                 Instance #<?= $idx + 1 ?>
@@ -260,7 +260,7 @@ $references = $remData['references'] ?? [];
     <!-- RIGHT COLUMN: Instance Cards -->
     <div class="col-lg-8">
         <?php foreach ($issues as $index => $issue): ?>
-        <div class="card mb-4 border-0 shadow-sm" id="instance-<?= $index ?>">
+        <div class="card mb-4 border-0 shadow-sm js-instance-card" id="instance-<?= $index ?>" data-issue-type="<?= htmlspecialchars($issue['type'] ?? '') ?>">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <div>
                     <h3 class="mb-0 d-inline-block h5">Instance #<?= $index + 1 ?></h3>
