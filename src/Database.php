@@ -50,6 +50,7 @@ class Database {
             $this->pdo = new PDO($dsn, $user, $pass);
             $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             $this->pdo->setAttribute(PDO::ATTR_TIMEOUT, 5);
+            $this->pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
         } catch (Exception $e) {
             error_log("MySQL Connection Error: " . $e->getMessage());
             throw $e;
