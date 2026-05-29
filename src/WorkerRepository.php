@@ -318,13 +318,15 @@ class WorkerRepository {
      * @return array
      */
     public function getActiveWorkers(?string $role = null): array {
-        $thirtySecondsAgo = gmdate('Y-m-d H:i:s', time() - 30);
+        $isMysql = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+        $hbExpr = $isMysql ? "DATE_SUB(NOW(), INTERVAL 30 SECOND)" : "datetime('now', '-30 seconds')";
+        
         if ($role) {
-            $stmt = $this->pdo->prepare("SELECT * FROM workers WHERE role = :role AND last_heartbeat > :hb ORDER BY last_heartbeat DESC");
-            $stmt->execute([':role' => $role, ':hb' => $thirtySecondsAgo]);
+            $stmt = $this->pdo->prepare("SELECT * FROM workers WHERE role = :role AND last_heartbeat > $hbExpr ORDER BY last_heartbeat DESC");
+            $stmt->execute([':role' => $role]);
         } else {
-            $stmt = $this->pdo->prepare("SELECT * FROM workers WHERE last_heartbeat > :hb ORDER BY last_heartbeat DESC");
-            $stmt->execute([':hb' => $thirtySecondsAgo]);
+            $stmt = $this->pdo->prepare("SELECT * FROM workers WHERE last_heartbeat > $hbExpr ORDER BY last_heartbeat DESC");
+            $stmt->execute();
         }
         $workers = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -354,7 +356,9 @@ class WorkerRepository {
     }
 
     public function getPerformanceStats(int $days = 7): array {
-        $daysAgo = gmdate('Y-m-d H:i:s', time() - ($days * 86400));
+        $isMysql = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+        $daysExpr = $isMysql ? "DATE_SUB(NOW(), INTERVAL $days DAY)" : "datetime('now', '-$days days')";
+        
         $sql = "
             SELECT 
                 hour_time,
@@ -363,11 +367,11 @@ class WorkerRepository {
                 error_count,
                 (job_count / 60.0) as jobs_per_min
             FROM worker_performance_stats
-            WHERE hour_time >= :days_ago
+            WHERE hour_time >= $daysExpr
             ORDER BY hour_time ASC
         ";
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([':days_ago' => $daysAgo]);
+        $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
