@@ -13,6 +13,7 @@ if (php_sapi_name() !== 'cli') {
 }
 
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/includes/env_loader.php';
 use App\Database;
 use App\SitemapParser;
 
@@ -149,7 +150,8 @@ if (($site['discovery_mode'] ?? 'sitemap') === 'crawl') {
             echo " Removed " . count($to_delete) . " stale URLs.\n";
         }
 
-        $stmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
+        $insertCmd = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? 'INSERT IGNORE' : 'INSERT OR IGNORE';
+        $stmt = $pdo->prepare("$insertCmd INTO pages (site_id, url, status) VALUES (?, ?, ?)");
         $count = 0;
         foreach ($urls as $url) {
             $status = $parser->isExcluded($url) ? 'excluded' : 'new';

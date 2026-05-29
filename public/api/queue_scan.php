@@ -24,6 +24,7 @@ register_shutdown_function(function() {
 });
 
 require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../includes/env_loader.php';
 use App\Database;
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
@@ -112,7 +113,8 @@ try {
                     }
                 }
 
-                $insertStmt = $pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, ?)");
+                $insertCmd = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? 'INSERT IGNORE' : 'INSERT OR IGNORE';
+                $insertStmt = $pdo->prepare("$insertCmd INTO pages (site_id, url, status) VALUES (?, ?, ?)");
                 foreach ($urls as $url) {
                     $status = $parser->isExcluded($url) ? 'excluded' : 'new';
                     $insertStmt->execute([$site_id, $url, $status]);
