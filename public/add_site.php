@@ -94,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     if (isset($_POST['initial_scan']) && $_POST['initial_scan'] == '1') {
         $script = __DIR__ . '/cli_import.php';
         $phpBin = 'php';
-        $pStmt = $pdo->query("SELECT value FROM settings WHERE key = 'php_binary_path'");
+        $pStmt = $pdo->query("SELECT value FROM settings WHERE `key` = 'php_binary_path'");
         $configPhp = $pStmt->fetchColumn();
         if ($configPhp && file_exists($configPhp) && is_executable($configPhp)) { $phpBin = $configPhp; }
 

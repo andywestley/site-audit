@@ -41,7 +41,7 @@ $pending = $repo->getPendingExportJobs();
 $history = $repo->getExportHistory(50);
 
 // 6. Max Workers
-$maxWorkers = (int)($pdo->query("SELECT value FROM settings WHERE key = 'max_exporter_workers'")->fetchColumn() ?: 1);
+$maxWorkers = (int)($pdo->query("SELECT value FROM settings WHERE `key` = 'max_exporter_workers'")->fetchColumn() ?: 1);
 
 echo json_encode([
     'success' => true,

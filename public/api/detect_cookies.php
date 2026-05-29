@@ -74,7 +74,7 @@ $nodeBinary = 'node'; // Default
 // 1. Try Configured Path from DB
 $configuredPath = false;
 try {
-    $stmt = $pdo->prepare("SELECT value FROM settings WHERE key = 'node_binary_path'");
+    $stmt = $pdo->prepare("SELECT value FROM settings WHERE `key` = 'node_binary_path'");
     $stmt->execute();
     $configuredPath = $stmt->fetchColumn();
 } catch (Exception $e) {}

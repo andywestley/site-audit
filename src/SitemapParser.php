@@ -30,7 +30,7 @@ class SitemapParser {
 
     private function loadExclusions() {
         try {
-            $stmt = $this->db->getPdo()->query("SELECT value FROM settings WHERE key = 'excluded_extensions'");
+            $stmt = $this->db->getPdo()->query("SELECT value FROM settings WHERE `key` = 'excluded_extensions'");
             $val = $stmt->fetchColumn();
             if ($val) {
                 $this->exclusions = array_map('trim', explode(',', strtolower($val)));

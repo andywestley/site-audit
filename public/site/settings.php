@@ -101,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         // Find PHP Bin (re-use logic from init? no, let's keep it simple or move to Repo)
         $phpBin = 'php';
-        $pStmt = $db->getPdo()->query("SELECT value FROM settings WHERE key = 'php_binary_path'");
+        $pStmt = $db->getPdo()->query("SELECT value FROM settings WHERE `key` = 'php_binary_path'");
         $configPhp = $pStmt->fetchColumn();
         if ($configPhp && file_exists($configPhp) && is_executable($configPhp)) {
             $phpBin = $configPhp;

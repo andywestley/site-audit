@@ -72,7 +72,7 @@ if (($site['discovery_mode'] ?? 'sitemap') === 'crawl') {
     $nodeBin = 'node'; // Default
 
     // 1. Check Settings
-    $nStmt = $pdo->query("SELECT value FROM settings WHERE key = 'node_binary_path'");
+    $nStmt = $pdo->query("SELECT value FROM settings WHERE `key` = 'node_binary_path'");
     $configNode = $nStmt->fetchColumn();
     // Bypass file_exists() due to open_basedir restrictions on some hosts (like Plesk)
     // We trust the provided path or verifying via exec would be better, but simple trust is robust here.

@@ -36,7 +36,7 @@ class Logger {
         // Fetch setting if DB provided
         if ($db) {
             try {
-               $stmt = $db->getPdo()->query("SELECT value FROM settings WHERE key = 'log_max_size' LIMIT 1");
+               $stmt = $db->getPdo()->query("SELECT value FROM settings WHERE `key` = 'log_max_size' LIMIT 1");
                $val = $stmt->fetchColumn();
                if ($val) {
                    $this->maxSize = (int)$val * 1024 * 1024;
