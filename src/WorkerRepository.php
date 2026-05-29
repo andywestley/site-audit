@@ -65,7 +65,7 @@ class WorkerRepository {
                    END as display_url
             FROM pages p 
             JOIN sites s ON p.site_id = s.id 
-            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
+            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS SIGNED) = uj.id
             WHERE p.status = 'processing' 
             ORDER BY p.last_checked DESC
         ");
@@ -99,7 +99,7 @@ class WorkerRepository {
                    END as display_url
             FROM pages p 
             JOIN sites s ON p.site_id = s.id 
-            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
+            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS SIGNED) = uj.id
             WHERE p.status IN ('queued', 'new')
             ORDER BY p.priority DESC, p.last_checked ASC, p.id ASC 
             LIMIT :limit OFFSET :offset
@@ -126,7 +126,7 @@ class WorkerRepository {
             FROM scan_history sh 
             JOIN pages p ON sh.page_id = p.id 
             JOIN sites s ON p.site_id = s.id 
-            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
+            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS SIGNED) = uj.id
             ORDER BY sh.created_at DESC 
             LIMIT :limit
         ");
@@ -272,7 +272,7 @@ class WorkerRepository {
             FROM scan_history sh 
             JOIN pages p ON sh.page_id = p.id 
             JOIN sites s ON p.site_id = s.id 
-            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
+            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS SIGNED) = uj.id
             $whereSql
             ORDER BY {$orderPrefix}{$sortField} {$sortDir} 
             LIMIT :limit OFFSET :offset

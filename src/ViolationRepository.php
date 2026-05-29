@@ -453,7 +453,7 @@ class ViolationRepository {
                    END as display_url
             FROM pages p
             JOIN issues i ON p.id = i.page_id
-            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
+            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS SIGNED) = uj.id
             WHERE p.site_id = ? AND i.code = ? $journeyFilter
             AND i.status IN ('active', 'needs_review')
             GROUP BY p.url
@@ -508,7 +508,7 @@ class ViolationRepository {
                 i.type, i.code, i.message, i.selector, i.context, i.wcag_criteria as 'WCAG Tags'
             FROM issues i
             JOIN pages p ON i.page_id = p.id
-            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
+            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS SIGNED) = uj.id
             WHERE p.site_id = ?
         ";
         $stmt = $this->pdo->prepare($sql);
