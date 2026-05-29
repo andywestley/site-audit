@@ -50,7 +50,7 @@ try {
         pclose(popen($cmd, "r"));
     } else {
         // Linux: use '&!' or nohup
-        $cmd = "nohup \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1 &";
+        $cmd = "export PATH=\"/opt/plesk/node/24/bin:/opt/plesk/node/22/bin:/opt/plesk/node/20/bin:/opt/plesk/node/18/bin:/usr/local/bin:/usr/bin:\$PATH\"; nohup \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1 &";
         exec($cmd);
     }
 
