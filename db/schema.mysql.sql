@@ -1,3 +1,21 @@
+DROP TABLE IF EXISTS export_jobs;
+DROP TABLE IF EXISTS scan_history;
+DROP TABLE IF EXISTS issues;
+DROP TABLE IF EXISTS migrations;
+DROP TABLE IF EXISTS worker_performance_stats;
+DROP TABLE IF EXISTS issue_stats_history;
+DROP TABLE IF EXISTS workers;
+DROP TABLE IF EXISTS pages;
+DROP TABLE IF EXISTS remediation_rules;
+DROP TABLE IF EXISTS journey_stats_history;
+DROP TABLE IF EXISTS user_journeys;
+DROP TABLE IF EXISTS wcag_definitions;
+DROP TABLE IF EXISTS settings;
+DROP TABLE IF EXISTS sessions;
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS site_stats_history;
+DROP TABLE IF EXISTS sites;
+
 CREATE TABLE sites (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
@@ -28,7 +46,13 @@ CREATE TABLE sites (
     description TEXT DEFAULT NULL,
     values_dictionary TEXT,
     values_enabled INT DEFAULT 1,
-    values_thesaurus INT DEFAULT 0
+    values_thesaurus INT DEFAULT 0,
+    engines_static INT DEFAULT 1,
+    engines_metadata INT DEFAULT 1,
+    engines_content INT DEFAULT 1,
+    engines_heuristics INT DEFAULT 1,
+    engines_lighthouse INT DEFAULT 1,
+    engines_journey INT DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE site_stats_history (
@@ -217,6 +241,7 @@ CREATE TABLE export_jobs (
     job_type VARCHAR(50) DEFAULT 'audit',
     worker_id VARCHAR(255),
     progress VARCHAR(50) DEFAULT NULL,
+    is_seen INT DEFAULT 0,
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
