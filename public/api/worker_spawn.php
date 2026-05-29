@@ -22,7 +22,7 @@ try {
     
     // 1. Check current limits
     $settingsKey = ($role === 'exporter') ? 'max_exporter_workers' : 'max_scanner_workers';
-    $maxWorkers = (int)($pdo->query("SELECT value FROM settings WHERE key = '$settingsKey'")->fetchColumn() ?: ($role === 'exporter' ? 1 : 3));
+    $maxWorkers = (int)($pdo->query("SELECT value FROM settings WHERE `key` = '$settingsKey'")->fetchColumn() ?: ($role === 'exporter' ? 1 : 3));
     $activeWorkers = count($repo->getActiveWorkers($role));
 
     if ($activeWorkers >= $maxWorkers) {
@@ -30,7 +30,7 @@ try {
     }
 
     // 2. Identify Node Path
-    $nodePath = $pdo->query("SELECT value FROM settings WHERE key = 'node_binary_path'")->fetchColumn() ?: 'node';
+    $nodePath = $pdo->query("SELECT value FROM settings WHERE `key` = 'node_binary_path'")->fetchColumn() ?: 'node';
     
     // Auto-detect Plesk Node path if $nodePath is just 'node'
     if ($nodePath === 'node' && strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {

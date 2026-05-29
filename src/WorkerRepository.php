@@ -79,7 +79,7 @@ class WorkerRepository {
     }
 
     public function getWorkerLastRun() {
-        $stmt = $this->pdo->query("SELECT value FROM settings WHERE key = 'worker_last_run'");
+        $stmt = $this->pdo->query("SELECT value FROM settings WHERE `key` = 'worker_last_run'");
         return $stmt->fetchColumn();
     }
 
