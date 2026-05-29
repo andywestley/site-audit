@@ -147,17 +147,11 @@ if ($action === 'ps') {
 
 if ($action === 'db') {
     header('Content-Type: text/plain');
-    $dbPath = __DIR__ . '/../../db/database.sqlite';
-    if (!file_exists($dbPath)) {
-        echo "Database NOT found at $dbPath\n";
-        exit;
-    }
     
     try {
-        $pdo = new PDO("sqlite:$dbPath");
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $pdo = $db->getPdo();
         
-        echo "Database Stats:\n";
+        echo "Database Stats (Mode: " . ($db->isMysql() ? "MySQL" : "SQLite") . "):\n";
         
         // Status counts
         echo "\nPage Status Counts:\n";
@@ -187,8 +181,13 @@ if ($action === 'db') {
 
         // Schema for unique constraint
         echo "\nSchema Check (pages table):\n";
-        $stmt = $pdo->query("SELECT sql FROM sqlite_master WHERE type='table' AND name='pages'");
-        echo $stmt->fetchColumn() . "\n";
+        if ($db->isMysql()) {
+            $stmt = $pdo->query("SHOW CREATE TABLE pages");
+            echo $stmt->fetchColumn(1) . "\n";
+        } else {
+            $stmt = $pdo->query("SELECT sql FROM sqlite_master WHERE type='table' AND name='pages'");
+            echo $stmt->fetchColumn() . "\n";
+        }
         
     } catch (Exception $e) {
         echo "DB Error: " . $e->getMessage();

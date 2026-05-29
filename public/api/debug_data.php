@@ -48,22 +48,24 @@ try {
 
     switch ($action) {
         case 'tables':
-            $stmt = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name");
+            if ($db->isMysql()) {
+                $stmt = $pdo->query("SHOW TABLES");
+            } else {
+                $stmt = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name");
+            }
             $data = $stmt->fetchAll(PDO::FETCH_COLUMN);
             break;
 
         case 'schema':
             $table = $_GET['table'] ?? $_POST['table'] ?? '';
             if (!$table) throw new Exception("Table name required");
-            // Sanitize table name somewhat, though strictly we trust the auth bypass
-            $stmt = $pdo->prepare("PRAGMA table_info($table)"); 
-            // Note: PRAGMA table_info doesn't support binding in older SQLite, handled carefully or assumed valid if auth passed.
-            // Better to validate table existence first if strict.
-            // For debug tool, we'll try direct execution but let's be safe against injection if possible or just rely on the tool nature.
-            // SQLite PRAGMA usually needs direct string interpolation.
             if (!preg_match('/^[a-zA-Z0-9_]+$/', $table)) throw new Exception("Invalid table name format");
             
-            $result = $pdo->query("PRAGMA table_info($table)");
+            if ($db->isMysql()) {
+                $result = $pdo->query("DESCRIBE `$table`");
+            } else {
+                $result = $pdo->query("PRAGMA table_info($table)");
+            }
             $data = $result->fetchAll(PDO::FETCH_ASSOC);
             break;
 
