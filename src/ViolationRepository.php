@@ -33,6 +33,36 @@ class ViolationRepository {
         $this->pdo = $db->getPdo();
     }
 
+    public function getIssuesForPageAdmin(int $pageId): array {
+        $stmt = $this->pdo->prepare("SELECT id, code, type, wcag_criteria, message FROM issues WHERE page_id = ?");
+        $stmt->execute([$pageId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getIssuesSchemaInfo(): array {
+        $stmt = $this->pdo->query("PRAGMA table_info(issues)");
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getIssuesForPage(int $pageId): array {
+        $stmt = $this->pdo->prepare("SELECT * FROM issues WHERE page_id = ?");
+        $stmt->execute([$pageId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getLighthouseIssuesForPage(int $pageId): array {
+        $stmt = $this->pdo->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'lighthouse'");
+        $stmt->execute([$pageId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getIssueMeta(string $code, int $siteId): ?array {
+        $stmt = $this->pdo->prepare("SELECT type, wcag_criteria, match_hash FROM issues WHERE code = ? AND page_id IN (SELECT id FROM pages WHERE site_id = ?) AND match_hash IS NOT NULL AND match_hash != '' LIMIT 1");
+        $stmt->execute([$code, $siteId]);
+        $val = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $val ?: null;
+    }
+
     /**
      * Fetch all WCAG definitions from the database.
      * 

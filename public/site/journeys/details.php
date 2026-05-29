@@ -44,23 +44,15 @@ $steps = json_decode($journey['steps'], true);
 $stepCount = is_array($steps) ? count($steps) : 0;
 
 // Find the "Page" record for this journey to get issues
-$stmt = $pdo->prepare("SELECT id, last_checked FROM pages WHERE url = ? AND site_id = ?");
-$stmt->execute(["JOURNEY:$journeyId", $site_id]);
-$pageRow = $stmt->fetch(PDO::FETCH_ASSOC);
+$pageRepo = new \App\PageRepository($db);
+$violationRepo = new \App\ViolationRepository($db);
+$pageId = $pageRepo->getPageIdByUrl((int)$site_id, "JOURNEY:$journeyId");
+$pageRow = $pageId ? $pageRepo->getById($pageId) : null;
 
 $issues = [];
 if ($pageRow) {
-    // We use the page ID to fetch issues
-    // Note: getPageIssuesSummary returns grouped by code, but here we iterate and filter manually in the template.
-    // The template expects a flat list of issues with 'type', 'wcag_criteria', 'context' etc.
-    // getPageIssuesSummary groups them! 
-    // We need RAW issues for the logic below (e.g. counting errors/warnings, grouping by step).
-    // So we should use a simpler query or different generic method.
-    // ReportRepository->getIssueInstances($pageId, $code) returns list for a code.
     // Let's just fetch all issues for this page manually to match the template expectation.
-    $stmtIssues = $pdo->prepare("SELECT * FROM issues WHERE page_id = ? ORDER BY id ASC");
-    $stmtIssues->execute([$pageRow['id']]);
-    $issues = $stmtIssues->fetchAll(PDO::FETCH_ASSOC);
+    $issues = $violationRepo->getIssuesForPage($pageRow['id']);
 
     // Fetch Scan History and Average
     $scanHistory = $reportRepo->getPageScanHistory($pageRow['id']);

@@ -22,6 +22,24 @@ class JourneyRepository {
         $this->pdo = $pdo;
     }
 
+    public function getJourneySiteId(int $journeyId): ?int {
+        $stmt = $this->pdo->prepare("SELECT site_id FROM user_journeys WHERE id = ?");
+        $stmt->execute([$journeyId]);
+        $val = $stmt->fetchColumn();
+        return $val !== false ? (int)$val : null;
+    }
+
+    public function getJourneyIdsBySite(int $siteId): array {
+        $stmt = $this->pdo->prepare("SELECT id FROM user_journeys WHERE site_id = ?");
+        $stmt->execute([$siteId]);
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    public function getAllJourneyMappings(): array {
+        $stmt = $this->pdo->query("SELECT id, site_id FROM user_journeys");
+        return $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
+
     public function getAllForSite($siteId) {
         $stmt = $this->pdo->prepare("SELECT * FROM user_journeys WHERE site_id = ? ORDER BY name ASC");
         $stmt->execute([$siteId]);

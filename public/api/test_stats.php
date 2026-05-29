@@ -24,8 +24,7 @@ try {
 
 echo "\nTesting Raw Database Query...\n";
 try {
-    $stmt = $pdo->query("SELECT id, pid, last_heartbeat, role FROM workers");
-    $rawWorkers = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $rawWorkers = $repo->getAllWorkersRaw();
     echo "Found " . count($rawWorkers) . " total workers in table.\n";
     print_r($rawWorkers);
 } catch (Exception $e) {

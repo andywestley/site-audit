@@ -93,4 +93,34 @@ class ExportRepository {
         $stmt->execute([$siteId]);
         return (int)$stmt->fetchColumn();
     }
+
+    public function deleteJob(int $id): void {
+        $stmt = $this->pdo->prepare("DELETE FROM export_jobs WHERE id = ?");
+        $stmt->execute([$id]);
+    }
+
+    public function retryJob(int $id): void {
+        $stmt = $this->pdo->prepare("UPDATE export_jobs SET status = 'queued', error_message = NULL, started_at = NULL, completed_at = NULL, worker_id = NULL, progress = 'Retrying...' WHERE id = ?");
+        $stmt->execute([$id]);
+    }
+
+    public function getOutputFilesForSite(int $siteId): array {
+        $stmt = $this->pdo->prepare("SELECT output_file FROM export_jobs WHERE site_id = ? AND status = 'completed'");
+        $stmt->execute([$siteId]);
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    public function clearJobsForSite(int $siteId): void {
+        $stmt = $this->pdo->prepare("DELETE FROM export_jobs WHERE site_id = ?");
+        $stmt->execute([$siteId]);
+    }
+
+    public function getAllCompletedOutputFiles(): array {
+        $stmt = $this->pdo->query("SELECT output_file FROM export_jobs WHERE status = 'completed'");
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    public function clearAllJobs(): void {
+        $this->pdo->exec("DELETE FROM export_jobs");
+    }
 }

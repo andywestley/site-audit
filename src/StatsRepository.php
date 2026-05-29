@@ -98,7 +98,14 @@ class StatsRepository {
             ");
         }
         $stmt->execute([$siteId]);
-        return $stmt->fetchColumn() > 0;
+        return (int)$stmt->fetchColumn() > 0;
+    }
+
+    public function getLatestJobIdForPage(int $pageId): ?int {
+        $stmt = $this->pdo->prepare("SELECT id FROM scan_history WHERE page_id = ? ORDER BY id DESC LIMIT 1");
+        $stmt->execute([$pageId]);
+        $val = $stmt->fetchColumn();
+        return $val !== false ? (int)$val : null;
     }
     
     public function getLastScanTime(int $siteId): ?string {
@@ -486,8 +493,7 @@ class StatsRepository {
         $urlFilter = ($mode === 'journeys') ? "p.url LIKE 'JOURNEY:%'" : "p.url NOT LIKE 'JOURNEY:%'";
         
         $stmt = $this->pdo->prepare("
-            SELECT AVG(CAST(duration_ms AS FLOAT)) as avg_duration, date(created_at) as scan_date
-
+            SELECT AVG(CAST(duration_ms AS DECIMAL)) as avg_duration, date(created_at) as scan_date
             FROM scan_history h
             JOIN pages p ON h.page_id = p.id
             WHERE p.site_id = ? AND h.duration_ms IS NOT NULL AND h.success = 1 AND $urlFilter
@@ -509,6 +515,24 @@ class StatsRepository {
         ");
         $stmt->execute([$siteId, $code, $limit]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getJobDetails(int $id): ?array {
+        $stmt = $this->pdo->prepare("
+            SELECT sh.*, p.url, p.id as page_id, s.name as site_name, s.id as site_id, p.interactivity_score,
+                   CASE 
+                        WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
+                        ELSE p.url 
+                   END as display_url
+            FROM scan_history sh
+            LEFT JOIN pages p ON sh.page_id = p.id
+            LEFT JOIN sites s ON p.site_id = s.id
+            LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS SIGNED) = uj.id
+            WHERE sh.id = :id
+        ");
+        $stmt->execute([':id' => $id]);
+        $job = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $job ?: null;
     }
 }
 

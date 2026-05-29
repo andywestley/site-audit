@@ -34,10 +34,11 @@ if (!file_exists($dbPath)) {
 $db = new Database($dbPath);
 $pdo = $db->getPdo();
 
+$reportRepo = new \App\ReportRepository($db);
+$pageRepo = new \App\PageRepository($db);
+
 // Fetch Site
-$stmt = $pdo->prepare("SELECT * FROM sites WHERE id = ?");
-$stmt->execute([$site_id]);
-$site = $stmt->fetch(PDO::FETCH_ASSOC);
+$site = $reportRepo->getSite((int)$site_id);
 
 if (!$site) {
     echo "Site not found\n";
@@ -73,8 +74,7 @@ if (($site['discovery_mode'] ?? 'sitemap') === 'crawl') {
     $nodeBin = 'node'; // Default
 
     // 1. Check Settings
-    $nStmt = $pdo->query("SELECT value FROM settings WHERE `key` = 'node_binary_path'");
-    $configNode = $nStmt->fetchColumn();
+    $configNode = $db->getSetting('node_binary_path');
     // Bypass file_exists() due to open_basedir restrictions on some hosts (like Plesk)
     // We trust the provided path or verifying via exec would be better, but simple trust is robust here.
     if ($configNode && strlen($configNode) > 1) {
@@ -128,9 +128,7 @@ if (($site['discovery_mode'] ?? 'sitemap') === 'crawl') {
         $urls = $parser->parse($site['base_url']);
         
         // Find existing URLs to remove stale ones
-        $existing_stmt = $pdo->prepare("SELECT url FROM pages WHERE site_id = ? AND url NOT LIKE 'JOURNEY:%'");
-        $existing_stmt->execute([$site_id]);
-        $existing = $existing_stmt->fetchAll(PDO::FETCH_COLUMN);
+        $existing = $pageRepo->getExistingNonJourneyUrls((int)$site_id);
 
         $sitemap_urls = array_flip($urls);
         $to_delete = [];
@@ -141,21 +139,14 @@ if (($site['discovery_mode'] ?? 'sitemap') === 'crawl') {
         }
 
         if (!empty($to_delete)) {
-            $chunks = array_chunk($to_delete, 100);
-            foreach ($chunks as $chunk) {
-                $placeholders = str_repeat('?,', count($chunk) - 1) . '?';
-                $del_stmt = $pdo->prepare("DELETE FROM pages WHERE site_id = ? AND url IN ($placeholders)");
-                $del_stmt->execute(array_merge([$site_id], $chunk));
-            }
+            $pageRepo->deletePagesByUrls((int)$site_id, $to_delete);
             echo " Removed " . count($to_delete) . " stale URLs.\n";
         }
 
-        $insertCmd = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? 'INSERT IGNORE' : 'INSERT OR IGNORE';
-        $stmt = $pdo->prepare("$insertCmd INTO pages (site_id, url, status) VALUES (?, ?, ?)");
         $count = 0;
         foreach ($urls as $url) {
             $status = $parser->isExcluded($url) ? 'excluded' : 'new';
-            $stmt->execute([$site_id, $url, $status]);
+            $pageRepo->insertNewPage((int)$site_id, $url, $status);
             $count++; // Counts attempts, not successes, but fine for CLI log
         }
         

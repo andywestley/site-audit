@@ -14,13 +14,15 @@ use App\Database;
 $db = new Database(__DIR__ . '/../db/database.sqlite');
 $pdo = $db->getPdo();
 
+$pageRepo = new \App\PageRepository($db);
+$journeyRepo = new \App\JourneyRepository($db->getPdo());
+$reportRepo = new \App\ReportRepository($db);
+
 $page_id = $_GET['id'] ?? null;
 if (!$page_id) die("Page ID required");
 
 // Fetch Page Details
-$stmt = $pdo->prepare("SELECT p.*, s.name as site_name FROM pages p JOIN sites s ON p.site_id = s.id WHERE p.id = ?");
-$stmt->execute([$page_id]);
-$page = $stmt->fetch(PDO::FETCH_ASSOC);
+$page = $pageRepo->getPageWithSite((int)$page_id);
 
 if (!$page) die("Page not found");
 
@@ -28,18 +30,15 @@ if (!$page) die("Page not found");
 if (str_starts_with($page['url'], 'JOURNEY:')) {
     $parts = explode(':', $page['url']);
     if (isset($parts[1])) {
-        $stmtJ = $pdo->prepare("SELECT name FROM user_journeys WHERE id = ?");
-        $stmtJ->execute([$parts[1]]);
-        if ($jName = $stmtJ->fetchColumn()) {
-            $page['url'] = "Journey: " . $jName;
+        $journey = $journeyRepo->getById((int)$parts[1]);
+        if ($journey) {
+            $page['url'] = "Journey: " . $journey['name'];
         }
     }
 }
 
 // Fetch Scan History
-$stmt = $pdo->prepare("SELECT * FROM scan_history WHERE page_id = ? ORDER BY created_at DESC");
-$stmt->execute([$page_id]);
-$history = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$history = $reportRepo->getPageScanHistory((int)$page_id);
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $page['site_name'], 'url' => "site.php?id=" . $page['site_id']],

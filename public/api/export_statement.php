@@ -193,14 +193,12 @@ try {
         $j['focus_drops'] = 0;
 
         // Find the PAGE record for this journey
-        $stmtPg = $pdo->prepare("SELECT id FROM pages WHERE site_id = ? AND url = ?");
-        $stmtPg->execute([$site_id, "JOURNEY:" . $j['id']]);
-        $pageId = $stmtPg->fetchColumn();
+        $pageRepo = new \App\PageRepository($db);
+        $violationRepo = new \App\ViolationRepository($db);
+        $pageId = $pageRepo->getPageIdByUrl((int)$site_id, "JOURNEY:" . $j['id']);
 
         if ($pageId) {
-            $stmtIss = $pdo->prepare("SELECT * FROM issues WHERE page_id = ?");
-            $stmtIss->execute([$pageId]);
-            $rawIssues = $stmtIss->fetchAll(PDO::FETCH_ASSOC);
+            $rawIssues = $violationRepo->getIssuesForPage($pageId);
 
             foreach ($rawIssues as $ri) {
                 // Parse prefix using Repostiroy logic to match system consistency
@@ -341,9 +339,10 @@ try {
     ]);
 
     // --- 2. Static Analysis Stats ---
-    $stmtPages = $pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND url NOT LIKE 'JOURNEY:%'");
-    $stmtPages->execute([$site_id]);
-    $totalPages = $stmtPages->fetchColumn();
+    if (!isset($pageRepo)) {
+        $pageRepo = new \App\PageRepository($db);
+    }
+    $totalPages = $pageRepo->getStaticPageCount((int)$site_id);
     
     $uniqueCriteria = count($groupedIssues);
 
@@ -558,8 +557,7 @@ try {
     $detectionLog = [];
     
     // 0. Check Database Setting (Highest Priority)
-    $stmtSet = $pdo->query("SELECT value FROM settings WHERE key='node_binary_path'");
-    $dbNodePath = $stmtSet->fetchColumn();
+    $dbNodePath = $repo->getGlobalSetting('node_binary_path');
     
     // Check if 'node' is in path via 'which' (Fallback 1)
     $whichNode = shell_exec('which node'); // Often empty in restricted env

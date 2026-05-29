@@ -12,17 +12,19 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 require_once __DIR__ . '/../includes/env_loader.php';
 use App\Database;
 use App\WorkerRepository;
+use App\ReportRepository;
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $pdo = $db->getPdo();
 $repo = new WorkerRepository($pdo);
+$reportRepo = new ReportRepository($db);
 
 try {
     $role = $_GET['role'] ?? 'scanner';
     
     // 1. Check current limits
     $settingsKey = ($role === 'exporter') ? 'max_exporter_workers' : 'max_scanner_workers';
-    $maxWorkers = (int)($pdo->query("SELECT value FROM settings WHERE `key` = '$settingsKey'")->fetchColumn() ?: ($role === 'exporter' ? 1 : 3));
+    $maxWorkers = (int)($reportRepo->getGlobalSetting($settingsKey) ?: ($role === 'exporter' ? 1 : 3));
     $activeWorkers = count($repo->getActiveWorkers($role));
 
     if ($activeWorkers >= $maxWorkers) {
@@ -30,7 +32,7 @@ try {
     }
 
     // 2. Identify Node Path
-    $nodePath = $pdo->query("SELECT value FROM settings WHERE `key` = 'node_binary_path'")->fetchColumn() ?: 'node';
+    $nodePath = $reportRepo->getGlobalSetting('node_binary_path') ?: 'node';
     
     // Auto-detect Plesk Node path if $nodePath is just 'node'
     if ($nodePath === 'node' && strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {

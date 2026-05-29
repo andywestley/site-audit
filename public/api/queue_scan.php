@@ -25,10 +25,16 @@ register_shutdown_function(function() {
 
 require_once __DIR__ . '/../../vendor/autoload.php';
 require_once __DIR__ . '/../includes/env_loader.php';
-use App\Database;
+use App\ReportRepository;
+use App\PageRepository;
+use App\JourneyRepository;
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $pdo = $db->getPdo();
+
+$reportRepo = new ReportRepository($db);
+$pageRepo = new PageRepository($db);
+$journeyRepo = new JourneyRepository($pdo);
 
 $data = json_decode(file_get_contents('php://input'), true);
 $site_id = $data['site_id'] ?? null;
@@ -44,18 +50,12 @@ if (!$site_id && !$page_id && !$journey_id) {
 try {
     // 1. Resolve Site ID and validate
     if ($page_id) {
-        $stmt = $pdo->prepare("SELECT site_id FROM pages WHERE id = ?");
-        $stmt->execute([$page_id]);
-        $site_id = $stmt->fetchColumn();
+        $site_id = $pageRepo->getPageSiteId((int)$page_id);
     } elseif ($journey_id) {
-        $stmt = $pdo->prepare("SELECT site_id FROM user_journeys WHERE id = ?");
-        $stmt->execute([$journey_id]);
-        $site_id = $stmt->fetchColumn();
+        $site_id = $journeyRepo->getJourneySiteId((int)$journey_id);
     }
 
-    $stmt = $pdo->prepare("SELECT * FROM sites WHERE id = ?");
-    $stmt->execute([$site_id]);
-    $site = $stmt->fetch(PDO::FETCH_ASSOC);
+    $site = $reportRepo->getSite((int)$site_id);
 
     if (!$site) throw new Exception("Site not found");
     if (isset($site['enabled']) && !$site['enabled']) {
@@ -68,19 +68,16 @@ try {
     if ($page_id) {
         // Single Page Scan
         $forcePassive = isset($data['force_passive']) ? (int)$data['force_passive'] : 0;
-        $stmt = $pdo->prepare("UPDATE pages SET status = 'queued', force_passive = ?, priority = 10 WHERE id = ?");
-        $stmt->execute([$forcePassive, $page_id]);
+        $pageRepo->queuePageScan((int)$page_id, $forcePassive);
         $message = "Page queued for re-scan" . ($forcePassive ? " (Passive Explorer Forced)" : "") . ".";
     } elseif ($journey_id) {
         // Single Journey Scan
         $pseudoUrl = "JOURNEY:" . $journey_id;
-        $stmt = $pdo->prepare("UPDATE pages SET status = 'queued', priority = 10 WHERE url = ? AND site_id = ?");
-        $stmt->execute([$pseudoUrl, $site_id]);
+        $pageRepo->queueJourneyScan((int)$site_id, $pseudoUrl);
         
-        // If it doesn't exist in pages table, create it (should exist if journey exists)
-        if ($stmt->rowCount() === 0) {
-            $stmt = $pdo->prepare("INSERT INTO pages (site_id, url, status, priority) VALUES (?, ?, 'queued', 10)");
-            $stmt->execute([$site_id, $pseudoUrl]);
+        $pid = $pageRepo->getPageIdByUrl((int)$site_id, $pseudoUrl);
+        if (!$pid) {
+            $pageRepo->createJourneyPage((int)$site_id, $pseudoUrl);
         }
         $message = "Journey queued for re-scan.";
     } else {
@@ -91,10 +88,7 @@ try {
             try {
                 $urls = $parser->parse($site['base_url']);
 
-                // Find existing URLs to remove stale ones
-                $existing_stmt = $pdo->prepare("SELECT url FROM pages WHERE site_id = ? AND url NOT LIKE 'JOURNEY:%'");
-                $existing_stmt->execute([$site_id]);
-                $existing = $existing_stmt->fetchAll(PDO::FETCH_COLUMN);
+                $existing = $pageRepo->getExistingNonJourneyUrls((int)$site_id);
 
                 $sitemap_urls = array_flip($urls);
                 $to_delete = [];
@@ -104,43 +98,29 @@ try {
                     }
                 }
 
-                if (!empty($to_delete)) {
-                    $chunks = array_chunk($to_delete, 100);
-                    foreach ($chunks as $chunk) {
-                        $placeholders = str_repeat('?,', count($chunk) - 1) . '?';
-                        $del_stmt = $pdo->prepare("DELETE FROM pages WHERE site_id = ? AND url IN ($placeholders)");
-                        $del_stmt->execute(array_merge([$site_id], $chunk));
-                    }
-                }
+                $pageRepo->deletePagesByUrls((int)$site_id, $to_delete);
 
-                $insertCmd = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? 'INSERT IGNORE' : 'INSERT OR IGNORE';
-                $insertStmt = $pdo->prepare("$insertCmd INTO pages (site_id, url, status) VALUES (?, ?, ?)");
                 foreach ($urls as $url) {
                     $status = $parser->isExcluded($url) ? 'excluded' : 'new';
-                    $insertStmt->execute([$site_id, $url, $status]);
+                    $pageRepo->insertNewPage((int)$site_id, $url, $status);
                 }
             } catch (Exception $e) {}
         }
 
         // 2b. QUEUE ALL
-        $stmt = $pdo->prepare("UPDATE pages SET status = 'queued' WHERE site_id = ?");
-        $stmt->execute([$site_id]);
+        $pageRepo->queueAllSitePages((int)$site_id);
         
         // Ensure all Journeys are in pages table
-        $jStmt = $pdo->prepare("SELECT id FROM user_journeys WHERE site_id = ?");
-        $jStmt->execute([$site_id]);
-        $journeys = $jStmt->fetchAll(PDO::FETCH_COLUMN);
+        $journeys = $journeyRepo->getJourneyIdsBySite((int)$site_id);
 
         foreach ($journeys as $jid) {
             $url = 'JOURNEY:' . $jid;
-            $checkPage = $pdo->prepare("SELECT id FROM pages WHERE url = ? AND site_id = ?");
-            $checkPage->execute([$url, $site_id]);
-            $pid = $checkPage->fetchColumn();
+            $pid = $pageRepo->getPageIdByUrl((int)$site_id, $url);
             
             if ($pid) {
-                $pdo->prepare("UPDATE pages SET status = 'queued' WHERE id = ?")->execute([$pid]);
+                $pageRepo->queuePageScan((int)$pid);
             } else {
-                $pdo->prepare("INSERT INTO pages (site_id, url, status) VALUES (?, ?, 'queued')")->execute([$site_id, $url]);
+                $pageRepo->createJourneyPage((int)$site_id, $url);
             }
         }
         $message = "Full site scan queued (including all journeys).";

@@ -17,37 +17,21 @@ if (!$page_id || (!$valueTarget && !$code)) die("Page ID and Issue Code required
 $page = $repo->getPage($page_id);
 if (!$page) die("Page not found");
 
+use App\ValuesRepository;
+
+$valuesRepo = new ValuesRepository($db);
+
 // 1. Resolve Issues (Modern Hyphenated -> Legacy Generic -> Any Values)
 $issues = [];
 if (isset($_GET['code'])) {
     $issues = $repo->getIssueInstances($page_id, $_GET['code']);
 } else {
-    // Stage A: Try exact hyphenated match (modern format)
-    $formattedValue = preg_replace('/\s+/', '-', strtolower(trim((string)$valueTarget)));
-    $stmt = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values' AND (code LIKE ? OR code = ?)");
-    $stmt->execute([$page_id, 'brand-value-' . $formattedValue . '%', $fallbackCode]);
-    $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-    // Stage B: Fallback to matching generic 'brand-value-value' if migration missed it
-    if (empty($issues)) {
-        $stmt = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values' AND (code = 'brand-value-value' OR message LIKE ?)");
-        $stmt->execute([$page_id, '%(' . trim((string)$valueTarget) . ')%']);
-        $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    // Stage C: Last Resort - Any brand-value issue on this page
-    if (empty($issues)) {
-        $stmt = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values' LIMIT 50");
-        $stmt->execute([$page_id]);
-        $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
+    $issues = $valuesRepo->getOccurrenceIssues($page_id, $valueTarget, $fallbackCode);
 }
 
 // Get page metrics to check if this is "contextual only"
-$stmt = $db->getPdo()->prepare("SELECT values_metrics FROM pages WHERE id = ?");
-$stmt->execute([$page_id]);
-$pageData = $stmt->fetch(PDO::FETCH_ASSOC);
-$metrics = json_decode($pageData['values_metrics'] ?? '{}', true);
+$metricsJson = $valuesRepo->getPageValuesMetrics($page_id);
+$metrics = json_decode($metricsJson ?? '{}', true);
 $valMetrics = $metrics[$valueTarget] ?? null;
 
 $isContextualOnly = false;

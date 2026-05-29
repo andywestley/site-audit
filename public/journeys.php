@@ -89,9 +89,11 @@ include 'includes/header.php';
                             
                             // Fetch Page & Stats
                             // We need to match the journey to a 'page' record to get scan data
-                            $stmtPage = $db->getPdo()->prepare("SELECT id, last_checked FROM pages WHERE url = ? AND site_id = ?");
-                            $stmtPage->execute(["JOURNEY:" . $j['id'], $site_id]);
-                            $pageRow = $stmtPage->fetch(PDO::FETCH_ASSOC);
+                            $pageRepo = new \App\PageRepository($db);
+                            $violationRepo = new \App\ViolationRepository($db);
+                            
+                            $pageId = $pageRepo->getPageIdByUrl((int)$site_id, "JOURNEY:" . $j['id']);
+                            $pageRow = $pageId ? $pageRepo->getById($pageId) : null;
 
                             $score = '-';
                             $scoreClass = 'text-muted';
@@ -106,9 +108,7 @@ include 'includes/header.php';
                                 $hasData = true;
 
                                 // Get Issues
-                                $stmtIssues = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ?");
-                                $stmtIssues->execute([$pageRow['id']]);
-                                $allIssues = $stmtIssues->fetchAll(PDO::FETCH_ASSOC);
+                                $allIssues = $violationRepo->getIssuesForPage($pageRow['id']);
 
                                 // Calc Score
                                 $tagCounts = [];

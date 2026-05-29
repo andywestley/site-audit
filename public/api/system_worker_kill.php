@@ -11,9 +11,11 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../../vendor/autoload.php';
 require_once __DIR__ . '/../includes/env_loader.php';
 use App\Database;
+use App\WorkerRepository;
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $pdo = $db->getPdo();
+$repo = new WorkerRepository($pdo);
 
 try {
     $role = $_GET['role'] ?? 'scanner';
@@ -38,14 +40,10 @@ try {
     }
 
     // 2. Clear Workers Table for the role
-    $pdo->prepare("DELETE FROM workers WHERE role = :role")->execute([':role' => $role]);
+    $repo->clearWorkersForRole($role);
     
     // 3. Reset Stuck Jobs
-    if ($role === 'exporter') {
-        $pdo->exec("UPDATE export_jobs SET status = 'queued' WHERE status = 'processing'");
-    } else {
-        $pdo->exec("UPDATE pages SET status = 'queued' WHERE status = 'processing'");
-    }
+    $repo->resetStuckJobs($role);
 
     echo json_encode([
         'success' => true,

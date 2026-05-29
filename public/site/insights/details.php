@@ -33,9 +33,8 @@ $site = $repo->getSite($page['site_id']);
 if (!$site) die("Site not found [ID: " . ($page['site_id'] ?? 'null') . "]");
 
 // Fetch Lighthouse issues specifically
-$stmt = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'lighthouse'");
-$stmt->execute([$page_id]);
-$lighthouseIssues = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$violationRepo = new \App\ViolationRepository($db);
+$lighthouseIssues = $violationRepo->getLighthouseIssuesForPage((int)$page_id);
 
 // Fetch Scan History for Trend
 $scanHistory = $repo->getPageScanHistory($page_id);

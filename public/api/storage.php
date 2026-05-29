@@ -8,9 +8,15 @@
  */
 require_once __DIR__ . '/../includes/init.php';
 use App\Database;
+use App\PageRepository;
+use App\JourneyRepository;
+use App\ReportRepository;
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
-$pdo = $db->getPdo();
+
+$pageRepo = new PageRepository($db);
+$journeyRepo = new JourneyRepository($db->getPdo());
+$reportRepo = new ReportRepository($db);
 
 $action = $_GET['action'] ?? 'stats';
 $siteId = $_GET['site_id'] ?? null;
@@ -50,9 +56,9 @@ function deleteDir($path) {
 
 if ($action === 'stats') {
     // 1. Get Site Mappings
-    $journeyMap = $pdo->query("SELECT id, site_id FROM user_journeys")->fetchAll(PDO::FETCH_KEY_PAIR);
-    $pageMap = $pdo->query("SELECT id, site_id FROM pages")->fetchAll(PDO::FETCH_KEY_PAIR);
-    $siteNames = $pdo->query("SELECT id, name FROM sites")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $journeyMap = $journeyRepo->getAllJourneyMappings();
+    $pageMap = $pageRepo->getAllPageMappings();
+    $siteNames = $reportRepo->getSiteNames();
 
     $globalStats = getDirSize($screenshotDir);
     
@@ -143,13 +149,8 @@ if ($action === 'clear_all') {
 }
 
 if ($action === 'clear_site' && $siteId) {
-    $journeyMap = $pdo->prepare("SELECT id FROM user_journeys WHERE site_id = ?");
-    $journeyMap->execute([$siteId]);
-    $journeys = $journeyMap->fetchAll(PDO::FETCH_COLUMN);
-
-    $pageMap = $pdo->prepare("SELECT id FROM pages WHERE site_id = ?");
-    $pageMap->execute([$siteId]);
-    $pages = $pageMap->fetchAll(PDO::FETCH_COLUMN);
+    $journeys = $journeyRepo->getJourneyIdsBySite((int)$siteId);
+    $pages = $pageRepo->getPageIdsBySite((int)$siteId);
 
     foreach ($journeys as $jid) {
         $path = "$screenshotDir/$jid";

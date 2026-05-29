@@ -68,29 +68,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         
-        $sql = "UPDATE sites SET 
-                name = ?, enabled = ?, frequency = ?, scan_time = ?, scan_day = ?,
-                org_name = ?, statement_contact_email = ?, statement_contact_phone = ?,
-                statement_response_days = ?, statement_feedback_contact = ?, statement_fix_date = ?,
-                cookie_selector = ?, cookie_strategy = ?, extra_css = ?,
-                discovery_mode = ?, max_pages = ?, crawl_throttle = ?, run_crawl_on_import = ?,
-                target_version = ?, target_level = ?,
-                engines_static = ?, engines_metadata = ?, engines_content = ?, engines_heuristics = ?, engines_lighthouse = ?, engines_journey = ?,
-                values_enabled = ?, values_dictionary = ?, values_thesaurus = ?
-                WHERE id = ?";
-                
-        $stmt = $db->getPdo()->prepare($sql);
-        $stmt->execute([
-            $name, $enabled, $frequency, $scan_time, $scan_day,
-            $org_name, $statement_contact_email, $statement_contact_phone,
-            $statement_response_days, $statement_feedback_contact, $statement_fix_date,
-            $cookie_selector, $cookie_strategy, $extra_css,
-            $discovery_mode, $max_pages, $crawl_throttle, $run_crawl_on_import,
-            $target_version, $target_level,
-            $engines_static, $engines_metadata, $engines_content, $engines_heuristics, $engines_lighthouse, $engines_journey,
-            $values_enabled, $values_dictionary, $values_thesaurus,
-            $id
-        ]);
+        $data = [
+            'name' => $name, 'enabled' => $enabled, 'frequency' => $frequency, 'scan_time' => $scan_time, 'scan_day' => $scan_day,
+            'org_name' => $org_name, 'statement_contact_email' => $statement_contact_email, 'statement_contact_phone' => $statement_contact_phone,
+            'statement_response_days' => $statement_response_days, 'statement_feedback_contact' => $statement_feedback_contact, 'statement_fix_date' => $statement_fix_date,
+            'cookie_selector' => $cookie_selector, 'cookie_strategy' => $cookie_strategy, 'extra_css' => $extra_css,
+            'discovery_mode' => $discovery_mode, 'max_pages' => $max_pages, 'crawl_throttle' => $crawl_throttle, 'run_crawl_on_import' => $run_crawl_on_import,
+            'target_version' => $target_version, 'target_level' => $target_level,
+            'engines_static' => $engines_static, 'engines_metadata' => $engines_metadata, 'engines_content' => $engines_content, 'engines_heuristics' => $engines_heuristics, 'engines_lighthouse' => $engines_lighthouse, 'engines_journey' => $engines_journey,
+            'values_enabled' => $values_enabled, 'values_dictionary' => $values_dictionary, 'values_thesaurus' => $values_thesaurus
+        ];
+        
+        $repo->updateSite($id, $data);
         
         $message = "Site updated successfully.";
         // Refetch site data
@@ -99,14 +88,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $script = __DIR__ . '/../../public/cli_import.php';
         $logFile = __DIR__ . '/../../../logs/cli_debug.txt';
         
-        // Find PHP Bin (re-use logic from init? no, let's keep it simple or move to Repo)
+        // Find PHP Bin
         $phpBin = 'php';
-        $pStmt = $db->getPdo()->query("SELECT value FROM settings WHERE `key` = 'php_binary_path'");
-        $configPhp = $pStmt->fetchColumn();
+        $configPhp = $repo->getGlobalSetting('php_binary_path');
         if ($configPhp && file_exists($configPhp) && is_executable($configPhp)) {
             $phpBin = $configPhp;
         }
-        // ... (detection logic omitted for brevity, should ideally be in a service)
 
         $cmd = "\"$phpBin\" \"$script\" $id";
         if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
@@ -117,8 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $message = "Process started in background. Check logs/cli_debug.txt for details.";
         }
     } elseif ($action === 'delete') {
-        $stmt = $db->getPdo()->prepare("DELETE FROM sites WHERE id = ?");
-        $stmt->execute([$id]);
+        $repo->deleteSite($id);
         header('Location: /');
         exit;
     }

@@ -21,22 +21,23 @@ if ($key !== 'temp_debug_access') {
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $pdo = $db->getPdo();
 
+use App\ViolationRepository;
+
+$violationRepo = new ViolationRepository($db);
+
 $action = $_GET['action'] ?? '';
 
 try {
     if ($action === 'schema') {
-        $stmt = $pdo->query("PRAGMA table_info(issues)");
-        echo json_encode(['columns' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
+        echo json_encode(['columns' => $violationRepo->getIssuesSchemaInfo()]);
     } elseif ($action === 'issues') {
         $pageId = $_GET['page_id'] ?? 0;
-        $stmt = $pdo->prepare("SELECT id, code, type, wcag_criteria, message FROM issues WHERE page_id = ?");
-        $stmt->execute([$pageId]);
-        echo json_encode(['issues' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
+        echo json_encode(['issues' => $violationRepo->getIssuesForPageAdmin((int)$pageId)]);
     } elseif ($action === 'sql') {
         // DANGEROUS: For debugging only. Remove immediately after use.
         $sql = $_GET['query'] ?? '';
         if (stripos($sql, 'SELECT') === 0) {
-            $stmt = $pdo->query($sql);
+            $stmt = $db->getPdo()->query($sql);
             echo json_encode(['results' => $stmt->fetchAll(PDO::FETCH_ASSOC)]);
         } else {
             echo json_encode(['error' => 'Only SELECT queries allowed']);

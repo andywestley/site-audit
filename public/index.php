@@ -33,7 +33,8 @@ $breadcrumbs = [
 
 // Fetch Sites
 try {
-    $sites = $pdo->query("SELECT * FROM sites")->fetchAll(PDO::FETCH_ASSOC);
+    $reportRepo = new \App\ReportRepository($db);
+    $sites = $reportRepo->getAllSites();
 } catch (PDOException $e) {
     // If table doesn't exist, redirect to migration
     header("Location: migrate.php");

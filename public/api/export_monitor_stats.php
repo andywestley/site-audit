@@ -9,12 +9,14 @@
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
 use App\WorkerRepository;
+use App\ReportRepository;
 
 header('Content-Type: application/json');
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $pdo = $db->getPdo();
 $repo = new WorkerRepository($pdo);
+$reportRepo = new ReportRepository($db);
 
 // 1. Get Active Workers (filtered by 'exporter' role)
 $workers = $repo->getActiveWorkers('exporter');
@@ -29,8 +31,7 @@ $lastHeartbeat = null;
 if ($isOnline) {
     $lastHeartbeat = $workers[0]['last_heartbeat'];
 } else {
-    $stmt = $pdo->query("SELECT MAX(heartbeat_at) FROM (SELECT last_heartbeat as heartbeat_at FROM workers WHERE role = 'exporter')");
-    $lastHeartbeat = $stmt->fetchColumn();
+    $lastHeartbeat = $repo->getLastHeartbeatForRole('exporter');
 }
 
 // 4. Success Rate
@@ -41,7 +42,7 @@ $pending = $repo->getPendingExportJobs();
 $history = $repo->getExportHistory(50);
 
 // 6. Max Workers
-$maxWorkers = (int)($pdo->query("SELECT value FROM settings WHERE `key` = 'max_exporter_workers'")->fetchColumn() ?: 1);
+$maxWorkers = (int)($reportRepo->getGlobalSetting('max_exporter_workers') ?: 1);
 
 echo json_encode([
     'success' => true,

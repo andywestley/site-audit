@@ -6,11 +6,14 @@
 require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 
+use App\ExportRepository;
+
 header('Content-Type: application/json');
 
 try {
     $db = new Database(__DIR__ . '/../../db/database.sqlite');
     $pdo = $db->getPdo();
+    $exportRepo = new ExportRepository($pdo);
 
     $action = $_GET['action'] ?? null;
     $jobId = $_GET['job_id'] ?? null;
@@ -25,10 +28,7 @@ try {
             
             // 1. Optional Cleanup
             if ($deleteFiles) {
-                $stmt = $pdo->prepare("SELECT output_file FROM export_jobs WHERE id = ?");
-                $stmt->execute([$jobId]);
-                $job = $stmt->fetch(PDO::FETCH_ASSOC);
-                
+                $job = $exportRepo->getJob($jobId);
                 if ($job && !empty($job['output_file'])) {
                     $filePath = __DIR__ . '/../' . $job['output_file'];
                     if (file_exists($filePath)) @unlink($filePath);
@@ -36,8 +36,7 @@ try {
             }
 
             // 2. Delete from DB
-            $stmt = $pdo->prepare("DELETE FROM export_jobs WHERE id = ?");
-            $stmt->execute([$jobId]);
+            $exportRepo->deleteJob($jobId);
             
             echo json_encode(['success' => true, 'message' => "Job $jobId deleted"]);
             break;
@@ -46,8 +45,7 @@ try {
             if (!$jobId) throw new Exception("Job ID required for retry");
             
             // Reset status to queued and clear error/start info
-            $stmt = $pdo->prepare("UPDATE export_jobs SET status = 'queued', error_message = NULL, started_at = NULL, completed_at = NULL, worker_id = NULL, progress = 'Retrying...' WHERE id = ?");
-            $stmt->execute([$jobId]);
+            $exportRepo->retryJob($jobId);
             
             echo json_encode(['success' => true, 'message' => "Job $jobId reset to queued"]);
             break;
@@ -58,21 +56,17 @@ try {
             
             // 1. Optional Cleanup files for all completed jobs of this site
             if ($deleteFiles) {
-                $stmt = $pdo->prepare("SELECT output_file FROM export_jobs WHERE site_id = ? AND status = 'completed'");
-                $stmt->execute([$siteId]);
-                $jobs = $stmt->fetchAll(PDO::FETCH_ASSOC);
-                
-                foreach ($jobs as $j) {
-                    if (!empty($j['output_file'])) {
-                        $filePath = __DIR__ . '/../' . $j['output_file'];
+                $files = $exportRepo->getOutputFilesForSite($siteId);
+                foreach ($files as $file) {
+                    if (!empty($file)) {
+                        $filePath = __DIR__ . '/../' . $file;
                         if (file_exists($filePath)) @unlink($filePath);
                     }
                 }
             }
 
             // 2. Delete all records for site
-            $stmt = $pdo->prepare("DELETE FROM export_jobs WHERE site_id = ?");
-            $stmt->execute([$siteId]);
+            $exportRepo->clearJobsForSite($siteId);
             
             echo json_encode(['success' => true, 'message' => "Cleared export history for site $siteId"]);
             break;
@@ -81,17 +75,16 @@ try {
             $deleteFiles = ($_GET['delete_files'] ?? '0') === '1';
             
             if ($deleteFiles) {
-                $stmt = $pdo->query("SELECT output_file FROM export_jobs WHERE status = 'completed'");
-                $jobs = $stmt->fetchAll(PDO::FETCH_ASSOC);
-                foreach ($jobs as $j) {
-                    if (!empty($j['output_file'])) {
-                        $filePath = __DIR__ . '/../' . $j['output_file'];
+                $files = $exportRepo->getAllCompletedOutputFiles();
+                foreach ($files as $file) {
+                    if (!empty($file)) {
+                        $filePath = __DIR__ . '/../' . $file;
                         if (file_exists($filePath)) @unlink($filePath);
                     }
                 }
             }
 
-            $pdo->exec("DELETE FROM export_jobs");
+            $exportRepo->clearAllJobs();
             echo json_encode(['success' => true, 'message' => "Cleared all export history"]);
             break;
 

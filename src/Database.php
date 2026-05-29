@@ -113,4 +113,11 @@ class Database {
         $stmt->execute($params);
         return $stmt;
     }
+
+    public function getSetting(string $key): ?string {
+        $stmt = $this->pdo->prepare("SELECT value FROM settings WHERE `key` = ?");
+        $stmt->execute([$key]);
+        $val = $stmt->fetchColumn();
+        return $val !== false ? $val : null;
+    }
 }

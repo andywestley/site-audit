@@ -67,8 +67,64 @@ class ReportRepository {
     public function getSite(int $siteId): ?array {
         $stmt = $this->pdo->prepare("SELECT * FROM sites WHERE id = ?");
         $stmt->execute([$siteId]);
-        $site = $stmt->fetch(PDO::FETCH_ASSOC);
-        return $site ?: null;
+        $val = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $val ?: null;
+    }
+
+    public function getAllSites(): array {
+        $stmt = $this->pdo->query("SELECT * FROM sites");
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function updateSite(int $id, array $data): void {
+        $fields = [];
+        $values = [];
+        foreach ($data as $key => $val) {
+            $fields[] = "`$key` = ?";
+            $values[] = $val;
+        }
+        $values[] = $id;
+
+        $sql = "UPDATE sites SET " . implode(", ", $fields) . " WHERE id = ?";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($values);
+    }
+
+    public function updateSiteSchedule(int $id, int $day, string $time): void {
+        $stmt = $this->pdo->prepare("UPDATE sites SET scan_day = ?, scan_time = ? WHERE id = ?");
+        $stmt->execute([$day, $time, $id]);
+    }
+
+    public function updateSiteScheduleWithFrequency(int $id, int $day, string $time, string $frequency): void {
+        $stmt = $this->pdo->prepare("UPDATE sites SET scan_day = ?, scan_time = ?, frequency = ? WHERE id = ?");
+        $stmt->execute([$day, $time, $frequency, $id]);
+    }
+
+    public function getScheduledSites(): array {
+        $stmt = $this->pdo->query("
+            SELECT id, name, frequency, scan_time, scan_day, last_scan_date, discovery_mode
+            FROM sites 
+            WHERE enabled = 1 
+            AND frequency IN ('daily', 'weekly')
+        ");
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getSiteNames(): array {
+        $stmt = $this->pdo->query("SELECT id, name FROM sites");
+        return $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
+
+    public function deleteSite(int $id): void {
+        $stmt = $this->pdo->prepare("DELETE FROM sites WHERE id = ?");
+        $stmt->execute([$id]);
+    }
+
+    public function getGlobalSetting(string $key): ?string {
+        $stmt = $this->pdo->prepare("SELECT value FROM settings WHERE `key` = ?");
+        $stmt->execute([$key]);
+        $val = $stmt->fetchColumn();
+        return $val !== false ? $val : null;
     }
 
     public function getUniqueWcagTags(int $siteId): array {

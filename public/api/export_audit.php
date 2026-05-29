@@ -90,9 +90,8 @@ try {
     }
     if (in_array('journey', $selectedEngines)) {
         foreach ($journeyRepo->getAllForSite($site_id) as $j) {
-            $stmtPg = $pdo->prepare("SELECT id FROM pages WHERE site_id = ? AND url = ?");
-            $stmtPg->execute([$site_id, "JOURNEY:" . $j['id']]);
-            $pageId = $stmtPg->fetchColumn();
+            $pageRepo = new \App\PageRepository($db);
+            $pageId = $pageRepo->getPageIdByUrl((int)$site_id, "JOURNEY:" . $j['id']);
             if ($pageId) {
                 foreach ($repo->getPageIssuesSummary($pageId) as $pi) {
                     $allIssues[] = [
@@ -218,8 +217,7 @@ try {
     $content = $renderer->render('audit.html', $data);
 
     if ($format === 'pdf' || $format === 'word') {
-        $stmtSet = $pdo->query("SELECT value FROM settings WHERE key='node_binary_path'");
-        $nodePath = trim($stmtSet->fetchColumn() ?: 'node');
+        $nodePath = trim($repo->getGlobalSetting('node_binary_path') ?: 'node');
         
         // If path looks like Linux on Windows, or doesn't exist, fallback to 'node'
         if (str_starts_with($nodePath, '/') && strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {

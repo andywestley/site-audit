@@ -19,10 +19,9 @@ if (!$journey_id || $step === null || !$code) die("Journey ID, Step, and Issue C
 $backUrl = "/site/" . $site['id'] . "/journeys/" . $journey_id . "/step/" . $step . "/";
 
 // Logic from step.php to find the page record
-$pdo = $db->getPdo();
-$stmt = $pdo->prepare("SELECT id, site_id FROM pages WHERE url = ? AND site_id = ?");
-$stmt->execute(["JOURNEY:$journey_id", $site_id]);
-$pageRow = $stmt->fetch(PDO::FETCH_ASSOC);
+$pageRepo = new \App\PageRepository($db);
+$pageId = $pageRepo->getPageIdByUrl((int)$site_id, "JOURNEY:$journey_id");
+$pageRow = $pageId ? ['id' => $pageId, 'site_id' => $site_id] : null;
 
 if (!$pageRow) die("Journey Page record not found");
 

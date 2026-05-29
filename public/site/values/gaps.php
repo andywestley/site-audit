@@ -11,10 +11,10 @@ $view = 'values';
 $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 25;
 $currentPage = isset($_GET['page']) ? (int)$_GET['page'] : 1;
 
-// Fetch all pages with metrics
-$stmt = $db->getPdo()->prepare("SELECT id, url, values_metrics FROM pages WHERE site_id = ? AND values_metrics IS NOT NULL");
-$stmt->execute([$site_id]);
-$pages = $stmt->fetchAll(PDO::FETCH_ASSOC);
+use App\ValuesRepository;
+
+$valuesRepo = new ValuesRepository($db);
+$pages = $valuesRepo->getPagesWithValuesMetrics($site_id);
 
 $gapPages = [];
 

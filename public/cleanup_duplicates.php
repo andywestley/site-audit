@@ -28,10 +28,11 @@ $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
 ];
 
+$reportRepo = new \App\ReportRepository($db);
+
 if ($site_id) {
-    $stmt = $pdo->prepare("SELECT name FROM sites WHERE id = ?");
-    $stmt->execute([$site_id]);
-    $siteName = $stmt->fetchColumn();
+    $site = $reportRepo->getSite((int)$site_id);
+    $siteName = $site ? $site['name'] : null;
     
     if ($siteName) {
         $breadcrumbs[] = ['label' => $siteName, 'url' => "site.php?id=$site_id"];
@@ -45,8 +46,7 @@ $breadcrumbs[] = ['label' => 'Database Maintenance'];
 
 if (!$site_id) {
     // Show Site Selector if no ID provided
-    $stmt = $pdo->query("SELECT id, name FROM sites");
-    $sites = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $sites = $reportRepo->getAllSites();
     ?>
     <div class="container mt-5">
         <h1>Database Maintenance</h1>
@@ -134,6 +134,7 @@ if (!$site_id) {
                                     <?php
                                     $db = new Database(__DIR__ . '/../db/database.sqlite');
                                     $repo = new \App\ReportRepository($db);
+                                    // Not filtering by source_type since legacy cleanup script queried all from site_stats_history
                                     $snaps = $db->getPdo()->prepare("SELECT * FROM site_stats_history WHERE site_id = ? ORDER BY recorded_at DESC");
                                     $snaps->execute([$site_id]);
                                     foreach ($snaps->fetchAll(PDO::FETCH_ASSOC) as $s): 

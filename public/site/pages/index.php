@@ -15,12 +15,13 @@ require_once __DIR__ . '/../boot.php';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $pageIds = $_POST['page_ids'] ?? [];
     if (!empty($pageIds)) {
-        $idsStr = implode(',', array_map('intval', $pageIds));
+        $ids = array_map('intval', $pageIds);
+        $pageRepo = new \App\PageRepository($db);
         if ($_POST['action'] === 'approve_pages') {
-            $db->getPdo()->exec("UPDATE pages SET status = 'queued' WHERE id IN ($idsStr)");
+            $pageRepo->queuePagesBulk($ids);
             header("Location: ./?msg=approved"); exit;
         } elseif ($_POST['action'] === 'delete_pages') {
-            $db->getPdo()->exec("DELETE FROM pages WHERE id IN ($idsStr)");
+            $pageRepo->deletePagesBulk($ids);
             header("Location: ./?filter=discovered&msg=deleted"); exit;
         }
     }

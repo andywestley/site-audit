@@ -38,6 +38,135 @@ class PageRepository {
         $this->scoringService = new ScoringService();
     }
 
+    public function getPageSiteId(int $pageId): ?int {
+        $stmt = $this->pdo->prepare("SELECT site_id FROM pages WHERE id = ?");
+        $stmt->execute([$pageId]);
+        $val = $stmt->fetchColumn();
+        return $val !== false ? (int)$val : null;
+    }
+
+    public function getPageWithSite(int $pageId): ?array {
+        $stmt = $this->pdo->prepare("SELECT p.*, s.name as site_name FROM pages p JOIN sites s ON p.site_id = s.id WHERE p.id = ?");
+        $stmt->execute([$pageId]);
+        $val = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $val ?: null;
+    }
+
+    public function queuePageScan(int $pageId, int $forcePassive = 0): void {
+        $stmt = $this->pdo->prepare("UPDATE pages SET status = 'queued', force_passive = ?, priority = 10 WHERE id = ?");
+        $stmt->execute([$forcePassive, $pageId]);
+    }
+
+    public function queueJourneyScan(int $siteId, string $pseudoUrl): void {
+        $stmt = $this->pdo->prepare("UPDATE pages SET status = 'queued', priority = 10 WHERE url = ? AND site_id = ?");
+        $stmt->execute([$pseudoUrl, $siteId]);
+    }
+
+    public function createJourneyPage(int $siteId, string $pseudoUrl): void {
+        $stmt = $this->pdo->prepare("INSERT INTO pages (site_id, url, status, priority) VALUES (?, ?, 'queued', 10)");
+        $stmt->execute([$siteId, $pseudoUrl]);
+    }
+
+    public function deletePagesByUrls(int $siteId, array $urls): void {
+        if (empty($urls)) return;
+        $chunks = array_chunk($urls, 100);
+        foreach ($chunks as $chunk) {
+            $placeholders = str_repeat('?,', count($chunk) - 1) . '?';
+            $stmt = $this->pdo->prepare("DELETE FROM pages WHERE site_id = ? AND url IN ($placeholders)");
+            $stmt->execute(array_merge([$siteId], $chunk));
+        }
+    }
+
+    public function insertNewPage(int $siteId, string $url, string $status): void {
+        $insertCmd = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? 'INSERT IGNORE' : 'INSERT OR IGNORE';
+        $stmt = $this->pdo->prepare("$insertCmd INTO pages (site_id, url, status) VALUES (?, ?, ?)");
+        $stmt->execute([$siteId, $url, $status]);
+    }
+
+    public function queueAllSitePages(int $siteId): void {
+        $stmt = $this->pdo->prepare("UPDATE pages SET status = 'queued' WHERE site_id = ?");
+        $stmt->execute([$siteId]);
+    }
+
+    public function getPageIdByUrl(int $siteId, string $url): ?int {
+        $stmt = $this->pdo->prepare("SELECT id FROM pages WHERE url = ? AND site_id = ?");
+        $stmt->execute([$url, $siteId]);
+        $val = $stmt->fetchColumn();
+        return $val !== false ? (int)$val : null;
+    }
+
+    public function getExistingNonJourneyUrls(int $siteId): array {
+        $stmt = $this->pdo->prepare("SELECT url FROM pages WHERE site_id = ? AND url NOT LIKE 'JOURNEY:%'");
+        $stmt->execute([$siteId]);
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    public function removePagesFromQueue(array $ids): int {
+        if (empty($ids)) return 0;
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $sql = "UPDATE pages SET status = 'excluded' WHERE id IN ($placeholders) AND status IN ('queued', 'new')";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($ids);
+        return $stmt->rowCount();
+    }
+
+    public function prioritizePagesInQueue(array $ids): int {
+        if (empty($ids)) return 0;
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $sql = "UPDATE pages SET priority = 1 WHERE id IN ($placeholders) AND status IN ('queued', 'new')";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($ids);
+        return $stmt->rowCount();
+    }
+
+    public function queuePagesBulk(array $ids): int {
+        if (empty($ids)) return 0;
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $sql = "UPDATE pages SET status = 'queued' WHERE id IN ($placeholders)";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($ids);
+        return $stmt->rowCount();
+    }
+
+    public function deletePagesBulk(array $ids): int {
+        if (empty($ids)) return 0;
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $sql = "DELETE FROM pages WHERE id IN ($placeholders)";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($ids);
+        return $stmt->rowCount();
+    }
+
+    public function getAllPageMappings(): array {
+        $stmt = $this->pdo->query("SELECT id, site_id FROM pages");
+        return $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
+
+    public function getPageIdsBySite(int $siteId): array {
+        $stmt = $this->pdo->prepare("SELECT id FROM pages WHERE site_id = ?");
+        $stmt->execute([$siteId]);
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    public function getPageExists(int $pageId): bool {
+        $stmt = $this->pdo->prepare("SELECT id FROM pages WHERE id = ?");
+        $stmt->execute([$pageId]);
+        return (bool)$stmt->fetch();
+    }
+
+    public function getPageIdByUrl(int $siteId, string $url): ?int {
+        $stmt = $this->pdo->prepare("SELECT id FROM pages WHERE site_id = ? AND url = ?");
+        $stmt->execute([$siteId, $url]);
+        $val = $stmt->fetchColumn();
+        return $val !== false ? (int)$val : null;
+    }
+
+    public function getStaticPageCount(int $siteId): int {
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND url NOT LIKE 'JOURNEY:%'");
+        $stmt->execute([$siteId]);
+        return (int)$stmt->fetchColumn();
+    }
+
     /**
      * Get a list of pages for a specific site with issue counts and filtering.
      * 
@@ -118,7 +247,7 @@ class PageRepository {
 
                 (SELECT GROUP_CONCAT(wcag_criteria) FROM issues i WHERE i.page_id = p.id AND i.status IN ('active', 'needs_review') $globalIssueFilter) as all_tags
                 FROM pages p 
-                LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
+                LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS SIGNED) = uj.id
                 WHERE p.site_id = ? ";
         
         if (!$includeJourneys) {
@@ -181,7 +310,7 @@ class PageRepository {
                 END as display_url
                 FROM pages p 
                 JOIN sites s ON p.site_id = s.id 
-                LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
+                LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS SIGNED) = uj.id
                 WHERE p.id = ?";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([$pageId]);
@@ -283,7 +412,7 @@ class PageRepository {
      */
     public function getSitePageCount(int $siteId, string $filter = 'all', ?string $search = null, bool $includeJourneys = true): int {
         $sql = "SELECT COUNT(*) FROM pages p 
-                LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
+                LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS SIGNED) = uj.id
                 WHERE p.site_id = ? ";
 
         if (!$includeJourneys) {

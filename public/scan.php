@@ -22,10 +22,11 @@ if (!$site_id) {
     die("Site ID required");
 }
 
+$reportRepo = new \App\ReportRepository($db);
+$pageRepo = new \App\PageRepository($db);
+
 // Fetch Site URL
-$stmt = $pdo->prepare("SELECT * FROM sites WHERE id = ?");
-$stmt->execute([$site_id]);
-$site = $stmt->fetch(PDO::FETCH_ASSOC);
+$site = $reportRepo->getSite((int)$site_id);
 
 if (!$site) {
     die("Site not found");
@@ -38,11 +39,9 @@ if (($site['discovery_mode'] ?? 'sitemap') === 'sitemap') {
         $urls = $parser->parse($site['base_url']); // Assuming base_url is the sitemap URL
         
         // Insert Pages
-        $insertCmd = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? 'INSERT IGNORE' : 'INSERT OR IGNORE';
-        $stmt = $pdo->prepare("$insertCmd INTO pages (site_id, url, status) VALUES (?, ?, ?)");
         foreach ($urls as $url) {
             $status = $parser->isExcluded($url) ? 'excluded' : 'new';
-            $stmt->execute([$site_id, $url, $status]);
+            $pageRepo->insertNewPage((int)$site_id, $url, $status);
         }
     } catch (Exception $e) {
         die("Error parsing sitemap: " . $e->getMessage());

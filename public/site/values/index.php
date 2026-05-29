@@ -25,25 +25,15 @@ if (!isset($site['values_enabled']) || !$site['values_enabled']) {
 $dictionary = json_decode($site['values_dictionary'] ?? '{}', true);
 if (!is_array($dictionary)) $dictionary = [];
 
-// Fetch Values Engine issues directly
-$orderSql = ($sort === 'code') ? 'i.code' : 'total_count';
-$dirSql = strtoupper($dir) === 'ASC' ? 'ASC' : 'DESC';
+use App\ValuesRepository;
 
-$stmt = $db->getPdo()->prepare("
-    SELECT i.code, i.message, i.wcag_criteria, COUNT(i.id) as total_count, COUNT(DISTINCT p.id) as page_count
-    FROM issues i 
-    JOIN pages p ON i.page_id = p.id 
-    WHERE p.site_id = ? AND i.source_type = 'values' AND i.code NOT LIKE 'METRIC_%'
-    GROUP BY i.code, i.message, i.wcag_criteria 
-    ORDER BY $orderSql $dirSql
-");
-$stmt->execute([$site_id]);
-$siteIssues = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$valuesRepo = new ValuesRepository($db);
+
+// Fetch Values Engine issues directly
+$siteIssues = $valuesRepo->getValuesIssues($site_id, $sort, $dir);
 
 // Aggregate metrics natively
-$stmt = $db->getPdo()->prepare("SELECT id, url, values_metrics FROM pages WHERE site_id = ? AND values_metrics IS NOT NULL");
-$stmt->execute([$site_id]);
-$pages = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$pages = $valuesRepo->getPagesWithValuesMetrics($site_id);
 
 $valueAggregates = [];
 

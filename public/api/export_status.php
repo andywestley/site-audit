@@ -30,8 +30,7 @@ if ($isOnline) {
     $lastHeartbeat = $workers[0]['last_heartbeat'];
 } else {
     // If no 'exporter' workers are online, get the last heartbeat from any worker
-    $stmt = $pdo->query("SELECT MAX(last_heartbeat) FROM workers");
-    $lastHeartbeat = $stmt->fetchColumn();
+    $lastHeartbeat = $repo->getLastHeartbeat();
 }
 
 echo json_encode([

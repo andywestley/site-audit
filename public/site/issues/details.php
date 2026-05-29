@@ -45,9 +45,8 @@ if ($remData) {
 }
 
 // Get Issue Metadata (type and wcag) from any instance
-$stmtMeta = $db->getPdo()->prepare("SELECT type, wcag_criteria, match_hash FROM issues WHERE code = ? AND page_id IN (SELECT id FROM pages WHERE site_id = ?) AND match_hash IS NOT NULL AND match_hash != '' LIMIT 1");
-$stmtMeta->execute([$code, $id]);
-$meta = $stmtMeta->fetch(PDO::FETCH_ASSOC);
+$violationRepo = new \App\ViolationRepository($db);
+$meta = $violationRepo->getIssueMeta($code, (int)$id);
 
 $totalSiteInstances = array_sum(array_column($pages, 'instance_count'));
 

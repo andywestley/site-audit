@@ -40,15 +40,14 @@ $stepCount = is_array($steps) ? count($steps) : 0;
 // Data Prep
 // We need to find the specific issues for this step.
 // Logic copied from report:
-$stmt = $pdo->prepare("SELECT id, last_checked FROM pages WHERE url = ? AND site_id = ?");
-$stmt->execute(["JOURNEY:$journeyId", $site_id]);
-$pageRow = $stmt->fetch(PDO::FETCH_ASSOC);
+$pageRepo = new \App\PageRepository($db);
+$violationRepo = new \App\ViolationRepository($db);
+
+$pageId = $pageRepo->getPageIdByUrl((int)$site_id, "JOURNEY:$journeyId");
 
 $issues = [];
-if ($pageRow) {
-    $stmtIssues = $pdo->prepare("SELECT * FROM issues WHERE page_id = ? ORDER BY id ASC");
-    $stmtIssues->execute([$pageRow['id']]);
-    $issues = $stmtIssues->fetchAll(PDO::FETCH_ASSOC);
+if ($pageId) {
+    $issues = $violationRepo->getIssuesForPage($pageId);
 }
 
 // Filter issues for THIS step

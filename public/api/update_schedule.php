@@ -9,6 +9,8 @@
 require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 
+use App\ReportRepository;
+
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -19,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 try {
     $db = new Database(__DIR__ . '/../../db/database.sqlite');
-    $pdo = $db->getPdo();
+    $reportRepo = new ReportRepository($db);
 
     $input = json_decode(file_get_contents('php://input'), true);
     
@@ -32,8 +34,7 @@ try {
         throw new Exception("Missing required parameters: id, day, time, frequency");
     }
 
-    $stmt = $pdo->prepare("UPDATE sites SET scan_day = ?, scan_time = ?, frequency = ? WHERE id = ?");
-    $stmt->execute([$day, $time, $frequency, $id]);
+    $reportRepo->updateSiteScheduleWithFrequency((int)$id, $day, $time, $frequency);
 
     echo json_encode(['success' => true]);
 

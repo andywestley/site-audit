@@ -10,20 +10,26 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
 use App\Logger;
 
+use App\PageRepository;
+
 header('Content-Type: application/json');
 
+$page_id = $_GET['page_id'] ?? null;
+
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
+$pageRepo = new PageRepository($db);
 try {
+    if (!$page_id) {
+        throw new Exception("Page ID not provided");
+    }
+
     // Check if page exists
-    $stmt = $db->getPdo()->prepare("SELECT id FROM pages WHERE id = ?");
-    $stmt->execute([$page_id]);
-    if (!$stmt->fetch()) {
+    if (!$pageRepo->getPageExists((int)$page_id)) {
         throw new Exception("Page not found");
     }
 
     // Queue for Node Worker
-    $stmt = $db->getPdo()->prepare("UPDATE pages SET status = 'queued' WHERE id = ?");
-    $stmt->execute([$page_id]);
+    $pageRepo->queuePageScan((int)$page_id);
 
     echo json_encode([
         'status' => 'queued', 

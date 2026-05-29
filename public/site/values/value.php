@@ -18,9 +18,10 @@ $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 25;
 $currentPage = isset($_GET['page']) ? (int)$_GET['page'] : 1;
 $filter = $_GET['filter'] ?? 'matches'; // 'matches' or 'gaps'
 
-$stmt = $db->getPdo()->prepare("SELECT id, url, values_metrics FROM pages WHERE site_id = ?");
-$stmt->execute([$site_id]);
-$pages = $stmt->fetchAll(PDO::FETCH_ASSOC);
+use App\ValuesRepository;
+
+$valuesRepo = new ValuesRepository($db);
+$pages = $valuesRepo->getSitePages($site_id);
 
 $pageScores = [];
 $totalScore = 0;

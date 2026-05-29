@@ -9,8 +9,10 @@
 require_once __DIR__ . '/../../vendor/autoload.php';
 use App\Database;
 
+use App\StatsRepository;
+
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
-$pdo = $db->getPdo();
+$statsRepo = new StatsRepository($db);
 
 $page_id = $_GET['page_id'] ?? null;
 if (!$page_id) {
@@ -18,9 +20,7 @@ if (!$page_id) {
 }
 
 // Find the latest scan for this page
-$stmt = $pdo->prepare("SELECT id FROM scan_history WHERE page_id = ? ORDER BY id DESC LIMIT 1");
-$stmt->execute([$page_id]);
-$jobId = $stmt->fetchColumn();
+$jobId = $statsRepo->getLatestJobIdForPage((int)$page_id);
 
 if ($jobId) {
     header("Location: /monitor/job/index.php?id=" . $jobId);

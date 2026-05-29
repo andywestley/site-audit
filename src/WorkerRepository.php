@@ -433,4 +433,34 @@ class WorkerRepository {
         $successes = count(array_filter($results, fn($s) => $s === 'completed'));
         return (int)round(($successes / count($results)) * 100);
     }
+    public function clearWorkersForRole(string $role): void {
+        $stmt = $this->pdo->prepare("DELETE FROM workers WHERE role = :role");
+        $stmt->execute([':role' => $role]);
+    }
+
+    public function resetStuckJobs(string $role): void {
+        if ($role === 'exporter') {
+            $this->pdo->exec("UPDATE export_jobs SET status = 'queued' WHERE status = 'processing'");
+        } else {
+            $this->pdo->exec("UPDATE pages SET status = 'queued' WHERE status = 'processing'");
+        }
+    }
+
+    public function getAllWorkersRaw(): array {
+        $stmt = $this->pdo->query("SELECT id, pid, last_heartbeat, role FROM workers");
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getLastHeartbeat(): ?string {
+        $stmt = $this->pdo->query("SELECT MAX(last_heartbeat) FROM workers");
+        $val = $stmt->fetchColumn();
+        return $val !== false ? $val : null;
+    }
+
+    public function getLastHeartbeatForRole(string $role): ?string {
+        $stmt = $this->pdo->prepare("SELECT MAX(last_heartbeat) FROM workers WHERE role = ?");
+        $stmt->execute([$role]);
+        $val = $stmt->fetchColumn();
+        return $val !== false ? $val : null;
+    }
 }

@@ -10,12 +10,14 @@ require_once __DIR__ . '/../../vendor/autoload.php';
 require_once __DIR__ . '/../includes/env_loader.php';
 use App\Database;
 use App\WorkerRepository;
+use App\ReportRepository;
 
 header('Content-Type: application/json');
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $pdo = $db->getPdo();
 $repo = new WorkerRepository($pdo);
+$reportRepo = new ReportRepository($db);
 
 // 1. Queue Status & Counts
 $stats = $repo->getQueueStats();
@@ -29,7 +31,7 @@ $activeJobs = $repo->getActiveJobs();
 $lastRun = $repo->getWorkerLastRun();
 
 // 2.6 Worker Limit
-$workerLimit = $pdo->query("SELECT value FROM settings WHERE `key` = 'worker_limit'")->fetchColumn() ?: 10;
+$workerLimit = $reportRepo->getGlobalSetting('worker_limit') ?: 10;
 
 // 2.6 Queued List
 $qPage = isset($_GET['q_page']) ? (int)$_GET['q_page'] : 1;
@@ -57,7 +59,7 @@ echo json_encode([
     'recent_jobs' => $recentJobs,
     'worker_last_run' => $lastRun,
     'worker_limit' => (int)$workerLimit,
-    'max_workers' => (int)($pdo->query("SELECT value FROM settings WHERE `key` = 'max_scanner_workers'")->fetchColumn() ?: 3),
+    'max_workers' => (int)($reportRepo->getGlobalSetting('max_scanner_workers') ?: 3),
     'active_workers' => $repo->getActiveWorkers('scanner'),
     'performance_stats' => $performanceStats,
     'queued_list' => $queuedList,

@@ -9,12 +9,14 @@
 require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 
+use App\ReportRepository;
+
 header('Content-Type: application/json');
 
 try {
     // Database class is autoloaded by init.php -> vendor/autoload.php
     $db = new Database(__DIR__ . '/../../db/database.sqlite');
-    $pdo = $db->getPdo();
+    $reportRepo = new ReportRepository($db);
 
     // POST actions for updating schedules
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -35,24 +37,14 @@ try {
                 throw new Exception("Missing required parameters for update: id, day, time");
             }
 
-            $stmt = $pdo->prepare("UPDATE sites SET scan_day = ?, scan_time = ? WHERE id = ?");
-            $stmt->execute([$day, $time, $id]);
+            $reportRepo->updateSiteSchedule((int)$id, $day, $time);
 
             echo json_encode(['success' => true, 'message' => 'Schedule updated successfully']);
             exit;
         }
     }
 
-    // Fetch enabled sites with scheduling info
-    // scan_day: 0=Sun, 1=Mon, ..., 6=Sat
-    $stmt = $pdo->query("
-        SELECT id, name, frequency, scan_time, scan_day, last_scan_date, discovery_mode
-        FROM sites 
-        WHERE enabled = 1 
-        AND frequency IN ('daily', 'weekly')
-    ");
-    
-    $sites = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $sites = $reportRepo->getScheduledSites();
     
     // Normalize data for frontend
     $schedules = array_map(function($site) {

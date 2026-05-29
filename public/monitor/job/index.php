@@ -8,9 +8,10 @@
  */
 require_once __DIR__ . '/../../../vendor/autoload.php';
 use App\Database;
+use App\StatsRepository;
 
 $db = new Database(__DIR__ . '/../../../db/database.sqlite');
-$pdo = $db->getPdo();
+$repo = new StatsRepository($db);
 
 $id = $_GET['id'] ?? null;
 if (!$id) {
@@ -19,20 +20,7 @@ if (!$id) {
 }
 
 // Fetch Job Details
-$stmt = $pdo->prepare("
-    SELECT sh.*, p.url, p.id as page_id, s.name as site_name, s.id as site_id, p.interactivity_score,
-           CASE 
-                WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
-                ELSE p.url 
-           END as display_url
-    FROM scan_history sh
-    LEFT JOIN pages p ON sh.page_id = p.id
-    LEFT JOIN sites s ON p.site_id = s.id
-    LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS INTEGER) = uj.id
-    WHERE sh.id = :id
-");
-$stmt->execute([':id' => $id]);
-$job = $stmt->fetch(PDO::FETCH_ASSOC);
+$job = $repo->getJobDetails((int)$id);
 
 if (!$job) {
     die("Job/Scan history record not found.");

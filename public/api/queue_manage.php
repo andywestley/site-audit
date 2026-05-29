@@ -27,36 +27,23 @@ if (empty($ids) || !is_array($ids)) {
     exit;
 }
 
+use App\PageRepository;
+
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
-$pdo = $db->getPdo();
+$pageRepo = new PageRepository($db);
 
 if ($action === 'remove') {
-    // We set status to 'excluded' to remove from queue and prevent auto-requeue
-    // Or we could set it to 'discovered' if we just want to defer it. 
-    // Given "remove from queue", 'excluded' is safer to ensure it stops. 
-    // If the user wants to scan it later, they can manually queue it.
-    
-    // Create placeholders
-    $placeholders = implode(',', array_fill(0, count($ids), '?'));
-    
-    // We only update if status is 'queued' to avoid messing up running jobs
-    $sql = "UPDATE pages SET status = 'excluded' WHERE id IN ($placeholders) AND status IN ('queued', 'new')";
-    $stmt = $pdo->prepare($sql);
     try {
-        $stmt->execute($ids);
-        echo json_encode(['success' => true, 'updated' => $stmt->rowCount()]);
+        $updated = $pageRepo->removePagesFromQueue($ids);
+        echo json_encode(['success' => true, 'updated' => $updated]);
     } catch (PDOException $e) {
         http_response_code(500);
         echo json_encode(['error' => $e->getMessage()]);
     }
 } elseif ($action === 'move_to_front') {
-    // Set priority to 1 for selected jobs to move them to the front
-    $placeholders = implode(',', array_fill(0, count($ids), '?'));
-    $sql = "UPDATE pages SET priority = 1 WHERE id IN ($placeholders) AND status IN ('queued', 'new')";
-    $stmt = $pdo->prepare($sql);
     try {
-        $stmt->execute($ids);
-        echo json_encode(['success' => true, 'updated' => $stmt->rowCount()]);
+        $updated = $pageRepo->prioritizePagesInQueue($ids);
+        echo json_encode(['success' => true, 'updated' => $updated]);
     } catch (PDOException $e) {
         http_response_code(500);
         echo json_encode(['error' => $e->getMessage()]);
