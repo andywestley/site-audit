@@ -11,6 +11,7 @@ namespace App;
 
 use PDO;
 use Exception;
+require_once __DIR__ . '/../public/includes/env_loader.php';
 
 /**
  * Database Management Class

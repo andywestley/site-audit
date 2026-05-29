@@ -156,7 +156,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Record execution on success
             if ($status === "success" || $status === "info") {
-                $stmt = $pdo->prepare("INSERT OR IGNORE INTO migrations (filename) VALUES (?)");
+                $insertCmd = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? 'INSERT IGNORE' : 'INSERT OR IGNORE';
+                $stmt = $pdo->prepare("$insertCmd INTO migrations (filename) VALUES (?)");
                 $stmt->execute([$script]);
                 
                 // Move from pending to executed in the current request cycle so UI updates immediately

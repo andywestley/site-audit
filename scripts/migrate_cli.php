@@ -169,7 +169,8 @@ foreach ($pendingMigrations as $migration) {
         }
         
         // Record success in migrations table
-        $stmt = $pdo->prepare("INSERT OR IGNORE INTO migrations (filename) VALUES (?)");
+        $insertCmd = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? 'INSERT IGNORE' : 'INSERT OR IGNORE';
+        $stmt = $pdo->prepare("$insertCmd INTO migrations (filename) VALUES (?)");
         $stmt->execute([$filename]);
         
         echo "Migration $filename executed successfully!\n\n";
