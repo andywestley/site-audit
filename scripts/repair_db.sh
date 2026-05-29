@@ -26,6 +26,11 @@ if [ $? -ne 0 ]; then
     echo "Warning: sqlite3 encountered errors during dump (expected for corrupted files)."
 fi
 
+# IMPORTANT: If sqlite3 hits corruption during .dump, it appends ROLLBACK; to the end.
+# This causes the entire import to fail, leaving an empty database.
+# We replace ROLLBACK; with COMMIT; so whatever data was successfully dumped is saved.
+sed -i 's/^ROLLBACK;/COMMIT;/g' "$DUMP_FILE"
+
 echo "[2/4] Rebuilding clean database from dump..."
 if [ -f "$REPAIRED_FILE" ]; then
     rm "$REPAIRED_FILE"
