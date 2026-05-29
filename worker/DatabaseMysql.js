@@ -521,7 +521,7 @@ class DatabaseMysql {
             await this.pool.execute(sql, [id, hostname, pid, role]);
             this.workerId = id;
             this.workerRole = role;
-            logger.info(`Worker Registered: \${id} (Role: \${role}, PID: \${pid})`);
+            logger.info(`Worker Registered: ${id} (Role: ${role}, PID: ${pid})`);
         } catch (err) {
             logger.error("Worker Registration Error:", err.message);
             throw err;
@@ -544,15 +544,15 @@ class DatabaseMysql {
                 const isAlive = this.isPidAlive(row.pid);
 
                 if (isHeartbeating || isAlive) {
-                    const match = row.id.match(/-slot-(\\d+)$/);
+                    const match = row.id.match(/-slot-(\d+)$/);
                     if (match) activeSlots.add(parseInt(match[1]));
                 } else {
-                    logger.info(`Cleaning up dead worker slot: \${row.id} (PID \${row.pid} not found)`);
+                    logger.info(`Cleaning up dead worker slot: ${row.id} (PID ${row.pid} not found)`);
                 }
             });
 
             if (activeSlots.size >= maxSlots) {
-                logger.info(`Worker limit reached [Claim]: \${activeSlots.size}/\${maxSlots} for role \${role}.`);
+                logger.info(`Worker limit reached [Claim]: ${activeSlots.size}/${maxSlots} for role ${role}.`);
                 await conn.commit();
                 return null;
             }
@@ -571,7 +571,7 @@ class DatabaseMysql {
                 return null;
             }
 
-            const workerId = `\${hostname}-\${role}-slot-\${slot}`;
+            const workerId = `${hostname}-${role}-slot-${slot}`;
             const pid = process.pid;
 
             const insertSql = `INSERT INTO workers (id, hostname, pid, last_heartbeat, started_at, role) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?) 
@@ -582,7 +582,7 @@ class DatabaseMysql {
             
             this.workerId = workerId;
             this.workerRole = role;
-            logger.info(`Worker Claimed Slot: \${workerId} (Role: \${role}, PID: \${pid})`);
+            logger.info(`Worker Claimed Slot: ${workerId} (Role: ${role}, PID: ${pid})`);
             return { id: workerId, slot: slot };
         } catch (err) {
             await conn.rollback();
@@ -716,10 +716,10 @@ class DatabaseMysql {
                 conn.release();
             }
 
-            logger.info(`Crawler Update: Added \${addedQueued} queued, \${addedDiscovered} discovered.`);
+            logger.info(`Crawler Update: Added ${addedQueued} queued, ${addedDiscovered} discovered.`);
             return { queued: addedQueued, discovered: addedDiscovered };
         } catch (err) {
-            logger.error(`updateSitePages Error: \${err.message}`);
+            logger.error(`updateSitePages Error: ${err.message}`);
             throw err;
         }
     }
@@ -728,9 +728,9 @@ class DatabaseMysql {
         const sql = `UPDATE sites SET detected_cookie_platform = ?, detected_cookie_selector = ? WHERE id = ?`;
         try {
             await this.pool.execute(sql, [platform, selector, siteId]);
-            logger.info(`Updated Site \${siteId} with detected cookie platform: \${platform}`);
+            logger.info(`Updated Site ${siteId} with detected cookie platform: ${platform}`);
         } catch (err) {
-            logger.error(`Failed to update detected cookie settings for site \${siteId}: \${err.message}`);
+            logger.error(`Failed to update detected cookie settings for site ${siteId}: ${err.message}`);
         }
     }
 
@@ -753,7 +753,7 @@ class DatabaseMysql {
         try {
             await this.pool.execute(sql);
         } catch (err) {
-            logger.error(`Failed to record hourly performance: \${err.message}`);
+            logger.error(`Failed to record hourly performance: ${err.message}`);
         }
     }
 
