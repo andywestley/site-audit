@@ -30,6 +30,25 @@ try {
 
     // 2. Identify Node Path
     $nodePath = $pdo->query("SELECT value FROM settings WHERE key = 'node_binary_path'")->fetchColumn() ?: 'node';
+    
+    // Auto-detect Plesk Node path if $nodePath is just 'node'
+    if ($nodePath === 'node' && strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
+        $commonPaths = [
+            '/opt/plesk/node/24/bin/node',
+            '/opt/plesk/node/22/bin/node',
+            '/opt/plesk/node/20/bin/node',
+            '/opt/plesk/node/18/bin/node',
+            '/usr/local/bin/node',
+            '/usr/bin/node'
+        ];
+        foreach ($commonPaths as $p) {
+            if (file_exists($p) && is_executable($p)) {
+                $nodePath = $p;
+                break;
+            }
+        }
+    }
+
     if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
         if ($nodePath === 'node') $nodePath = 'node.exe';
     }
@@ -50,7 +69,7 @@ try {
         pclose(popen($cmd, "r"));
     } else {
         // Linux: use '&!' or nohup with full detachment
-        $cmd = "export PATH=\"/opt/plesk/node/24/bin:/opt/plesk/node/22/bin:/opt/plesk/node/20/bin:/opt/plesk/node/18/bin:/usr/local/bin:/usr/bin:\$PATH\"; nohup \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1 < /dev/null &";
+        $cmd = "nohup \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1 < /dev/null &";
         exec($cmd);
     }
 
