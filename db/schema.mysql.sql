@@ -85,7 +85,7 @@ CREATE TABLE sessions (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE settings (
-    \`key\` VARCHAR(255) PRIMARY KEY,
+    `key` VARCHAR(255) PRIMARY KEY,
     value TEXT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
