@@ -1,6 +1,18 @@
 <?php
 // public/admin/tabs/_actions.php
 
+if (!function_exists('saveSetting')) {
+    function saveSetting($db, $key, $value) {
+        $pdo = $db->getPdo();
+        if ($db->isMysql()) {
+            $stmt = $pdo->prepare("INSERT INTO settings (`key`, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)");
+        } else {
+            $stmt = $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)");
+        }
+        $stmt->execute([$key, $value]);
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     $action = $_POST['action'];
 
@@ -21,17 +33,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         }
         
         $exclusionString = implode(',', array_unique($exclusions));
-        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('excluded_extensions', ?)")->execute([$exclusionString]);
+        saveSetting($db, 'excluded_extensions', $exclusionString);
 
         // Heuristic Thresholds
         $tmplThresh = (int) ($_POST['template_threshold'] ?? 80);
         $contThresh = (int) ($_POST['content_threshold'] ?? 10);
-        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('template_threshold', ?)")->execute([$tmplThresh]);
-        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('content_threshold', ?)")->execute([$contThresh]);
+        saveSetting($db, 'template_threshold', $tmplThresh);
+        saveSetting($db, 'content_threshold', $contThresh);
 
         // Scan Criteria
         $wcagLevel = $_POST['wcag_level'] ?? 'AA';
-        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('wcag_level', ?)")->execute([$wcagLevel]);
+        saveSetting($db, 'wcag_level', $wcagLevel);
 
         $success = "General configuration saved.";
     } elseif ($action === 'workers') {
@@ -41,17 +53,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         $delay = (int) ($_POST['scan_delay'] ?? 1);
         $logSize = (int) ($_POST['log_max_size'] ?? 5);
 
-        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_limit', ?)")->execute([$limit]);
-        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('max_scanner_workers', ?)")->execute([$maxScanner]);
-        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('max_exporter_workers', ?)")->execute([$maxExporter]);
-        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('scan_delay', ?)")->execute([$delay]);
-        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('log_max_size', ?)")->execute([$logSize]);
+        saveSetting($db, 'worker_limit', $limit);
+        saveSetting($db, 'max_scanner_workers', $maxScanner);
+        saveSetting($db, 'max_exporter_workers', $maxExporter);
+        saveSetting($db, 'scan_delay', $delay);
+        saveSetting($db, 'log_max_size', $logSize);
         
         $nodePath = trim($_POST['node_binary_path'] ?? '');
-        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('node_binary_path', ?)")->execute([$nodePath]);
+        saveSetting($db, 'node_binary_path', $nodePath);
         
         $phpPath = trim($_POST['php_binary_path'] ?? '');
-        $pdo->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('php_binary_path', ?)")->execute([$phpPath]);
+        saveSetting($db, 'php_binary_path', $phpPath);
         $success = "Worker settings updated.";
     } elseif ($action === 'validate_template') {
         $templateName = $_POST['template_name'] ?? '';
