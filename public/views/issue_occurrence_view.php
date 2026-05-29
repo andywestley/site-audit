@@ -145,7 +145,7 @@ $references = $remData['references'] ?? [];
 <!-- Dashboard Cards -->
 <div class="row g-3 mb-4">
     <!-- 1. INSTANCE COUNT -->
-    <div class="col-md-3">
+    <div class="<?= ($view ?? '') === 'values' ? 'col-12' : 'col-md-3' ?>">
         <div class="card h-100 shadow-sm border-0 border-start border-4 border-info">
             <div class="card-body text-center d-flex flex-column justify-content-center">
                 <h2 class="card-title text-muted text-uppercase small">Total Occurrences</h2>
@@ -155,6 +155,7 @@ $references = $remData['references'] ?? [];
         </div>
     </div>
 
+<?php if (($view ?? '') !== 'values'): ?>
     <!-- 2. SEVERITY -->
     <div class="col-md-3">
         <div class="card h-100 shadow-sm border-0">
@@ -220,6 +221,7 @@ $references = $remData['references'] ?? [];
             </div>
         </div>
     </div>
+<?php endif; ?>
 </div>
 
 <div class="row">
