@@ -25,10 +25,9 @@ function loadEnv($path) {
             $value = $matches[2];
         }
 
-        if (!array_key_exists($name, $_ENV)) {
-            $_ENV[$name] = $value;
-            putenv("{$name}={$value}");
-        }
+        $_ENV[$name] = $value;
+        $_SERVER[$name] = $value;
+        putenv("{$name}={$value}");
     }
 }
 
