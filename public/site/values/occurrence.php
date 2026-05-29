@@ -62,6 +62,16 @@ if (empty($issues)) {
     $code = (string)$issues[0]['code'];
 }
 
+$filter = $_GET['filter'] ?? 'all';
+if (!empty($issues) && $filter !== 'all') {
+    if ($filter === 'resonance') {
+        $issues = array_filter($issues, fn($iss) => ($iss['type'] ?? '') !== 'recommendation');
+    } elseif ($filter === 'opportunities') {
+        $issues = array_filter($issues, fn($iss) => ($iss['type'] ?? '') === 'recommendation');
+    }
+    $issues = array_values($issues);
+}
+
 $historyData = [];
 $chartDatasets = [];
 $chartLabels = [];
@@ -150,6 +160,23 @@ require __DIR__ . '/../../views/section_header.php';
         </div>
     </div>
 <?php endif; ?>
+
+<div class="d-flex justify-content-end mb-3 mt-3">
+    <div class="btn-group shadow-sm" role="group" aria-label="Filter instances">
+        <?php
+        $qp = $_GET;
+        $qp['filter'] = 'all';
+        $allUrl = '?' . http_build_query($qp);
+        $qp['filter'] = 'resonance';
+        $resUrl = '?' . http_build_query($qp);
+        $qp['filter'] = 'opportunities';
+        $oppUrl = '?' . http_build_query($qp);
+        ?>
+        <a href="<?= htmlspecialchars($allUrl) ?>" class="btn <?= $filter === 'all' ? 'btn-primary' : 'btn-outline-primary bg-white' ?>">Both</a>
+        <a href="<?= htmlspecialchars($resUrl) ?>" class="btn <?= $filter === 'resonance' ? 'btn-primary' : 'btn-outline-primary bg-white' ?>">Resonance</a>
+        <a href="<?= htmlspecialchars($oppUrl) ?>" class="btn <?= $filter === 'opportunities' ? 'btn-primary' : 'btn-outline-primary bg-white' ?>">Opportunities</a>
+    </div>
+</div>
 
 <?php
 $hideTitle = true;
