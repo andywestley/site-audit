@@ -8,9 +8,8 @@
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
-// Load .env
-$dotenv = Dotenv\Dotenv::createImmutable(__DIR__ . '/..');
-$dotenv->load();
+require_once __DIR__ . '/../public/includes/env_loader.php';
+// env_loader.php already loads the .env from the root
 
 // Hardcode SQLite path for reading
 $sqlitePath = __DIR__ . '/../db/database.sqlite';
