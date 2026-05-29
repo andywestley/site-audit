@@ -224,7 +224,17 @@ class Database {
                 if (!hash && issue.code) {
                     hash = this.generateMatchHash(issue.code, issue.selector || "", issue.context || "");
                 }
-                stmt.run(pageId, issue.code, issue.message, issue.context, issue.selector, issue.type, issue.wcag, issue.lineNumber || issue.line_number, issue.source_type || 'static', status, hash);
+                
+                const valCode = issue.code !== undefined ? issue.code : null;
+                const valMessage = issue.message !== undefined ? issue.message : null;
+                const valContext = issue.context !== undefined ? issue.context : null;
+                const valSelector = issue.selector !== undefined ? issue.selector : null;
+                const valType = issue.type !== undefined ? issue.type : null;
+                const valWcag = issue.wcag !== undefined ? issue.wcag : null;
+                const valLineNumber = (issue.lineNumber !== undefined ? issue.lineNumber : (issue.line_number !== undefined ? issue.line_number : null));
+                const valSourceType = issue.source_type !== undefined ? issue.source_type : 'static';
+
+                stmt.run(pageId, valCode, valMessage, valContext, valSelector, valType, valWcag, valLineNumber, valSourceType, status, hash || null);
             });
         });
 
