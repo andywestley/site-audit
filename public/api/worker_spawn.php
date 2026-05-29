@@ -70,7 +70,19 @@ try {
     } else {
         // Linux: use '&!' or nohup with full detachment
         $cmd = "nohup \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1 < /dev/null &";
-        exec($cmd);
+        
+        $debugLog = __DIR__ . '/../../logs/spawn_debug.log';
+        file_put_contents($debugLog, "[" . date('Y-m-d H:i:s') . "] Attempting to spawn worker.\n", FILE_APPEND);
+        file_put_contents($debugLog, "Command: $cmd\n", FILE_APPEND);
+        
+        exec($cmd, $output, $return_var);
+        
+        file_put_contents($debugLog, "Return Code: $return_var\n", FILE_APPEND);
+        file_put_contents($debugLog, "Output: " . implode("\n", $output) . "\n", FILE_APPEND);
+        
+        // Also check if the process is running
+        exec("pgrep -f \"node.*worker/index.js\"", $pgrepOutput);
+        file_put_contents($debugLog, "Active PIDs matching worker: " . implode(", ", $pgrepOutput) . "\n\n", FILE_APPEND);
     }
 
     echo json_encode([
