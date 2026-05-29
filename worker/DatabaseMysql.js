@@ -487,7 +487,7 @@ class DatabaseMysql {
 
     async getSetting(key, defaultValue) {
         try {
-            const [rows] = await this.pool.query("SELECT value FROM settings WHERE \`key\` = ?", [key]);
+            const [rows] = await this.pool.query("SELECT value FROM settings WHERE `key` = ?", [key]);
             if (!rows.length) return defaultValue;
             return rows[0].value;
         } catch (err) {
@@ -501,7 +501,7 @@ class DatabaseMysql {
         const conn = await this.pool.getConnection();
         try {
             await conn.beginTransaction();
-            await conn.execute("INSERT INTO settings (\`key\`, value) VALUES ('worker_last_run', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [NOW_SEC]);
+            await conn.execute("INSERT INTO settings (`key`, value) VALUES ('worker_last_run', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [NOW_SEC]);
             if (this.workerId) {
                 await conn.execute("UPDATE workers SET last_heartbeat = CURRENT_TIMESTAMP WHERE id = ?", [this.workerId]);
             }
@@ -515,13 +515,13 @@ class DatabaseMysql {
     }
 
     async registerWorker(id, hostname, pid, role = 'scanner') {
-        const sql = \`INSERT INTO workers (id, hostname, pid, last_heartbeat, started_at, role) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?) 
-                     ON DUPLICATE KEY UPDATE last_heartbeat = CURRENT_TIMESTAMP, pid = VALUES(pid)\`;
+        const sql = `INSERT INTO workers (id, hostname, pid, last_heartbeat, started_at, role) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?) 
+                     ON DUPLICATE KEY UPDATE last_heartbeat = CURRENT_TIMESTAMP, pid = VALUES(pid)`;
         try {
             await this.pool.execute(sql, [id, hostname, pid, role]);
             this.workerId = id;
             this.workerRole = role;
-            logger.info(\`Worker Registered: \${id} (Role: \${role}, PID: \${pid})\`);
+            logger.info(`Worker Registered: \${id} (Role: \${role}, PID: \${pid})`);
         } catch (err) {
             logger.error("Worker Registration Error:", err.message);
             throw err;
@@ -532,7 +532,7 @@ class DatabaseMysql {
         const conn = await this.pool.getConnection();
         try {
             await conn.beginTransaction();
-            const sql = \`SELECT id, pid, last_heartbeat FROM workers WHERE hostname = ? AND role = ?\`;
+            const sql = `SELECT id, pid, last_heartbeat FROM workers WHERE hostname = ? AND role = ?`;
             const [rows] = await conn.query(sql, [hostname, role]);
             
             const activeSlots = new Set();
@@ -547,12 +547,12 @@ class DatabaseMysql {
                     const match = row.id.match(/-slot-(\\d+)$/);
                     if (match) activeSlots.add(parseInt(match[1]));
                 } else {
-                    logger.info(\`Cleaning up dead worker slot: \${row.id} (PID \${row.pid} not found)\`);
+                    logger.info(`Cleaning up dead worker slot: \${row.id} (PID \${row.pid} not found)`);
                 }
             });
 
             if (activeSlots.size >= maxSlots) {
-                logger.info(\`Worker limit reached [Claim]: \${activeSlots.size}/\${maxSlots} for role \${role}.\`);
+                logger.info(`Worker limit reached [Claim]: \${activeSlots.size}/\${maxSlots} for role \${role}.`);
                 await conn.commit();
                 return null;
             }
@@ -571,18 +571,18 @@ class DatabaseMysql {
                 return null;
             }
 
-            const workerId = \`\${hostname}-\${role}-slot-\${slot}\`;
+            const workerId = `\${hostname}-\${role}-slot-\${slot}`;
             const pid = process.pid;
 
-            const insertSql = \`INSERT INTO workers (id, hostname, pid, last_heartbeat, started_at, role) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?) 
-                               ON DUPLICATE KEY UPDATE last_heartbeat = CURRENT_TIMESTAMP, pid = VALUES(pid)\`;
+            const insertSql = `INSERT INTO workers (id, hostname, pid, last_heartbeat, started_at, role) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?) 
+                               ON DUPLICATE KEY UPDATE last_heartbeat = CURRENT_TIMESTAMP, pid = VALUES(pid)`;
             await conn.execute(insertSql, [workerId, hostname, pid, role]);
             
             await conn.commit();
             
             this.workerId = workerId;
             this.workerRole = role;
-            logger.info(\`Worker Claimed Slot: \${workerId} (Role: \${role}, PID: \${pid})\`);
+            logger.info(`Worker Claimed Slot: \${workerId} (Role: \${role}, PID: \${pid})`);
             return { id: workerId, slot: slot };
         } catch (err) {
             await conn.rollback();
@@ -605,7 +605,7 @@ class DatabaseMysql {
 
     async clearDeadWorkers() {
         try {
-            const sql = \`SELECT id, pid, hostname, last_heartbeat FROM workers\`;
+            const sql = `SELECT id, pid, hostname, last_heartbeat FROM workers`;
             const [rows] = await this.pool.query(sql);
             
             const currentHost = require('os').hostname();
@@ -626,7 +626,7 @@ class DatabaseMysql {
 
             if (toDelete.length > 0) {
                 const placeholders = toDelete.map(() => '?').join(',');
-                const deleteSql = \`DELETE FROM workers WHERE id IN (\${placeholders})\`;
+                const deleteSql = `DELETE FROM workers WHERE id IN (\${placeholders})`;
                 await this.pool.execute(deleteSql, toDelete);
             }
         } catch (err) {
@@ -641,10 +641,10 @@ class DatabaseMysql {
 
     async getActiveWorkerCount(role = null) {
         try {
-            let sql = \`SELECT COUNT(*) as cnt FROM workers WHERE last_heartbeat > DATE_SUB(NOW(), INTERVAL 30 SECOND)\`;
+            let sql = `SELECT COUNT(*) as cnt FROM workers WHERE last_heartbeat > DATE_SUB(NOW(), INTERVAL 30 SECOND)`;
             const params = [];
             if (role) {
-                sql += \` AND role = ?\`;
+                sql += ` AND role = ?`;
                 params.push(role);
             }
             const [rows] = await this.pool.query(sql, params);
@@ -656,13 +656,13 @@ class DatabaseMysql {
 
     async getWorkers(role = null) {
         try {
-            let sql = \`SELECT * FROM workers WHERE last_heartbeat > DATE_SUB(NOW(), INTERVAL 5 MINUTE)\`;
+            let sql = `SELECT * FROM workers WHERE last_heartbeat > DATE_SUB(NOW(), INTERVAL 5 MINUTE)`;
             const params = [];
             if (role) {
-                sql += \` AND role = ?\`;
+                sql += ` AND role = ?`;
                 params.push(role);
             }
-            sql += \` ORDER BY last_heartbeat DESC\`;
+            sql += ` ORDER BY last_heartbeat DESC`;
             const [rows] = await this.pool.query(sql, params);
             return rows || [];
         } catch (err) {
@@ -704,7 +704,7 @@ class DatabaseMysql {
             const conn = await this.pool.getConnection();
             try {
                 await conn.beginTransaction();
-                const insertSql = \`INSERT INTO pages (site_id, url, status) VALUES (?, ?, ?)\`;
+                const insertSql = `INSERT INTO pages (site_id, url, status) VALUES (?, ?, ?)`;
                 for (const item of toInsert) {
                     await conn.execute(insertSql, [item.site_id, item.url, item.status]);
                 }
@@ -716,26 +716,26 @@ class DatabaseMysql {
                 conn.release();
             }
 
-            logger.info(\`Crawler Update: Added \${addedQueued} queued, \${addedDiscovered} discovered.\`);
+            logger.info(`Crawler Update: Added \${addedQueued} queued, \${addedDiscovered} discovered.`);
             return { queued: addedQueued, discovered: addedDiscovered };
         } catch (err) {
-            logger.error(\`updateSitePages Error: \${err.message}\`);
+            logger.error(`updateSitePages Error: \${err.message}`);
             throw err;
         }
     }
 
     async updateSiteCookieDetection(siteId, platform, selector) {
-        const sql = \`UPDATE sites SET detected_cookie_platform = ?, detected_cookie_selector = ? WHERE id = ?\`;
+        const sql = `UPDATE sites SET detected_cookie_platform = ?, detected_cookie_selector = ? WHERE id = ?`;
         try {
             await this.pool.execute(sql, [platform, selector, siteId]);
-            logger.info(\`Updated Site \${siteId} with detected cookie platform: \${platform}\`);
+            logger.info(`Updated Site \${siteId} with detected cookie platform: \${platform}`);
         } catch (err) {
-            logger.error(\`Failed to update detected cookie settings for site \${siteId}: \${err.message}\`);
+            logger.error(`Failed to update detected cookie settings for site \${siteId}: \${err.message}`);
         }
     }
 
     async recordHourlyPerformance() {
-        const sql = \`
+        const sql = `
             INSERT INTO worker_performance_stats (hour_time, job_count, avg_duration_ms, error_count)
             SELECT 
                 DATE_FORMAT(created_at, '%Y-%m-%d %H:00:00') as hour,
@@ -749,11 +749,11 @@ class DatabaseMysql {
                 job_count = VALUES(job_count), 
                 avg_duration_ms = VALUES(avg_duration_ms), 
                 error_count = VALUES(error_count)
-        \`;
+        `;
         try {
             await this.pool.execute(sql);
         } catch (err) {
-            logger.error(\`Failed to record hourly performance: \${err.message}\`);
+            logger.error(`Failed to record hourly performance: \${err.message}`);
         }
     }
 
@@ -764,7 +764,7 @@ class DatabaseMysql {
         try {
             await conn.beginTransaction();
 
-            const claimSql = \`
+            const claimSql = `
                 UPDATE export_jobs 
                 SET status = 'processing', 
                     worker_id = ?, 
@@ -777,20 +777,20 @@ class DatabaseMysql {
                         LIMIT 1
                     ) as tmp
                 )
-            \`;
+            `;
             const [result] = await conn.execute(claimSql, [this.workerId]);
             if (result.affectedRows === 0) {
                 await conn.commit();
                 return null;
             }
 
-            const fetchSql = \`
+            const fetchSql = `
                 SELECT ej.*, s.name as site_name 
                 FROM export_jobs ej
                 JOIN sites s ON ej.site_id = s.id
                 WHERE ej.worker_id = ? AND ej.status = 'processing' AND ej.completed_at IS NULL 
                 LIMIT 1
-            \`;
+            `;
             const [rows] = await conn.execute(fetchSql, [this.workerId]);
             await conn.commit();
             
@@ -831,7 +831,7 @@ class DatabaseMysql {
         try {
             await this.pool.execute(sql, params);
         } catch (err) {
-            logger.error(\`Failed to update export job \${id}: \${err.message}\`);
+            logger.error(`Failed to update export job \${id}: \${err.message}`);
             throw err;
         }
     }
