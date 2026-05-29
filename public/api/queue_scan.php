@@ -25,6 +25,7 @@ register_shutdown_function(function() {
 
 require_once __DIR__ . '/../../vendor/autoload.php';
 require_once __DIR__ . '/../includes/env_loader.php';
+use App\Database;
 use App\ReportRepository;
 use App\PageRepository;
 use App\JourneyRepository;
