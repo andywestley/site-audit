@@ -318,11 +318,13 @@ class WorkerRepository {
      * @return array
      */
     public function getActiveWorkers(?string $role = null): array {
+        $thirtySecondsAgo = gmdate('Y-m-d H:i:s', time() - 30);
         if ($role) {
-            $stmt = $this->pdo->prepare("SELECT * FROM workers WHERE role = :role AND last_heartbeat > datetime('now', '-30 seconds') ORDER BY last_heartbeat DESC");
-            $stmt->execute([':role' => $role]);
+            $stmt = $this->pdo->prepare("SELECT * FROM workers WHERE role = :role AND last_heartbeat > :hb ORDER BY last_heartbeat DESC");
+            $stmt->execute([':role' => $role, ':hb' => $thirtySecondsAgo]);
         } else {
-            $stmt = $this->pdo->query("SELECT * FROM workers WHERE last_heartbeat > datetime('now', '-30 seconds') ORDER BY last_heartbeat DESC");
+            $stmt = $this->pdo->prepare("SELECT * FROM workers WHERE last_heartbeat > :hb ORDER BY last_heartbeat DESC");
+            $stmt->execute([':hb' => $thirtySecondsAgo]);
         }
         $workers = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -352,6 +354,7 @@ class WorkerRepository {
     }
 
     public function getPerformanceStats(int $days = 7): array {
+        $daysAgo = gmdate('Y-m-d H:i:s', time() - ($days * 86400));
         $sql = "
             SELECT 
                 hour_time,
@@ -360,10 +363,12 @@ class WorkerRepository {
                 error_count,
                 (job_count / 60.0) as jobs_per_min
             FROM worker_performance_stats
-            WHERE hour_time >= datetime('now', '-$days days')
+            WHERE hour_time >= :days_ago
             ORDER BY hour_time ASC
         ";
-        return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([':days_ago' => $daysAgo]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /**
