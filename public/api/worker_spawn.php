@@ -49,8 +49,8 @@ try {
         $cmd = "start /B \"\" \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1";
         pclose(popen($cmd, "r"));
     } else {
-        // Linux: use '&!' or nohup
-        $cmd = "export PATH=\"/opt/plesk/node/24/bin:/opt/plesk/node/22/bin:/opt/plesk/node/20/bin:/opt/plesk/node/18/bin:/usr/local/bin:/usr/bin:\$PATH\"; nohup \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1 &";
+        // Linux: use '&!' or nohup with full detachment
+        $cmd = "export PATH=\"/opt/plesk/node/24/bin:/opt/plesk/node/22/bin:/opt/plesk/node/20/bin:/opt/plesk/node/18/bin:/usr/local/bin:/usr/bin:\$PATH\"; nohup \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1 < /dev/null &";
         exec($cmd);
     }
 
