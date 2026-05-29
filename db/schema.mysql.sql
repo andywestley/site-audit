@@ -1,0 +1,232 @@
+CREATE TABLE sites (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    base_url VARCHAR(255) NOT NULL,
+    frequency VARCHAR(50) DEFAULT 'hourly',
+    scan_time VARCHAR(50) DEFAULT '00:00',
+    last_scan_date DATETIME,
+    enabled INT DEFAULT 1,
+    org_name VARCHAR(255) DEFAULT '',
+    statement_contact_email VARCHAR(255) DEFAULT '',
+    statement_contact_phone VARCHAR(255) DEFAULT '',
+    statement_response_days VARCHAR(255) DEFAULT '',
+    statement_feedback_contact VARCHAR(255) DEFAULT '',
+    statement_fix_date VARCHAR(255) DEFAULT '',
+    cookie_selector VARCHAR(255) DEFAULT NULL,
+    extra_css TEXT DEFAULT NULL,
+    discovery_mode VARCHAR(50) DEFAULT 'sitemap',
+    max_pages INT DEFAULT 100,
+    crawl_throttle INT DEFAULT 2000,
+    run_crawl_on_import INT DEFAULT 0,
+    target_version VARCHAR(50) DEFAULT '2.2',
+    target_level VARCHAR(50) DEFAULT 'AA',
+    scan_day INT DEFAULT 1,
+    cookie_strategy VARCHAR(50) DEFAULT 'default',
+    detected_cookie_platform VARCHAR(255) DEFAULT NULL,
+    detected_cookie_selector VARCHAR(255) DEFAULT NULL,
+    scheduling_lock_at DATETIME DEFAULT NULL,
+    description TEXT DEFAULT NULL,
+    values_dictionary TEXT,
+    values_enabled INT DEFAULT 1,
+    values_thesaurus INT DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE site_stats_history (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    site_id INT NOT NULL,
+    total_issues INT DEFAULT 0,
+    total_pages INT DEFAULT 0,
+    issue_breakdown LONGTEXT,
+    recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    site_wide_issues INT DEFAULT 0,
+    source_type VARCHAR(50) DEFAULT 'static',
+    unique_breakdown LONGTEXT,
+    total_unique_issues INT DEFAULT 0,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(255) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE sessions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    token VARCHAR(255) UNIQUE NOT NULL,
+    expires_at DATETIME NOT NULL,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE settings (
+    \`key\` VARCHAR(255) PRIMARY KEY,
+    value TEXT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE wcag_definitions (
+    id VARCHAR(255) PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    level VARCHAR(50) NOT NULL,
+    description TEXT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE user_journeys (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    site_id INT NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    steps LONGTEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    cookie_strategy VARCHAR(50) DEFAULT 'default',
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE journey_stats_history (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    site_id INT NOT NULL,
+    total_journeys INT DEFAULT 0,
+    total_steps INT DEFAULT 0, 
+    total_issues INT DEFAULT 0,
+    issue_breakdown LONGTEXT,
+    recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    unique_breakdown LONGTEXT,
+    total_unique_issues INT DEFAULT 0,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE remediation_rules (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    site_id INT NOT NULL,
+    scope VARCHAR(255) NOT NULL,
+    match_hash VARCHAR(255) NOT NULL,
+    page_url VARCHAR(255),
+    issue_code VARCHAR(255),
+    new_status VARCHAR(50) NOT NULL,
+    justification TEXT,
+    user_id INT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE pages (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    site_id INT NOT NULL,
+    url VARCHAR(768) NOT NULL,
+    status VARCHAR(50) DEFAULT 'queued',
+    last_checked DATETIME,
+    last_scan_duration INT DEFAULT NULL,
+    interactivity_score INT DEFAULT NULL,
+    interactivity_details TEXT DEFAULT NULL,
+    force_passive INT DEFAULT 0,
+    priority INT DEFAULT 0,
+    worker_id VARCHAR(255),
+    lighthouse_perf INT,
+    lighthouse_seo INT,
+    lighthouse_bp INT,
+    og_score INT,
+    og_details TEXT,
+    content_word_count INT,
+    content_reading_time INT,
+    content_flesch_kincaid DOUBLE,
+    content_language VARCHAR(50),
+    content_sentiment INT,
+    content_keywords TEXT,
+    values_metrics TEXT,
+    values_score INT,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE,
+    UNIQUE(site_id, url)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE workers (
+    id VARCHAR(255) PRIMARY KEY,
+    hostname VARCHAR(255),
+    pid INT,
+    last_heartbeat DATETIME DEFAULT CURRENT_TIMESTAMP,
+    started_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    role VARCHAR(50) DEFAULT 'scanner'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE issue_stats_history (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    site_id INT NOT NULL,
+    issue_code VARCHAR(255) NOT NULL,
+    instance_count INT NOT NULL,
+    recorded_at DATETIME NOT NULL,
+    FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE worker_performance_stats (
+    hour_time DATETIME PRIMARY KEY,
+    job_count INT DEFAULT 0,
+    avg_duration_ms INT DEFAULT 0,
+    error_count INT DEFAULT 0,
+    recorded_at DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE migrations (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    filename VARCHAR(255) UNIQUE NOT NULL,
+    executed_at DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE issues (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    page_id INT NOT NULL,
+    code VARCHAR(255),
+    message TEXT,
+    selector TEXT,
+    type VARCHAR(50),
+    context TEXT,
+    wcag_criteria VARCHAR(255),
+    line_number INT,
+    status VARCHAR(50) DEFAULT 'active',
+    match_hash VARCHAR(255),
+    source_type VARCHAR(50) DEFAULT 'static',
+    FOREIGN KEY(page_id) REFERENCES pages(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE scan_history (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    page_id INT NOT NULL,
+    status_code INT,
+    success TINYINT(1),
+    message TEXT,
+    duration_ms INT,
+    error_count INT DEFAULT 0,
+    warning_count INT DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(page_id) REFERENCES pages(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE export_jobs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    site_id INT NOT NULL,
+    engines TEXT NOT NULL,
+    format VARCHAR(50) NOT NULL,
+    orientation VARCHAR(50) NOT NULL,
+    audience VARCHAR(50) NOT NULL,
+    status VARCHAR(50) DEFAULT 'queued',
+    output_file VARCHAR(255),
+    error_message TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    started_at DATETIME,
+    completed_at DATETIME,
+    job_type VARCHAR(50) DEFAULT 'audit',
+    worker_id VARCHAR(255),
+    progress VARCHAR(50) DEFAULT NULL,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE INDEX idx_journeys_site_id ON user_journeys(site_id);
+CREATE INDEX idx_remediation_match_hash ON remediation_rules(match_hash);
+CREATE INDEX idx_pages_priority_status ON pages(priority, status);
+CREATE INDEX idx_issue_history_site_code ON issue_stats_history(site_id, issue_code);
+CREATE INDEX idx_pages_status ON pages(status);
+CREATE INDEX idx_stats_site_date ON site_stats_history(site_id, recorded_at);
+
+CREATE INDEX idx_issues_page_id ON issues(page_id);
+CREATE INDEX idx_issues_code ON issues(code);
+CREATE INDEX idx_issues_source_status ON issues(source_type, status);

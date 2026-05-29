@@ -19,6 +19,8 @@ use PDO;
 class ReportRepository {
     /** @var \PDO The database connection. */
     private $pdo;
+    /** @var \App\Database The database wrapper. */
+    private $db;
     /** @var StatsRepository */
     private $statsRepo;
     /** @var ViolationRepository */
@@ -36,12 +38,13 @@ class ReportRepository {
      * @param Database $db
      */
     public function __construct(Database $db) {
+        $this->db = $db;
         $this->pdo = $db->getPdo();
         
         $this->scoringService = new ScoringService();
-        $this->statsRepo = new StatsRepository($this->pdo);
-        $this->violationRepo = new ViolationRepository($this->pdo);
-        $this->pageRepo = new PageRepository($this->pdo);
+        $this->statsRepo = new StatsRepository($this->db);
+        $this->violationRepo = new ViolationRepository($this->db);
+        $this->pageRepo = new PageRepository($this->db);
         $this->remediationService = new RemediationService();
     }
 

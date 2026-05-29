@@ -16,16 +16,19 @@ use PDO;
  * Statistics and History Repository
  */
 class StatsRepository {
+    /** @var Database The database wrapper. */
+    private $db;
     /** @var \PDO The database connection. */
     private $pdo;
 
     /**
      * StatsRepository constructor.
      * 
-     * @param \PDO $pdo
+     * @param Database $db
      */
-    public function __construct(PDO $pdo) {
-        $this->pdo = $pdo;
+    public function __construct(Database $db) {
+        $this->db = $db;
+        $this->pdo = $db->getPdo();
     }
 
     /**
@@ -83,10 +86,17 @@ class StatsRepository {
     }
 
     public function hasSnapshotToday(int $siteId): bool {
-        $stmt = $this->pdo->prepare("
-            SELECT COUNT(*) FROM site_stats_history 
-            WHERE site_id = ? AND date(recorded_at) = date('now')
-        ");
+        if ($this->db->isMysql()) {
+            $stmt = $this->pdo->prepare("
+                SELECT COUNT(*) FROM site_stats_history 
+                WHERE site_id = ? AND DATE(recorded_at) = CURDATE()
+            ");
+        } else {
+            $stmt = $this->pdo->prepare("
+                SELECT COUNT(*) FROM site_stats_history 
+                WHERE site_id = ? AND date(recorded_at) = date('now')
+            ");
+        }
         $stmt->execute([$siteId]);
         return $stmt->fetchColumn() > 0;
     }

@@ -16,6 +16,8 @@ use PDO;
  * Page and Journey Repository
  */
 class PageRepository {
+    /** @var Database The database wrapper. */
+    private $db;
     /** @var \PDO The database connection. */
     private $pdo;
     /** @var ScoringService The scoring logic service. */
@@ -24,10 +26,11 @@ class PageRepository {
     /**
      * PageRepository constructor.
      * 
-     * @param \PDO $pdo
+     * @param Database $db
      */
-    public function __construct(PDO $pdo) {
-        $this->pdo = $pdo;
+    public function __construct(Database $db) {
+        $this->db = $db;
+        $this->pdo = $db->getPdo();
         // Ideally dependency injection here, but for simplicity we instantitate or use Facade later.
         // For getJourneyRunStats, we need calculateScore. 
         // We can duplicate the scoring call or inject ScoringService.
@@ -257,7 +260,11 @@ class PageRepository {
         $jUrl = "JOURNEY:" . $journeyId;
         
         // Upsert page if missing
-        $stmtPage = $this->pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, 'queued')");
+        if ($this->db->isMysql()) {
+            $stmtPage = $this->pdo->prepare("INSERT IGNORE INTO pages (site_id, url, status) VALUES (?, ?, 'queued')");
+        } else {
+            $stmtPage = $this->pdo->prepare("INSERT OR IGNORE INTO pages (site_id, url, status) VALUES (?, ?, 'queued')");
+        }
         $stmtPage->execute([$siteId, $jUrl]);
         
         // Reset status

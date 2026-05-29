@@ -1,6 +1,7 @@
 #!/bin/bash
 # repair_db.sh
 # Automates the extraction and repair of a malformed SQLite database.
+set -e
 
 echo "==========================================="
 echo "   Site Audit - SQLite Database Repair     "
@@ -37,9 +38,16 @@ if [ -f "$REPAIRED_FILE" ]; then
 fi
 sqlite3 "$REPAIRED_FILE" < "$DUMP_FILE"
 
+REPAIRED_SIZE=$(stat -c%s "$REPAIRED_FILE" 2>/dev/null || stat -f%z "$REPAIRED_FILE")
+if [ "$REPAIRED_SIZE" -lt 50000 ]; then
+    echo "❌ FATAL: The repaired database is abnormally small ($REPAIRED_SIZE bytes). The dump likely failed completely."
+    echo "Aborting to prevent overwriting your live database with an empty file!"
+    exit 1
+fi
+
 echo "[3/4] Swapping out the corrupted file..."
-mv "$DB_FILE" "$CORRUPT_BACKUP"
-mv "$REPAIRED_FILE" "$DB_FILE"
+mv "$DB_FILE" "$CORRUPT_BACKUP" || { echo "❌ Failed to create backup! Aborting."; exit 1; }
+mv "$REPAIRED_FILE" "$DB_FILE" || { echo "❌ Failed to swap in repaired file! Aborting."; exit 1; }
 
 echo "[4/4] Cleaning up Write-Ahead Logs and temp files..."
 rm -f "$DB_DIR/database.sqlite-wal"
