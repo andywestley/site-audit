@@ -45,3 +45,4 @@ debug_console_*.txt
 post-refactor-debug_data.json
 pre-refactor-debug_data.json
 tmp*
+.phpunit.result.cache
