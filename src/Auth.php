@@ -24,6 +24,16 @@ class Auth {
     public function __construct(Database $db) {
         $this->pdo = $db->getPdo();
         if (session_status() === PHP_SESSION_NONE) {
+            $sessionPath = __DIR__ . '/../db/sessions';
+            if (!is_dir($sessionPath)) {
+                @mkdir($sessionPath, 0755, true);
+            }
+            if (is_writable($sessionPath)) {
+                session_save_path($sessionPath);
+            }
+            
+            // Prevent early garbage collection of server-side sessions
+            ini_set('session.gc_maxlifetime', 86400 * 30);
             session_start();
         }
     }

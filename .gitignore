@@ -14,6 +14,7 @@ db/database.sqlite
 db/database.sqlite-journal
 db/database.sqlite-shm
 db/database.sqlite-wal
+db/sessions/
 
 # Ignore Logs
 logs/*.log
