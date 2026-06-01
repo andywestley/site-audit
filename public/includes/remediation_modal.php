@@ -36,7 +36,7 @@
                                 <small class="text-muted">Every occurrence of this issue type on this URL.</small>
                             </label>
                         </div>
-                        <div class="form-check mt-2">
+                        <div class="form-check mt-2" id="scope_site_container">
                             <input class="form-check-input" type="radio" name="scope" id="scope_site" value="site">
                             <label class="form-check-label" for="scope_site">
                                 <strong>Site-wide (Domain)</strong><br>
@@ -134,6 +134,17 @@ function openRemediationModal(siteId, pageId, code, hash, url, scope = 'instance
     document.getElementById('rem_hash').value = hash;
     document.getElementById('rem_page_url').value = url;
     
+    const isBrandValue = code.startsWith('brand-value-');
+    const scopeSiteContainer = document.getElementById('scope_site_container');
+    if (scopeSiteContainer) {
+        if (isBrandValue) {
+            scopeSiteContainer.style.display = 'none';
+            if (scope === 'site') scope = 'instance';
+        } else {
+            scopeSiteContainer.style.display = '';
+        }
+    }
+
     // Set scope
     const scopeInstance = document.getElementById('scope_instance');
     const scopePage = document.getElementById('scope_page');
