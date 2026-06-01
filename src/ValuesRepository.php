@@ -20,7 +20,7 @@ class ValuesRepository {
             SELECT i.code, i.message, i.wcag_criteria, COUNT(i.id) as total_count, COUNT(DISTINCT p.id) as page_count
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND i.source_type = 'values' AND i.code NOT LIKE 'METRIC_%'
+            WHERE p.site_id = ? AND i.source_type = 'values' AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
             GROUP BY i.code, i.message, i.wcag_criteria 
             ORDER BY $orderSql $dirSql
         ");
@@ -43,18 +43,18 @@ class ValuesRepository {
     public function getOccurrenceIssues(int $pageId, string $valueTarget, string $fallbackCode): array {
         $formattedValue = preg_replace('/\s+/', '-', strtolower(trim($valueTarget)));
         
-        $stmt = $this->pdo->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values' AND (code LIKE ? OR code = ?)");
+        $stmt = $this->pdo->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values' AND (code LIKE ? OR code = ?) AND status IN ('active', 'needs_review')");
         $stmt->execute([$pageId, 'brand-value-' . $formattedValue . '%', $fallbackCode]);
         $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         if (empty($issues)) {
-            $stmt = $this->pdo->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values' AND (code = 'brand-value-value' OR message LIKE ?)");
+            $stmt = $this->pdo->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values' AND (code = 'brand-value-value' OR message LIKE ?) AND status IN ('active', 'needs_review')");
             $stmt->execute([$pageId, '%(' . trim($valueTarget) . ')%']);
             $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
         }
 
         if (empty($issues)) {
-            $stmt = $this->pdo->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values' LIMIT 50");
+            $stmt = $this->pdo->prepare("SELECT * FROM issues WHERE page_id = ? AND source_type = 'values' AND status IN ('active', 'needs_review') LIMIT 50");
             $stmt->execute([$pageId]);
             $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
         }
