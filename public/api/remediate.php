@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
-$repo = new ViolationRepository($db->getPdo());
+$repo = new ViolationRepository($db);
 
 $action = $_POST['action'] ?? 'add';
 $siteId = (int)($_POST['site_id'] ?? 0);
@@ -55,7 +55,7 @@ try {
     }
 
     echo json_encode(['success' => $success]);
-} catch (\Exception $e) {
+} catch (\Throwable $e) {
     error_log("Remediate API Exception: " . $e->getMessage());
     echo json_encode(['success' => false, 'error' => $e->getMessage()]);
 }
