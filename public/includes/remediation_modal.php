@@ -12,6 +12,7 @@
                 <input type="hidden" name="page_id" id="rem_page_id">
                 <input type="hidden" name="hash" id="rem_hash">
                 <input type="hidden" name="page_url" id="rem_page_url">
+                <input type="hidden" name="instance_index" id="rem_instance_index">
                 <input type="hidden" name="issue_code" id="rem_issue_code">
                 <input type="hidden" name="action" value="add">
 
@@ -111,7 +112,88 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    location.reload();
+                    const modalEl = document.getElementById('remediationModal');
+                    const bModal = bootstrap.Modal.getInstance(modalEl);
+                    if (bModal) bModal.hide();
+
+                    btn.disabled = false;
+                    btn.innerHTML = 'Confirm Remediation';
+
+                    const instanceIndex = formData.get('instance_index');
+
+                    function checkEmptyState() {
+                        const activeCards = document.querySelectorAll('.js-instance-card');
+                        if (activeCards.length === 0) {
+                            location.reload();
+                        }
+                    }
+
+                    if (scope === 'instance' && instanceIndex !== '') {
+                        const card = document.getElementById('instance-' + instanceIndex);
+                        const nav = document.querySelector(`.js-instance-nav[href="#instance-${instanceIndex}"]`);
+                        
+                        if (card) {
+                            card.style.transition = 'all 0.4s ease';
+                            card.style.opacity = '0';
+                            card.style.transform = 'translateY(-15px)';
+                            setTimeout(() => {
+                                card.remove();
+                                checkEmptyState();
+                            }, 450);
+                        }
+                        if (nav) {
+                            nav.style.transition = 'all 0.4s ease';
+                            nav.style.opacity = '0';
+                            setTimeout(() => nav.remove(), 450);
+                        }
+
+                        const totalCount = document.getElementById('js-total-count');
+                        const distinctCount = document.getElementById('js-distinct-count');
+                        if (totalCount) totalCount.textContent = Math.max(0, parseInt(totalCount.textContent) - 1);
+                        if (distinctCount) distinctCount.textContent = Math.max(0, parseInt(distinctCount.textContent) - 1);
+
+                        if (typeof window.showToast !== 'undefined') {
+                            window.showToast('Opportunity remediated successfully!', 'success');
+                        }
+                    } else if (scope === 'page') {
+                        const isBrandValue = formData.get('issue_code').startsWith('brand-value-');
+                        const cards = document.querySelectorAll('.js-instance-card');
+                        const navs = document.querySelectorAll('.js-instance-nav');
+                        let removedCount = 0;
+
+                        cards.forEach((card, idx) => {
+                            const issueType = card.getAttribute('data-issue-type');
+                            if (!isBrandValue || issueType === 'recommendation') {
+                                card.style.transition = 'all 0.4s ease';
+                                card.style.opacity = '0';
+                                card.style.transform = 'translateY(-15px)';
+                                setTimeout(() => card.remove(), 450);
+                                
+                                const nav = navs[idx];
+                                if (nav) {
+                                    nav.style.transition = 'all 0.4s ease';
+                                    nav.style.opacity = '0';
+                                    setTimeout(() => nav.remove(), 450);
+                                }
+                                removedCount++;
+                            }
+                        });
+
+                        const totalCount = document.getElementById('js-total-count');
+                        const distinctCount = document.getElementById('js-distinct-count');
+                        if (totalCount) totalCount.textContent = Math.max(0, parseInt(totalCount.textContent) - removedCount);
+                        if (distinctCount) distinctCount.textContent = Math.max(0, parseInt(distinctCount.textContent) - removedCount);
+
+                        setTimeout(() => {
+                            checkEmptyState();
+                        }, 500);
+
+                        if (typeof window.showToast !== 'undefined') {
+                            window.showToast('All opportunities on this page remediated successfully!', 'success');
+                        }
+                    } else {
+                        location.reload();
+                    }
                 } else {
                     if (typeof window.Logger !== 'undefined') window.Logger.error('Server Remediation Error', { data: data });
                     btn.disabled = false;
@@ -127,12 +209,13 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-function openRemediationModal(siteId, pageId, code, hash, url, scope = 'instance') {
+function openRemediationModal(siteId, pageId, code, hash, url, scope = 'instance', instanceIndex = null) {
     document.getElementById('rem_site_id').value = siteId;
     document.getElementById('rem_page_id').value = pageId;
     document.getElementById('rem_issue_code').value = code;
     document.getElementById('rem_hash').value = hash;
     document.getElementById('rem_page_url').value = url;
+    document.getElementById('rem_instance_index').value = instanceIndex !== null ? instanceIndex : '';
     
     const isBrandValue = code.startsWith('brand-value-');
     const scopeSiteContainer = document.getElementById('scope_site_container');
