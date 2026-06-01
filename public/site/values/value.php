@@ -23,6 +23,9 @@ use App\ValuesRepository;
 $valuesRepo = new ValuesRepository($db);
 $pages = $valuesRepo->getSitePages($site_id);
 
+$fallbackCode = 'brand-value-' . preg_replace('/\s+/', '-', strtolower(trim((string)$valueTarget)));
+$liveCounts = $valuesRepo->getLiveOccurrenceCounts($site_id, $valueTarget, $fallbackCode);
+
 $pageScores = [];
 $totalScore = 0;
 $totalMatches = 0;
@@ -40,18 +43,31 @@ foreach ($pages as $p) {
     
     // Handle both old flat format (numeric) and new object format
     $score = is_array($m) ? ($m['score'] ?? 0) : (is_numeric($m) ? $m : 0);
-    $matches = is_array($m) ? ($m['matches'] ?? 0) : 0;
-    $occurrences = is_array($m) ? ($m['occurrences'] ?? 0) : 0;
+    
+    // Fetch live active counts from the issues database
+    $occurrencesCore = $liveCounts[$p['id']]['core'] ?? 0;
+    $occurrencesExpanded = $liveCounts[$p['id']]['expanded'] ?? 0;
+    $occurrences = $occurrencesCore + $occurrencesExpanded;
+
+    // Dynamically scale distinct keyword matches based on active occurrences
+    $matchesCore = $occurrencesCore > 0 ? (is_array($m) ? ($m['matches_core'] ?? 0) : 0) : 0;
+    $matchesExpanded = $occurrencesExpanded > 0 ? (is_array($m) ? ($m['matches_expanded'] ?? 0) : 0) : 0;
+    $matches = $matchesCore + $matchesExpanded;
+
+    // If all occurrences are gone, the active score is 0
+    if ($occurrences === 0) {
+        $score = 0;
+    }
 
     $pData = [
         'id' => $p['id'],
         'url' => $p['url'],
         'score' => $score,
         'matches' => $matches,
-        'matches_core' => is_array($m) ? ($m['matches_core'] ?? null) : null,
-        'matches_expanded' => is_array($m) ? ($m['matches_expanded'] ?? null) : null,
-        'occurrences_core' => is_array($m) ? ($m['occurrences_core'] ?? null) : null,
-        'occurrences_expanded' => is_array($m) ? ($m['occurrences_expanded'] ?? null) : null,
+        'matches_core' => $matchesCore,
+        'matches_expanded' => $matchesExpanded,
+        'occurrences_core' => $occurrencesCore,
+        'occurrences_expanded' => $occurrencesExpanded,
         'occurrences' => $occurrences
     ];
 

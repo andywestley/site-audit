@@ -68,4 +68,33 @@ class ValuesRepository {
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row ? $row['values_metrics'] : null;
     }
+
+    public function getLiveOccurrenceCounts(int $siteId, string $valueTarget, string $fallbackCode): array {
+        $formattedValue = preg_replace('/\s+/', '-', strtolower(trim($valueTarget)));
+        $likePattern = 'brand-value-' . $formattedValue . '%';
+
+        $stmt = $this->pdo->prepare("
+            SELECT i.page_id, i.type, COUNT(i.id) as cnt
+            FROM issues i
+            JOIN pages p ON i.page_id = p.id
+            WHERE p.site_id = ? AND i.source_type = 'values' AND (i.code LIKE ? OR i.code = ?) AND i.status IN ('active', 'needs_review')
+            GROUP BY i.page_id, i.type
+        ");
+        $stmt->execute([$siteId, $likePattern, $fallbackCode]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $pid = (int)$row['page_id'];
+            if (!isset($counts[$pid])) {
+                $counts[$pid] = ['core' => 0, 'expanded' => 0];
+            }
+            if ($row['type'] === 'recommendation') {
+                $counts[$pid]['expanded'] += (int)$row['cnt'];
+            } else {
+                $counts[$pid]['core'] += (int)$row['cnt'];
+            }
+        }
+        return $counts;
+    }
 }
