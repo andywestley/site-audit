@@ -30,11 +30,19 @@ if (!$isFreshInstall) {
 }
 
 // Ensure migrations table exists directly to gracefully handle upgrades
-$pdo->exec("CREATE TABLE IF NOT EXISTS migrations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    filename TEXT UNIQUE NOT NULL,
-    executed_at DATETIME DEFAULT CURRENT_TIMESTAMP
-)");
+if ($driver === 'mysql') {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS migrations (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        filename VARCHAR(255) UNIQUE NOT NULL,
+        executed_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )");
+} else {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS migrations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        filename TEXT UNIQUE NOT NULL,
+        executed_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )");
+}
 
 // Locate Migration Scripts
 $rootDir = realpath(__DIR__ . '/../');
