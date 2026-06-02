@@ -24,33 +24,7 @@ $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 25;
 $currentPage = isset($_GET['page']) ? (int)$_GET['page'] : 1;
 $filter = $_GET['filter'] ?? 'matches'; // 'matches' or 'gaps'
 
-// Helper function to build server-side sortable column links
-function getSortLink($field, $label) {
-    global $valueTarget, $limit, $filter, $currentPage;
-    $currentSort = $_GET['sort'] ?? 'score';
-    $currentDir = $_GET['dir'] ?? 'desc';
-    
-    $newDir = ($currentSort === $field && $currentDir === 'desc') ? 'asc' : 'desc';
-    
-    $params = [
-        'v' => $valueTarget,
-        'filter' => $filter,
-        'limit' => $limit,
-        'page' => $currentPage,
-        'sort' => $field,
-        'dir' => $newDir
-    ];
-    
-    $url = '?' . http_build_query($params);
-    $icon = '';
-    if ($currentSort === $field) {
-        $icon = $currentDir === 'desc' ? ' <i class="bi bi-arrow-down-short text-pink"></i>' : ' <i class="bi bi-arrow-up-short text-pink"></i>';
-    } else {
-        $icon = ' <i class="bi bi-arrow-down-up text-muted opacity-50 small"></i>';
-    }
-    
-    return '<a href="' . htmlspecialchars($url) . '" class="text-decoration-none text-dark">' . htmlspecialchars($label) . $icon . '</a>';
-}
+
 
 use App\ValuesRepository;
 
@@ -293,168 +267,276 @@ require __DIR__ . '/../../includes/site_header.php';
             <div class="p-2 bg-light border-bottom d-flex align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2 ps-3">
                     <span class="small text-muted text-nowrap">Rows:</span>
-                    <select class="form-select form-select-sm" style="width: auto;" onchange="window.location.href='?limit='+this.value">
+                    <select class="form-select form-select-sm" style="width: auto;" id="js-rows-limit" onchange="changeLimit(this.value)">
                         <?php foreach ([10, 25, 50, 100, 250] as $l): ?>
                             <option value="<?= $l ?>" <?= $limit == $l ? 'selected' : '' ?>><?= $l ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
 
-                <?php if ($totalPagesCount > 1): ?>
-                <nav aria-label="Page navigation" class="pe-3">
-                    <ul class="pagination pagination-sm mb-0">
-                        <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?page=1&limit=<?= $limit ?>" aria-label="First">
-                                <span aria-hidden="true">&laquo;&laquo;</span>
-                            </a>
-                        </li>
-                        <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?page=<?= $currentPage - 1 ?>&limit=<?= $limit ?>" aria-label="Previous">
-                                <span aria-hidden="true">&laquo;</span>
-                            </a>
-                        </li>
-                        
-                        <?php 
-                        $startPage = max(1, $currentPage - 2);
-                        $endPage = min($totalPagesCount, $currentPage + 2);
-                        for ($i = $startPage; $i <= $endPage; $i++): 
-                        ?>
-                            <li class="page-item <?= $i == $currentPage ? 'active' : '' ?>">
-                                <a class="page-link" href="?page=<?= $i ?>&limit=<?= $limit ?>"><?= $i ?></a>
-                            </li>
-                        <?php endfor; ?>
-
-                        <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?page=<?= $currentPage + 1 ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Next">
-                                <span aria-hidden="true">&raquo;</span>
-                            </a>
-                        </li>
-                        <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?page=<?= $totalPagesCount ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Last">
-                                <span aria-hidden="true">&raquo;&raquo;</span>
-                            </a>
-                        </li>
-                    </ul>
+                <nav aria-label="Page navigation" class="pe-3" id="js-pagination-top">
+                    <!-- Dynamic -->
                 </nav>
-                <?php endif; ?>
             </div>
 
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th class="ps-4"><?= getSortLink('url', 'Page Path') ?></th>
-                            <th class="text-center" data-bs-toggle="tooltip" title="Direct matches against your explicit dictionary definitions."><?= getSortLink('occurrences_core', 'Resonance occurrence') ?></th>
-                            <th class="text-center" data-bs-toggle="tooltip" title="Matches found via Thesaurus expansions."><?= getSortLink('occurrences_expanded', 'Resonance opportunity') ?></th>
-                            <th class="text-center" data-bs-toggle="tooltip" title="Keyword Coverage: (Keyword Matches + 0.5 * Unique Synonym/Upgrade Matches) / Dictionary Size">
-                                <?= getSortLink('coverage', 'Coverage') ?> <i class="bi bi-info-circle small ms-1"></i>
-                            </th>
-                            <th class="text-center"><?= getSortLink('occurrences', 'Total Occurrences') ?></th>
-                            <th class="text-center" data-bs-toggle="tooltip" title="Resonance Score: Weighted keyword coverage (70%) + occurrence density (30%). Core matches weighed 1.0, Expanded matches weighted 0.5.">
-                                <?= getSortLink('score', 'Resonance Score') ?> <i class="bi bi-info-circle small ms-1"></i>
-                            </th>
+                            <th class="ps-4" id="th-url" onclick="sortBy('url')" style="cursor: pointer;">Page Path <i class="bi bi-arrow-down-up text-muted opacity-50 small align-middle"></i></th>
+                            <th class="text-center" id="th-core" onclick="sortBy('occurrences_core')" style="cursor: pointer;">Resonance occurrence <i class="bi bi-arrow-down-up text-muted opacity-50 small align-middle"></i></th>
+                            <th class="text-center" id="th-expanded" onclick="sortBy('occurrences_expanded')" style="cursor: pointer;">Resonance opportunity <i class="bi bi-arrow-down-up text-muted opacity-50 small align-middle"></i></th>
+                            <th class="text-center" id="th-coverage" onclick="sortBy('coverage')" style="cursor: pointer;">Coverage <i class="bi bi-info-circle small ms-1"></i> <i class="bi bi-arrow-down-up text-muted opacity-50 small align-middle"></i></th>
+                            <th class="text-center" id="th-total" onclick="sortBy('occurrences')" style="cursor: pointer;">Total Occurrences <i class="bi bi-arrow-down-up text-muted opacity-50 small align-middle"></i></th>
+                            <th class="text-center" id="th-score" onclick="sortBy('score')" style="cursor: pointer;">Resonance Score <i class="bi bi-info-circle small ms-1"></i> <i class="bi bi-arrow-down-up text-muted opacity-50 small align-middle"></i></th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <?php foreach ($pageScoresPaged as $ps): 
-                            $vScore = $ps['score'];
-                            $vClass = $vScore > 75 ? 'text-success' : ($vScore > 40 ? 'text-warning text-dark' : 'text-danger');
-                            $vBg = $vScore > 75 ? 'bg-success' : ($vScore > 40 ? 'bg-warning' : 'bg-danger');
-                        ?>
-                        <tr>
-                            <td class="ps-4">
-                                <a href="/site/<?= $site_id ?>/values/<?= rawurlencode($valueTarget) ?>/<?= $ps['id'] ?>/" class="text-decoration-none fw-bold text-dark">
-                                    <?= htmlspecialchars(parse_url($ps['url'], PHP_URL_PATH) ?: '/') ?>
-                                </a>
-                                <?php if (str_starts_with($ps['url'], 'JOURNEY:')): ?>
-                                    <span class="badge bg-teal ms-2 pb-1">Journey</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="text-center">
-                                <?php if ($ps['occurrences_core'] !== null): ?>
-                                    <?= number_format($ps['occurrences_core']) ?>
-                                <?php else: ?>
-                                    <span class="text-muted small" title="Re-scan required for breakdown">-</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="text-center">
-                                <?php if ($ps['occurrences_expanded'] !== null): ?>
-                                    <span class="text-info"><?= number_format($ps['occurrences_expanded']) ?></span>
-                                <?php else: ?>
-                                    <span class="text-muted small" title="Re-scan required for breakdown">-</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="text-center">
-                                <?php
-                                $cMatches = $ps['matches_core'] ?? 0;
-                                $eMatches = $ps['matches_expanded'] ?? 0;
-                                $weighted = $cMatches + ($eMatches * 0.5);
-                                $coveragePct = $totalPossible > 0 ? min(100, ($weighted / $totalPossible) * 100) : 0;
-                                $tooltipTxt = "Coverage formula: ($cMatches Keywords + ($eMatches Synonyms * 0.5)) / $totalPossible Dictionary Words";
-                                ?>
-                                <span data-bs-toggle="tooltip" title="<?= $tooltipTxt ?>">
-                                    <?= round($coveragePct, 1) ?>%
-                                </span>
-                                <?php if ($vScore > 0 && $ps['matches'] == 0): ?>
-                                    <div class="small text-info mt-1" data-bs-toggle="tooltip" title="Resonance derived from related terms and context (Thesaurus expansion).">
-                                        <i class="bi bi-magic me-1"></i> Contextual
-                                    </div>
-                                <?php endif; ?>
-                            </td>
-                            <td class="text-center"><?= number_format($ps['occurrences']) ?></td>
-                            <td class="text-center" style="width: 200px;">
-                                <div class="d-flex align-items-center justify-content-center">
-                                    <span class="fw-bold <?= $vClass ?> me-2" style="min-width: 45px;"><?= $vScore ?>%</span>
-                                    <div class="progress flex-grow-1" style="height: 6px;">
-                                        <div class="progress-bar <?= $vBg ?>" style="width: <?= min($vScore, 100) ?>%"></div>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
+                    <tbody id="js-table-body">
+                        <!-- Dynamic Rows -->
                     </tbody>
                 </table>
             </div>
 
-            <?php if ($totalPagesCount > 1): ?>
-            <div class="p-3 border-top d-flex justify-content-end">
-                <nav aria-label="Page navigation bottom">
-                    <ul class="pagination pagination-sm mb-0">
-                        <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?page=1&limit=<?= $limit ?>" aria-label="First">
+            <div class="p-3 border-top d-flex justify-content-end" id="js-pagination-bottom">
+                <!-- Dynamic -->
+            </div>
+
+            <script>
+            (function() {
+                const pageScores = <?= json_encode($pageScores) ?>;
+                const siteId = <?= json_encode($site_id) ?>;
+                const valueTarget = <?= json_encode($valueTarget) ?>;
+                const totalPossible = <?= json_encode($totalPossible) ?>;
+                const filter = <?= json_encode($filter) ?>;
+
+                let currentSort = 'score';
+                let currentDir = 'desc';
+                let currentPage = 1;
+                let currentLimit = <?= $limit ?>;
+
+                function getUrlPath(url) {
+                    if (url.startsWith('JOURNEY:')) return url;
+                    try {
+                        return new URL(url).pathname || '/';
+                    } catch(e) {
+                        return url;
+                    }
+                }
+
+                function renderTable() {
+                    // Sort complete recordset
+                    pageScores.sort((a, b) => {
+                        let valA, valB;
+                        if (currentSort === 'url') {
+                            valA = getUrlPath(a.url);
+                            valB = getUrlPath(b.url);
+                        } else {
+                            valA = a[currentSort] !== undefined ? a[currentSort] : 0;
+                            valB = b[currentSort] !== undefined ? b[currentSort] : 0;
+                        }
+
+                        if (valA === valB) {
+                            return getUrlPath(a.url).localeCompare(getUrlPath(b.url));
+                        }
+
+                        if (currentDir === 'asc') {
+                            return valA > valB ? 1 : -1;
+                        } else {
+                            return valA < valB ? 1 : -1;
+                        }
+                    });
+
+                    // Slice for pagination
+                    const totalCount = pageScores.length;
+                    const totalPages = Math.ceil(totalCount / currentLimit);
+                    if (currentPage > totalPages && totalPages > 0) currentPage = totalPages;
+                    const offset = (currentPage - 1) * currentLimit;
+                    const pagedData = pageScores.slice(offset, offset + currentLimit);
+
+                    // Render rows
+                    const tbody = document.getElementById('js-table-body');
+                    tbody.innerHTML = '';
+
+                    pagedData.forEach(ps => {
+                        const vScore = ps.score;
+                        const vClass = vScore > 75 ? 'text-success' : (vScore > 40 ? 'text-warning text-dark' : 'text-danger');
+                        const vBg = vScore > 75 ? 'bg-success' : (vScore > 40 ? 'bg-warning' : 'bg-danger');
+
+                        const cMatches = ps.matches_core || 0;
+                        const eMatches = ps.matches_expanded || 0;
+                        const tooltipTxt = `Coverage formula: (${cMatches} Keywords + (${eMatches} Synonyms * 0.5)) / ${totalPossible} Dictionary Words`;
+
+                        const isJourney = ps.url.startsWith('JOURNEY:');
+                        const displayPath = getUrlPath(ps.url);
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td class="ps-4">
+                                <a href="/site/${siteId}/values/${encodeURIComponent(valueTarget)}/${ps.id}/" class="text-decoration-none fw-bold text-dark">
+                                    ${escapeHtml(displayPath)}
+                                </a>
+                                ${isJourney ? '<span class="badge bg-teal ms-2 pb-1">Journey</span>' : ''}
+                            </td>
+                            <td class="text-center">
+                                ${ps.occurrences_core.toLocaleString()}
+                            </td>
+                            <td class="text-center">
+                                <span class="text-info">${ps.occurrences_expanded.toLocaleString()}</span>
+                            </td>
+                            <td class="text-center">
+                                <span data-bs-toggle="tooltip" title="${escapeHtml(tooltipTxt)}">
+                                    ${ps.coverage_pct.toFixed(1)}%
+                                </span>
+                            </td>
+                            <td class="text-center">${ps.occurrences.toLocaleString()}</td>
+                            <td class="text-center" style="width: 200px;">
+                                <div class="d-flex align-items-center justify-content-center">
+                                    <span class="fw-bold ${vClass} me-2" style="min-width: 45px;">${vScore}%</span>
+                                    <div class="progress flex-grow-1" style="height: 6px;">
+                                        <div class="progress-bar ${vBg}" style="width: ${Math.min(vScore, 100)}%"></div>
+                                    </div>
+                                </div>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+
+                    // Reinitialize tooltips
+                    if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
+                        const tooltipTriggerList = [].slice.call(tbody.querySelectorAll('[data-bs-toggle="tooltip"]'));
+                        tooltipTriggerList.map(function (tooltipTriggerEl) {
+                            return new bootstrap.Tooltip(tooltipTriggerEl);
+                        });
+                    }
+
+                    // Render showing text
+                    const showingText = document.querySelector('.btn-group.btn-group-sm').parentElement.nextElementSibling;
+                    if (showingText) {
+                        showingText.textContent = `Showing ${totalCount} ${filter === 'gaps' ? 'non-matching' : 'matching'} pages.`;
+                    }
+
+                    // Render paginations
+                    renderPagination('js-pagination-top', totalPages);
+                    renderPagination('js-pagination-bottom', totalPages);
+                }
+
+                function escapeHtml(text) {
+                    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+                    return String(text).replace(/[&<>"']/g, m => map[m]);
+                }
+
+                function renderPagination(containerId, totalPages) {
+                    const container = document.getElementById(containerId);
+                    if (!container) return;
+                    container.innerHTML = '';
+
+                    if (totalPages <= 1) return;
+
+                    const ul = document.createElement('ul');
+                    ul.className = 'pagination pagination-sm mb-0';
+
+                    // First & Prev
+                    ul.innerHTML += `
+                        <li class="page-item ${currentPage <= 1 ? 'disabled' : ''}">
+                            <a class="page-link" href="#" aria-label="First" data-page="1">
                                 <span aria-hidden="true">&laquo;&laquo;</span>
                             </a>
                         </li>
-                        <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?page=<?= $currentPage - 1 ?>&limit=<?= $limit ?>" aria-label="Previous">
+                        <li class="page-item ${currentPage <= 1 ? 'disabled' : ''}">
+                            <a class="page-link" href="#" aria-label="Previous" data-page="${currentPage - 1}">
                                 <span aria-hidden="true">&laquo;</span>
                             </a>
                         </li>
-                        
-                        <?php 
-                        $startPage = max(1, $currentPage - 2);
-                        $endPage = min($totalPagesCount, $currentPage + 2);
-                        for ($i = $startPage; $i <= $endPage; $i++): 
-                        ?>
-                            <li class="page-item <?= $i == $currentPage ? 'active' : '' ?>">
-                                <a class="page-link" href="?page=<?= $i ?>&limit=<?= $limit ?>"><?= $i ?></a>
-                            </li>
-                        <?php endfor; ?>
+                    `;
 
-                        <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?page=<?= $currentPage + 1 ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Next">
+                    // Pages
+                    const startPage = Math.max(1, currentPage - 2);
+                    const endPage = Math.min(totalPages, currentPage + 2);
+                    for (let i = startPage; i <= endPage; i++) {
+                        ul.innerHTML += `
+                            <li class="page-item ${i === currentPage ? 'active' : ''}">
+                                <a class="page-link" href="#" data-page="${i}">${i}</a>
+                            </li>
+                        `;
+                    }
+
+                    // Next & Last
+                    ul.innerHTML += `
+                        <li class="page-item ${currentPage >= totalPages ? 'disabled' : ''}">
+                            <a class="page-link" href="#" aria-label="Next" data-page="${currentPage + 1}">
                                 <span aria-hidden="true">&raquo;</span>
                             </a>
                         </li>
-                        <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
-                            <a class="page-link" href="?page=<?= $totalPagesCount ?>&limit=<?= $limit ?>&filter=<?= $filter ?>" aria-label="Last">
+                        <li class="page-item ${currentPage >= totalPages ? 'disabled' : ''}">
+                            <a class="page-link" href="#" aria-label="Last" data-page="${totalPages}">
                                 <span aria-hidden="true">&raquo;&raquo;</span>
                             </a>
                         </li>
-                    </ul>
-                </nav>
-            </div>
-            <?php endif; ?>
+                    `;
+
+                    // Wire up events
+                    ul.querySelectorAll('.page-link').forEach(link => {
+                        link.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            const targetPage = parseInt(this.getAttribute('data-page'));
+                            if (!isNaN(targetPage) && targetPage > 0 && targetPage <= totalPages) {
+                                currentPage = targetPage;
+                                renderTable();
+                            }
+                        });
+                    });
+
+                    container.appendChild(ul);
+                }
+
+                window.changeLimit = function(limit) {
+                    currentLimit = parseInt(limit) || 25;
+                    currentPage = 1;
+                    renderTable();
+                };
+
+                window.sortBy = function(field) {
+                    if (currentSort === field) {
+                        currentDir = currentDir === 'desc' ? 'asc' : 'desc';
+                    } else {
+                        currentSort = field;
+                        currentDir = 'desc';
+                    }
+                    currentPage = 1;
+                    updateHeaderIcons();
+                    renderTable();
+                };
+
+                function updateHeaderIcons() {
+                    const headers = {
+                        url: document.getElementById('th-url'),
+                        occurrences_core: document.getElementById('th-core'),
+                        occurrences_expanded: document.getElementById('th-expanded'),
+                        coverage: document.getElementById('th-coverage'),
+                        occurrences: document.getElementById('th-total'),
+                        score: document.getElementById('th-score')
+                    };
+
+                    for (const [key, el] of Object.entries(headers)) {
+                        if (!el) continue;
+                        const iconEl = el.querySelector('i');
+                        if (!iconEl) continue;
+                        
+                        if (key === currentSort) {
+                            iconEl.className = currentDir === 'desc' ? 'bi bi-arrow-down-short text-pink fs-5 align-middle' : 'bi bi-arrow-up-short text-pink fs-5 align-middle';
+                            iconEl.style.opacity = '1';
+                        } else {
+                            iconEl.className = 'bi bi-arrow-down-up text-muted opacity-50 small align-middle';
+                            iconEl.style.opacity = '0.5';
+                        }
+                    }
+                }
+
+                // Initial render
+                updateHeaderIcons();
+                renderTable();
+            })();
+            </script>
         <?php endif; ?>
     </div>
 </div>
