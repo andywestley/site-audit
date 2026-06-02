@@ -11,13 +11,26 @@ try {
 
     echo "Starting database update v54 (Journey Engine Toggle)...\n";
     
-    $stmt = $pdo->query("PRAGMA table_info(sites)");
-    $columns = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $driver = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
     $columnExists = false;
-    foreach ($columns as $col) {
-        if ($col['name'] === 'engines_journey') {
-            $columnExists = true;
-            break;
+    
+    if ($driver === 'mysql') {
+        $stmt = $pdo->query("SHOW COLUMNS FROM sites");
+        $columns = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($columns as $col) {
+            if ($col['Field'] === 'engines_journey') {
+                $columnExists = true;
+                break;
+            }
+        }
+    } else {
+        $stmt = $pdo->query("PRAGMA table_info(sites)");
+        $columns = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($columns as $col) {
+            if ($col['name'] === 'engines_journey') {
+                $columnExists = true;
+                break;
+            }
         }
     }
 
