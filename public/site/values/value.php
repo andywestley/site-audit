@@ -14,9 +14,43 @@ if (!$valueTarget) {
 
 $view = 'values';
 
+// Pre-fetch dictionary stats for coverage calculations and sorting
+$dictionary = json_decode($site['values_dictionary'] ?? '{}', true);
+$valEntry = is_array($dictionary) ? ($dictionary[$valueTarget] ?? null) : null;
+$valNotes = is_array($valEntry) ? ($valEntry['notes'] ?? '') : '';
+$totalPossible = is_array($valEntry) ? count($valEntry['keywords'] ?? []) : 0;
+
 $limit = isset($_GET['limit']) ? (int)$_GET['limit'] : 25;
 $currentPage = isset($_GET['page']) ? (int)$_GET['page'] : 1;
 $filter = $_GET['filter'] ?? 'matches'; // 'matches' or 'gaps'
+
+// Helper function to build server-side sortable column links
+function getSortLink($field, $label) {
+    global $valueTarget, $limit, $filter, $currentPage;
+    $currentSort = $_GET['sort'] ?? 'score';
+    $currentDir = $_GET['dir'] ?? 'desc';
+    
+    $newDir = ($currentSort === $field && $currentDir === 'desc') ? 'asc' : 'desc';
+    
+    $params = [
+        'v' => $valueTarget,
+        'filter' => $filter,
+        'limit' => $limit,
+        'page' => $currentPage,
+        'sort' => $field,
+        'dir' => $newDir
+    ];
+    
+    $url = '?' . http_build_query($params);
+    $icon = '';
+    if ($currentSort === $field) {
+        $icon = $currentDir === 'desc' ? ' <i class="bi bi-arrow-down-short text-pink"></i>' : ' <i class="bi bi-arrow-up-short text-pink"></i>';
+    } else {
+        $icon = ' <i class="bi bi-arrow-down-up text-muted opacity-50 small"></i>';
+    }
+    
+    return '<a href="' . htmlspecialchars($url) . '" class="text-decoration-none text-dark">' . htmlspecialchars($label) . $icon . '</a>';
+}
 
 use App\ValuesRepository;
 
@@ -59,6 +93,12 @@ foreach ($pages as $p) {
         $score = 0;
     }
 
+    // Calculate coverage for sorting
+    $cMatches = $matchesCore;
+    $eMatches = $matchesExpanded;
+    $weighted = $cMatches + ($eMatches * 0.5);
+    $coveragePct = $totalPossible > 0 ? min(100, ($weighted / $totalPossible) * 100) : 0;
+
     $pData = [
         'id' => $p['id'],
         'url' => $p['url'],
@@ -68,7 +108,8 @@ foreach ($pages as $p) {
         'matches_expanded' => $matchesExpanded,
         'occurrences_core' => $occurrencesCore,
         'occurrences_expanded' => $occurrencesExpanded,
-        'occurrences' => $occurrences
+        'occurrences' => $occurrences,
+        'coverage_pct' => $coveragePct
     ];
 
     if ($score == 0) {
@@ -92,9 +133,41 @@ foreach ($pages as $p) {
     }
 }
 
-// Sort by score (descending)
-usort($pageScores, function($a, $b) {
-    return $b['score'] <=> $a['score'];
+// Server-side sort options of the complete recordset
+$sort = $_GET['sort'] ?? 'score';
+$dir = $_GET['dir'] ?? 'desc';
+
+usort($pageScores, function($a, $b) use ($sort, $dir) {
+    if ($sort === 'url') {
+        $valA = parse_url($a['url'], PHP_URL_PATH) ?: '/';
+        $valB = parse_url($b['url'], PHP_URL_PATH) ?: '/';
+    } elseif ($sort === 'occurrences_core') {
+        $valA = $a['occurrences_core'];
+        $valB = $b['occurrences_core'];
+    } elseif ($sort === 'occurrences_expanded') {
+        $valA = $a['occurrences_expanded'];
+        $valB = $b['occurrences_expanded'];
+    } elseif ($sort === 'coverage') {
+        $valA = $a['coverage_pct'];
+        $valB = $b['coverage_pct'];
+    } elseif ($sort === 'occurrences') {
+        $valA = $a['occurrences'];
+        $valB = $b['occurrences'];
+    } else {
+        $valA = $a['score'];
+        $valB = $b['score'];
+    }
+    
+    if ($valA == $valB) {
+        // Fallback secondary sort by URL path
+        return strcmp(parse_url($a['url'], PHP_URL_PATH) ?: '/', parse_url($b['url'], PHP_URL_PATH) ?: '/');
+    }
+    
+    if (strtolower($dir) === 'asc') {
+        return $valA <=> $valB;
+    } else {
+        return $valB <=> $valA;
+    }
 });
 
 $avgScore = $matchingPageCount > 0 ? round($totalScore / $matchingPageCount, 1) : 0;
@@ -107,11 +180,6 @@ $pageScoresPaged = array_slice($pageScores, $offset, $limit);
 
 $breadcrumbs[] = ['label' => 'Brand Values', 'url' => "/site/$site_id/values/"];
 $breadcrumbs[] = ['label' => $valueTarget];
-
-$dictionary = json_decode($site['values_dictionary'] ?? '{}', true);
-$valEntry = is_array($dictionary) ? ($dictionary[$valueTarget] ?? null) : null;
-$valNotes = is_array($valEntry) ? ($valEntry['notes'] ?? '') : '';
-$totalPossible = is_array($valEntry) ? count($valEntry['keywords'] ?? []) : 0;
 
 require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../views/section_header.php'; 
@@ -275,15 +343,15 @@ require __DIR__ . '/../../includes/site_header.php';
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th class="ps-4">Page Path</th>
-                            <th class="text-center" data-bs-toggle="tooltip" title="Direct matches against your explicit dictionary definitions.">Resonance occurrence</th>
-                            <th class="text-center" data-bs-toggle="tooltip" title="Matches found via Thesaurus expansions.">Resonance opportunity</th>
+                            <th class="ps-4"><?= getSortLink('url', 'Page Path') ?></th>
+                            <th class="text-center" data-bs-toggle="tooltip" title="Direct matches against your explicit dictionary definitions."><?= getSortLink('occurrences_core', 'Resonance occurrence') ?></th>
+                            <th class="text-center" data-bs-toggle="tooltip" title="Matches found via Thesaurus expansions."><?= getSortLink('occurrences_expanded', 'Resonance opportunity') ?></th>
                             <th class="text-center" data-bs-toggle="tooltip" title="Keyword Coverage: (Keyword Matches + 0.5 * Unique Synonym/Upgrade Matches) / Dictionary Size">
-                                Coverage <i class="bi bi-info-circle small ms-1"></i>
+                                <?= getSortLink('coverage', 'Coverage') ?> <i class="bi bi-info-circle small ms-1"></i>
                             </th>
-                            <th class="text-center">Total Occurrences</th>
+                            <th class="text-center"><?= getSortLink('occurrences', 'Total Occurrences') ?></th>
                             <th class="text-center" data-bs-toggle="tooltip" title="Resonance Score: Weighted keyword coverage (70%) + occurrence density (30%). Core matches weighed 1.0, Expanded matches weighted 0.5.">
-                                Resonance Score <i class="bi bi-info-circle small ms-1"></i>
+                                <?= getSortLink('score', 'Resonance Score') ?> <i class="bi bi-info-circle small ms-1"></i>
                             </th>
                         </tr>
                     </thead>
