@@ -16,7 +16,12 @@ $db = new Database(__DIR__ . '/../db/database.sqlite');
 $pdo = $db->getPdo();
 
 // Check if DB is initialized (has tables)
-$tables = $pdo->query("SELECT count(*) FROM sqlite_master WHERE type='table'")->fetchColumn();
+$driver = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+if ($driver === 'mysql') {
+    $tables = $pdo->query("SELECT count(*) FROM information_schema.tables WHERE table_schema = DATABASE()")->fetchColumn();
+} else {
+    $tables = $pdo->query("SELECT count(*) FROM sqlite_master WHERE type='table'")->fetchColumn();
+}
 $isFreshInstall = ($tables == 0);
 
 if (!$isFreshInstall) {
