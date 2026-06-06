@@ -568,8 +568,8 @@ $historyData = $repo->getIssueHistory((int)$site_id, $fallbackCode);
 foreach ($historyData as $h) {
     if (!$h['recorded_at']) continue;
     $chartLabels[] = date('M d', strtotime($h['recorded_at']));
-    // Historical resonance and opportunity split were not tracked in DB previously
-    $occurrencesCoreData[] = null;
+    // Historical resonance and opportunity split were not tracked in DB previously, map total to core
+    $occurrencesCoreData[] = (int)$h['instance_count'];
     $occurrencesExpData[] = null;
     $resonanceData[] = null;
 }
