@@ -86,28 +86,49 @@ $dashInstances = array_sum(array_column($siteIssues, 'total_count'));
 
 $historyData = $repo->getSiteHistory($site_id, 'values');
 $chartLabels = [];
-$datasetsByValue = []; // name => array of scores
+$recordedDates = [];
+foreach ($historyData as $h) {
+    if (!$h['recorded_at']) continue;
+    $chartLabels[] = date('M d', strtotime($h['recorded_at']));
+    $recordedDates[] = $h['recorded_at'];
+}
+
+// Fetch all issue stats history for brand values on this site
+$stmt = $db->getPdo()->prepare("
+    SELECT issue_code, instance_count, recorded_at 
+    FROM issue_stats_history 
+    WHERE site_id = ? AND issue_code LIKE 'brand-value-%'
+");
+$stmt->execute([$site_id]);
+$issueHistory = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Map issueHistory to lookup array: [recorded_at][issue_code] = instance_count
+$historyLookup = [];
+foreach ($issueHistory as $row) {
+    $date = $row['recorded_at'];
+    $code = $row['issue_code'];
+    $historyLookup[$date][$code] = (int)$row['instance_count'];
+}
 
 // Initialize datasets for all known dictionary values
+$datasetsByValue = [];
 foreach ($dictionary as $valName => $entry) {
     $datasetsByValue[$valName] = [];
 }
 
-foreach ($historyData as $h) {
-    if (!$h['recorded_at']) continue;
-    $chartLabels[] = date('M d', strtotime($h['recorded_at']));
-    
-    $breakdown = json_decode($h['issue_breakdown'] ?? '{}', true) ?: [];
+// Populate historical data
+foreach ($recordedDates as $date) {
     foreach ($datasetsByValue as $valName => &$dataArr) {
-        $dataArr[] = isset($breakdown[$valName]) ? (float)$breakdown[$valName] : 0;
+        $fallbackCode = 'brand-value-' . preg_replace('/\s+/', '-', strtolower(trim((string)$valName)));
+        $dataArr[] = $historyLookup[$date][$fallbackCode] ?? 0;
     }
     unset($dataArr);
 }
 
-// Live injection if data changed (optional, omitting for now to keep it simple or we can just append current)
+// Live injection
 $chartLabels[] = 'Live';
 foreach ($datasetsByValue as $valName => &$dataArr) {
-    $dataArr[] = $valueAggregates[$valName]['avg_score'] ?? 0;
+    $dataArr[] = $valueAggregates[$valName]['total_occurrences'] ?? 0;
 }
 unset($dataArr);
 
@@ -277,7 +298,7 @@ require __DIR__ . '/../../views/section_header.php';
     <div class="col-12">
         <?php 
         $chartTitle = 'Brand Values Resonance Trend';
-        $isScoreChart = true;
+        $isScoreChart = false;
         require __DIR__ . '/../../includes/compliance_history_chart.php'; 
         ?>
     </div>
