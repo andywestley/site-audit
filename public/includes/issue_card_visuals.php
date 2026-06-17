@@ -390,14 +390,16 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body p-0 bg-light">
-                        <div class="position-relative overflow-auto" style="max-height: 85vh; background: #eee;">
-                            <img src="<?= $screenshotPath ?>" alt="Full Screenshot" style="display: block; width: 100%; height: auto;">
-                            
-                            <!-- Spotlight Overlay (Clip-Path Hole) -->
-                            <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.15); clip-path: polygon(0 0, 0 100%, 100% 100%, 100% 0, 0 0, <?= $l ?>% <?= $t ?>%, <?= $l+$w ?>% <?= $t ?>%, <?= $l+$w ?>% <?= $t+$h ?>%, <?= $l ?>% <?= $t+$h ?>%, <?= $l ?>% <?= $t ?>%); pointer-events: none; z-index: 5;"></div>
-                            
-                            <!-- Highlight Border -->
-                            <div style="position: absolute; left: <?= $l ?>%; top: <?= $t ?>%; width: <?= $w ?>%; height: <?= $h ?>%; border: 4px solid #dc3545; background-color: rgba(220, 53, 69, 0.05); pointer-events: none; box-sizing: border-box; z-index: 10; box-shadow: 0 0 20px rgba(220, 53, 69, 0.3);"></div>
+                        <div class="overflow-auto" style="max-height: 85vh; background: #eee;">
+                            <div class="position-relative" style="width: 100%;">
+                                <img src="<?= $screenshotPath ?>" alt="Full Screenshot" style="display: block; width: 100%; height: auto;">
+                                
+                                <!-- Spotlight Overlay (Clip-Path Hole) -->
+                                <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.15); clip-path: polygon(0 0, 0 100%, 100% 100%, 100% 0, 0 0, <?= $l ?>% <?= $t ?>%, <?= $l+$w ?>% <?= $t ?>%, <?= $l+$w ?>% <?= $t+$h ?>%, <?= $l ?>% <?= $t+$h ?>%, <?= $l ?>% <?= $t ?>%); pointer-events: none; z-index: 5;"></div>
+                                
+                                <!-- Highlight Border -->
+                                <div style="position: absolute; left: <?= $l ?>%; top: <?= $t ?>%; width: <?= $w ?>%; height: <?= $h ?>%; border: 4px solid #dc3545; background-color: rgba(220, 53, 69, 0.05); pointer-events: none; box-sizing: border-box; z-index: 10; box-shadow: 0 0 20px rgba(220, 53, 69, 0.3);"></div>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer bg-white border-top-0 py-2">
