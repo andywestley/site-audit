@@ -84,8 +84,7 @@ $isJourney = false;
 $journeyId = null;
 
 require_once __DIR__ . '/../../includes/header.php';
-require __DIR__ . '/../../views/section_header.php';
-?>
+
 // Prepare variables for the shared header component
 $themeColorClass = 'text-pink';
 $iconClass = 'bi-geo-alt';
@@ -116,8 +115,7 @@ $matchHtml = ob_get_clean();
 
 require __DIR__ . '/../../views/issue_occurrence_header.php';
 
-
-<?php if ($isContextualOnly): ?>
+if ($isContextualOnly): ?>
     <div class="alert alert-info border-0 shadow-sm mt-3 d-flex align-items-center">
         <i class="bi bi-magic fs-4 me-3 text-info"></i>
         <div>

@@ -72,8 +72,7 @@ $isJourney = true;
 $journeyId = (int)$journey_id;
 
 require_once __DIR__ . '/../../includes/header.php';
-require __DIR__ . '/../../views/section_header.php';
-?>
+
 // Prepare variables for the shared header component
 $themeColorClass = 'text-teal';
 $iconClass = 'bi-geo-alt';
@@ -86,8 +85,6 @@ $matchHtml = 'Identified in Journey Step: <span class="text-teal fw-bold">Step '
 
 require __DIR__ . '/../../views/issue_occurrence_header.php';
 
-
-<?php
 $hideTitle = true;
 require __DIR__ . '/../../views/issue_occurrence_view.php';
 require_once __DIR__ . '/../../includes/remediation_modal.php';
