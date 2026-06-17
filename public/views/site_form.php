@@ -17,7 +17,7 @@
 ?>
 <div class="row">
     <link rel="stylesheet" href="/assets/css/site_form.css">
-    <div class="col-md-10 mx-auto">
+    <div class="col-12">
         <div class="card shadow-sm">
             <div class="card-header bg-white p-0">
                 <ul class="nav nav-tabs card-header-tabs m-0 p-2 bg-light border-bottom-0" id="siteTabs" role="tablist">
