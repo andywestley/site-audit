@@ -168,7 +168,18 @@ class ValuesScanner {
                     if (seenIssues.has(dupKey)) continue;
                     seenIssues.add(dupKey);
 
-                    const matchData = await page.evaluate((snippet) => {
+                    // Generate context snippet to aid lookup matching
+                    let contextSnippet = '';
+                    const place = msg.place || msg.position;
+                    if (place && place.start && place.end) {
+                        const startOffset = place.start.offset;
+                        const endOffset = place.end.offset;
+                        const contextStart = Math.max(0, startOffset - 60);
+                        const contextEnd = Math.min(rawText.length, endOffset + 60);
+                        contextSnippet = rawText.substring(contextStart, contextEnd).replace(/\s+/g, ' ');
+                    }
+
+                    const matchData = await page.evaluate((actual, context) => {
                         const getSelector = (el) => {
                             if (!el || el.nodeType !== 1) return 'body';
                             if (el.id) return '#' + el.id.replace(/(:|\.|\[|\]|,|=|@)/g, '\\$1');
@@ -188,36 +199,59 @@ class ValuesScanner {
 
                         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
                         let node;
+                        let bestNode = null;
+                        let bestScore = -1;
+                        
+                        const cleanContext = context.replace(/\.\.\./g, '').trim().toLowerCase();
+                        
                         while (node = walker.nextNode()) {
-                            if (node.textContent.toLowerCase().includes(snippet.toLowerCase())) {
-                                const range = document.createRange();
-                                const start = node.textContent.toLowerCase().indexOf(snippet.toLowerCase());
-                                range.setStart(node, start);
-                                range.setEnd(node, start + snippet.length);
-                                const rect = range.getBoundingClientRect();
+                            const text = node.textContent;
+                            if (text.toLowerCase().includes(actual.toLowerCase())) {
+                                const parentText = (node.parentElement?.innerText || node.parentElement?.textContent || '').toLowerCase();
+                                let score = 0;
+                                if (parentText.includes(cleanContext) || cleanContext.includes(parentText)) {
+                                    score = 100;
+                                } else {
+                                    const words = cleanContext.split(/\s+/);
+                                    words.forEach(w => {
+                                        if (w && parentText.includes(w)) score++;
+                                    });
+                                }
                                 
-                                return {
-                                    selector: getSelector(node.parentElement),
-                                    boundingBox: {
-                                        x: rect.x + window.scrollX,
-                                        y: rect.y + window.scrollY,
-                                        width: rect.width,
-                                        height: rect.height,
-                                        docW: document.documentElement.scrollWidth,
-                                        docH: document.documentElement.scrollHeight
-                                    }
-                                };
+                                if (score > bestScore) {
+                                    bestScore = score;
+                                    bestNode = node;
+                                }
                             }
                         }
+
+                        if (bestNode) {
+                            const range = document.createRange();
+                            const start = bestNode.textContent.toLowerCase().indexOf(actual.toLowerCase());
+                            range.setStart(bestNode, start);
+                            range.setEnd(bestNode, start + actual.length);
+                            const rect = range.getBoundingClientRect();
+                            
+                            return {
+                                selector: getSelector(bestNode.parentElement),
+                                boundingBox: {
+                                    x: rect.x + window.scrollX,
+                                    y: rect.y + window.scrollY,
+                                    width: rect.width,
+                                    height: rect.height,
+                                    docW: document.documentElement.scrollWidth,
+                                    docH: document.documentElement.scrollHeight
+                                }
+                            };
+                        }
                         return null;
-                    }, matchString);
+                    }, matchString, contextSnippet);
 
                     msg.boundingBox = matchData ? matchData.boundingBox : null;
                     const specificSelector = matchData ? matchData.selector : 'body';
 
                     // Standard format: Snippet ||| Explanation ||| MetaJSON
                     let snippet = matchString;
-                    const place = msg.place || msg.position;
                     if (place && place.start && place.end) {
                         const startOffset = place.start.offset;
                         const endOffset = place.end.offset;
@@ -236,10 +270,13 @@ class ValuesScanner {
                         ? `Opportunity: The word "${matchString}" is a synonym for your core brand value "${primaryTerm}". Consider upgrading it to strengthen resonance.`
                         : `Core Keyword Match: "${matchString}" strongly aligns with your brand value.`;
                         
-                    let context = snippet + "|||" + customMessage;
+                    let meta = {};
                     if (msg.boundingBox) {
-                        context += "|||" + JSON.stringify(msg.boundingBox);
+                        meta = { ...msg.boundingBox };
                     }
+                    meta.actual = matchString;
+
+                    let context = snippet + "|||" + customMessage + "|||" + JSON.stringify(meta);
 
 
                     issues.push({

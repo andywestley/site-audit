@@ -158,9 +158,31 @@ $isHtmlSnippet = (str_contains($htmlSnippet, '<') && str_contains($htmlSnippet, 
     
     <?php if ($htmlSnippet && !$isHtmlSnippet): 
         $limit = null;
+        $actual = null;
+        $passivePhrase = null;
+        $activeSuggestion = null;
         if ($metaJson) {
             $decoded = json_decode($metaJson, true);
-            $limit = $decoded['limit'] ?? null;
+            if (is_array($decoded)) {
+                $limit = $decoded['limit'] ?? null;
+                $actual = $decoded['actual'] ?? null;
+                $passivePhrase = $decoded['passivePhrase'] ?? null;
+                $activeSuggestion = $decoded['activeSuggestion'] ?? null;
+            }
+        }
+        
+        $displayText = htmlspecialchars($htmlSnippet);
+        $targetToHighlight = $passivePhrase ?: $actual;
+        
+        if ($targetToHighlight) {
+            $escapedTarget = htmlspecialchars($targetToHighlight);
+            $escapedText = htmlspecialchars($htmlSnippet);
+            $pos = mb_stripos($escapedText, $escapedTarget);
+            if ($pos !== false) {
+                $originalCasing = mb_substr($escapedText, $pos, mb_strlen($escapedTarget));
+                $highlightSpan = '<span class="bg-warning bg-opacity-75 px-1 rounded border border-warning text-dark fw-bold" style="box-shadow: 0 0 5px rgba(255,193,7,0.4);">' . $originalCasing . '</span>';
+                $displayText = mb_substr($escapedText, 0, $pos) . $highlightSpan . mb_substr($escapedText, $pos + mb_strlen($escapedTarget));
+            }
         }
     ?>
         <div class="p-3 border rounded bg-white shadow-sm mb-3">
@@ -172,13 +194,23 @@ $isHtmlSnippet = (str_contains($htmlSnippet, '<') && str_contains($htmlSnippet, 
                 ?>
                     <span class="bg-success bg-opacity-10 text-success px-1 rounded border border-success border-opacity-25" title="Recommended Length"><?= nl2br(htmlspecialchars($allowed)) ?></span><span class="bg-danger bg-opacity-10 text-danger px-1 rounded border border-danger border-opacity-25" title="Excessive Length"><?= nl2br(htmlspecialchars($excess)) ?></span>
                 <?php else: ?>
-                    <?= nl2br(htmlspecialchars($htmlSnippet)) ?>
+                    <?= nl2br($displayText) ?>
                 <?php endif; ?>
             </div>
             <?php if ($limit): ?>
                 <div class="mt-2 small text-muted">
                     <i class="bi bi-info-circle me-1"></i> 
                     Highlighted up to the recommended <span class="fw-bold"><?= $limit ?></span> character limit.
+                </div>
+            <?php endif; ?>
+
+            <?php if ($activeSuggestion): ?>
+                <div class="mt-3 p-3 bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded d-flex align-items-center">
+                    <i class="bi bi-magic fs-4 me-3"></i>
+                    <div>
+                        <strong class="d-block small text-uppercase fw-bold text-success text-opacity-75">Active Voice Suggestion</strong>
+                        <span class="fs-6 fw-medium"><?= htmlspecialchars($activeSuggestion) ?></span>
+                    </div>
                 </div>
             <?php endif; ?>
         </div>

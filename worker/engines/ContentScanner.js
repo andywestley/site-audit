@@ -2,6 +2,93 @@ const HeuristicUtils = require('../heuristics/HeuristicUtils');
 const Logger = require('../../Logger');
 const logger = new Logger();
 
+function getPassivePhrase(text, startOffset, endOffset) {
+    const beforeText = text.substring(0, startOffset);
+    const wordsBefore = beforeText.trim().split(/\s+/);
+    const auxVerbs = ['is', 'are', 'was', 'were', 'be', 'been', 'being', 'am', 'get', 'gets', 'got', 'gotten', 'has', 'have', 'had'];
+    let phraseWords = [text.substring(startOffset, endOffset)];
+    
+    let idx = wordsBefore.length - 1;
+    while (idx >= 0) {
+        const word = wordsBefore[idx].toLowerCase().replace(/[^a-z]/g, '');
+        if (auxVerbs.includes(word)) {
+            phraseWords.unshift(wordsBefore[idx]);
+            idx--;
+        } else if (word === 'not' || word === 'only' || word === 'just' || word === 'already') {
+            phraseWords.unshift(wordsBefore[idx]);
+            idx--;
+        } else {
+            break;
+        }
+    }
+    return phraseWords.join(' ');
+}
+
+function getActiveSuggestion(text, startOffset, endOffset, participle) {
+    let sentenceStart = 0;
+    for (let i = startOffset - 1; i >= 0; i--) {
+        if (['.', '!', '?'].includes(text[i])) {
+            sentenceStart = i + 1;
+            break;
+        }
+    }
+    let sentenceEnd = text.length;
+    for (let i = endOffset; i < text.length; i++) {
+        if (['.', '!', '?'].includes(text[i])) {
+            sentenceEnd = i;
+            break;
+        }
+    }
+    
+    const sentence = text.substring(sentenceStart, sentenceEnd).trim();
+    const passivePhrase = getPassivePhrase(text, startOffset, endOffset);
+    
+    const passiveIndexInSentence = sentence.indexOf(passivePhrase);
+    if (passiveIndexInSentence === -1) return null;
+    
+    const beforePart = sentence.substring(0, passiveIndexInSentence).trim();
+    const afterPart = sentence.substring(passiveIndexInSentence + passivePhrase.length).trim();
+    
+    const pastTenseMap = {
+        'written': 'wrote',
+        'built': 'built',
+        'given': 'gave',
+        'created': 'created',
+        'taken': 'took',
+        'done': 'did',
+        'made': 'made',
+        'seen': 'saw',
+        'chosen': 'chose',
+        'broken': 'broke',
+        'driven': 'drove',
+        'eaten': 'ate',
+        'known': 'knew',
+        'shown': 'showed',
+        'stated': 'stated',
+        'used': 'used',
+        'found': 'found',
+        'produced': 'produced',
+        'delivered': 'delivered',
+        'completed': 'completed',
+        'developed': 'developed'
+    };
+    
+    const activeVerb = pastTenseMap[participle.toLowerCase()] || participle.toLowerCase();
+    
+    const byMatch = afterPart.match(/^by\s+([A-Za-z0-9\s'-]+)/i);
+    if (byMatch) {
+        const agent = byMatch[1].trim();
+        const remainingAfter = afterPart.substring(byMatch[0].length).trim();
+        let result = `"${agent} ${activeVerb} ${beforePart.toLowerCase()}${remainingAfter ? ' ' + remainingAfter : ''}"`;
+        result = result.charAt(0) + result.charAt(1).toUpperCase() + result.slice(2);
+        return result;
+    }
+    
+    const cleanBefore = beforePart.toLowerCase() || 'it';
+    const cleanAfter = afterPart.trim() ? ' ' + afterPart.trim() : '';
+    return `"${activeVerb} ${cleanBefore}${cleanAfter}" (e.g. "We ${activeVerb} ${cleanBefore}${cleanAfter}" or "They ${activeVerb} ${cleanBefore}${cleanAfter}")`;
+}
+
 class ContentScanner {
     /**
      * Extracts text from the page and runs Cognitive & Readability NLP analysis.
@@ -223,28 +310,78 @@ class ContentScanner {
             // 2b. Map snippets to bounding boxes for highlights
             for (const msg of file.messages) {
                 if (!msg.actual) continue;
-                msg.boundingBox = await page.evaluate((snippet) => {
+                
+                // Determine highlight term: use the full passive phrase if passive voice
+                let highlightTerm = msg.actual;
+                const rid = (msg.ruleId || '').toLowerCase();
+                const src = (msg.source || '').toLowerCase();
+                const isPassive = src.includes('passive') || rid.includes('passive');
+                
+                if (isPassive) {
+                    const start = msg.place?.start?.offset;
+                    const end = msg.place?.end?.offset;
+                    if (start !== undefined && end !== undefined) {
+                        highlightTerm = getPassivePhrase(rawText, start, end);
+                    }
+                }
+
+                // Generate context snippet to aid lookup matching
+                let contextSnippet = '';
+                const place = msg.place || msg.position;
+                if (place && place.start && place.end) {
+                    const startOffset = place.start.offset;
+                    const endOffset = place.end.offset;
+                    const contextStart = Math.max(0, startOffset - 60);
+                    const contextEnd = Math.min(rawText.length, endOffset + 60);
+                    contextSnippet = rawText.substring(contextStart, contextEnd).replace(/\s+/g, ' ');
+                }
+
+                msg.boundingBox = await page.evaluate((actual, context) => {
                     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
                     let node;
+                    let bestNode = null;
+                    let bestScore = -1;
+                    
+                    const cleanContext = context.replace(/\.\.\./g, '').trim().toLowerCase();
+                    
                     while (node = walker.nextNode()) {
-                        if (node.textContent.includes(snippet)) {
-                            const range = document.createRange();
-                            const start = node.textContent.indexOf(snippet);
-                            range.setStart(node, start);
-                            range.setEnd(node, start + snippet.length);
-                            const rect = range.getBoundingClientRect();
-                            return {
-                                x: rect.x + window.scrollX,
-                                y: rect.y + window.scrollY,
-                                width: rect.width,
-                                height: rect.height,
-                                docW: document.documentElement.scrollWidth,
-                                docH: document.documentElement.scrollHeight
-                            };
+                        const text = node.textContent;
+                        if (text.includes(actual)) {
+                            const parentText = (node.parentElement?.innerText || node.parentElement?.textContent || '').toLowerCase();
+                            let score = 0;
+                            if (parentText.includes(cleanContext) || cleanContext.includes(parentText)) {
+                                score = 100;
+                            } else {
+                                const words = cleanContext.split(/\s+/);
+                                words.forEach(w => {
+                                    if (w && parentText.includes(w)) score++;
+                                });
+                            }
+                            
+                            if (score > bestScore) {
+                                bestScore = score;
+                                bestNode = node;
+                            }
                         }
                     }
+                    
+                    if (bestNode) {
+                        const range = document.createRange();
+                        const start = bestNode.textContent.indexOf(actual);
+                        range.setStart(bestNode, start);
+                        range.setEnd(bestNode, start + actual.length);
+                        const rect = range.getBoundingClientRect();
+                        return {
+                            x: rect.x + window.scrollX,
+                            y: rect.y + window.scrollY,
+                            width: rect.width,
+                            height: rect.height,
+                            docW: document.documentElement.scrollWidth,
+                            docH: document.documentElement.scrollHeight
+                        };
+                    }
                     return null;
-                }, msg.actual);
+                }, highlightTerm, contextSnippet);
             }
 
             // Extract issues up to a max limit to prevent DB bloat
@@ -319,10 +456,27 @@ class ContentScanner {
                     if (contextEnd < rawText.length) extended = extended + "...";
                     snippet = extended.replace(/\s+/g, ' ');
                 }
-                let context = snippet + "|||" + msg.reason;
+
+                let meta = {};
                 if (msg.boundingBox) {
-                    context += "|||" + JSON.stringify(msg.boundingBox);
+                    meta = { ...msg.boundingBox };
                 }
+                meta.actual = msg.actual || '';
+
+                if (code === 'coga-passive') {
+                    const start = msg.place?.start?.offset;
+                    const end = msg.place?.end?.offset;
+                    if (start !== undefined && end !== undefined) {
+                        const passivePhrase = getPassivePhrase(rawText, start, end);
+                        meta.passivePhrase = passivePhrase;
+                        const activeSuggestion = getActiveSuggestion(rawText, start, end, msg.actual);
+                        if (activeSuggestion) {
+                            meta.activeSuggestion = activeSuggestion;
+                        }
+                    }
+                }
+
+                let context = snippet + "|||" + msg.reason + "|||" + JSON.stringify(meta);
 
                 const lineNum = (sourceHtml && msg.actual) ? HeuristicUtils.identifyLineNumber(sourceHtml, msg.actual) : 0;
                 
