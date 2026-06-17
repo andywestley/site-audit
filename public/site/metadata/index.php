@@ -86,6 +86,7 @@ require __DIR__ . '/../../views/section_header.php';
     <div class="col-12">
         <?php 
         $chartTitle = 'Metadata Quality Trend';
+        $chartDescription = 'This chart tracks the overall metadata quality score, total issue occurrences, and unique metadata warnings across all scanned pages on the site over time.';
         require __DIR__ . '/../../includes/compliance_history_chart.php'; 
         ?>
     </div>

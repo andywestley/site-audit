@@ -100,6 +100,7 @@ require __DIR__ . '/../../views/section_header.php';
     <div class="col-12">
         <?php 
         $chartTitle = 'Journey Compliance Trend';
+        $chartDescription = 'This chart tracks the overall journey accessibility compliance score, the number of scanned journeys, total issue occurrences, and unique violations over time.';
         require __DIR__ . '/../../includes/compliance_history_chart.php'; 
         ?>
     </div>

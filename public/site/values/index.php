@@ -298,6 +298,7 @@ require __DIR__ . '/../../views/section_header.php';
     <div class="col-12">
         <?php 
         $chartTitle = 'Brand Values Resonance Trend';
+        $chartDescription = 'This chart tracks the overall historical resonance occurrences of brand values across scanned pages on this site over time.';
         $isScoreChart = false;
         require __DIR__ . '/../../includes/compliance_history_chart.php'; 
         ?>

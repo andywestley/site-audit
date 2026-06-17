@@ -17,16 +17,24 @@ $chartId = $chartId ?? 'complianceChart';
 $labels = $chartLabels ?? [];
 $datasets = $passedDatasets ?? $chartDatasets ?? [];
 $title = $chartTitle ?? 'Compliance history';
+$description = $chartDescription ?? '';
 $noCard = $noCard ?? false;
 $isScoreChart = $isScoreChart ?? false;
 ?>
 
 <?php if (!$noCard): ?>
 <div class="card h-100 shadow-sm">
-    <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <span class="fw-bold text-muted"><?= htmlspecialchars($title) ?></span>
+    <div class="card-header bg-white py-3">
+        <span class="fw-bold text-muted d-block mb-1"><?= htmlspecialchars($title) ?></span>
+        <?php if (!empty($description)): ?>
+            <small class="text-muted d-block fw-normal" style="font-size: 0.85rem; line-height: 1.4;"><?= htmlspecialchars($description) ?></small>
+        <?php endif; ?>
     </div>
     <div class="card-body">
+<?php else: ?>
+    <?php if (!empty($description)): ?>
+        <p class="text-muted small mb-3"><?= htmlspecialchars($description) ?></p>
+    <?php endif; ?>
 <?php endif; ?>
         <?php if (!empty($labels)): ?>
             <div style="height: 250px;">

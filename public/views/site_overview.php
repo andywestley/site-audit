@@ -180,6 +180,7 @@
                         <div class="tab-pane fade show active" id="scores-trend-pane" role="tabpanel" aria-labelledby="scores-tab">
                             <?php 
                             $chartTitle = 'Omni & Engine Scores Trend (0-100)';
+                            $chartDescription = 'This chart tracks the overall audit composite score and individual engine scores across the entire site over time.';
                             $isScoreChart = true;
                             $chartId = 'scoresHistoryChart';
                             $passedDatasets = $scoreChartDatasets;
@@ -190,6 +191,7 @@
                         <div class="tab-pane fade" id="issues-trend-pane" role="tabpanel" aria-labelledby="issues-tab">
                             <?php 
                             $chartTitle = 'Issue Volume & Instance Trend';
+                            $chartDescription = 'This chart tracks the total active issue counts and global unique issues across the entire site over time.';
                             $isScoreChart = false;
                             $chartId = 'issuesHistoryChart';
                             $passedDatasets = $chartDatasets;

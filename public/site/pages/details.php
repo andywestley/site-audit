@@ -842,7 +842,8 @@ require __DIR__ . '/../../views/section_header.php';
         
         echo '<div class="mb-4">';
         $chartId = 'pageComplianceChart';
-        $chartTitle = 'Compliance history';
+        $chartTitle = 'Page Issue History';
+        $chartDescription = 'This chart tracks the overall historical count of active errors and warnings detected on this specific page over time.';
         require __DIR__ . '/../../includes/compliance_history_chart.php';
         echo '</div>';
     }

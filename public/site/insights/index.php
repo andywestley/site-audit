@@ -85,6 +85,7 @@ require __DIR__ . '/../../views/section_header.php';
     <div class="col-12">
         <?php 
         $chartTitle = 'Best Practice Trend';
+        $chartDescription = 'This chart tracks the overall Lighthouse best practice compliance score, total issue occurrences, and unique performance/SEO warnings across all scanned pages on the site over time.';
         require __DIR__ . '/../../includes/compliance_history_chart.php'; 
         ?>
     </div>

@@ -144,6 +144,7 @@ require __DIR__ . '/../../views/section_header.php';
     <div class="col-12">
         <?php 
         $chartTitle = 'Heuristic Compliance Trend';
+        $chartDescription = 'This chart tracks the site-wide heuristic pass rate and the overall historical volume of active interactive issues over time.';
         require __DIR__ . '/../../includes/compliance_history_chart.php'; 
         ?>
     </div>

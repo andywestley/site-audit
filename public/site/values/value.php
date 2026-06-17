@@ -544,9 +544,9 @@ require __DIR__ . '/../../includes/site_header.php';
 <div class="row mt-4 mb-4">
     <div class="col-12">
         <div class="card shadow-sm border-0">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 fw-bold">Trend Analysis</h5>
-                <small class="text-muted"><i class="bi bi-info-circle me-1"></i> Historical resonance and opportunity splits are only available from today onward.</small>
+            <div class="card-header bg-white py-3">
+                <span class="fw-bold text-muted d-block mb-1">Historical Resonance Trend: <?= htmlspecialchars($valueTarget) ?></span>
+                <small class="text-muted d-block fw-normal" style="font-size: 0.85rem; line-height: 1.4;">This chart tracks the site-wide average resonance score and core/opportunity occurrence count for this specific brand value across all pages over time.</small>
             </div>
             <div class="card-body">
                 <canvas id="trendChart" height="80"></canvas>

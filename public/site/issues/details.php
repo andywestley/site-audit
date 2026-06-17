@@ -234,7 +234,8 @@ require __DIR__ . '/../../views/section_header.php';
     <div class="row mt-4">
         <div class="col-12">
             <?php 
-            $chartTitle = 'Issue Occurrence History';
+            $chartTitle = 'Historical Trend for Issue: ' . htmlspecialchars($code);
+            $chartDescription = 'This chart displays the total number of times this specific issue was found across all scanned pages on the site over time.';
             require __DIR__ . '/../../includes/compliance_history_chart.php'; 
             ?>
         </div>
