@@ -329,6 +329,20 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 </div>
 <?php endif; ?>
 
+<!-- Diagnostics -->
+<script>
+    console.group("Site Audit Diagnostic - Instance #<?= (int)$uniqueId + 1 ?>");
+    console.log("Page ID:", <?= json_encode($page['id'] ?? null) ?>);
+    console.log("Bounding Box:", <?= json_encode($boundingBox) ?>);
+    console.log("Screenshot Path Var:", <?= json_encode($screenshotPath) ?>);
+    console.log("Resolved __DIR__:", <?= json_encode(__DIR__) ?>);
+    console.log("Check Desktop path:", <?= json_encode(__DIR__ . '/../../public/data/screenshots/pages/' . ($page['id'] ?? '') . '/desktop.webp') ?>);
+    console.log("Check Desktop file_exists:", <?= json_encode(file_exists(__DIR__ . '/../../public/data/screenshots/pages/' . ($page['id'] ?? '') . '/desktop.webp')) ?>);
+    console.log("Check Mobile file_exists:", <?= json_encode(file_exists(__DIR__ . '/../../public/data/screenshots/pages/' . ($page['id'] ?? '') . '/mobile.webp')) ?>);
+    console.log("Check Spacing file_exists:", <?= json_encode(file_exists(__DIR__ . '/../../public/data/screenshots/pages/' . ($page['id'] ?? '') . '/spacing.webp')) ?>);
+    console.groupEnd();
+</script>
+
 <!-- Element Highlight (Focused Viewport) -->
 <?php if ($boundingBox && isset($screenshotPath)): ?>
 <div class="card mb-3 border-start border-4 border-danger shadow-sm">
