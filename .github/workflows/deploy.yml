@@ -61,6 +61,7 @@ jobs:
             --exclude='db/*.sqlite' \
             --exclude='db/backups/' \
             --exclude='logs/' \
+            --exclude='public/data/' \
             --exclude='node_modules/' \
             --exclude='vendor/' \
             --exclude='temp_report_page/' \

@@ -329,29 +329,6 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 </div>
 <?php endif; ?>
 
-<!-- Diagnostics -->
-<script>
-    console.group("Site Audit Diagnostic - Instance #<?= (int)$uniqueId + 1 ?>");
-    console.log("Page ID:", <?= json_encode($page['id'] ?? null) ?>);
-    console.log("Bounding Box:", <?= json_encode($boundingBox) ?>);
-    console.log("Screenshot Path Var:", <?= json_encode($screenshotPath) ?>);
-    console.log("Resolved __DIR__:", <?= json_encode(__DIR__) ?>);
-    console.log("Check Desktop path:", <?= json_encode(dirname(__DIR__) . '/data/screenshots/pages/' . ($page['id'] ?? '') . '/desktop.webp') ?>);
-    console.log("Check Desktop file_exists:", <?= json_encode(file_exists(dirname(__DIR__) . '/data/screenshots/pages/' . ($page['id'] ?? '') . '/desktop.webp')) ?>);
-    
-    // Directory listings to find where screenshots actually are
-    <?php
-    $pagesDir = dirname(__DIR__) . '/data/screenshots/pages';
-    $pagesList = file_exists($pagesDir) ? scandir($pagesDir) : null;
-    
-    $specificDir = dirname(__DIR__) . '/data/screenshots/pages/' . ($page['id'] ?? '');
-    $specificList = file_exists($specificDir) ? scandir($specificDir) : null;
-    ?>
-    console.log("All Page ID dirs in screenshots/pages/:", <?= json_encode($pagesList) ?>);
-    console.log("Files inside page specific dir:", <?= json_encode($specificList) ?>);
-    console.groupEnd();
-</script>
-
 <!-- Element Highlight (Focused Viewport) -->
 <?php if ($boundingBox && isset($screenshotPath)): ?>
 <div class="card mb-3 border-start border-4 border-danger shadow-sm">
