@@ -312,7 +312,8 @@ $references = $remData['references'] ?? [];
 <div class="row mt-4">
     <div class="col-12">
         <?php 
-        $chartTitle = 'Compliance Trend: ' . htmlspecialchars($code);
+        $chartTitle = 'Page-Level Trend: ' . htmlspecialchars($code);
+        $chartDescription = 'This chart displays the historical trend for this specific issue on this page. There are currently ' . count($issues) . ' active occurrence(s) of this issue on this specific page.';
         require __DIR__ . '/../includes/compliance_history_chart.php'; 
         ?>
     </div>

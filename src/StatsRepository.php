@@ -517,6 +517,18 @@ class StatsRepository {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function getPageIssueHistory(int $pageId, string $code, int $limit = 30): array {
+        $stmt = $this->pdo->prepare("
+            SELECT instance_count, recorded_at 
+            FROM page_issue_stats_history 
+            WHERE page_id = ? AND issue_code = ? 
+            ORDER BY recorded_at ASC 
+            LIMIT ?
+        ");
+        $stmt->execute([$pageId, $code, $limit]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function getJobDetails(int $id): ?array {
         $stmt = $this->pdo->prepare("
             SELECT sh.*, p.url, p.id as page_id, s.name as site_name, s.id as site_id, p.interactivity_score,

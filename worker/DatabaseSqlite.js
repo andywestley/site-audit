@@ -218,6 +218,7 @@ class Database {
             this.db.prepare(`DELETE FROM issues WHERE page_id = ?`).run(pageId);
             const stmt = this.db.prepare(`INSERT INTO issues (page_id, code, message, context, selector, type, wcag_criteria, line_number, source_type, status, match_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
             
+            const codeCounts = {};
             issues.forEach(issue => {
                 const status = issue.status || 'active';
                 let hash = issue.match_hash || "";
@@ -235,7 +236,18 @@ class Database {
                 const valSourceType = issue.source_type !== undefined ? issue.source_type : 'static';
 
                 stmt.run(pageId, valCode, valMessage, valContext, valSelector, valType, valWcag, valLineNumber, valSourceType, status, hash || null);
+
+                if (valCode && status === 'active') {
+                    codeCounts[valCode] = (codeCounts[valCode] || 0) + 1;
+                }
             });
+
+            // Log page-level issue stats history
+            const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
+            const pageHistStmt = this.db.prepare("INSERT INTO page_issue_stats_history (page_id, issue_code, instance_count, recorded_at) VALUES (?, ?, ?, ?)");
+            for (const [code, count] of Object.entries(codeCounts)) {
+                pageHistStmt.run(pageId, code, count, NOW);
+            }
         });
 
         try {

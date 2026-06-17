@@ -167,6 +167,15 @@ CREATE TABLE issue_stats_history (
     FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
 );
 
+CREATE TABLE page_issue_stats_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    page_id INTEGER NOT NULL,
+    issue_code TEXT NOT NULL,
+    instance_count INTEGER NOT NULL,
+    recorded_at DATETIME NOT NULL,
+    FOREIGN KEY (page_id) REFERENCES pages(id) ON DELETE CASCADE
+);
+
 CREATE TABLE worker_performance_stats (
     hour_time DATETIME PRIMARY KEY,
     job_count INTEGER DEFAULT 0,
@@ -233,6 +242,7 @@ CREATE INDEX idx_journeys_site_id ON user_journeys(site_id);
 CREATE INDEX idx_remediation_match_hash ON remediation_rules(match_hash);
 CREATE INDEX idx_pages_priority_status ON pages(priority, status);
 CREATE INDEX idx_issue_history_site_code ON issue_stats_history(site_id, issue_code);
+CREATE INDEX idx_page_issue_history_page_code ON page_issue_stats_history(page_id, issue_code);
 CREATE INDEX idx_worker_perf_hour ON worker_performance_stats(hour_time);
 CREATE INDEX idx_pages_status ON pages(status);
 CREATE INDEX idx_stats_site_date ON site_stats_history(site_id, recorded_at);

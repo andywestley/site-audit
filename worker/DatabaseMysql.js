@@ -227,6 +227,7 @@ class DatabaseMysql {
             
             const insertSql = `INSERT INTO issues (page_id, code, message, context, selector, type, wcag_criteria, line_number, source_type, status, match_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
             
+            const codeCounts = {};
             for (const issue of issues) {
                 const status = issue.status || 'active';
                 let hash = issue.match_hash || "";
@@ -244,7 +245,18 @@ class DatabaseMysql {
                 const valSourceType = issue.source_type !== undefined ? issue.source_type : 'static';
 
                 await conn.execute(insertSql, [pageId, valCode, valMessage, valContext, valSelector, valType, valWcag, valLineNumber, valSourceType, status, hash || null]);
+
+                if (valCode && status === 'active') {
+                    codeCounts[valCode] = (codeCounts[valCode] || 0) + 1;
+                }
             }
+
+            // Log page-level issue stats history
+            const pageHistSql = "INSERT INTO page_issue_stats_history (page_id, issue_code, instance_count, recorded_at) VALUES (?, ?, ?, CURRENT_TIMESTAMP)";
+            for (const [code, count] of Object.entries(codeCounts)) {
+                await conn.execute(pageHistSql, [pageId, code, count]);
+            }
+
             await conn.commit();
         } catch (err) {
             await conn.rollback();
