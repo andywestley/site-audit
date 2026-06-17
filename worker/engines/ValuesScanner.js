@@ -190,8 +190,8 @@ class ValuesScanner {
                     if (place && place.start && place.end) {
                         const startOffset = place.start.offset;
                         const endOffset = place.end.offset;
-                        const contextStart = Math.max(0, startOffset - 60);
-                        const contextEnd = Math.min(rawText.length, endOffset + 60);
+                        const contextStart = Math.max(0, startOffset - 150);
+                        const contextEnd = Math.min(rawText.length, endOffset + 150);
                         contextSnippet = rawText.substring(contextStart, contextEnd).replace(/\s+/g, ' ');
                     }
 
@@ -271,8 +271,8 @@ class ValuesScanner {
                     if (place && place.start && place.end) {
                         const startOffset = place.start.offset;
                         const endOffset = place.end.offset;
-                        const contextStart = Math.max(0, startOffset - 60);
-                        const contextEnd = Math.min(rawText.length, endOffset + 60);
+                        const contextStart = Math.max(0, startOffset - 150);
+                        const contextEnd = Math.min(rawText.length, endOffset + 150);
                         let extended = rawText.substring(contextStart, contextEnd);
                         if (contextStart > 0) extended = "..." + extended;
                         if (contextEnd < rawText.length) extended = extended + "...";

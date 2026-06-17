@@ -24,17 +24,25 @@ function getPassivePhrase(text, startOffset, endOffset) {
     return phraseWords.join(' ');
 }
 
+const stopWords = new Set([
+    'to', 'for', 'in', 'at', 'on', 'with', 'by', 'from', 'about', 'against', 'through', 'during', 'before', 'after', 'above', 'below',
+    'and', 'but', 'or', 'so', 'yet',
+    'which', 'that', 'who', 'whom', 'whose',
+    'very', 'extremely', 'actually', 'basically', 'really', 'quite', 'so', 'too', 'rather', 'somewhat', 'fairly', 'just', 'soon',
+    'is', 'are', 'was', 'were', 'be', 'been', 'being', 'am', 'will', 'would', 'shall', 'should', 'can', 'could', 'may', 'might', 'must', 'has', 'have', 'had', 'do', 'does', 'did'
+]);
+
 function getActiveSuggestion(text, startOffset, endOffset, participle) {
     let sentenceStart = 0;
     for (let i = startOffset - 1; i >= 0; i--) {
-        if (['.', '!', '?'].includes(text[i])) {
+        if (['.', '!', '?', '\n', '\r'].includes(text[i])) {
             sentenceStart = i + 1;
             break;
         }
     }
     let sentenceEnd = text.length;
     for (let i = endOffset; i < text.length; i++) {
-        if (['.', '!', '?'].includes(text[i])) {
+        if (['.', '!', '?', '\n', '\r'].includes(text[i])) {
             sentenceEnd = i;
             break;
         }
@@ -77,9 +85,43 @@ function getActiveSuggestion(text, startOffset, endOffset, participle) {
     
     const byMatch = afterPart.match(/^by\s+([A-Za-z0-9\s'-]+)/i);
     if (byMatch) {
-        const agent = byMatch[1].trim();
-        const remainingAfter = afterPart.substring(byMatch[0].length).trim();
-        let result = `"${agent} ${activeVerb} ${beforePart.toLowerCase()}${remainingAfter ? ' ' + remainingAfter : ''}"`;
+        const fullMatchedString = byMatch[1];
+        const words = fullMatchedString.split(/\s+/);
+        let agentWords = [];
+        let stopIdx = -1;
+        for (let i = 0; i < words.length; i++) {
+            const cleanWord = words[i].toLowerCase().replace(/[^a-z]/g, '');
+            if (stopWords.has(cleanWord)) {
+                stopIdx = i;
+                break;
+            }
+            agentWords.push(words[i]);
+        }
+        
+        const agent = agentWords.join(' ').trim();
+        let remainingAfter = '';
+        if (stopIdx !== -1) {
+            const stoppedWord = words[stopIdx];
+            const agentLength = agentWords.join(' ').length;
+            const searchStart = 3 + agentLength;
+            const stopOffset = afterPart.toLowerCase().indexOf(stoppedWord.toLowerCase(), searchStart);
+            if (stopOffset !== -1) {
+                remainingAfter = afterPart.substring(stopOffset).trim();
+            } else {
+                remainingAfter = afterPart.substring(byMatch[0].length).trim();
+            }
+        } else {
+            remainingAfter = afterPart.substring(byMatch[0].length).trim();
+        }
+        
+        let cleanBefore = beforePart;
+        let commaPrefix = '';
+        if (cleanBefore.toLowerCase().startsWith('in conclusion,')) {
+            commaPrefix = 'In conclusion, ';
+            cleanBefore = cleanBefore.substring('in conclusion,'.length).trim();
+        }
+        
+        let result = `"${commaPrefix}${agent} ${activeVerb} ${cleanBefore.toLowerCase()}${remainingAfter ? ' ' + remainingAfter : ''}"`;
         result = result.charAt(0) + result.charAt(1).toUpperCase() + result.slice(2);
         return result;
     }
@@ -88,6 +130,7 @@ function getActiveSuggestion(text, startOffset, endOffset, participle) {
     const cleanAfter = afterPart.trim() ? ' ' + afterPart.trim() : '';
     return `"${activeVerb} ${cleanBefore}${cleanAfter}" (e.g. "We ${activeVerb} ${cleanBefore}${cleanAfter}" or "They ${activeVerb} ${cleanBefore}${cleanAfter}")`;
 }
+
 
 class ContentScanner {
     /**
@@ -331,8 +374,8 @@ class ContentScanner {
                 if (place && place.start && place.end) {
                     const startOffset = place.start.offset;
                     const endOffset = place.end.offset;
-                    const contextStart = Math.max(0, startOffset - 60);
-                    const contextEnd = Math.min(rawText.length, endOffset + 60);
+                    const contextStart = Math.max(0, startOffset - 150);
+                    const contextEnd = Math.min(rawText.length, endOffset + 150);
                     contextSnippet = rawText.substring(contextStart, contextEnd).replace(/\s+/g, ' ');
                 }
 
@@ -445,8 +488,8 @@ class ContentScanner {
                 if (place && place.start && place.end) {
                     const startOffset = place.start.offset;
                     const endOffset = place.end.offset;
-                    const contextStart = Math.max(0, startOffset - 60);
-                    const contextEnd = Math.min(rawText.length, endOffset + 60);
+                    const contextStart = Math.max(0, startOffset - 150);
+                    const contextEnd = Math.min(rawText.length, endOffset + 150);
                     let extended = rawText.substring(contextStart, contextEnd);
                     if (contextStart > 0) extended = "..." + extended;
                     if (contextEnd < rawText.length) extended = extended + "...";

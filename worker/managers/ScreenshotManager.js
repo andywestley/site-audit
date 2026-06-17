@@ -27,6 +27,8 @@ class ScreenshotManager {
                 if (options.scanLog) options.scanLog.push(msg);
             };
 
+            const originalViewport = page.viewport();
+
             // 1. Desktop Screenshot
             await page.setViewport({ width: 1280, height: 1024 });
             await page.screenshot({ path: path.join(dir, 'desktop.webp'), type: 'webp', quality: 60, fullPage: true });
@@ -39,16 +41,31 @@ class ScreenshotManager {
 
             // 3. Spacing Screenshot (WCAG 1.4.12)
             await page.setViewport({ width: 1280, height: 1024 }); // Back to desktop
-            await page.addStyleTag({
-                content: `
+            await page.evaluate(() => {
+                const style = document.createElement('style');
+                style.id = 'wcag-spacing-style';
+                style.innerHTML = `
                     * { line-height: 1.5 !important; }
                     p { margin-bottom: 2em !important; }
                     * { letter-spacing: 0.12em !important; }
                     * { word-spacing: 0.16em !important; }
-                `
+                `;
+                document.head.appendChild(style);
             });
+
             await page.screenshot({ path: path.join(dir, 'spacing.webp'), type: 'webp', quality: 60, fullPage: true });
             log(`Text-spacing screenshot captured (full-page)`);
+
+            // Clean up spacing style tag
+            await page.evaluate(() => {
+                const el = document.getElementById('wcag-spacing-style');
+                if (el) el.remove();
+            });
+
+            // Restore original viewport
+            if (originalViewport) {
+                await page.setViewport(originalViewport);
+            }
 
         } catch (err) {
             logger.warn(`Visual capture failed for page ${pageId}: ${err.message}`);
