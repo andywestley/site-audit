@@ -55,7 +55,7 @@ $chartLabels = [];
 $dataInstances = [];
 
 if (!empty($issues)) {
-    $historyData = $repo->getIssueHistory((int)$page['site_id'], $issues[0]['code']);
+    $historyData = $repo->getPageIssueHistory((int)$page['id'], $issues[0]['code']);
     foreach ($historyData as $h) {
         if (!$h['recorded_at']) continue;
         $chartLabels[] = date('M d', strtotime($h['recorded_at']));
@@ -63,7 +63,7 @@ if (!empty($issues)) {
     }
 
     if (!empty($historyData)) {
-        $chartDatasets = [['label' => 'Total Instances (Site Wide)', 'data' => $dataInstances, 'borderColor' => '#e83e8c', 'backgroundColor' => 'rgba(232, 62, 140, 0.05)', 'tension' => 0.4, 'fill' => true]];
+        $chartDatasets = [['label' => 'Total Instances (Page-Level)', 'data' => $dataInstances, 'borderColor' => '#e83e8c', 'backgroundColor' => 'rgba(232, 62, 140, 0.05)', 'tension' => 0.4, 'fill' => true]];
     }
 }
 
@@ -86,47 +86,36 @@ $journeyId = null;
 require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../views/section_header.php';
 ?>
-<div class="card shadow-sm border-0 mb-4 overflow-hidden">
-    <div class="card-header bg-white py-3">
-        <div class="d-flex align-items-center justify-content-between">
-            <h5 class="mb-0 fw-bold">Issue occurrence context</h5>
-            <span class="badge bg-light text-dark border fw-normal"><?= htmlspecialchars($valueTarget) ?></span>
-        </div>
-    </div>
-    <div class="card-body bg-light bg-opacity-50">
-        <div class="row align-items-center">
-            <div class="col-md-1 text-center d-none d-md-block">
-                <i class="bi bi-geo-alt fs-2 text-pink"></i>
-            </div>
-            <div class="col-md-11">
-                <div class="text-muted small text-uppercase fw-bold mb-1">Target Page</div>
-                <div class="h6 mb-3 text-break">
-                    <a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="text-decoration-none">
-                        <?= htmlspecialchars($page['url']) ?> <i class="bi bi-box-arrow-up-right small ms-1"></i>
-                    </a>
-                </div>
-                
-                <div class="text-muted small text-uppercase fw-bold mb-1">Resonance match</div>
-                <div class="h6 mb-0">
-                    <i class="bi bi-heart-fill text-pink me-2"></i>
-                    <?php if (!empty($issues)): 
-                        $coreCount = $valMetrics['occurrences_core'] ?? 0;
-                        $recCount = $valMetrics['occurrences_expanded'] ?? 0;
-                        $totalInstances = count($issues);
-                    ?>
-                        Brand Value Target: <span class="text-pink fw-bold"><?= htmlspecialchars($valueTarget) ?></span>
-                        <span class="ms-2 text-muted fw-normal">
-                            (<?= $coreCount ?> core match<?= $coreCount !== 1 ? 'es' : '' ?><?= $recCount > 0 ? ", $recCount upgrade opportunit" . ($recCount !== 1 ? 'ies' : 'y') : '' ?>)
-                        </span>
-                    <?php else: ?>
-                        Brand Value Target: <span class="text-pink fw-bold"><?= htmlspecialchars($valueTarget) ?></span>
-                        <span class="ms-2 text-muted fw-normal">(Contextual match via related terms and synonyms)</span>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+// Prepare variables for the shared header component
+$themeColorClass = 'text-pink';
+$iconClass = 'bi-geo-alt';
+$badgeLabel = $valueTarget;
+$targetLabel = 'Target Page';
+$targetHtml = '<a href="' . htmlspecialchars($page['url']) . '" target="_blank" class="text-decoration-none">' . htmlspecialchars($page['url']) . ' <i class="bi bi-box-arrow-up-right small ms-1"></i></a>';
+$matchLabel = 'Resonance match';
+$matchIconClass = 'bi-heart-fill';
+
+ob_start();
+if (!empty($issues)) {
+    $coreCount = $valMetrics['occurrences_core'] ?? 0;
+    $recCount = $valMetrics['occurrences_expanded'] ?? 0;
+    $totalInstances = count($issues);
+    ?>
+    Brand Value Target: <span class="text-pink fw-bold"><?= htmlspecialchars($valueTarget) ?></span>
+    <span class="ms-2 text-muted fw-normal">
+        (<?= $coreCount ?> core match<?= $coreCount !== 1 ? 'es' : '' ?><?= $recCount > 0 ? ", $recCount upgrade opportunit" . ($recCount !== 1 ? 'ies' : 'y') : '' ?>)
+    </span>
+    <?php
+} else {
+    ?>
+    Brand Value Target: <span class="text-pink fw-bold"><?= htmlspecialchars($valueTarget) ?></span>
+    <span class="ms-2 text-muted fw-normal">(Contextual match via related terms and synonyms)</span>
+    <?php
+}
+$matchHtml = ob_get_clean();
+
+require __DIR__ . '/../../views/issue_occurrence_header.php';
+
 
 <?php if ($isContextualOnly): ?>
     <div class="alert alert-info border-0 shadow-sm mt-3 d-flex align-items-center">
