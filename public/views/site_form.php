@@ -390,12 +390,36 @@
                                 <div class="accordion-item" id="accordion-content-container">
                                     <h2 class="accordion-header">
                                         <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#accordion-content">
-                                            Content Complexity <span class="badge bg-secondary ms-2 fw-normal" style="font-size: 0.7em;">No config required</span>
+                                            Content Complexity
                                         </button>
                                     </h2>
                                     <div id="accordion-content" class="accordion-collapse collapse" data-bs-parent="#scannerAccordion">
-                                        <div class="accordion-body text-muted small">
-                                            There is no additional configuration required for this engine. It will run automatically when enabled.
+                                        <div class="accordion-body">
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold">Max Content NLP Issues Saved</label>
+                                                <input type="number" class="form-control" name="content_max_nlp_issues" min="1" max="500" value="<?= htmlspecialchars($site['content_max_nlp_issues'] ?? 20) ?>">
+                                                <div class="form-text text-muted">Caps the maximum number of content issues saved per page to avoid database bloat.</div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold">Rule Prioritization & Toggles</label>
+                                                <div class="table-responsive">
+                                                    <table class="table table-sm table-bordered align-middle" style="font-size: 0.85rem;">
+                                                        <thead class="table-light">
+                                                            <tr>
+                                                                <th style="width: 55px;" class="text-center">Active</th>
+                                                                <th style="width: 120px;">Priority</th>
+                                                                <th>Rule / Description</th>
+                                                                <th style="width: 100px;">Severity</th>
+                                                                <th style="width: 150px;">WCAG / Type</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody id="contentRulesTableBody">
+                                                            <!-- Dynamic Content Rules Rows -->
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                            <input type="hidden" name="content_rules_config" id="content_rules_config_hidden" value="<?= htmlspecialchars($site['content_rules_config'] ?? '') ?>">
                                         </div>
                                     </div>
                                 </div>
@@ -430,13 +454,39 @@
 
                                             <!-- Thesaurus expansion hardcoded to ON for accurate recommendations -->
                                             <input type="hidden" name="values_thesaurus" id="values_thesaurus" value="1">
+
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold">Max Brand Value NLP Issues Saved</label>
+                                                <input type="number" class="form-control" name="values_max_nlp_issues" min="1" max="500" value="<?= htmlspecialchars($site['values_max_nlp_issues'] ?? 100) ?>">
+                                                <div class="form-text text-muted">Caps the maximum number of brand alignment issues saved per page.</div>
+                                            </div>
                                             
                                             <div id="valuesListContainer">
                                                 <!-- Dynamic Values List -->
                                                 <div id="valuesList" class="row g-3"></div>
                                             </div>
 
+                                            <div class="mb-3 mt-4">
+                                                <label class="form-label fw-bold">Brand Value Rule Prioritization</label>
+                                                <div class="table-responsive">
+                                                    <table class="table table-sm table-bordered align-middle" style="font-size: 0.85rem;">
+                                                        <thead class="table-light">
+                                                            <tr>
+                                                                <th style="width: 55px;" class="text-center">Active</th>
+                                                                <th style="width: 120px;">Priority</th>
+                                                                <th>Brand Value</th>
+                                                                <th>Key Terms</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody id="valuesRulesTableBody">
+                                                            <!-- Dynamic Brand Value Rows -->
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+
                                             <input type="hidden" name="values_dictionary" id="values_dictionary_hidden" value="<?= htmlspecialchars($site['values_dictionary'] ?? "{}") ?>">
+                                            <input type="hidden" name="values_rules_config" id="values_rules_config_hidden" value="<?= htmlspecialchars($site['values_rules_config'] ?? '') ?>">
                                         </div>
                                     </div>
                                 </div>

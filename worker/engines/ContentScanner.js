@@ -384,13 +384,9 @@ class ContentScanner {
                 }, highlightTerm, contextSnippet);
             }
 
-            // Extract issues up to a max limit to prevent DB bloat
-            const MAX_NLP_ISSUES = 20;
-            let nlpIssueCount = 0;
-
+            // Map all NLP suggestions to issues first
+            const rawIssues = [];
             file.messages.forEach(msg => {
-                if (nlpIssueCount >= MAX_NLP_ISSUES) return;
-
                 let type = 'info';
                 let code = 'coga-' + (msg.ruleId || 'complex-text');
                 let wcag = 'best-practice';
@@ -480,7 +476,7 @@ class ContentScanner {
 
                 const lineNum = (sourceHtml && msg.actual) ? HeuristicUtils.identifyLineNumber(sourceHtml, msg.actual) : 0;
                 
-                issues.push({
+                rawIssues.push({
                     code: code,
                     type: type,
                     message: message,
@@ -490,8 +486,40 @@ class ContentScanner {
                     source_type: 'content',
                     line_number: lineNum
                 });
-                nlpIssueCount++;
             });
+
+            // Filter, prioritize, and slice
+            const contentMaxNlpIssues = options.contentMaxNlpIssues !== undefined ? options.contentMaxNlpIssues : 20;
+            const rulesConfig = options.contentRulesConfig || [];
+            
+            // Map configuration for easy lookup
+            const configMap = {};
+            rulesConfig.forEach(r => {
+                configMap[r.code] = {
+                    enabled: r.enabled !== false,
+                    priority: r.priority !== undefined ? parseInt(r.priority) : 99
+                };
+            });
+
+            // Filter out disabled rules
+            const filteredIssues = rawIssues.filter(issue => {
+                const conf = configMap[issue.code];
+                if (conf) {
+                    return conf.enabled;
+                }
+                return true; // default to enabled if not configured
+            });
+
+            // Sort by priority ascending
+            filteredIssues.sort((a, b) => {
+                const priorityA = configMap[a.code]?.priority !== undefined ? configMap[a.code].priority : 99;
+                const priorityB = configMap[b.code]?.priority !== undefined ? configMap[b.code].priority : 99;
+                return priorityA - priorityB;
+            });
+
+            // Slice to max NLP issues threshold
+            const finalIssues = filteredIssues.slice(0, contentMaxNlpIssues);
+            issues.push(...finalIssues);
 
         } catch (err) {
             const diag = `Node: ${process.version}, CWD: ${process.cwd()}, Main: ${require.main?.filename || 'unknown'}`;

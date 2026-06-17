@@ -67,6 +67,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $values_dictionary = null; // invalid JSON is discarded. Could show an error instead.
             }
         }
+
+        $content_max_nlp_issues = (int)($_POST['content_max_nlp_issues'] ?? 20);
+        $values_max_nlp_issues = (int)($_POST['values_max_nlp_issues'] ?? 100);
+
+        $content_rules_config = $_POST['content_rules_config'] ?? null;
+        if ($content_rules_config) {
+            $decoded = json_decode($content_rules_config, true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                $content_rules_config = null;
+            }
+        }
+
+        $values_rules_config = $_POST['values_rules_config'] ?? null;
+        if ($values_rules_config) {
+            $decoded = json_decode($values_rules_config, true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                $values_rules_config = null;
+            }
+        }
         
         $data = [
             'name' => $name, 'enabled' => $enabled, 'frequency' => $frequency, 'scan_time' => $scan_time, 'scan_day' => $scan_day,
@@ -76,7 +95,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'discovery_mode' => $discovery_mode, 'max_pages' => $max_pages, 'crawl_throttle' => $crawl_throttle, 'run_crawl_on_import' => $run_crawl_on_import,
             'target_version' => $target_version, 'target_level' => $target_level,
             'engines_static' => $engines_static, 'engines_metadata' => $engines_metadata, 'engines_content' => $engines_content, 'engines_heuristics' => $engines_heuristics, 'engines_lighthouse' => $engines_lighthouse, 'engines_journey' => $engines_journey,
-            'values_enabled' => $values_enabled, 'values_dictionary' => $values_dictionary, 'values_thesaurus' => $values_thesaurus
+            'values_enabled' => $values_enabled, 'values_dictionary' => $values_dictionary, 'values_thesaurus' => $values_thesaurus,
+            'content_max_nlp_issues' => $content_max_nlp_issues, 'values_max_nlp_issues' => $values_max_nlp_issues,
+            'content_rules_config' => $content_rules_config, 'values_rules_config' => $values_rules_config
         ];
         
         $repo->updateSite($id, $data);

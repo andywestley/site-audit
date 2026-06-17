@@ -53,7 +53,11 @@ CREATE TABLE sites (
     engines_content INT DEFAULT 1,
     engines_heuristics INT DEFAULT 1,
     engines_lighthouse INT DEFAULT 1,
-    engines_journey INT DEFAULT 1
+    engines_journey INT DEFAULT 1,
+    content_max_nlp_issues INT DEFAULT 20,
+    values_max_nlp_issues INT DEFAULT 100,
+    content_rules_config TEXT DEFAULT NULL,
+    values_rules_config TEXT DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE site_stats_history (

@@ -397,6 +397,210 @@ const freqSelect = document.getElementById('freqSelect');
 
     function syncHidden() {
         valuesHidden.value = JSON.stringify(dictionary, null, 2);
+        if (typeof renderValuesRules === 'function') {
+            renderValuesRules();
+        }
+    }
+
+    // --- Content Rules Prioritization & Config ---
+    const defaultContentRules = [
+        { code: 'coga-profane', name: 'Profanity Filter', desc: 'Remove inappropriate or profane language', severity: 'warning', wcag: 'Best Practice', enabled: true, priority: 1 },
+        { code: 'coga-equality', name: 'Inclusive Language', desc: 'Use inclusive and sensitive language', severity: 'warning', wcag: 'Best Practice', enabled: true, priority: 2 },
+        { code: 'coga-readability', name: 'Sentence Complexity', desc: 'Review complex sentence structure', severity: 'warning', wcag: 'WCAG 3.1.5 (AAA)', enabled: true, priority: 3 },
+        { code: 'coga-simplify', name: 'Vocabulary Simplification', desc: 'Simplify complex vocabulary', severity: 'info', wcag: 'WCAG 3.1.3 (AAA)', enabled: true, priority: 4 },
+        { code: 'coga-passive', name: 'Passive Voice', desc: 'Use active voice where possible', severity: 'info', wcag: 'Best Practice', enabled: true, priority: 5 },
+        { code: 'coga-overuse', name: 'Word Overuse', desc: 'Avoid repetitive use of the same word', severity: 'info', wcag: 'WCAG 3.1.3 (AAA)', enabled: true, priority: 6 },
+        { code: 'coga-intensify', name: 'Filler & Weasel Words', desc: 'Avoid weak, mitigating, or filler wording', severity: 'info', wcag: 'WCAG 3.1.3 (AAA)', enabled: true, priority: 7 },
+        { code: 'coga-cliches', name: 'Clichés Filter', desc: 'Avoid clichés to improve clarity', severity: 'info', wcag: 'WCAG 3.1.3 (AAA)', enabled: true, priority: 8 }
+    ];
+
+    const contentRulesHidden = document.getElementById('content_rules_config_hidden');
+    let contentRules = [];
+    if (contentRulesHidden) {
+        try {
+            contentRules = JSON.parse(contentRulesHidden.value || '[]');
+        } catch (e) {
+            contentRules = [];
+        }
+        if (!Array.isArray(contentRules) || contentRules.length === 0) {
+            contentRules = defaultContentRules;
+        } else {
+            // merge missing default rules just in case
+            defaultContentRules.forEach(def => {
+                const existing = contentRules.find(r => r.code === def.code);
+                if (!existing) {
+                    contentRules.push(def);
+                } else {
+                    existing.name = def.name;
+                    existing.desc = def.desc;
+                    existing.severity = def.severity;
+                    existing.wcag = def.wcag;
+                }
+            });
+        }
+    }
+
+    function renderContentRules() {
+        const tbody = document.getElementById('contentRulesTableBody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        
+        contentRules.sort((a, b) => a.priority - b.priority);
+        
+        contentRules.forEach(rule => {
+            const tr = document.createElement('tr');
+            
+            let selectOptions = '';
+            for (let p = 1; p <= 8; p++) {
+                selectOptions += `<option value="${p}" ${rule.priority == p ? 'selected' : ''}>Priority ${p}</option>`;
+            }
+            
+            tr.innerHTML = `
+                <td class="text-center">
+                    <input type="checkbox" class="form-check-input rule-enabled-chk" data-code="${rule.code}" ${rule.enabled ? 'checked' : ''}>
+                </td>
+                <td>
+                    <select class="form-select form-select-sm rule-priority-sel" data-code="${rule.code}">
+                        ${selectOptions}
+                    </select>
+                </td>
+                <td>
+                    <strong>${rule.name}</strong><br>
+                    <span class="text-muted small">${rule.desc}</span>
+                </td>
+                <td>
+                    <span class="badge bg-${rule.severity === 'warning' ? 'warning text-dark' : 'info'}">${rule.severity}</span>
+                </td>
+                <td>
+                    <span class="text-muted small">${rule.wcag}</span>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+        
+        tbody.querySelectorAll('.rule-enabled-chk').forEach(chk => {
+            chk.addEventListener('change', function() {
+                const code = this.getAttribute('data-code');
+                const rule = contentRules.find(r => r.code === code);
+                if (rule) {
+                    rule.enabled = this.checked;
+                    syncContentRulesHidden();
+                }
+            });
+        });
+        
+        tbody.querySelectorAll('.rule-priority-sel').forEach(sel => {
+            sel.addEventListener('change', function() {
+                const code = this.getAttribute('data-code');
+                const rule = contentRules.find(r => r.code === code);
+                if (rule) {
+                    rule.priority = parseInt(this.value);
+                    syncContentRulesHidden();
+                    renderContentRules();
+                }
+            });
+        });
+        
+        syncContentRulesHidden();
+    }
+
+    function syncContentRulesHidden() {
+        if (contentRulesHidden) {
+            contentRulesHidden.value = JSON.stringify(contentRules);
+        }
+    }
+
+    // --- Brand Values Rules Prioritization & Config ---
+    const valuesRulesHidden = document.getElementById('values_rules_config_hidden');
+    let valuesRulesConfig = {};
+    if (valuesRulesHidden) {
+        try {
+            valuesRulesConfig = JSON.parse(valuesRulesHidden.value || '{}');
+            if (Array.isArray(valuesRulesConfig)) valuesRulesConfig = {};
+        } catch (e) {
+            valuesRulesConfig = {};
+        }
+    }
+
+    function renderValuesRules() {
+        const tbody = document.getElementById('valuesRulesTableBody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        
+        const terms = Object.keys(dictionary);
+        if (terms.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-3 fst-italic">No brand values defined in the dictionary yet. Add them above to configure rule settings.</td></tr>`;
+            return;
+        }
+        
+        const rules = terms.map(term => {
+            const conf = valuesRulesConfig[term] || { enabled: true, priority: 1 };
+            return {
+                term: term,
+                keywords: dictionary[term].keywords || [],
+                enabled: conf.enabled !== false,
+                priority: conf.priority !== undefined ? parseInt(conf.priority) : 1
+            };
+        });
+        
+        rules.sort((a, b) => {
+            if (a.priority !== b.priority) return a.priority - b.priority;
+            return a.term.localeCompare(b.term);
+        });
+        
+        rules.forEach(rule => {
+            const tr = document.createElement('tr');
+            
+            let selectOptions = '';
+            for (let p = 1; p <= Math.max(10, rules.length); p++) {
+                selectOptions += `<option value="${p}" ${rule.priority == p ? 'selected' : ''}>Priority ${p}</option>`;
+            }
+            
+            tr.innerHTML = `
+                <td class="text-center">
+                    <input type="checkbox" class="form-check-input val-enabled-chk" data-term="${rule.term}" ${rule.enabled ? 'checked' : ''}>
+                </td>
+                <td>
+                    <select class="form-select form-select-sm val-priority-sel" data-term="${rule.term}">
+                        ${selectOptions}
+                    </select>
+                </td>
+                <td>
+                    <strong>${rule.term}</strong>
+                </td>
+                <td>
+                    <span class="text-muted small">${rule.keywords.join(', ') || '<em>No keywords</em>'}</span>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+        
+        tbody.querySelectorAll('.val-enabled-chk').forEach(chk => {
+            chk.addEventListener('change', function() {
+                const term = this.getAttribute('data-term');
+                if (!valuesRulesConfig[term]) valuesRulesConfig[term] = {};
+                valuesRulesConfig[term].enabled = this.checked;
+                syncValuesRulesHidden();
+            });
+        });
+        
+        tbody.querySelectorAll('.val-priority-sel').forEach(sel => {
+            sel.addEventListener('change', function() {
+                const term = this.getAttribute('data-term');
+                if (!valuesRulesConfig[term]) valuesRulesConfig[term] = {};
+                valuesRulesConfig[term].priority = parseInt(this.value);
+                syncValuesRulesHidden();
+                renderValuesRules();
+            });
+        });
+        
+        syncValuesRulesHidden();
+    }
+
+    function syncValuesRulesHidden() {
+        if (valuesRulesHidden) {
+            valuesRulesHidden.value = JSON.stringify(valuesRulesConfig);
+        }
     }
 
     // Engine Toggles Logic
@@ -420,6 +624,8 @@ const freqSelect = document.getElementById('freqSelect');
         toggle.dispatchEvent(new Event('change'));
     });
 
-        // Initialize UI
-        renderValues();
-    });
+    // Initialize UI
+    renderValues();
+    renderContentRules();
+    renderValuesRules();
+});

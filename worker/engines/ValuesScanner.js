@@ -147,14 +147,30 @@ class ValuesScanner {
 
             // 2b. Map snippets to bounding boxes for highlights
             const seenIssues = new Set();
-            const MAX_NLP_ISSUES = 100;
+            const valuesMaxNlpIssues = options.valuesMaxNlpIssues !== undefined ? options.valuesMaxNlpIssues : 100;
+            const valuesRulesConfig = options.valuesRulesConfig || {};
+            
+            // Sort messages by priority ascending
+            file.messages.sort((a, b) => {
+                const categoryA = a.ruleId || 'Value';
+                const categoryB = b.ruleId || 'Value';
+                const priorityA = valuesRulesConfig[categoryA]?.priority !== undefined ? parseInt(valuesRulesConfig[categoryA].priority) : 99;
+                const priorityB = valuesRulesConfig[categoryB]?.priority !== undefined ? parseInt(valuesRulesConfig[categoryB].priority) : 99;
+                if (priorityA !== priorityB) return priorityA - priorityB;
+                return categoryA.localeCompare(categoryB);
+            });
             
             for (const msg of file.messages) {
                 try {
-                    if (seenIssues.size >= MAX_NLP_ISSUES) break;
-
                     // Extract category (ruleId should be the category name now)
                     const category = msg.ruleId || 'Value';
+                    
+                    // Skip if disabled by configuration
+                    const isEnabled = valuesRulesConfig[category]?.enabled !== false;
+                    if (!isEnabled) continue;
+
+                    if (seenIssues.size >= valuesMaxNlpIssues) break;
+
                     const definition = (msg.expected && msg.expected[0]) ? msg.expected[0] : null;
                     
                     const matchString = msg.actual || '';

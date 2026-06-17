@@ -37,7 +37,11 @@ CREATE TABLE sites (
     engines_content INTEGER DEFAULT 1,
     engines_heuristics INTEGER DEFAULT 1,
     engines_lighthouse INTEGER DEFAULT 1,
-    engines_journey INTEGER DEFAULT 1
+    engines_journey INTEGER DEFAULT 1,
+    content_max_nlp_issues INTEGER DEFAULT 20,
+    values_max_nlp_issues INTEGER DEFAULT 100,
+    content_rules_config TEXT DEFAULT NULL,
+    values_rules_config TEXT DEFAULT NULL
 );
 
 CREATE TABLE site_stats_history (

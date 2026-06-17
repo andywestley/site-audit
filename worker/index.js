@@ -293,6 +293,11 @@ async function processNextJob(includeBestPractices, scanDelay) {
                 let parsedDict = {};
                 try { if (journey.values_dictionary) parsedDict = JSON.parse(journey.values_dictionary); } catch(e){}
                 
+                let contentRules = null;
+                try { if (journey.content_rules_config) contentRules = JSON.parse(journey.content_rules_config); } catch(e){}
+                let valuesRules = null;
+                try { if (journey.values_rules_config) valuesRules = JSON.parse(journey.values_rules_config); } catch(e){}
+
                 const scanOptions = {
                     scanLog: scanLog,
                     cookieSelector: journey.cookie_selector,
@@ -300,6 +305,10 @@ async function processNextJob(includeBestPractices, scanDelay) {
                     cookieStrategy: (journey.cookie_strategy && journey.cookie_strategy !== 'default') ? journey.cookie_strategy : (journey.site_cookie_strategy || 'default'),
                     valuesDictionary: parsedDict,
                     valuesThesaurus: !!journey.values_thesaurus,
+                    contentMaxNlpIssues: journey.content_max_nlp_issues !== undefined && journey.content_max_nlp_issues !== null ? parseInt(journey.content_max_nlp_issues) : 20,
+                    valuesMaxNlpIssues: journey.values_max_nlp_issues !== undefined && journey.values_max_nlp_issues !== null ? parseInt(journey.values_max_nlp_issues) : 100,
+                    contentRulesConfig: contentRules,
+                    valuesRulesConfig: valuesRules,
                     engines: {
                         static: journey.engines_static !== undefined ? !!journey.engines_static : true,
                         metadata: journey.engines_metadata !== undefined ? !!journey.engines_metadata : true,
@@ -334,6 +343,11 @@ async function processNextJob(includeBestPractices, scanDelay) {
                 let parsedDict = {};
                 try { if (page.values_dictionary) parsedDict = JSON.parse(page.values_dictionary); } catch(e){}
 
+                let contentRules = null;
+                try { if (page.content_rules_config) contentRules = JSON.parse(page.content_rules_config); } catch(e){}
+                let valuesRules = null;
+                try { if (page.values_rules_config) valuesRules = JSON.parse(page.values_rules_config); } catch(e){}
+
                 const scanOptions = {
                     scanLog: scanLog,
                     pageId: page.id,
@@ -343,6 +357,10 @@ async function processNextJob(includeBestPractices, scanDelay) {
                     cookieStrategy: page.cookie_strategy,
                     valuesDictionary: parsedDict,
                     valuesThesaurus: !!page.values_thesaurus,
+                    contentMaxNlpIssues: page.content_max_nlp_issues !== undefined && page.content_max_nlp_issues !== null ? parseInt(page.content_max_nlp_issues) : 20,
+                    valuesMaxNlpIssues: page.values_max_nlp_issues !== undefined && page.values_max_nlp_issues !== null ? parseInt(page.values_max_nlp_issues) : 100,
+                    contentRulesConfig: contentRules,
+                    valuesRulesConfig: valuesRules,
                     engines: {
                         static: page.engines_static !== undefined ? !!page.engines_static : true,
                         metadata: page.engines_metadata !== undefined ? !!page.engines_metadata : true,
