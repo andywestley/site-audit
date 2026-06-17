@@ -336,15 +336,15 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
     console.log("Bounding Box:", <?= json_encode($boundingBox) ?>);
     console.log("Screenshot Path Var:", <?= json_encode($screenshotPath) ?>);
     console.log("Resolved __DIR__:", <?= json_encode(__DIR__) ?>);
-    console.log("Check Desktop path:", <?= json_encode(__DIR__ . '/../../public/data/screenshots/pages/' . ($page['id'] ?? '') . '/desktop.webp') ?>);
-    console.log("Check Desktop file_exists:", <?= json_encode(file_exists(__DIR__ . '/../../public/data/screenshots/pages/' . ($page['id'] ?? '') . '/desktop.webp')) ?>);
+    console.log("Check Desktop path:", <?= json_encode(dirname(__DIR__) . '/data/screenshots/pages/' . ($page['id'] ?? '') . '/desktop.webp') ?>);
+    console.log("Check Desktop file_exists:", <?= json_encode(file_exists(dirname(__DIR__) . '/data/screenshots/pages/' . ($page['id'] ?? '') . '/desktop.webp')) ?>);
     
     // Directory listings to find where screenshots actually are
     <?php
-    $pagesDir = __DIR__ . '/../../public/data/screenshots/pages';
+    $pagesDir = dirname(__DIR__) . '/data/screenshots/pages';
     $pagesList = file_exists($pagesDir) ? scandir($pagesDir) : null;
     
-    $specificDir = __DIR__ . '/../../public/data/screenshots/pages/' . ($page['id'] ?? '');
+    $specificDir = dirname(__DIR__) . '/data/screenshots/pages/' . ($page['id'] ?? '');
     $specificList = file_exists($specificDir) ? scandir($specificDir) : null;
     ?>
     console.log("All Page ID dirs in screenshots/pages/:", <?= json_encode($pagesList) ?>);

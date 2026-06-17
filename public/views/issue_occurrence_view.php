@@ -281,12 +281,12 @@ $references = $remData['references'] ?? [];
                 } else {
                     // Standard Page Logic
                     $mobilePath = "/data/screenshots/pages/{$page['id']}/mobile.webp";
-                    if (!file_exists(__DIR__ . '/../../public/data/screenshots/pages/' . $page['id'] . '/mobile.webp')) $mobilePath = null;
+                    if (!file_exists(dirname(__DIR__) . '/data/screenshots/pages/' . $page['id'] . '/mobile.webp')) $mobilePath = null;
                     
                     $spacingPath = "/data/screenshots/pages/{$page['id']}/spacing.webp";
                     $desktopPath = "/data/screenshots/pages/{$page['id']}/desktop.webp";
-                    if (!file_exists(__DIR__ . '/../../public/data/screenshots/pages/' . $page['id'] . '/spacing.webp')) $spacingPath = null;
-                    if (!file_exists(__DIR__ . '/../../public/data/screenshots/pages/' . $page['id'] . '/desktop.webp')) $desktopPath = null;
+                    if (!file_exists(dirname(__DIR__) . '/data/screenshots/pages/' . $page['id'] . '/spacing.webp')) $spacingPath = null;
+                    if (!file_exists(dirname(__DIR__) . '/data/screenshots/pages/' . $page['id'] . '/desktop.webp')) $desktopPath = null;
 
                     $screenshotUrl = $page['url'];
                     $screenshotPath = $desktopPath;
