@@ -47,6 +47,7 @@ $isJourney = false;
 $journeyId = null;
 
 require_once __DIR__ . '/../../includes/header.php';
+require __DIR__ . '/../../views/section_header.php';
 
 // Prepare variables for the shared header component
 $themeColorClass = 'text-dark';
