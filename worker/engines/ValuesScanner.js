@@ -282,25 +282,22 @@ class ValuesScanner {
                     const isExpanded = msg.data && msg.data.isExpanded;
                     const primaryTerm = (msg.data && msg.data.primaryTerm) || definition || 'Value';
                     
-                    let customMessage = isExpanded 
-                        ? `Opportunity: The word "${matchString}" is a synonym for your core brand value "${primaryTerm}". Consider upgrading it to strengthen resonance.`
-                        : `Core Keyword Match: "${matchString}" strongly aligns with your brand value.`;
-                        
                     let meta = {};
                     if (msg.boundingBox) {
                         meta = { ...msg.boundingBox };
                     }
                     meta.actual = matchString;
+                    meta.matchString = matchString;
+                    meta.primaryTerm = primaryTerm;
+                    meta.isExpanded = isExpanded;
+                    meta.category = category;
 
-                    let context = snippet + "|||" + customMessage + "|||" + JSON.stringify(meta);
-
+                    let context = snippet + "||||||" + JSON.stringify(meta);
 
                     issues.push({
                         code: 'brand-value-' + category.toLowerCase().replace(/\s+/g, '-'),
                         type: isExpanded ? 'recommendation' : 'info',
-                        message: isExpanded 
-                            ? `Recommendation: Swap "${matchString}" for your core brand value "${primaryTerm}" to improve alignment for "${category}".`
-                            : `Resonates with Brand Value: ${category} ("${matchString}")`,
+                        message: isExpanded ? 'Brand Value Upgrade Option' : 'Brand Value Alignment',
                         context: context,
                         selector: specificSelector,
                         wcag: 'brand-value',

@@ -14,6 +14,9 @@
  */
 
 // 1. PARSE CONTEXT & DETAILS
+$contentService = new \App\ContentInsightService();
+$valuesService = new \App\BrandValuesService();
+
 $code = $issue['code'] ?? '';
 $rawContext = $issue['context'] ?? '';
 $parts = explode('|||', $rawContext);
@@ -51,23 +54,13 @@ if (str_starts_with(trim($failureDetails), '{')) {
     $failureDetails = $issue['message'];
 }
 
-// DYNAMIC OVERRIDE FOR VALUES ISSUES (Legacy Row Support)
-if (($issue['source_type'] ?? '') === 'values') {
-    if (str_contains($failureDetails, 'Found value phrase:') || str_contains($failureDetails, 'Matched Brand Value term:')) {
-        $isRecommendation = ($issue['type'] ?? '') === 'recommendation';
-        $matchStr = '';
-        if (preg_match('/(?:Found value phrase:\s*|Matched Brand Value term:\s*)["\']?(.*?)["\']?$/i', $failureDetails, $m)) {
-            $matchStr = $m[1];
-        } else {
-            $matchStr = $htmlSnippet ?: 'Unknown word';
-        }
-        
-        if ($isRecommendation) {
-            $failureDetails = "Opportunity: The word \"$matchStr\" is a synonym/upgrade option. Consider swapping it to strengthen resonance.";
-        } else {
-            $failureDetails = "Resonance: \"$matchStr\" strongly aligns with your brand value.";
-        }
-    }
+$st = $issue['source_type'] ?? 'axe';
+$decodedMeta = $metaJson ? (json_decode($metaJson, true) ?: []) : [];
+
+if ($st === 'content') {
+    $failureDetails = $contentService->getExplanation($code, $decodedMeta, $failureDetails);
+} elseif ($st === 'values') {
+    $failureDetails = $valuesService->getExplanation($decodedMeta);
 }
 
 // 2. PRE-STRIP PARSING (Contrast, ARIA, etc.)
@@ -160,15 +153,30 @@ $isHtmlSnippet = (str_contains($htmlSnippet, '<') && str_contains($htmlSnippet, 
         $limit = null;
         $actual = null;
         $passivePhrase = null;
-        $activeSuggestion = null;
-        if ($metaJson) {
-            $decoded = json_decode($metaJson, true);
-            if (is_array($decoded)) {
-                $limit = $decoded['limit'] ?? null;
-                $actual = $decoded['actual'] ?? null;
-                $passivePhrase = $decoded['passivePhrase'] ?? null;
-                $activeSuggestion = $decoded['activeSuggestion'] ?? null;
+        if (is_array($decodedMeta)) {
+            $limit = $decodedMeta['limit'] ?? null;
+            $actual = $decodedMeta['actual'] ?? null;
+            $passivePhrase = $decodedMeta['passivePhrase'] ?? null;
+        }
+        
+        $suggestionsList = [];
+        if ($st === 'content') {
+            $suggestionsList = $contentService->getSuggestions($code, $decodedMeta, $htmlSnippet);
+            // Fall back to legacy activeSuggestion if present
+            if (empty($suggestionsList) && isset($decodedMeta['activeSuggestion'])) {
+                $activeSuggestion = $decodedMeta['activeSuggestion'];
+                if (is_array($activeSuggestion)) {
+                    $suggestionsList = $activeSuggestion;
+                } elseif (is_string($activeSuggestion)) {
+                    if (preg_match('/^"(.+?)"\s+or\s+"(.+?)"$/i', trim($activeSuggestion), $matches)) {
+                        $suggestionsList = ['"' . $matches[1] . '"', '"' . $matches[2] . '"'];
+                    } else {
+                        $suggestionsList = [$activeSuggestion];
+                    }
+                }
             }
+        } elseif ($st === 'values') {
+            $suggestionsList = $valuesService->getSuggestions($decodedMeta);
         }
         
         $displayText = htmlspecialchars($htmlSnippet);
@@ -204,12 +212,22 @@ $isHtmlSnippet = (str_contains($htmlSnippet, '<') && str_contains($htmlSnippet, 
                 </div>
             <?php endif; ?>
 
-            <?php if ($activeSuggestion): ?>
-                <div class="mt-3 p-3 bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded d-flex align-items-center">
-                    <i class="bi bi-magic fs-4 me-3"></i>
+            <?php if (!empty($suggestionsList)): ?>
+                <div class="mt-3 p-3 bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded d-flex align-items-start">
+                    <i class="bi bi-magic fs-4 me-3 mt-1"></i>
                     <div>
-                        <strong class="d-block small text-uppercase fw-bold text-success text-opacity-75">Active Voice Suggestion</strong>
-                        <span class="fs-6 fw-medium"><?= htmlspecialchars($activeSuggestion) ?></span>
+                        <strong class="d-block small text-uppercase fw-bold text-success text-opacity-75 mb-1">Active Voice Suggestion</strong>
+                        <div class="fs-6 fw-medium">
+                            <?php if (count($suggestionsList) > 1): ?>
+                                <ul class="mb-0 ps-3">
+                                    <?php foreach ($suggestionsList as $sug): ?>
+                                        <li><?= htmlspecialchars($sug) ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php else: ?>
+                                <span><?= htmlspecialchars($suggestionsList[0]) ?></span>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </div>
             <?php endif; ?>

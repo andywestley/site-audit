@@ -32,104 +32,7 @@ const stopWords = new Set([
     'is', 'are', 'was', 'were', 'be', 'been', 'being', 'am', 'will', 'would', 'shall', 'should', 'can', 'could', 'may', 'might', 'must', 'has', 'have', 'had', 'do', 'does', 'did'
 ]);
 
-function getActiveSuggestion(text, startOffset, endOffset, participle) {
-    let sentenceStart = 0;
-    for (let i = startOffset - 1; i >= 0; i--) {
-        if (['.', '!', '?', '\n', '\r'].includes(text[i])) {
-            sentenceStart = i + 1;
-            break;
-        }
-    }
-    let sentenceEnd = text.length;
-    for (let i = endOffset; i < text.length; i++) {
-        if (['.', '!', '?', '\n', '\r'].includes(text[i])) {
-            sentenceEnd = i;
-            break;
-        }
-    }
-    
-    const sentence = text.substring(sentenceStart, sentenceEnd).trim();
-    const passivePhrase = getPassivePhrase(text, startOffset, endOffset);
-    
-    const passiveIndexInSentence = sentence.indexOf(passivePhrase);
-    if (passiveIndexInSentence === -1) return null;
-    
-    const beforePart = sentence.substring(0, passiveIndexInSentence).trim();
-    const afterPart = sentence.substring(passiveIndexInSentence + passivePhrase.length).trim();
-    
-    const pastTenseMap = {
-        'written': 'wrote',
-        'built': 'built',
-        'given': 'gave',
-        'created': 'created',
-        'taken': 'took',
-        'done': 'did',
-        'made': 'made',
-        'seen': 'saw',
-        'chosen': 'chose',
-        'broken': 'broke',
-        'driven': 'drove',
-        'eaten': 'ate',
-        'known': 'knew',
-        'shown': 'showed',
-        'stated': 'stated',
-        'used': 'used',
-        'found': 'found',
-        'produced': 'produced',
-        'delivered': 'delivered',
-        'completed': 'completed',
-        'developed': 'developed'
-    };
-    
-    const activeVerb = pastTenseMap[participle.toLowerCase()] || participle.toLowerCase();
-    
-    const byMatch = afterPart.match(/^by\s+([A-Za-z0-9\s'-]+)/i);
-    if (byMatch) {
-        const fullMatchedString = byMatch[1];
-        const words = fullMatchedString.split(/\s+/);
-        let agentWords = [];
-        let stopIdx = -1;
-        for (let i = 0; i < words.length; i++) {
-            const cleanWord = words[i].toLowerCase().replace(/[^a-z]/g, '');
-            if (stopWords.has(cleanWord)) {
-                stopIdx = i;
-                break;
-            }
-            agentWords.push(words[i]);
-        }
-        
-        const agent = agentWords.join(' ').trim();
-        let remainingAfter = '';
-        if (stopIdx !== -1) {
-            const stoppedWord = words[stopIdx];
-            const agentLength = agentWords.join(' ').length;
-            const searchStart = 3 + agentLength;
-            const stopOffset = afterPart.toLowerCase().indexOf(stoppedWord.toLowerCase(), searchStart);
-            if (stopOffset !== -1) {
-                remainingAfter = afterPart.substring(stopOffset).trim();
-            } else {
-                remainingAfter = afterPart.substring(byMatch[0].length).trim();
-            }
-        } else {
-            remainingAfter = afterPart.substring(byMatch[0].length).trim();
-        }
-        
-        let cleanBefore = beforePart;
-        let commaPrefix = '';
-        if (cleanBefore.toLowerCase().startsWith('in conclusion,')) {
-            commaPrefix = 'In conclusion, ';
-            cleanBefore = cleanBefore.substring('in conclusion,'.length).trim();
-        }
-        
-        let result = `"${commaPrefix}${agent} ${activeVerb} ${cleanBefore.toLowerCase()}${remainingAfter ? ' ' + remainingAfter : ''}"`;
-        result = result.charAt(0) + result.charAt(1).toUpperCase() + result.slice(2);
-        return result;
-    }
-    
-    const cleanBefore = beforePart.toLowerCase() || 'it';
-    const cleanAfter = afterPart.trim() ? ' ' + afterPart.trim() : '';
-    return `"${activeVerb} ${cleanBefore}${cleanAfter}" (e.g. "We ${activeVerb} ${cleanBefore}${cleanAfter}" or "They ${activeVerb} ${cleanBefore}${cleanAfter}")`;
-}
+
 
 
 class ContentScanner {
@@ -310,6 +213,18 @@ class ContentScanner {
                     if (typeof file.warn !== 'function') file.warn = file.message.bind(file);
                 })
                 .use(retextOveruse)
+                .use(() => (tree, file) => {
+                    file.data.sentences = [];
+                    visit(tree, 'SentenceNode', (node) => {
+                        if (node.position) {
+                            file.data.sentences.push({
+                                start: node.position.start.offset,
+                                end: node.position.end.offset,
+                                text: nlcstToString(node)
+                            });
+                        }
+                    });
+                })
                 .use(() => (tree, file) => {
                     let totalPolarity = 0;
                     visit(tree, 'WordNode', (node) => {
@@ -508,10 +423,14 @@ class ContentScanner {
                     if (start !== undefined && end !== undefined) {
                         const passivePhrase = getPassivePhrase(rawText, start, end);
                         meta.passivePhrase = passivePhrase;
-                        const activeSuggestion = getActiveSuggestion(rawText, start, end, msg.actual);
-                        if (activeSuggestion) {
-                            meta.activeSuggestion = activeSuggestion;
+                        const containingSentence = file.data.sentences.find(s => s.start <= start && s.end >= end);
+                        if (containingSentence) {
+                            meta.sentence = containingSentence.text;
                         }
+                    }
+                } else if (code === 'coga-simplify' || code === 'coga-equality') {
+                    if (msg.expected && msg.expected.length > 0) {
+                        meta.expected = msg.expected;
                     }
                 }
 
