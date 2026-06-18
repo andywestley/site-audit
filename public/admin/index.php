@@ -68,6 +68,9 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         <li class="nav-item">
                             <button class="nav-link" id="templates-tab" data-bs-toggle="tab" data-bs-target="#templates" type="button" role="tab"><i class="bi bi-file-earmark-word-fill me-1"></i> Audit Templates</button>
                         </li>
+                        <li class="nav-item">
+                            <button class="nav-link" id="performance-tab" data-bs-toggle="tab" data-bs-target="#performance" type="button" role="tab"><i class="bi bi-speedometer2 me-1"></i> Scan Performance</button>
+                        </li>
                     </ul>
                 </div>
                 <div class="card-body p-4">
@@ -80,6 +83,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                             require_once __DIR__ . '/tabs/schedule.php';
                             require_once __DIR__ . '/tabs/storage.php';
                             require_once __DIR__ . '/tabs/templates.php';
+                            require_once __DIR__ . '/tabs/performance.php';
                         ?>
                     </div>
                 </div>
