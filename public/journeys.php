@@ -93,7 +93,7 @@ include 'includes/header.php';
                             $violationRepo = new \App\ViolationRepository($db);
                             
                             $pageId = $pageRepo->getPageIdByUrl((int)$site_id, "JOURNEY:" . $j['id']);
-                            $pageRow = $pageId ? $pageRepo->getById($pageId) : null;
+                            $pageRow = $pageId ? $pageRepo->getPage($pageId) : null;
 
                             $score = '-';
                             $scoreClass = 'text-muted';

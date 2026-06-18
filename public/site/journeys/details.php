@@ -47,7 +47,7 @@ $stepCount = is_array($steps) ? count($steps) : 0;
 $pageRepo = new \App\PageRepository($db);
 $violationRepo = new \App\ViolationRepository($db);
 $pageId = $pageRepo->getPageIdByUrl((int)$site_id, "JOURNEY:$journeyId");
-$pageRow = $pageId ? $pageRepo->getById($pageId) : null;
+$pageRow = $pageId ? $pageRepo->getPage($pageId) : null;
 
 $issues = [];
 if ($pageRow) {

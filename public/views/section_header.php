@@ -103,6 +103,68 @@ $headerBtnStyle = $btnStyle ?? ($b['text'] === 'text-white' ? 'light' : 'dark');
 
 // Ensure site_id is available for site_header_buttons.php
 $site_id = (int)$site['id'];
+
+$pageScanInfoHtml = '';
+if (isset($page) && (!isset($isJourney) || !$isJourney)) {
+    $lastScanned = !empty($page['last_checked']) ? date('M d, Y H:i', strtotime($page['last_checked'])) : 'Never';
+    
+    // Check if queued
+    $isQueued = false;
+    $estTimeStr = '';
+    $globalIndex = 0;
+    
+    if (in_array($page['status'] ?? '', ['queued', 'new'])) {
+        $isQueued = true;
+        // Count how many pages are ahead in the queue
+        $queuedIdsStmt = $db->getPdo()->query("SELECT id FROM pages WHERE status IN ('queued', 'new') ORDER BY priority DESC, last_checked ASC, id ASC");
+        $queuedIds = $queuedIdsStmt->fetchAll(PDO::FETCH_COLUMN);
+        $queueIndex = array_search($page['id'], $queuedIds);
+        
+        if ($queueIndex !== false) {
+            $globalIndex = $queueIndex + 1;
+            
+            // Get average duration of successful scans
+            $avgDurationStmt = $db->getPdo()->query("SELECT AVG(duration_ms) FROM scan_history WHERE success = 1 AND duration_ms > 0");
+            $avgDurationMs = $avgDurationStmt->fetchColumn() ?: 30000; // default 30s
+            
+            // Get active workers count
+            $thresholdTime = date('Y-m-d H:i:s', strtotime('-30 seconds'));
+            $workersStmt = $db->getPdo()->prepare("SELECT COUNT(*) FROM workers WHERE role = 'scanner' AND last_heartbeat >= ?");
+            $workersStmt->execute([$thresholdTime]);
+            $activeWorkersCount = $workersStmt->fetchColumn() ?: 0;
+            
+            if ($activeWorkersCount > 0) {
+                $msFromNow = ($globalIndex / $activeWorkersCount) * $avgDurationMs;
+                $secondsFromNow = ceil($msFromNow / 1000);
+                
+                if ($secondsFromNow < 60) {
+                    $estTimeStr = "Ready in ~{$secondsFromNow}s";
+                } else {
+                    $mins = ceil($secondsFromNow / 60);
+                    $estTimeStr = "Ready in ~{$mins} min" . ($mins !== 1 ? 's' : '');
+                }
+            } else {
+                $estTimeStr = "Paused (No workers active)";
+            }
+        } else {
+            $estTimeStr = "Estimating...";
+        }
+    }
+    
+    // Build the status block HTML
+    $pageScanInfoHtml = '<div class="mt-2 extra-small opacity-90 d-flex flex-wrap gap-2 align-items-center" id="page-scan-badge-container">';
+    $pageScanInfoHtml .= '<span class="badge bg-white bg-opacity-25 text-white fw-normal">';
+    $pageScanInfoHtml .= '<i class="bi bi-clock-history me-1"></i>Last Scanned: ' . htmlspecialchars($lastScanned);
+    $pageScanInfoHtml .= '</span>';
+    
+    if ($isQueued) {
+        $pageScanInfoHtml .= '<span class="badge bg-warning text-dark fw-bold" id="page-queue-badge" title="Position: ' . $globalIndex . ' in queue">';
+        $pageScanInfoHtml .= '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" style="width: 0.7rem; height: 0.7rem;"></span>';
+        $pageScanInfoHtml .= 'Queued (' . htmlspecialchars($estTimeStr) . ')';
+        $pageScanInfoHtml .= '</span>';
+    }
+    $pageScanInfoHtml .= '</div>';
+}
 ?>
 
 <div class="row mb-4">
@@ -120,6 +182,7 @@ $site_id = (int)$site['id'];
                             <span class="badge bg-white bg-opacity-25 fw-normal <?= $b['text'] ?>">
                                 Target: WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?>
                             </span>
+                            <?= $pageScanInfoHtml ?>
                         </div>
                     </div>
                     

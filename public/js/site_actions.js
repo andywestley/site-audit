@@ -49,4 +49,56 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     });
+
+    const rescanBtns = document.querySelectorAll('.rescan-page-btn');
+    rescanBtns.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const pageId = this.getAttribute('data-page-id');
+            if (!pageId) {
+                if (typeof window.Logger !== 'undefined') window.Logger.error('Site Audit: No page_id found on rescan button.');
+                return;
+            }
+
+            this.disabled = true;
+            const originalText = this.innerHTML;
+            this.textContent = 'Queuing...';
+
+            fetch(`/api/scan_page.php?page_id=${pageId}`)
+            .then(async response => {
+                const isJson = response.headers.get('content-type')?.includes('application/json');
+                const data = isJson ? await response.json() : null;
+                
+                if (!response.ok) throw new Error(`API Error (${response.status})`);
+                
+                if (data && data.status === 'queued') {
+                    if (typeof window.showToast !== 'undefined') window.showToast('Page scan queued successfully!', 'success');
+                    
+                    // Update the UI header badge if it exists
+                    const badgeContainer = document.getElementById('page-scan-badge-container');
+                    if (badgeContainer) {
+                        badgeContainer.innerHTML = `
+                            <span class="badge bg-white bg-opacity-25 text-white fw-normal">
+                                <i class="bi bi-clock-history me-1"></i>Last Scanned: Just now
+                            </span>
+                            <span class="badge bg-warning text-dark fw-bold ms-2" id="page-queue-badge">
+                                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" style="width: 0.7rem; height: 0.7rem;"></span>
+                                Queued (Estimating...)
+                            </span>
+                        `;
+                    }
+                    
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    throw new Error((data && data.message) || 'Unknown server error');
+                }
+            })
+            .catch(error => {
+                if (typeof window.showToast !== 'undefined') window.showToast('Error queuing page scan: ' + error.message, 'danger');
+                this.disabled = false;
+                this.innerHTML = originalText;
+            });
+        });
+    });
 });

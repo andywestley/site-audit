@@ -19,8 +19,18 @@ $showActions = true;
 $actions = [
     ['label' => 'Settings', 'icon' => 'bi-gear', 'href' => "/site/$site_id/settings.php"],
     ['divider' => true],
-    ['label' => 'Request Manual Scan', 'icon' => 'bi-arrow-clockwise', 'class' => 'text-warning queue-scan-btn', 'data-site-id' => $site_id]
+    ['label' => 'Rescan whole site', 'icon' => 'bi-arrow-clockwise', 'class' => 'text-warning queue-scan-btn', 'data-site-id' => $site_id]
 ];
+
+if (isset($page_id) && (!isset($isJourney) || !$isJourney)) {
+    $actions[] = ['divider' => true];
+    $actions[] = [
+        'label' => 'Rescan this page',
+        'icon' => 'bi-arrow-repeat',
+        'class' => 'text-primary rescan-page-btn',
+        'data-page-id' => $page_id
+    ];
+}
 
 // Default Export Items
 $exports = [
@@ -77,6 +87,7 @@ if ($view === 'pages') {
                                 <?= isset($item['id']) ? 'id="' . $item['id'] . '"' : '' ?>
                                 <?= isset($item['target']) ? 'target="' . $item['target'] . '"' : '' ?>
                                 <?= isset($item['data-site-id']) ? 'data-site-id="' . $item['data-site-id'] . '"' : '' ?>
+                                <?= isset($item['data-page-id']) ? 'data-page-id="' . $item['data-page-id'] . '"' : '' ?>
                             >
                                 <?php if (isset($item['icon'])): ?><i class="bi <?= $item['icon'] ?> me-2"></i><?php endif; ?>
                                 <?= $item['label'] ?>

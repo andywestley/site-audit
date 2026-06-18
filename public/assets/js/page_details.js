@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + (data.error || 'Unknown error'), 'danger');
                 this.disabled = false;
-                this.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i> Request manual scan';
+                this.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i> Rescan page';
             }
         })
         .catch(err => {
