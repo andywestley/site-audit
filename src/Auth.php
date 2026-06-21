@@ -24,9 +24,9 @@ class Auth {
     public function __construct(Database $db) {
         $this->pdo = $db->getPdo();
         if (session_status() === PHP_SESSION_NONE) {
-            $sessionPath = __DIR__ . '/../db/sessions';
+            $sessionPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'site_audit_sessions';
             if (!is_dir($sessionPath)) {
-                @mkdir($sessionPath, 0755, true);
+                @mkdir($sessionPath, 0700, true);
             }
             if (is_writable($sessionPath)) {
                 session_save_path($sessionPath);
