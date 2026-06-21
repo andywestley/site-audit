@@ -21,7 +21,7 @@ $reportRepo = new ReportRepository($db);
 
 // 1. Queue Status & Counts
 $stats = $repo->getQueueStats();
-$queued = $stats['queued'];
+$queued = $stats['queued'] + $stats['new'];
 $processing = $stats['processing'];
 
 // 2. Currently Processing
@@ -66,7 +66,7 @@ echo json_encode([
     'queued_pagination' => [
         'current_page' => $qPage,
         'limit' => $qLimit,
-        'total_queued' => $queued + $stats['new'] 
+        'total_queued' => $queued 
     ],
     'crawler_status' => $crawlerStatus,
     'system_stats' => $systemStats
