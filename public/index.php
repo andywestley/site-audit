@@ -106,8 +106,8 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                          <!-- Header: Name & Score -->
                                          <div class="col-md-3 border-md-end border-bottom border-md-bottom-0 pb-3 pb-md-0 text-center text-md-start">
                                              <div class="d-flex align-items-center justify-content-center justify-content-md-start mb-2">
-                                                 <h5 class="mb-0 text-truncate" style="max-width: 90%;">
-                                                     <a href="/site/<?= $site['id'] ?>/" class="text-dark text-decoration-none fw-bold stretched-link">
+                                                 <h5 class="mb-0 fw-bold">
+                                                     <a href="/site/<?= $site['id'] ?>/" class="text-dark text-decoration-none stretched-link">
                                                          <?= htmlspecialchars($site['name']) ?>
                                                      </a>
                                                      <i class="bi bi-info-circle text-muted ms-1" 
@@ -163,7 +163,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                                      $ePages = $eng['stats']['total_pages'] ?? 0;
                                                      $eBadgeClass = $eScore >= 80 ? 'bg-success' : ($eScore >= 50 ? 'bg-warning' : 'bg-danger');
                                                  ?>
-                                                 <div class="col-6 col-md-4 col-lg-3">
+                                                 <div class="col-12 col-sm-6 col-lg-3">
                                                      <div class="p-2 border rounded bg-white h-100 shadow-none hover-shadow" style="transition: all 0.2s ease;">
                                                          <div class="d-flex align-items-center gap-2 mb-2">
                                                              <i class="bi <?= $eng['icon'] ?> <?= $eng['color'] ?>"></i>
