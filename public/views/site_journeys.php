@@ -55,7 +55,8 @@
                 </div>
             </div>
 
-            <div class="table-responsive">
+            <!-- Desktop Table View -->
+            <div class="table-responsive d-none d-md-block">
                 <table class="table table-hover mb-0">
                     <thead class="table-light">
                         <tr>
@@ -189,6 +190,117 @@
                         <?php endforeach; ?>
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Mobile Stacked Card View -->
+            <div class="d-md-none">
+                <div class="list-group list-group-flush">
+                    <?php foreach ($journeys as $j): 
+                        $steps = json_decode($j['steps'], true);
+                        $stepCount = (is_array($steps) ? count($steps) : 0) + 1;
+                        $runStats = $repo->getJourneyRunStats($site_id, $j['id']);
+
+                        $score = '-';
+                        $scoreBadgeClass = 'bg-light text-muted border';
+                        $scoreLabel = 'Pending';
+                        $c = ['A'=>0, 'AA'=>0, 'AAA'=>0, 'BP'=>0, '508'=>0, 'Review'=>0, 'Total'=>0];
+                        $lastScanned = 'Never';
+                        $hasData = false;
+                        $isQueued = false;
+
+                        if ($runStats) {
+                            $isQueued = ($runStats['status'] === 'queued');
+                            $isError = ($runStats['status'] === 'error');
+                            if (!$isQueued && !$isError && $runStats['last_checked']) {
+                                $hasData = true;
+                                $lastScanned = date('M j, Y H:i', strtotime($runStats['last_checked']));
+                                $score = $runStats['score'];
+                                $c = $runStats['counts'] ?? $c;
+                                $scoreBadgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger');
+                                $scoreLabel = $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical'));
+                            } elseif ($isQueued) {
+                                $lastScanned = 'Queued'; 
+                            } elseif ($isError) {
+                                $lastScanned = $runStats['last_checked'] ? date('M j, Y H:i', strtotime($runStats['last_checked'])) : 'Error';
+                            }
+                        }
+                    ?>
+                    <div class="list-group-item p-3">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <input type="checkbox" name="journey_ids[]" value="<?= $j['id'] ?>" class="form-check-input journey-checkbox flex-shrink-0">
+                                <a href="/site/<?= $site_id ?>/journeys/<?= $j['id'] ?>/" class="text-decoration-none fw-bold text-dark h6 mb-0">
+                                    <?= htmlspecialchars($j['name']) ?>
+                                </a>
+                            </div>
+                            <div class="dropdown">
+                                <button class="btn btn-light btn-sm dropdown-toggle border" type="button" data-bs-toggle="dropdown">
+                                    <i class="bi bi-three-dots"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 fs-6">
+                                    <li>
+                                        <button type="submit" name="queue_journey_id" value="<?= $j['id'] ?>" class="dropdown-item d-flex align-items-center gap-2 py-2">
+                                            <i class="bi bi-arrow-clockwise text-primary"></i>
+                                            <span>Rescan now</span>
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <a href="/edit_journey.php?site_id=<?= $site_id ?>&id=<?= $j['id'] ?>" class="dropdown-item d-flex align-items-center gap-2 py-2">
+                                            <i class="bi bi-pencil"></i>
+                                            <span>Edit journey</span>
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    <li>
+                                        <button type="submit" name="delete_journey_id" value="<?= $j['id'] ?>" class="dropdown-item d-flex align-items-center gap-2 py-2 text-danger" onclick="return confirm('Delete this journey?');">
+                                            <i class="bi bi-trash"></i>
+                                            <span>Delete journey</span>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <?php if (!empty($j['description'])): ?>
+                            <p class="text-muted small mb-2"><?= htmlspecialchars($j['description']) ?></p>
+                        <?php endif; ?>
+
+                        <div class="d-flex flex-wrap gap-1 align-items-center mb-3">
+                            <span class="badge bg-light text-dark border"><?= $stepCount ?> steps</span>
+                            <?php if ($isError): ?>
+                                 <a href="/monitor/job_latest.php?page_id=<?= $runStats['id'] ?>" class="badge bg-danger text-decoration-none">Failed</a>
+                            <?php elseif ($isQueued): ?>
+                                 <span class="badge bg-secondary"><i class="bi bi-hourglass-split"></i> Queued</span>
+                            <?php elseif ($hasData): ?>
+                                 <span class="badge <?= $scoreBadgeClass ?>"><?= $score ?> Score</span>
+                            <?php endif; ?>
+
+                            <?php if (!$isQueued && !empty($runStats['last_scan_duration'])): ?>
+                                <span class="badge bg-light text-dark border fw-normal">
+                                    <i class="bi bi-stopwatch me-1"></i><?= number_format($runStats['last_scan_duration'] / 1000, 2) ?>s
+                                </span>
+                            <?php endif; ?>
+                        </div>
+
+                        <?php if($hasData && !$isQueued): ?>
+                            <div class="mb-3">
+                                <div class="d-flex flex-wrap gap-1">
+                                    <?php if(($c['A']??0) > 0): ?><span class="badge bg-danger">WCAG A</span><?php endif; ?>
+                                    <?php if(($c['AA']??0) > 0): ?><span class="badge bg-warning text-dark">WCAG AA</span><?php endif; ?>
+                                    <?php if(($c['AAA']??0) > 0): ?><span class="badge bg-primary">WCAG AAA</span><?php endif; ?>
+                                    <?php if(($c['BP']??0) > 0): ?><span class="badge bg-success">Best Practice</span><?php endif; ?>
+                                    <?php if(($c['508']??0) > 0): ?><span class="badge bg-secondary">Section 508</span><?php endif; ?>
+                                    <?php if(($c['Review']??0) > 0): ?><span class="badge bg-warning text-dark border border-dark">Needs Review</span><?php endif; ?>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+
+                        <div class="text-muted small pt-2 border-top text-end">
+                            Last checked: <?= $isQueued ? 'Queued' : $lastScanned ?>
+                        </div>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
             </div>
         </form>
             </div>

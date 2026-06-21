@@ -204,7 +204,8 @@ require __DIR__ . '/../../views/section_header.php';
         <h5 class="mb-0">Brand Values Summary</h5>
     </div>
     <div class="card-body p-0">
-        <div class="table-responsive">
+        <!-- Desktop Table View -->
+        <div class="table-responsive d-none d-md-block">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
@@ -290,6 +291,69 @@ require __DIR__ . '/../../views/section_header.php';
                     <?php endforeach; ?>
                 </tbody>
             </table>
+        </div>
+
+        <!-- Mobile Stacked Card View -->
+        <div class="d-md-none">
+            <div class="list-group list-group-flush">
+                <?php foreach ($valueAggregates as $valName => $agg): 
+                    $score = $agg['avg_score'];
+                    $vClass = $score > 75 ? 'text-success' : ($score > 40 ? 'text-warning text-dark' : 'text-danger');
+                    $vBg = $score > 75 ? 'bg-success' : ($score > 40 ? 'bg-warning' : 'bg-danger');
+                    $valEntry = $dictionary[$valName] ?? null;
+                    $notes = is_array($valEntry) ? ($valEntry['notes'] ?? '') : '';
+                    $keywords = is_array($valEntry) ? ($valEntry['keywords'] ?? []) : [];
+                    $safeId = 'val-mobile-' . preg_replace('/[^a-z0-9]/', '-', strtolower($valName));
+                ?>
+                <div class="list-group-item p-3">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="d-flex align-items-center">
+                                <a href="/site/<?= $site_id ?>/values/<?= rawurlencode($valName) ?>/" class="text-decoration-none fw-bold text-dark me-2 h6 mb-0">
+                                    <?= htmlspecialchars($valName) ?>
+                                </a>
+                                <button class="btn btn-link btn-sm p-0 border-0 text-muted" type="button" data-bs-toggle="collapse" data-bs-target="#<?= $safeId ?>" aria-expanded="false" title="View Definition">
+                                    <i class="bi bi-info-circle"></i>
+                                </button>
+                            </div>
+                            <div class="collapse mt-2" id="<?= $safeId ?>">
+                                <div class="card card-body bg-light border-0 py-2 px-3 small">
+                                    <?php if ($notes): ?>
+                                        <div class="mb-1"><strong>Notes:</strong> <?= htmlspecialchars($notes) ?></div>
+                                    <?php endif; ?>
+                                    <div>
+                                        <strong>Dictionary Keywords:</strong> 
+                                        <span class="text-muted">
+                                            <?= !empty($keywords) ? htmlspecialchars(implode(', ', $keywords)) : 'None defined' ?>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <a href="/site/<?= $site_id ?>/values/<?= rawurlencode($valName) ?>/" class="btn btn-sm btn-outline-primary">
+                            View Detail
+                        </a>
+                    </div>
+
+                    <div class="d-flex align-items-center mb-3">
+                        <span class="fw-bold <?= $vClass ?> me-2" style="font-size: 0.9rem; min-width: 45px;"><?= $score ?>%</span>
+                        <div class="progress flex-grow-1" style="height: 6px;">
+                            <div class="progress-bar <?= $vBg ?>" style="width: <?= min($score, 100) ?>%"></div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center small text-muted pt-2 border-top">
+                        <div>
+                            <span class="fw-bold text-dark"><?= number_format($agg['count']) ?></span> pages matched
+                        </div>
+                        <div>
+                            Core: <span class="fw-bold text-dark me-2"><?= number_format($agg['total_occurrences_core']) ?></span>
+                            Exp: <span class="fw-bold text-info"><?= number_format($agg['total_occurrences_expanded']) ?></span>
+                        </div>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
         </div>
     </div>
 </div>

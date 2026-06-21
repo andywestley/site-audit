@@ -129,7 +129,8 @@ if (!($isAjax ?? false)): ?>
             <?php endif; ?>
         </div>
 
-        <div class="table-responsive">
+        <!-- Desktop Table View -->
+        <div class="table-responsive d-none d-md-block">
             <table class="table table-hover mb-0">
                 <thead class="table-light">
                     <tr>
@@ -261,6 +262,88 @@ if (!($isAjax ?? false)): ?>
                     <?php endif; ?>
                 </tbody>
             </table>
+        </div>
+
+        <!-- Mobile Stacked Card View -->
+        <div class="d-md-none border-top">
+            <?php if (count($pages) > 0): ?>
+                <div class="list-group list-group-flush">
+                    <?php foreach ($pages as $p): ?>
+                    <?php $isJourney = str_starts_with($p['url'], 'JOURNEY:'); ?>
+                    <div class="list-group-item p-3">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <?php if ($currentFilter === 'discovered'): ?>
+                                    <input type="checkbox" name="page_ids[]" value="<?= $p['id'] ?>" class="form-check-input page-select flex-shrink-0">
+                                <?php endif; ?>
+                                <a href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/" class="text-decoration-none fw-bold text-dark text-break" style="font-size: 0.95rem;">
+                                    <?php if ($isJourney): ?>
+                                        <i class="bi bi-diagram-3 me-1 text-info"></i>
+                                    <?php endif; ?>
+                                    <?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?>
+                                </a>
+                            </div>
+                            <div class="btn-group">
+                                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                                    Actions
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                    <li><a class="dropdown-item queue-high-priority" href="#" data-id="<?= $p['id'] ?>"><i class="bi bi-lightning-fill text-warning me-2"></i>Queue (High Priority)</a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" href="/site/<?= $site_id ?>/pages/<?= $p['id'] ?>/">View Full Report</a></li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-1 align-items-center mb-3">
+                            <span class="badge bg-light text-dark border" style="font-size: 0.75rem;">
+                                Total: <?= $p['distinct_issue_count'] ?? 0 ?> / <?= $p['issue_count'] ?? 0 ?>
+                            </span>
+                            <?php if ($p['count_static_unique'] ?? 0): ?>
+                                <span class="badge bg-danger" style="font-size: 0.75rem;">Static: <?= $p['count_static_unique'] ?>/<?= $p['count_static_instances'] ?></span>
+                            <?php endif; ?>
+                            <?php if ($p['count_journey_unique'] ?? 0): ?>
+                                <span class="badge bg-teal text-white" style="font-size: 0.75rem;">Journey: <?= $p['count_journey_unique'] ?>/<?= $p['count_journey_instances'] ?></span>
+                            <?php endif; ?>
+                            <?php if ($p['count_heuristic_unique'] ?? 0): ?>
+                                <span class="badge bg-warning text-dark" style="font-size: 0.75rem;">Heur: <?= $p['count_heuristic_unique'] ?>/<?= $p['count_heuristic_instances'] ?></span>
+                            <?php endif; ?>
+                            <?php if ($p['count_insights_unique'] ?? 0): ?>
+                                <span class="badge bg-dark" style="font-size: 0.75rem;">Insights: <?= $p['count_insights_unique'] ?>/<?= $p['count_insights_instances'] ?></span>
+                            <?php endif; ?>
+                            <?php if ($p['count_metadata_unique'] ?? 0): ?>
+                                <span class="badge bg-indigo text-white" style="font-size: 0.75rem;">Meta: <?= $p['count_metadata_unique'] ?>/<?= $p['count_metadata_instances'] ?></span>
+                            <?php endif; ?>
+                            <?php if ($p['count_content_unique'] ?? 0): ?>
+                                <span class="badge bg-purple text-white" style="font-size: 0.75rem;">Content: <?= $p['count_content_unique'] ?>/<?= $p['count_content_instances'] ?></span>
+                            <?php endif; ?>
+                            <?php 
+                                $vScore = $p['values_score'] ?? null;
+                                if ($vScore !== null): ?>
+                                    <span class="badge bg-pink text-white" style="font-size: 0.75rem;">Resonance: <?= $vScore ?>%</span>
+                                <?php endif; ?>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center small text-muted pt-2 border-top">
+                            <div>
+                                Last checked: <?= $p['last_checked'] ? date('M j, H:i', strtotime($p['last_checked'])) : 'Never' ?>
+                            </div>
+                            <div>
+                                <i class="bi bi-stopwatch"></i> <?= !empty($p['last_scan_duration']) ? number_format($p['last_scan_duration'] / 1000, 1) . 's' : '-' ?>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <div class="text-center py-4 text-muted p-3">
+                    <?php if ($currentFilter === 'discovered'): ?>
+                        No discovered pages waiting for approval.
+                    <?php else: ?>
+                        No pages found.
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
         </div>
     </form>
     

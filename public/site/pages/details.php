@@ -308,7 +308,8 @@ require __DIR__ . '/../../views/section_header.php';
         </div>
         <div class="card-body p-0">
              <?php if (count($groupedIssues) > 0): ?>
-                <table class="table table-hover mb-0">
+                <!-- Desktop Table View -->
+                <table class="table table-hover mb-0 d-none d-md-table">
                     <thead class="table-light small text-uppercase">
                         <tr>
                             <th>Issue</th>
@@ -392,7 +393,7 @@ require __DIR__ . '/../../views/section_header.php';
                                         
                                         $displayBadges[$label] = $badgeClass;
                                     endforeach; 
-
+ 
                                     $desiredOrder = ["WCAG A", "WCAG AA", "WCAG AAA", "Best Practice", "Section 508", "Needs Review"];
                                     foreach ($desiredOrder as $lbl) {
                                         if (isset($displayBadges[$lbl])) {
@@ -411,6 +412,93 @@ require __DIR__ . '/../../views/section_header.php';
                         <?php endforeach; ?>
                     </tbody>
                 </table>
+
+                <!-- Mobile Stacked Card View -->
+                <div class="d-md-none">
+                    <div class="list-group list-group-flush">
+                        <?php foreach ($groupedIssues as $group): ?>
+                            <?php
+                            $engine = 'static';
+                            if (str_starts_with($page['url'], 'JOURNEY:')) $engine = 'journey';
+                            elseif (str_starts_with($group['code'], 'BP.') || ($group['source_type'] ?? '') === 'insight' || ($group['source_type'] ?? '') === 'lighthouse') $engine = 'insights';
+                            elseif (($group['source_type'] ?? '') === 'heuristic') $engine = 'heuristic';
+                            elseif (($group['source_type'] ?? '') === 'metadata') $engine = 'metadata';
+                            elseif (($group['source_type'] ?? '') === 'content') $engine = 'content';
+                            
+                            $lensUrlMap = [
+                                'static' => 'static',
+                                'journey' => 'issues',
+                                'insights' => 'insights',
+                                'heuristic' => 'heuristics',
+                                'metadata' => 'metadata',
+                                'content' => 'content'
+                            ];
+                            $lensUrl = $lensUrlMap[$engine] ?? 'issues';
+                            ?>
+                            <div class="list-group-item p-3">
+                                <div class="mb-2">
+                                    <a href="/site/<?= $page['site_id'] ?>/<?= $lensUrl ?>/<?= urlencode($group['code']) ?>/<?= $page['id'] ?>/" class="text-decoration-none fw-bold text-dark d-block mb-1" style="font-size: 0.95rem; line-height: 1.4;">
+                                        <?= htmlspecialchars($group['message']) ?>
+                                    </a>
+                                    <small class="text-muted font-monospace"><?= htmlspecialchars($group['code']) ?></small>
+                                </div>
+
+                                <div class="d-flex flex-wrap gap-1 align-items-center mb-3">
+                                    <?php
+                                    $engineLabels = [
+                                        'static' => ['label' => 'Static accessibility', 'class' => 'bg-danger'],
+                                        'journey' => ['label' => 'Journey accessibility', 'class' => 'bg-teal'],
+                                        'heuristic' => ['label' => 'Heuristic accessibility', 'class' => 'bg-warning text-dark'],
+                                        'insights' => ['label' => 'Lighthouse insights', 'class' => 'bg-dark'],
+                                        'metadata' => ['label' => 'Metadata and social insights', 'class' => 'bg-indigo'],
+                                        'content' => ['label' => 'Content insights', 'class' => 'bg-purple']
+                                    ];
+                                    $l = $engineLabels[$engine];
+                                    echo "<span class='badge {$l['class']} me-1' style='font-size: 0.75rem;'>{$l['label']}</span>";
+                                    ?>
+
+                                    <?php
+                                    $tags = !empty($group['wcag']) ? explode(',', $group['wcag']) : [];
+                                    $displayTags = [];
+                                    $seen = [];
+                                    foreach ($tags as $t) {
+                                        $t = trim($t);
+                                        if (empty($t) || in_array($t, $seen)) continue;
+                                        $seen[] = $t;
+                                        $displayTags[] = $t;
+                                    }
+                                    if (!empty($displayTags)) {
+                                        $displayBadges = [];
+                                        foreach ($displayTags as $t) {
+                                            $label = $t;
+                                            $badgeClass = 'bg-secondary';
+                                            if (str_contains($t, 'wcag')) {
+                                                if (str_ends_with($t, 'aaa')) { $label = "WCAG AAA"; $badgeClass = 'bg-primary'; }
+                                                elseif (str_ends_with($t, 'aa')) { $label = "WCAG AA"; $badgeClass = 'bg-warning text-dark'; }
+                                                elseif (str_ends_with($t, 'a')) { $label = "WCAG A"; $badgeClass = 'bg-danger'; }
+                                                else continue;
+                                            } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
+                                            elseif ($t === 'section508') { $label = 'Section 508'; }
+                                            elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
+                                            $displayBadges[$label] = $badgeClass;
+                                        }
+                                        $desiredOrder = ["WCAG A", "WCAG AA", "WCAG AAA", "Best Practice", "Section 508", "Needs Review"];
+                                        foreach ($desiredOrder as $lbl) {
+                                            if (isset($displayBadges[$lbl])) {
+                                                echo "<span class=\"badge {$displayBadges[$lbl]} me-1\" style='font-size: 0.75rem;'>" . htmlspecialchars($lbl) . "</span>";
+                                            }
+                                        }
+                                    }
+                                    ?>
+                                </div>
+
+                                <div class="text-muted small pt-2 border-top text-end">
+                                    <span class="badge bg-danger rounded-pill px-2 py-1" style="font-size: 0.8rem;"><?= number_format($group['count']) ?> instances</span>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
 
             <?php else: ?>
                 <div class="text-center py-5">
