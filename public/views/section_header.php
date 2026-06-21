@@ -171,9 +171,9 @@ if (isset($page) && (!isset($isJourney) || !$isJourney)) {
     <div class="col-12">
         <div class="card border-0 shadow-sm <?= $b['bg'] ?> <?= $b['text'] ?>">
             <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-3">
                     <div class="d-flex align-items-center">
-                        <div class="bg-white bg-opacity-25 rounded-circle p-2 me-3">
+                        <div class="bg-white bg-opacity-25 rounded-circle p-2 me-3 flex-shrink-0">
                             <i class="bi <?= $b['icon'] ?> fs-3"></i>
                         </div>
                         <div>
@@ -198,13 +198,13 @@ if (isset($page) && (!isset($isJourney) || !$isJourney)) {
                     </div>
                 </div>
                 
-                <div class="d-flex justify-content-between align-items-end mt-2">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-end gap-3 mt-3">
                     <div>
                         <h2 class="h5 mb-1"><?= htmlspecialchars($headerTitle) ?></h2>
                         <p class="mb-0 opacity-75"><?= htmlspecialchars($headerDesc) ?></p>
                     </div>
                     <?php if (isset($bottomContent)): ?>
-                        <div class="ms-3">
+                        <div class="ms-0 ms-md-3">
                             <?= $bottomContent ?>
                         </div>
                     <?php endif; ?>

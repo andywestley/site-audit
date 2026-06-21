@@ -37,7 +37,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
             <div class="card border-0 shadow-sm bg-dark text-white">
                 <div class="card-body p-4">
                     <div class="d-flex align-items-center">
-                        <div class="bg-white bg-opacity-25 rounded-circle p-2 me-3">
+                        <div class="bg-white bg-opacity-25 rounded-circle p-2 me-3 flex-shrink-0">
                             <i class="bi bi-speedometer2 fs-3"></i>
                         </div>
                         <div>
