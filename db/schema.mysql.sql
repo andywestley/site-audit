@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS crawler_runs;
 DROP TABLE IF EXISTS export_jobs;
 DROP TABLE IF EXISTS scan_history;
 DROP TABLE IF EXISTS issues;
@@ -270,3 +271,19 @@ CREATE INDEX idx_stats_site_date ON site_stats_history(site_id, recorded_at);
 CREATE INDEX idx_issues_page_id ON issues(page_id);
 CREATE INDEX idx_issues_code ON issues(code);
 CREATE INDEX idx_issues_source_status ON issues(source_type, status);
+
+CREATE TABLE crawler_runs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    site_id INT NOT NULL,
+    status VARCHAR(50) DEFAULT 'running',
+    current_page TEXT,
+    pages_found INT DEFAULT 0,
+    error_message TEXT,
+    started_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    completed_at DATETIME,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE INDEX idx_crawler_runs_site_id ON crawler_runs(site_id);
+

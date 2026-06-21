@@ -21,6 +21,18 @@ class Crawler {
         const maxPages = options.maxPages || 100;
         const throttle = options.throttle || 2000;
 
+        let runId = null;
+        let db = null;
+        if (options.siteId) {
+            try {
+                db = require('../database');
+                await db.connect();
+                runId = await db.startCrawlerRun(options.siteId);
+            } catch (dbErr) {
+                logger.error(`Crawler failed to start DB run tracking: ${dbErr.message}`);
+            }
+        }
+
         // Parse Host for domain locking
         const startUrlObj = new URL(startUrl);
         const allowedHost = startUrlObj.hostname;
@@ -41,6 +53,7 @@ class Crawler {
 
         let browser = null;
         let isSharedBrowser = false;
+        let page = null;
 
         try {
             if (options.browser) {
@@ -66,7 +79,7 @@ class Crawler {
                 } catch (pErr) { }
             }
 
-            let page = await browser.newPage();
+            page = await browser.newPage();
             await page.setUserAgent('AccessibilityAnalyser/3.0 (Crawler)');
 
             let pagesCrawled = 0;
@@ -94,6 +107,12 @@ class Crawler {
                 }
 
                 logger.info(`Crawling: ${url}`);
+                if (runId && db) {
+                    try {
+                        await db.updateCrawlerRunProgress(runId, url, discoveredUrls.size);
+                    } catch (dbErr) {}
+                }
+
                 try {
                     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 });
                     discoveredUrls.add(url);
@@ -105,6 +124,9 @@ class Crawler {
                             .filter(href => href.startsWith('http'));
                     });
 
+                    logger.info(`Found ${links.length} links on: ${url}`);
+
+                    let queuedCount = 0;
                     links.forEach(link => {
                         try {
                             const linkUrl = new URL(link);
@@ -114,10 +136,15 @@ class Crawler {
                                 const cleanLink = link.split('#')[0]; // Remove fragment
                                 if (!discoveredUrls.has(cleanLink) && !queue.includes(cleanLink)) {
                                     queue.push(cleanLink);
+                                    queuedCount++;
                                 }
                             }
                         } catch (e) { }
                     });
+
+                    if (queuedCount > 0) {
+                        logger.info(`Queued ${queuedCount} new URLs for discovery.`);
+                    }
 
                     // Heartbeat callback prevents the worker from timing out during long crawls
                     if (options.heartbeatCallback) options.heartbeatCallback();
@@ -130,8 +157,19 @@ class Crawler {
                 }
             }
 
+            if (runId && db) {
+                try {
+                    await db.finishCrawlerRun(runId, 'completed', discoveredUrls.size);
+                } catch (dbErr) {}
+            }
+
         } catch (error) {
             logger.error(`Crawler Error: ${error.message}`);
+            if (runId && db) {
+                try {
+                    await db.finishCrawlerRun(runId, 'failed', discoveredUrls.size, error.message);
+                } catch (dbErr) {}
+            }
             throw error;
         } finally {
             if (page) {

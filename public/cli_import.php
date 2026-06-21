@@ -75,10 +75,14 @@ if (($site['discovery_mode'] ?? 'sitemap') === 'crawl') {
 
     // 1. Check Settings
     $configNode = $db->getSetting('node_binary_path');
-    // Bypass file_exists() due to open_basedir restrictions on some hosts (like Plesk)
-    // We trust the provided path or verifying via exec would be better, but simple trust is robust here.
     if ($configNode && strlen($configNode) > 1) {
-        $nodeBin = $configNode;
+        $isWin = (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN');
+        $isLinuxPath = str_starts_with($configNode, '/');
+        if ($isWin && $isLinuxPath) {
+            $nodeBin = 'node';
+        } else {
+            $nodeBin = $configNode;
+        }
         echo " Using Configured Node: $nodeBin\n";
     } elseif (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
         // 2. Auto-detect logic via shell commands (bypassing open_basedir)

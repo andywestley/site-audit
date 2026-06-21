@@ -122,6 +122,7 @@ class Scheduler {
                             maxPages: maxPages,
                             throttle: throttle,
                             browser: browser,
+                            siteId: site.id,
                             heartbeatCallback: () => db.updateHeartbeat()
                         });
 

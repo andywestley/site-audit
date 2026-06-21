@@ -85,6 +85,7 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
                                 <li><hr class="dropdown-divider"></li>
                                 <li><h6 class="dropdown-header">Monitoring</h6></li>
                                 <li><a class="dropdown-item" href="/monitor/exports.php"><i class="bi bi-speedometer2 me-2"></i>Global Export Monitor</a></li>
+                                <li><a class="dropdown-item" href="/monitor/crawler.php"><i class="bi bi-robot me-2"></i>Global Crawler Monitor</a></li>
                             </ul>
                         </li>
                         <li class="nav-item dropdown">
@@ -102,6 +103,7 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                             <li><a class="dropdown-item" href="/monitor/index.php"><i class="bi bi-speedometer2 me-2"></i>Scan queue monitor</a></li>
                             <li><a class="dropdown-item" href="/monitor/exports.php"><i class="bi bi-file-earmark-pdf me-2"></i>Export Monitor</a></li>
+                            <li><a class="dropdown-item" href="/monitor/crawler.php"><i class="bi bi-robot me-2"></i>Crawler Monitor</a></li>
                             <li><a class="dropdown-item" href="/admin/remediation/index.php"><i class="bi bi-journal-medical me-2"></i>Remediation Dictionary</a></li>
                             <li><a class="dropdown-item" href="/admin/index.php"><i class="bi bi-shield-lock me-2"></i>Admin Area</a></li>
                         </ul>

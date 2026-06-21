@@ -242,6 +242,19 @@ CREATE TABLE export_jobs (
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
 );
 
+CREATE TABLE crawler_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    site_id INTEGER NOT NULL,
+    status TEXT DEFAULT 'running',
+    current_page TEXT,
+    pages_found INTEGER DEFAULT 0,
+    error_message TEXT,
+    started_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    completed_at DATETIME,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+);
+
 CREATE INDEX idx_journeys_site_id ON user_journeys(site_id);
 CREATE INDEX idx_remediation_match_hash ON remediation_rules(match_hash);
 CREATE INDEX idx_pages_priority_status ON pages(priority, status);
@@ -255,3 +268,5 @@ CREATE UNIQUE INDEX idx_pages_site_url ON pages (site_id, url);
 CREATE INDEX idx_issues_page_id ON issues(page_id);
 CREATE INDEX idx_issues_code ON issues(code);
 CREATE INDEX idx_issues_source_status ON issues(source_type, status);
+CREATE INDEX idx_crawler_runs_site_id ON crawler_runs(site_id);
+

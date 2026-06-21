@@ -817,6 +817,37 @@ class Database {
             throw err;
         }
     }
+
+    async startCrawlerRun(siteId) {
+        const sql = `INSERT INTO crawler_runs (site_id, status, started_at, updated_at) VALUES (?, 'running', datetime('now'), datetime('now'))`;
+        try {
+            const info = this.db.prepare(sql).run(siteId);
+            return info.lastInsertRowid;
+        } catch (err) {
+            logger.error(`startCrawlerRun Error: ${err.message}`);
+            throw err;
+        }
+    }
+
+    async updateCrawlerRunProgress(runId, currentPage, pagesFound) {
+        const sql = `UPDATE crawler_runs SET current_page = ?, pages_found = ?, updated_at = datetime('now') WHERE id = ?`;
+        try {
+            this.db.prepare(sql).run(currentPage, pagesFound, runId);
+        } catch (err) {
+            logger.error(`updateCrawlerRunProgress Error: ${err.message}`);
+            throw err;
+        }
+    }
+
+    async finishCrawlerRun(runId, status, pagesFound, errorMessage = null) {
+        const sql = `UPDATE crawler_runs SET status = ?, pages_found = ?, error_message = ?, completed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`;
+        try {
+            this.db.prepare(sql).run(status, pagesFound, errorMessage, runId);
+        } catch (err) {
+            logger.error(`finishCrawlerRun Error: ${err.message}`);
+            throw err;
+        }
+    }
 }
 
 module.exports = Database;

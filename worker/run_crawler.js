@@ -46,7 +46,8 @@ if (!siteId) {
 
         const discoveredUrls = await scanner.crawl(site.base_url, {
             maxPages: maxPages,
-            throttle: throttle
+            throttle: throttle,
+            siteId: site.id
         });
 
         if (discoveredUrls.length > 0) {

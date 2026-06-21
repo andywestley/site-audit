@@ -57,8 +57,24 @@ class SitemapParser {
         ];
         $context = stream_context_create($options);
         $content = @file_get_contents($url, false, $context);
+        
+        $useFallback = false;
         if ($content === false) {
-            throw new Exception("Could not fetch sitemap from URL: " . $url);
+            $useFallback = true;
+        } else {
+            $trimmed = ltrim($content);
+            if (!str_starts_with($trimmed, '<?xml') && !str_starts_with($trimmed, '<urlset') && !str_starts_with($trimmed, '<sitemapindex')) {
+                $useFallback = true;
+            }
+        }
+
+        if ($useFallback) {
+            $fallbackContent = $this->fetchViaPuppeteer($url);
+            if ($fallbackContent !== null) {
+                $content = $fallbackContent;
+            } elseif ($content === false) {
+                throw new Exception("Could not fetch sitemap from URL (standard & fallback failed): " . $url);
+            }
         }
 
         // Suppress XML errors
@@ -95,6 +111,49 @@ class SitemapParser {
         }
 
         return array_unique($urls);
+    }
+
+    private function fetchViaPuppeteer($url) {
+        $nodeScript = __DIR__ . '/../worker/fetch_sitemap.js';
+        if (!file_exists($nodeScript)) {
+            return null;
+        }
+
+        $nodeBin = 'node';
+        if ($this->db) {
+            // Read setting from db
+            try {
+                $stmt = $this->db->getPdo()->prepare("SELECT value FROM settings WHERE `key` = 'node_binary_path'");
+                $stmt->execute();
+                $configNode = $stmt->fetchColumn();
+                if ($configNode && strlen($configNode) > 1) {
+                    $isWin = (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN');
+                    $isLinuxPath = str_starts_with($configNode, '/');
+                    
+                    if ($isWin && $isLinuxPath) {
+                        // Local Windows dev, fallback to 'node'
+                        $nodeBin = 'node';
+                    } else {
+                        $nodeBin = $configNode;
+                    }
+                }
+            } catch (\Exception $e) {
+                // Ignore db issues
+            }
+        }
+
+        // Normalize path separators to avoid issues on Windows
+        $nodeScript = str_replace('\\', '/', realpath($nodeScript));
+
+        $escapedUrl = escapeshellarg($url);
+        $cmd = "\"$nodeBin\" \"$nodeScript\" $escapedUrl";
+        
+        $output = @shell_exec($cmd);
+        if ($output === null || $output === false || strlen(trim($output)) === 0) {
+            return null;
+        }
+        
+        return $output;
     }
 
     public function isExcluded($url) {
