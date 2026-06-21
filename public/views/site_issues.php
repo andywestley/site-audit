@@ -86,7 +86,8 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
     $uniqueIssuesCount = count($siteIssues);
     $totalInstancesCount = array_sum(array_column($siteIssues, 'total_count'));
     ?>
-    <table class="table table-hover mb-0">
+    <!-- Desktop Table View -->
+    <table class="table table-hover mb-0 d-none d-md-table">
         <thead class="table-light">
             <tr>
                 <th style="width: 35%">
@@ -137,7 +138,6 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                                 <?= htmlspecialchars($issue['message']) ?>
                             </a>
                         </div>
-                        <!-- Code hidden as per user request -->
                     </td>
                     <?php if (!($hideCategory ?? false)): ?>
                     <td>
@@ -236,4 +236,102 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
             <?php endif; ?>
         </tbody>
     </table>
+
+    <!-- Mobile Stacked Card View -->
+    <div class="d-md-none">
+        <?php if (count($siteIssues) > 0): ?>
+            <div class="list-group list-group-flush">
+                <?php foreach ($siteIssues as $issue): ?>
+                    <?php 
+                        $baseUrl = "/site/{$site['id']}";
+                        $detailUrl = "{$baseUrl}/issues/" . urlencode($issue['code']) . "/";
+                        if (isset($view) && $view !== 'issues') {
+                            $detailUrl = "{$baseUrl}/{$view}/" . urlencode($issue['code']) . "/";
+                        }
+                    ?>
+                    <div class="list-group-item p-3">
+                        <div class="mb-2">
+                            <a href="<?= $detailUrl ?>" class="text-decoration-none text-dark fw-bold d-block mb-2" style="font-size: 0.95rem; line-height: 1.4;">
+                                <?= htmlspecialchars($issue['message']) ?>
+                            </a>
+                        </div>
+                        
+                        <div class="d-flex flex-wrap gap-1 align-items-center mb-3">
+                            <?php if (!($hideCategory ?? false)): ?>
+                                <?php
+                                $rawTags = explode(',', $issue['wcag_criteria']);
+                                $uniqueTags = array_unique(array_map('trim', $rawTags));
+                                $displayBadges = [];
+                                foreach ($uniqueTags as $t) {
+                                    if (empty($t)) continue;
+                                    $label = $t;
+                                    $badgeClass = 'bg-secondary';
+                                    if (str_contains($t, 'wcag')) {
+                                        if (str_ends_with($t, 'aaa')) { $label = "WCAG AAA"; $badgeClass = 'bg-primary'; }
+                                        elseif (str_ends_with($t, 'aa')) { $label = "WCAG AA"; $badgeClass = 'bg-warning text-dark'; }
+                                        elseif (str_ends_with($t, 'a')) { $label = "WCAG A"; $badgeClass = 'bg-danger'; }
+                                        else continue;
+                                    } elseif ($t === 'best-practice') { 
+                                        $label = 'Best Practices'; $badgeClass = 'bg-success';
+                                    } elseif ($t === 'brand-value') { 
+                                        $label = 'Brand Values'; $badgeClass = 'bg-purple';
+                                    }
+                                    elseif ($t === 'Performance') { $label = 'Performance'; $badgeClass = 'bg-info text-dark'; }
+                                    elseif ($t === 'Best Practices') { $label = 'Best Practices'; $badgeClass = 'bg-success'; }
+                                    elseif ($t === 'SEO') { $label = 'SEO'; $badgeClass = 'bg-primary'; }
+                                    elseif ($t === 'section508') { $label = 'Section 508'; }
+                                    elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
+                                    elseif ($t === 'visual-stability') { $label = 'Visual Stability'; $badgeClass = 'bg-info text-dark'; }
+                                    elseif ($t === 'interaction-dynamics') { $label = 'Interaction Problem'; $badgeClass = 'bg-info text-dark'; }
+                                    elseif ($t === 'journey-error' || $t === 'journey-errority') { $label = 'Journey Error'; $badgeClass = 'bg-danger'; }
+                                    
+                                    $displayBadges[$label] = $badgeClass;
+                                }
+                                $desiredOrder = ["Performance", "Brand Values", "Best Practices", "SEO", "WCAG A", "WCAG AA", "WCAG AAA", "Section 508", "Needs Review", "Visual Stability", "Interaction Problem", "Journey Error"];
+                                foreach ($desiredOrder as $lbl) {
+                                    if (isset($displayBadges[$lbl])) {
+                                        echo "<span class=\"badge {$displayBadges[$lbl]} me-1\" style=\"font-size: 0.75rem;\">" . htmlspecialchars($lbl) . "</span>";
+                                    }
+                                }
+                                ?>
+                            <?php endif; ?>
+
+                            <?php if (!($hideEngine ?? false)): ?>
+                                <?php
+                                $engines = explode(',', $issue['source_engines'] ?? '');
+                                sort($engines);
+                                foreach ($engines as $engine) {
+                                    $engine = trim($engine);
+                                    if (!$engine) continue;
+                                    $lensLabels = [
+                                        'static' => ['label' => 'Static accessibility', 'class' => 'bg-danger'],
+                                        'journey' => ['label' => 'Journey accessibility', 'class' => 'bg-info text-dark'],
+                                        'heuristic' => ['label' => 'Heuristic accessibility', 'class' => 'bg-warning text-dark'],
+                                        'insights' => ['label' => 'Lighthouse insights', 'class' => 'bg-dark'],
+                                        'metadata' => ['label' => 'Metadata and social insights', 'class' => 'bg-purple'],
+                                        'content' => ['label' => 'Content insights', 'class' => 'bg-primary'],
+                                        'values' => ['label' => 'Brand values analysis', 'class' => 'bg-purple']
+                                    ];
+                                    $l = $lensLabels[$engine] ?? ['label' => ucfirst($engine), 'class' => 'bg-secondary'];
+                                    echo "<span class='badge {$l['class']} me-1' style=\"font-size: 0.75rem;\">{$l['label']}</span>";
+                                }
+                                ?>
+                            <?php endif; ?>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center small text-muted pt-2 border-top">
+                            <div>
+                                <span class="fw-bold text-dark" style="font-size: 0.85rem;"><?= number_format($issue['page_count']) ?></span> pages <span class="opacity-75">(avg)</span>
+                            </div>
+                            <div>
+                                <span class="badge bg-danger rounded-pill px-2 py-1" style="font-size: 0.8rem;"><?= number_format($issue['total_count']) ?> instances</span>
+                            </div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php else: ?>
+            <div class="text-center py-5 text-success">No issues found! Great job.</div>
+        <?php endif; ?>
+    </div>
 </div>
