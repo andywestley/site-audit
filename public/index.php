@@ -103,102 +103,102 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             <div class="card shadow-sm border-0 mb-3">
                                 <div class="card-body p-4">
                                     <div class="row g-4 align-items-center">
-                                        <!-- Header: Name & Score -->
-                                        <div class="col-md-3 border-end text-center text-md-start">
-                                            <div class="d-flex align-items-center justify-content-between mb-2">
-                                                <h5 class="mb-0 text-truncate" style="max-width: 90%;">
-                                                    <a href="/site/<?= $site['id'] ?>/" class="text-dark text-decoration-none fw-bold stretched-link">
-                                                        <?= htmlspecialchars($site['name']) ?>
-                                                    </a>
-                                                    <i class="bi bi-info-circle text-muted ms-1" 
-                                                       style="font-size: 0.7em; position: relative; z-index: 5;" 
-                                                       data-bs-toggle="tooltip" 
-                                                       title="<?= htmlspecialchars($site['base_url']) ?>"></i>
-                                                    <?php if (isset($site['enabled']) && !$site['enabled']): ?>
-                                                        <span class="badge bg-secondary ms-1" style="font-size: 0.5em; vertical-align: text-top;">Disabled</span>
-                                                    <?php endif; ?>
-                                                </h5>
-                                            </div>
-                                            
-                                            <div class="mb-3">
-                                                <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-3">
-                                                    <?php if($totalPages > 0 || ($jSnap['total_pages'] ?? 0) > 0): ?>
-                                                        <div class="display-5 fw-bold <?= $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger') ?>"
-                                                              data-bs-toggle="tooltip" 
-                                                              data-bs-html="true"
-                                                              title="Unified Health Score">
-                                                            <?= $score ?>
-                                                        </div>
-                                                        <div>
-                                                            <span class="badge rounded-pill <?= $badgeClass ?> d-block mb-1">
-                                                                <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
-                                                            </span>
-                                                            <div class="text-muted small"><?= $scoreLabel ?></div>
-                                                            <?php if ($wcag3Data['bronze_eligible']): ?>
-                                                                <span class="badge rounded-pill mt-1" style="background-color: #cd7f32; font-size: 0.6em;" 
-                                                                      data-bs-toggle="tooltip" title="Experimental WCAG 3.0 Bronze Eligible">
-                                                                    <i class="bi bi-award-fill me-1"></i>WCAG 3 Bronze
-                                                                </span>
-                                                            <?php endif; ?>
-                                                        </div>
-                                                    <?php else: ?>
-                                                        <span class="badge bg-light text-muted border">Pending Scan</span>
-                                                    <?php endif; ?>
-                                                </div>
-                                            </div>
-
-                                            <div class="text-muted small mt-1">
-                                                <strong><?= number_format($totalPages) ?></strong> Pages Scanned<br>
-                                                Updated: <?= $lastScan ? date('M d, H:i', strtotime($lastScan)) : 'Never' ?>
-                                            </div>
-                                        </div>
-
-                                        <!-- Body: Engines Grid -->
-                                        <div class="col-md-9">
-                                            <div class="row g-2">
-                                                <?php foreach ($engines as $eng): 
-                                                    $eScore = $eng['stats']['score'] ?? 0;
-                                                    $eUnique = array_sum($eng['stats']['unique_counts'] ?? []);
-                                                    $eTotal = array_sum($eng['stats']['counts'] ?? []);
-                                                    $ePages = $eng['stats']['total_pages'] ?? 0;
-                                                    $eBadgeClass = $eScore >= 80 ? 'bg-success' : ($eScore >= 50 ? 'bg-warning' : 'bg-danger');
-                                                ?>
-                                                <div class="col-md-3">
-                                                    <div class="p-2 border rounded bg-white h-100 shadow-none hover-shadow" style="transition: all 0.2s ease;">
-                                                        <div class="d-flex align-items-center gap-2 mb-2">
-                                                            <i class="bi <?= $eng['icon'] ?> <?= $eng['color'] ?>"></i>
-                                                            <div class="small fw-bold text-truncate" title="<?= $eng['label'] ?>"><?= $eng['label'] ?></div>
-                                                        </div>
-                                                        <div class="d-flex justify-content-between align-items-center">
-                                                            <?php 
-                                                            $hasData = ($eng['type'] === 'values') ? (($eng['stats']['total_values'] ?? 0) > 0) : (($eng['stats']['total_pages'] ?? 0) > 0);
-                                                            if ($hasData): 
-                                                                $scoreValue = $eng['stats']['score'] ?? 0;
-                                                                $uVal = ($eng['type'] === 'values') ? ($eng['stats']['total_matches'] ?? 0) : array_sum($eng['stats']['unique_counts'] ?? []);
-                                                                $iVal = ($eng['type'] === 'values') ? ($eng['stats']['total_occurrences'] ?? 0) : array_sum($eng['stats']['counts'] ?? []);
-                                                            ?>
-                                                                <div class="h5 mb-0 fw-bold <?= $scoreValue >= 80 ? 'text-success' : ($scoreValue >= 50 ? 'text-warning' : 'text-danger') ?>">
-                                                                    <?= $scoreValue ?>
-                                                                </div>
-                                                                <div class="d-flex gap-2">
-                                                                    <div class="text-center" style="min-width: 45px;">
-                                                                        <div class="fw-bold small"><?= $uVal ?></div>
-                                                                        <div class="text-muted" style="font-size: 0.65rem; text-transform: uppercase;"><?= $eng['type'] === 'values' ? 'Match' : 'Uniq' ?></div>
-                                                                    </div>
-                                                                    <div class="text-center border-start ps-2" style="min-width: 45px;">
-                                                                        <div class="fw-bold small"><?= $iVal ?></div>
-                                                                        <div class="text-muted" style="font-size: 0.65rem; text-transform: uppercase;">Inst</div>
-                                                                    </div>
-                                                                </div>
-                                                            <?php else: ?>
-                                                                <div class="text-muted small py-1">No data</div>
-                                                            <?php endif; ?>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <?php endforeach; ?>
-                                            </div>
-                                        </div>
+                                         <!-- Header: Name & Score -->
+                                         <div class="col-md-3 border-md-end border-bottom border-md-bottom-0 pb-3 pb-md-0 text-center text-md-start">
+                                             <div class="d-flex align-items-center justify-content-center justify-content-md-start mb-2">
+                                                 <h5 class="mb-0 text-truncate" style="max-width: 90%;">
+                                                     <a href="/site/<?= $site['id'] ?>/" class="text-dark text-decoration-none fw-bold stretched-link">
+                                                         <?= htmlspecialchars($site['name']) ?>
+                                                     </a>
+                                                     <i class="bi bi-info-circle text-muted ms-1" 
+                                                        style="font-size: 0.7em; position: relative; z-index: 5;" 
+                                                        data-bs-toggle="tooltip" 
+                                                        title="<?= htmlspecialchars($site['base_url']) ?>"></i>
+                                                     <?php if (isset($site['enabled']) && !$site['enabled']): ?>
+                                                         <span class="badge bg-secondary ms-1" style="font-size: 0.5em; vertical-align: text-top;">Disabled</span>
+                                                     <?php endif; ?>
+                                                 </h5>
+                                             </div>
+                                             
+                                             <div class="mb-3">
+                                                 <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-3">
+                                                     <?php if($totalPages > 0 || ($jSnap['total_pages'] ?? 0) > 0): ?>
+                                                         <div class="display-5 fw-bold <?= $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger') ?>"
+                                                               data-bs-toggle="tooltip" 
+                                                               data-bs-html="true"
+                                                               title="Unified Health Score">
+                                                             <?= $score ?>
+                                                         </div>
+                                                         <div>
+                                                             <span class="badge rounded-pill <?= $badgeClass ?> d-block mb-1">
+                                                                 <?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?>
+                                                             </span>
+                                                             <div class="text-muted small"><?= $scoreLabel ?></div>
+                                                             <?php if ($wcag3Data['bronze_eligible']): ?>
+                                                                 <span class="badge rounded-pill mt-1" style="background-color: #cd7f32; font-size: 0.6em;" 
+                                                                       data-bs-toggle="tooltip" title="Experimental WCAG 3.0 Bronze Eligible">
+                                                                     <i class="bi bi-award-fill me-1"></i>WCAG 3 Bronze
+                                                                 </span>
+                                                             <?php endif; ?>
+                                                         </div>
+                                                     <?php else: ?>
+                                                         <span class="badge bg-light text-muted border">Pending Scan</span>
+                                                     <?php endif; ?>
+                                                 </div>
+                                             </div>
+ 
+                                             <div class="text-muted small mt-1">
+                                                 <strong><?= number_format($totalPages) ?></strong> Pages Scanned<br>
+                                                 Updated: <?= $lastScan ? date('M d, H:i', strtotime($lastScan)) : 'Never' ?>
+                                             </div>
+                                         </div>
+ 
+                                         <!-- Body: Engines Grid -->
+                                         <div class="col-md-9">
+                                             <div class="row g-2">
+                                                 <?php foreach ($engines as $eng): 
+                                                     $eScore = $eng['stats']['score'] ?? 0;
+                                                     $eUnique = array_sum($eng['stats']['unique_counts'] ?? []);
+                                                     $eTotal = array_sum($eng['stats']['counts'] ?? []);
+                                                     $ePages = $eng['stats']['total_pages'] ?? 0;
+                                                     $eBadgeClass = $eScore >= 80 ? 'bg-success' : ($eScore >= 50 ? 'bg-warning' : 'bg-danger');
+                                                 ?>
+                                                 <div class="col-6 col-md-4 col-lg-3">
+                                                     <div class="p-2 border rounded bg-white h-100 shadow-none hover-shadow" style="transition: all 0.2s ease;">
+                                                         <div class="d-flex align-items-center gap-2 mb-2">
+                                                             <i class="bi <?= $eng['icon'] ?> <?= $eng['color'] ?>"></i>
+                                                             <div class="small fw-bold text-truncate" title="<?= $eng['label'] ?>"><?= $eng['label'] ?></div>
+                                                         </div>
+                                                         <div class="d-flex justify-content-between align-items-center">
+                                                             <?php 
+                                                             $hasData = ($eng['type'] === 'values') ? (($eng['stats']['total_values'] ?? 0) > 0) : (($eng['stats']['total_pages'] ?? 0) > 0);
+                                                             if ($hasData): 
+                                                                 $scoreValue = $eng['stats']['score'] ?? 0;
+                                                                 $uVal = ($eng['type'] === 'values') ? ($eng['stats']['total_matches'] ?? 0) : array_sum($eng['stats']['unique_counts'] ?? []);
+                                                                 $iVal = ($eng['type'] === 'values') ? ($eng['stats']['total_occurrences'] ?? 0) : array_sum($eng['stats']['counts'] ?? []);
+                                                             ?>
+                                                                 <div class="h5 mb-0 fw-bold <?= $scoreValue >= 80 ? 'text-success' : ($scoreValue >= 50 ? 'text-warning' : 'text-danger') ?>">
+                                                                     <?= $scoreValue ?>
+                                                                 </div>
+                                                                 <div class="d-flex gap-2">
+                                                                     <div class="text-center" style="min-width: 45px;">
+                                                                         <div class="fw-bold small"><?= $uVal ?></div>
+                                                                         <div class="text-muted" style="font-size: 0.65rem; text-transform: uppercase;"><?= $eng['type'] === 'values' ? 'Match' : 'Uniq' ?></div>
+                                                                     </div>
+                                                                     <div class="text-center border-start ps-2" style="min-width: 45px;">
+                                                                         <div class="fw-bold small"><?= $iVal ?></div>
+                                                                         <div class="text-muted" style="font-size: 0.65rem; text-transform: uppercase;">Inst</div>
+                                                                     </div>
+                                                                 </div>
+                                                             <?php else: ?>
+                                                                 <div class="text-muted small py-1">No data</div>
+                                                             <?php endif; ?>
+                                                         </div>
+                                                     </div>
+                                                 </div>
+                                                 <?php endforeach; ?>
+                                             </div>
+                                         </div>
                                     </div>
                                 </div>
                             </div>
