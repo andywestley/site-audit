@@ -171,9 +171,9 @@ class NeurodivergenceHeuristics {
                 });
 
                 // 8. Rapid Flashing Content (COG.RAPID_FLASHING)
-                try {
-                    for (let i = 0; i < document.styleSheets.length; i++) {
-                        const sheet = document.styleSheets[i];
+                for (let i = 0; i < document.styleSheets.length; i++) {
+                    const sheet = document.styleSheets[i];
+                    try {
                         const rules = sheet.cssRules || sheet.rules;
                         if (!rules) continue;
                         for (let j = 0; j < rules.length; j++) {
@@ -197,9 +197,9 @@ class NeurodivergenceHeuristics {
                                 }
                             }
                         }
+                    } catch (e) {
+                        // Ignore CORS stylesheet errors
                     }
-                } catch (e) {
-                    // Ignore CORS stylesheet errors
                 }
 
                 return candidates;
