@@ -66,6 +66,10 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 $cSnap = $repo->getLiveContentSnapshot($site['id']);
                                 $vSnap = $repo->getLiveValuesSnapshot($site['id']);
                                 
+                                $includeNeuroGlobal = $repo->getGlobalSetting('include_neurodivergence_checks') ?? 1;
+                                $eNeuro = $includeNeuroGlobal == 1;
+                                $nSnap = $eNeuro ? $repo->getLiveNeurodivergenceSnapshot($site['id']) : [];
+                                
                                 // Calculate Scores for each
                                 $sStats = $repo->calculateScore($sSnap);
                                 $hStats = $repo->calculateScore($hSnap);
@@ -74,9 +78,10 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 $mStats = $repo->calculateScore($mSnap);
                                 $cStats = $repo->calculateScore($cSnap);
                                 $vStats = $repo->scoringService->calculateValuesScore($vSnap);
+                                $nStats = $eNeuro ? $repo->calculateScore($nSnap) : [];
                                 
                                 // Unified Score
-                                $uStats = $repo->calculateUnifiedScore($sStats, $hStats, $jStats, $mStats, $cStats, $iStats);
+                                $uStats = $repo->calculateUnifiedScore($sStats, $hStats, $jStats, $mStats, $cStats, $iStats, $vStats, $nStats);
                                 
                                 // WCAG 3.0 Preview
                                 $wcag3Data = $repo->scoringService->calculateWcag3Preview($sSnap);
@@ -97,6 +102,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                     ['label' => 'Lighthouse insights', 'stats' => $iStats, 'color' => 'text-orange', 'icon' => 'bi-lightning-fill', 'type' => 'other'],
                                     ['label' => 'Metadata insights', 'stats' => $mStats, 'color' => 'text-teal', 'icon' => 'bi-share-fill', 'type' => 'other'],
                                     ['label' => 'Content insights', 'stats' => $cStats, 'color' => 'text-success', 'icon' => 'bi-chat-left-text-fill', 'type' => 'other'],
+                                    ['label' => 'Neurodivergent', 'stats' => $nStats, 'color' => 'text-info', 'icon' => 'bi-brain', 'type' => 'wcag'],
                                     ['label' => 'Brand resonance', 'stats' => $vStats, 'color' => 'text-danger', 'icon' => 'bi-heart-fill', 'type' => 'values']
                                 ];
                             ?>
