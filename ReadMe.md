@@ -1,6 +1,6 @@
 # Site Audit
 
-**Comprehensive accessibility, powered by four distinct engines.**
+**Comprehensive accessibility, powered by eight distinct engines.**
 
 A hybrid PHP/Node.js self-hosted tool to monitor website accessibility compliance. It uses **Axe-core** (industry standard) for high-accuracy auditing and a lightweight PHP frontend for reporting and management.
 
@@ -39,14 +39,15 @@ The Node.js worker processing the queue features a modular, separation-of-concer
 *   **Heuristics Engine**: Pluggable modules (`InteractionHeuristics`) that passively monitor the page for complex dynamic issues like focus loss, ghost states, and layout shifts during interactions.
 *   **Content Complexity Engine**: An advanced NLP pipeline powered by `retext` and `Puppeteer` to evaluate readability, cognitive accessibility, sentiment, jargon, and language mismatches.
 *   **Brand Resonance Engine**: A specialized NLP scanner (`ValuesScanner`) that identifies alignment with brand-specific keyword dictionaries. It uses thesaurus expansion and contextual fuzzy matching to evaluate how well page content resonates with defined core values.
-*   **Hybrid Weighted Scoring**: Uses a sophisticated Site Audit algorithm combining Static Compliance, Heuristics, Journeys, Metadata, Content, Insights, and Brand Resonance.
+*   **Neurodivergent Accessibility Engine**: An advanced Puppeteer scanner (`NeurodivergenceHeuristics`) that detects obstacles affecting readers with cognitive, visual, sensory, or learning impairments (e.g. justified text, absolute font sizing, click target sizes, and paste blocking).
+*   **Hybrid Weighted Scoring**: Uses a sophisticated Site Audit algorithm combining Static Compliance, Heuristics, Journeys, Metadata, Content, Neurodivergent Accessibility, Brand Resonance, and Lighthouse Insights.
 *   **Self-Healing Worker**: Includes a real-time heartbeat to prevent pileups, auto-reset for zombie jobs, and an auto-restart **Memory Guard** if memory exceeds 800MB.
 *   **[Technical Deep Dive: Scan Lifecycle](SCAN_PATH.md)**: A detailed walkthrough of how jobs are processed from queue to completion by these engines.
 
 *   **Standardized 3-Layer Drill-Down**: Consistent navigation and branding across all analytical engines.
     *   **Level 1: Index**: Section-wide summary and issue inventory (e.g., `/site/1/issues/`).
     *   **Level 2: Detail**: Cross-site violation depth (e.g., `/site/1/issues/CODE/`).
-    *   **Level 3: Occurrence**: Specific page-level instance analysis with visual evidence (e.g., `/site/1/issues/CODE/PAGE_ID/`).
+    *   **Level 3: Occurrence**: Specific page-level instance analysis with visual evidence, queue status estimations, last scanned timestamps, and page rescan triggers (e.g., `/site/1/issues/CODE/PAGE_ID/`).
 *   **Detailed Context**:
     *   Exact HTML source code and CSS selectors.
     *   **Smart Contrast Analysis**: Visualizes foreground/background color combinations with pass/fail ratios.
@@ -88,6 +89,7 @@ For sites without a standardized `sitemap.xml`, the system includes a **Discover
     *   Follows all internal links (same domain) using a Breadth-First strategy.
     *   Respects `robots.txt` rules and `crawl_throttle` settings.
     *   Executes JavaScript to find links injected by client-side frameworks (SPA aware).
+    *   **Smart Sitemap Fallback**: Falls back to an autonomous Puppeteer crawler to discover pages when XML sitemap parser formats fail.
 *   **Configuration**:
     *   **Max Pages**: Limits the crawl depth (Default: 100).
     *   **Throttle**: Delays between requests to prevent server overload (Default: 2000ms).
@@ -174,7 +176,7 @@ To prevent "alert fatigue" during user journeys, the scanner employs sophisticat
 
 ### The Site Audit Analysis Model
 
-The tool employs a seven-engine approach ("Site Audit") to ensure comprehensive coverage, combining static code analysis, dynamic behavioral testing, exploratory discovery, cognitive language analysis, and brand value resonance.
+The tool employs an eight-engine approach to ensure comprehensive coverage, combining static code analysis, dynamic behavioral testing, exploratory discovery, cognitive language analysis, neurodivergent compliance, and brand value resonance.
 
 #### 1. Static Page Compliance (Breadth)
 *   **Method**: Crawls public pages and parses the DOM state.
@@ -214,15 +216,22 @@ The tool employs a seven-engine approach ("Site Audit") to ensure comprehensive 
 *   **Technique**: Uses `retext-values` with thesaurus expansion to find both exact and contextual matches (e.g., matching "Human Warmth" via terms like "Empathy" or "Connection").
 *   **Goal**: Quantify how well the site's copy reflects the organization's core values, providing a percentage-based resonance score.
 
+#### 8. Neurodivergent Accessibility (Impairments)
+*   **Method**: Evaluates visual stability, sizing restrictions, and functional predictability.
+*   **Technique**: Detects layout justification, inline absolute typography, viewport scale restrictions, rapid animation frequencies, form paste restrictions, small touch zones, and readability word counts.
+*   **Coverage**: 100% of scanned pages.
+*   **Goal**: Ensure visual comfort and low cognitive stress for users with learning or cognitive differences.
+
 ### Scoring Algorithm (The "Composite Score")
 
 The final score is a weighted average of the Site Audit engines, providing a holistic view of site health:
-- **Static Audit (25%)**: Baseline technical accessibility and WCAG 2.2 criteria.
+- **Static Compliance (20%)**: Baseline technical accessibility and WCAG 2.2 criteria.
 - **Interactive Heuristics (10%)**: Dynamic UX behaviors and focus management.
 - **User Journeys (15%)**: Completion of critical business flows.
 - **Metadata & Social (10%)**: External representation and SEO.
 - **Content Quality (15%)**: Readability, cognitive load, and language accuracy.
-- **Brand Resonance (15%)**: Alignment with predefined core values.
+- **Neurodivergent Accessibility (10%)**: Readability, predictability, and visual comfort.
+- **Brand Resonance (10%)**: Alignment with predefined core values.
 - **Lighthouse Insights (10%)**: Performance and general web vitals.
 
 #### 1. Component Scoring (Smart Density)
@@ -318,6 +327,7 @@ This separation ensures that business logic (Scoring), data access (Repositories
     *   **Test Worker**: Debug Node.js startup issues directly from the browser.
     *   **Re-Install Dependencies**: Fix "Invalid ELF Header" errors caused by OS mismatches.
     *   **Migrate DB**: Safely update database schema without data loss.
+    *   **Scan Performance**: Analyze historical scans and check scheduler efficiency using trend charts.
     *   **Scanner Configuration**:
         *   **Cookie Consent**: Define a CSS selector (e.g., `#accept-cookies`) to automatically click cookie banners before scanning.
             *   **Built-in Support**: The scanner automatically detects and hides banners from:
