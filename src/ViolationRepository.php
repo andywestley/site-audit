@@ -198,18 +198,23 @@ class ViolationRepository {
         return $this->getEngineViolations($siteId, 'content', $wcagFilter, $sort, $dir);
     }
 
+    public function getNeurodivergenceViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->getEngineViolations($siteId, 'neurodivergence', $wcagFilter, $sort, $dir);
+    }
+
     /**
      * Helper to route engine-specific violation requests.
      */
     public function getViolationsBySource(int $siteId, string $source): array {
         switch ($source) {
-            case 'static':    return $this->getStaticViolations($siteId);
-            case 'heuristic': return $this->getHeuristicViolations($siteId);
-            case 'journey':   return $this->getJourneyViolations($siteId);
-            case 'insights':  return $this->getInsightsViolations($siteId);
-            case 'metadata':  return $this->getMetadataViolations($siteId);
-            case 'content':   return $this->getContentViolations($siteId);
-            default:          return [];
+            case 'static':          return $this->getStaticViolations($siteId);
+            case 'heuristic':       return $this->getHeuristicViolations($siteId);
+            case 'journey':         return $this->getJourneyViolations($siteId);
+            case 'insights':        return $this->getInsightsViolations($siteId);
+            case 'metadata':        return $this->getMetadataViolations($siteId);
+            case 'content':         return $this->getContentViolations($siteId);
+            case 'neurodivergence': return $this->getNeurodivergenceViolations($siteId);
+            default:                return [];
         }
     }
 
@@ -225,6 +230,11 @@ class ViolationRepository {
             case 'insights': if (($siteConfig['engines_lighthouse'] ?? 1) == 0) return []; break;
             case 'metadata': if (($siteConfig['engines_metadata'] ?? 1) == 0) return []; break;
             case 'content': if (($siteConfig['engines_content'] ?? 1) == 0) return []; break;
+            case 'neurodivergence':
+                $stmtGlob = $this->pdo->query("SELECT value FROM settings WHERE `key` = 'include_neurodivergence_checks'");
+                $val = $stmtGlob->fetchColumn();
+                if ($val !== false && $val == 0) return [];
+                break;
         }
 
         $params = [$siteId];
@@ -243,6 +253,8 @@ class ViolationRepository {
                 $engineSql = "i.source_type = 'metadata'"; break;
             case 'content':
                 $engineSql = "i.source_type = 'content'"; break;
+            case 'neurodivergence':
+                $engineSql = "i.source_type = 'neurodivergence'"; break;
             default: $engineSql = "1=1";
         }
 
@@ -297,8 +309,8 @@ class ViolationRepository {
      * @return array
      */
     public function getAllViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
-        // Union of all six engines
-        $params = [$siteId, $siteId, $siteId, $siteId, $siteId, $siteId];
+        // Union of all seven engines
+        $params = [$siteId, $siteId, $siteId, $siteId, $siteId, $siteId, $siteId];
         $filterClause = "";
         
         if ($wcagFilter) {
@@ -376,6 +388,14 @@ class ViolationRepository {
                 JOIN pages p ON i.page_id = p.id 
                 JOIN sites s ON p.site_id = s.id
                 WHERE p.site_id = ? AND IFNULL(s.engines_content, 1) = 1 AND i.source_type = 'content' AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
+
+                UNION ALL
+
+                -- Engine 7: Neurodivergence
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'neurodivergence' as source_engine, i.page_id
+                FROM issues i 
+                JOIN pages p ON i.page_id = p.id 
+                WHERE p.site_id = ? AND i.source_type = 'neurodivergence' AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
             ) as combined
             WHERE 1=1 $filterClause
             GROUP BY code, message, type, wcag_criteria

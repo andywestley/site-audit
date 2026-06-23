@@ -22,7 +22,7 @@ if ($uri === '/' || $uri === '') {
 }
 
 // Matches /site/123/pages/ -> site/pages.php?id=123 (Check if it's a file or index in dir)
-if (preg_match('#^/site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content|export_wizard)/?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content|export_wizard|neurodivergence)/?$#', $uri, $matches)) {
     $_GET['id'] = $matches[1];
     $target = $matches[2];
     
@@ -51,7 +51,7 @@ foreach ($topLevelFiles as $tlf) {
 }
 
 // Matches /site/123/pages/page/2/ -> site/pages/index.php?id=123&page=$3
-if (preg_match('#^/site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content)/page/([0-9]+)/?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content|neurodivergence)/page/([0-9]+)/?$#', $uri, $matches)) {
     $_GET['id'] = $matches[1];
     $_GET['page'] = $matches[3];
     require __DIR__ . '/public/site/' . $matches[2] . '/index.php';
@@ -128,7 +128,7 @@ if (preg_match('#^/site/([0-9]+)/values/([^/]+)/(index\.php)?$#', $uri, $matches
 }
 
 // /site/[SID]/[LENS]/[CODE]/[PID]/
-if (preg_match('#^/site/([0-9]+)/(issues|heuristics|insights|metadata|content|static)/([^/]+)/([0-9]+)/(index\.php)?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/(issues|heuristics|insights|metadata|content|static|neurodivergence)/([^/]+)/([0-9]+)/(index\.php)?$#', $uri, $matches)) {
     $_GET['id'] = $matches[1];
     $_GET['code'] = $matches[3];
     $_GET['page_id'] = $matches[4];
@@ -153,7 +153,7 @@ if (preg_match('#^/site/([0-9]+)/(issues)/([^/]+)/(index\.php)?$#', $uri, $match
 }
 
 // Specialized lenses mapping to issues/details.php
-if (preg_match('#^/site/([0-9]+)/(insights|metadata|content|static|heuristics)/([^/]+)/(index\.php)?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/(insights|metadata|content|static|heuristics|neurodivergence)/([^/]+)/(index\.php)?$#', $uri, $matches)) {
     $_GET['site_id'] = $matches[1];
     $_GET['code'] = $matches[3];
     $_GET['lens'] = $matches[2];

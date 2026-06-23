@@ -26,6 +26,7 @@ const OpenGraphScanner = require('./OpenGraphScanner');
 const PageHeuristics = require('./heuristics/PageHeuristics');
 const ContentScanner = require('./engines/ContentScanner');
 const ValuesScanner = require('./engines/ValuesScanner');
+const NeurodivergenceHeuristics = require('./heuristics/NeurodivergenceHeuristics');
 
 const VERSION = '3.1.2-DEBUG';
 
@@ -307,6 +308,22 @@ class Scanner {
                     log("[Heuristics Engine] Analysis 2/6: Heuristic accessibility skipped by configuration.");
                 }
 
+                // --- NEURODIVERGENCE SCAN ---
+                options._currentEngine = 'Neurodivergence Engine';
+                let neuroIssues = [];
+                if (options.includeNeurodivergence !== false && options.engines?.neurodivergence !== false) {
+                    try {
+                        log("Analysis 2b/6: Neurodivergent accessibility...");
+                        const html = await page.content();
+                        neuroIssues = await NeurodivergenceHeuristics.analyze(page, html);
+                        log(`Neurodivergent accessibility Complete: Found ${neuroIssues.length} issues.`);
+                    } catch (neuroErr) {
+                        logger.warn(`Neurodivergent scan failed: ${neuroErr.message}`);
+                    }
+                } else {
+                    log("Analysis 2b/6: Neurodivergent accessibility skipped by configuration.");
+                }
+
                 // --- VISUAL CAPTURE ---
                 if (options.pageId) {
                     options._currentEngine = 'ScreenshotManager';
@@ -428,7 +445,7 @@ class Scanner {
                 if (options.scanLog) {
                     options.scanLog.push(`Merging results...Scan Complete.`);
                 }
-                return [...axeIssues, ...heuristicIssues, ...lighthouseIssues, ...metadataIssues, ...contentIssues, ...valuesIssues];
+                return [...axeIssues, ...heuristicIssues, ...neuroIssues, ...lighthouseIssues, ...metadataIssues, ...contentIssues, ...valuesIssues];
             })();
 
             const finalIssues = await Promise.race([workPromise, timeoutPromise]);

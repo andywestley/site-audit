@@ -1,0 +1,48 @@
+{
+    "Reading & Comprehension": {
+        "COG.JUSTIFIED_TEXT": {
+            "label": "Justified Text Alignment",
+            "desc": "Justified text alignment detected. Uneven spacing between words ('rivers of white') makes it difficult for dyslexic readers to scan text.",
+            "wcag": "wcag148,wcag2aaa"
+        },
+        "COG.WALL_OF_TEXT": {
+            "label": "Wall of Text",
+            "desc": "Large blocks of text without visual breaks or bullet points exhaust reading comprehension.",
+            "wcag": "wcag148,wcag2aaa"
+        },
+        "COG.COMPLEX_WORDING": {
+            "label": "Complex Wording",
+            "desc": "Complex sentence structure detected (average sentence length is high). Consider simplifying language.",
+            "wcag": "wcag315,wcag2aaa"
+        }
+    },
+    "Visual & Sensory Stability": {
+        "COG.NO_ZOOM": {
+            "label": "Zoom Restriction",
+            "desc": "Viewport zoom is restricted (user-scalable=no or maximum-scale=1.0). This prevents users with reading and visual impairments from magnifying text.",
+            "wcag": "wcag144,wcag2aa"
+        },
+        "COG.ABS_FONT_SIZE": {
+            "label": "Absolute Font Size",
+            "desc": "Absolute font size (px/pt) defined inline. Use relative units (rem/em/%) to allow browser-based resizing.",
+            "wcag": "wcag144,wcag2aa"
+        },
+        "COG.RAPID_FLASHING": {
+            "label": "Rapid Flashing Content",
+            "desc": "Rapid CSS animation detected. Flashing/pulsing animations faster than 3Hz can cause seizures or sensory distress.",
+            "wcag": "wcag231,wcag2a"
+        }
+    },
+    "Interaction & Dexterity": {
+        "COG.TARGET_SIZE": {
+            "label": "Small Click Targets",
+            "desc": "Small interactive click target detected. Target size must be at least 24x24px to prevent accidental clicks for users with motor or cognitive impairments.",
+            "wcag": "wcag258,wcag22aa"
+        },
+        "COG.BLOCKED_PASTE": {
+            "label": "Forced Memorisation",
+            "desc": "Copy-paste function is restricted on this input field. Blocking paste forces manual transcription, creating cognitive stress and typing errors.",
+            "wcag": "wcag338,wcag22aa"
+        }
+    }
+}

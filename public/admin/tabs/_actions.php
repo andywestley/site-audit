@@ -45,6 +45,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         $wcagLevel = $_POST['wcag_level'] ?? 'AA';
         saveSetting($db, 'wcag_level', $wcagLevel);
 
+        $includeNeuro = isset($_POST['include_neurodivergence_checks']) ? 1 : 0;
+        saveSetting($db, 'include_neurodivergence_checks', $includeNeuro);
+
         $success = "General configuration saved.";
     } elseif ($action === 'workers') {
         $limit = (int) ($_POST['worker_limit'] ?? 10);

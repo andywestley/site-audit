@@ -54,6 +54,9 @@ $eContent = ($site['engines_content'] ?? 1) == 1;
 $eJourney = ($site['engines_journey'] ?? 1) == 1;
 $eValues = ($site['values_enabled'] ?? 1) == 1;
 
+$includeNeuroGlobal = $repo->getGlobalSetting('include_neurodivergence_checks') ?? 1;
+$eNeuro = $includeNeuroGlobal == 1;
+
 // Live Snapshots
 $staticSnapshot = $eStatic ? $repo->getLiveSnapshot($site_id) : [];
 $heuristicSnapshot = $eHeur ? $repo->getLiveHeuristicSnapshot($site_id) : [];
@@ -61,6 +64,7 @@ $journeySnapshot = $eJourney ? $repo->getLiveJourneySnapshot($site_id) : [];
 $metadataSnapshot = $eMeta ? $repo->getLiveMetadataSnapshot($site_id) : [];
 $contentSnapshot = $eContent ? $repo->getLiveContentSnapshot($site_id) : [];
 $insightSnapshot = $eLight ? $repo->getLiveSnapshot($site_id, 'insights') : [];
+$neurodivergenceSnapshot = $eNeuro ? $repo->getLiveNeurodivergenceSnapshot($site_id) : [];
 
 // Computed Stats
 $defaultStats = ['score' => 'N/A', 'total_pages' => 0, 'unique_issues' => 0, 'total_issues' => 0];
@@ -84,10 +88,13 @@ $contentStats = array_merge($defaultStats, is_array($cRaw) ? $cRaw : []);
 $iRaw = $eLight ? $repo->calculateScore($insightSnapshot) : [];
 $insightStats = array_merge($defaultStats, is_array($iRaw) ? $iRaw : []);
 
+$nRaw = $eNeuro ? $repo->calculateScore($neurodivergenceSnapshot) : [];
+$neurodivergenceStats = array_merge($defaultStats, is_array($nRaw) ? $nRaw : []);
+
 $valuesSnapshot = $eValues ? $repo->getLiveValuesSnapshot($site_id) : [];
 $vRaw = $eValues ? $repo->scoringService->calculateValuesScore($valuesSnapshot) : [];
 $valuesStats = array_merge($defaultValuesStats, is_array($vRaw) ? $vRaw : []);
 
-$unifiedResults = $repo->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats, $contentStats, $insightStats, $valuesStats);
+$unifiedResults = $repo->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats, $contentStats, $insightStats, $valuesStats, $neurodivergenceStats);
 $dashUnified = $unifiedResults['score'];
 $dashLabel = $unifiedResults['label'];

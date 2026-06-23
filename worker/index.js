@@ -276,6 +276,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
         // Update Heartbeat (I am alive)
         await db.updateHeartbeat();
 
+        const includeNeurodivergence = parseInt(await db.getSetting('include_neurodivergence_checks', 1));
         let scanLog = [];
         try {
             let issues = [];
@@ -320,6 +321,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
                     },
                     browser: sharedBrowser,
                     scanDelay: scanDelay,
+                    includeNeurodivergence: !!includeNeurodivergence,
                     onCookieDetected: async (platform, selector) => {
                         logger.info(`Job [${page.id}] Journey detected cookie platform: ${platform}`);
                         await db.updateSiteCookieDetection(journey.site_id, platform, selector);
@@ -374,6 +376,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
                     scanDelay: scanDelay,
                     forcePassive: !!page.force_passive,
                     includeBestPractices: !!includeBestPractices,
+                    includeNeurodivergence: !!includeNeurodivergence,
                     onCookieDetected: async (platform, selector) => {
                         logger.info(`Job [${page.id}] Detected cookie platform: ${platform}`);
                         await db.updateSiteCookieDetection(page.site_id, platform, selector);

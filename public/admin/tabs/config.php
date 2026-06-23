@@ -76,6 +76,14 @@
                 <option value="AAA" <?= ($settings['wcag_level'] ?? 'AA') === 'AAA' ? 'selected' : '' ?>>Level AAA (Strict)</option>
             </select>
         </div>
+
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="include_neurodivergence_checks" id="include_neurodivergence_checks" <?= ($settings['include_neurodivergence_checks'] ?? 1) == 1 ? 'checked' : '' ?>>
+            <label class="form-check-label fw-bold small text-uppercase" for="include_neurodivergence_checks">
+                Include Neurodivergence Checks
+            </label>
+            <div class="form-text extra-small">Check for small target sizes, justified text, reading level, blocked paste, and other cognitive barriers.</div>
+        </div>
         
         <button type="submit" class="btn btn-primary mt-2">Save Configuration</button>
     </form>

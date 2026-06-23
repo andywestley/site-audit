@@ -46,13 +46,16 @@
                                     }
                                     
                                     if (($site['engines_lighthouse'] ?? 1) == 1) {
-                                        $engines_ui[] = ['id' => 'insights',  'label' => 'Lighthouse insights',   'color' => '#ffc107', 'snap' => $insightSnapshot,   'stats' => $insightStats, 'url' => "/site/$site_id/insights/", 'modal' => '#insightsScoreModal'];
+                                        $engines_ui[] = ['id' => 'insights',  'label' => 'Lighthouse insights',   'color' => '#212529', 'snap' => $insightSnapshot,   'stats' => $insightStats, 'url' => "/site/$site_id/insights/", 'modal' => '#insightsScoreModal'];
                                     }
                                     if (($site['engines_metadata'] ?? 1) == 1) {
                                         $engines_ui[] = ['id' => 'metadata',  'label' => 'Metadata and social insights',       'color' => '#0dcaf0', 'snap' => $metadataSnapshot,  'stats' => $metadataStats, 'url' => "/site/$site_id/metadata/", 'modal' => '#metadataScoreModal'];
                                     }
                                     if (($site['engines_content'] ?? 1) == 1) {
                                         $engines_ui[] = ['id' => 'content',   'label' => 'Content insights',  'color' => '#6610f2', 'snap' => $contentSnapshot,   'stats' => $contentStats, 'url' => "/site/$site_id/content/", 'modal' => '#contentScoreModal'];
+                                    }
+                                    if ($eNeuro) {
+                                        $engines_ui[] = ['id' => 'neurodivergence', 'label' => 'Neurodivergent accessibility', 'color' => '#17a2b8', 'snap' => $neurodivergenceSnapshot, 'stats' => $neurodivergenceStats, 'url' => "/site/$site_id/neurodivergence/", 'modal' => '#neuroScoreModal'];
                                     }
                                     if (($site['values_enabled'] ?? 1) == 1) {
                                         $engines_ui[] = ['id' => 'values',    'label' => 'Brand values resonance', 'color' => '#d63384', 'snap' => $valuesSnapshot ?? [], 'stats' => $valuesStats ?? [], 'url' => "/site/$site_id/values/", 'modal' => '#valuesScoreModal'];
@@ -222,12 +225,13 @@
                     <div class="mt-2">
                         <?php
                             $baseWeights = [
-                                'static' => ['label' => 'Static Compliance', 'weight' => 0.25, 'bg' => 'bg-danger'],
+                                'static' => ['label' => 'Static Compliance', 'weight' => 0.20, 'bg' => 'bg-danger'],
                                 'heuristic' => ['label' => 'Interactive Heuristics', 'weight' => 0.10, 'bg' => 'bg-warning'],
                                 'journey' => ['label' => 'User Journeys', 'weight' => 0.15, 'bg' => 'bg-success'],
                                 'metadata' => ['label' => 'Metadata/Social', 'weight' => 0.10, 'bg' => 'bg-info'],
                                 'content' => ['label' => 'Content Insights', 'weight' => 0.15, 'bg' => 'bg-primary'],
-                                'values' => ['label' => 'Brand Resonance', 'weight' => 0.15, 'bg' => 'bg-pink'],
+                                'neurodivergence' => ['label' => 'Neurodivergent accessibility', 'weight' => 0.10, 'bg' => 'bg-info'],
+                                'values' => ['label' => 'Brand Resonance', 'weight' => 0.10, 'bg' => 'bg-pink'],
                                 'insights' => ['label' => 'Lighthouse Insights', 'weight' => 0.10, 'bg' => 'bg-dark'],
                             ];
                             $activeWeights = [];
@@ -238,6 +242,7 @@
                             if (($site['engines_journey'] ?? 1) == 1) { $activeWeights['journey'] = $baseWeights['journey']; $totalBaseWeight += $baseWeights['journey']['weight']; }
                             if (($site['engines_metadata'] ?? 1) == 1) { $activeWeights['metadata'] = $baseWeights['metadata']; $totalBaseWeight += $baseWeights['metadata']['weight']; }
                             if (($site['engines_content'] ?? 1) == 1) { $activeWeights['content'] = $baseWeights['content']; $totalBaseWeight += $baseWeights['content']['weight']; }
+                            if ($eNeuro) { $activeWeights['neurodivergence'] = $baseWeights['neurodivergence']; $totalBaseWeight += $baseWeights['neurodivergence']['weight']; }
                             if (($site['values_enabled'] ?? 1) == 1) { $activeWeights['values'] = $baseWeights['values']; $totalBaseWeight += $baseWeights['values']['weight']; }
                             if (($site['engines_lighthouse'] ?? 1) == 1) { $activeWeights['insights'] = $baseWeights['insights']; $totalBaseWeight += $baseWeights['insights']['weight']; }
 

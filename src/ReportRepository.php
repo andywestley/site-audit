@@ -170,6 +170,10 @@ class ReportRepository {
         return $this->violationRepo->getContentViolations($siteId, $wcagFilter, $sort, $dir);
     }
 
+    public function getNeurodivergenceViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->violationRepo->getNeurodivergenceViolations($siteId, $wcagFilter, $sort, $dir);
+    }
+
     public function getLiveValuesSnapshot(int $siteId): array {
         return $this->statsRepo->getLiveValuesSnapshot($siteId);
     }
@@ -302,7 +306,7 @@ class ReportRepository {
         $site = $this->getSite($siteId);
         if (!$site) return;
 
-        $engines = ['static', 'heuristic', 'insights', 'metadata', 'content'];
+        $engines = ['static', 'heuristic', 'insights', 'metadata', 'content', 'neurodivergence'];
         foreach ($engines as $engine) {
             $snapshot = $this->statsRepo->getLiveSnapshot($siteId, $engine);
             if ($snapshot) $this->statsRepo->captureSiteSnapshot($siteId, $snapshot);
@@ -334,8 +338,8 @@ class ReportRepository {
         return $this->statsRepo->getPageIssueHistory($pageId, $code, $limit);
     }
 
-    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = [], array $contentStats = [], array $insightStats = [], array $valuesStats = []): array {
-        return $this->scoringService->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats, $contentStats, $insightStats, $valuesStats);
+    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = [], array $contentStats = [], array $insightStats = [], array $valuesStats = [], array $neuroStats = []): array {
+        return $this->scoringService->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats, $contentStats, $insightStats, $valuesStats, $neuroStats);
     }
 
     /**

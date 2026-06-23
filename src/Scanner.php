@@ -307,6 +307,15 @@ class Scanner {
             'TableDataShouldHaveTableHeader' => 'wcag2a,wcag131',
             'TableHeaderShouldHaveScope' => 'wcag2a,wcag131',
             'VideoProvidesCaptions' => 'wcag2a,wcag122',
+            // Neurodivergence scanner mappings
+            'COG.NO_ZOOM' => 'wcag2aa,wcag144',
+            'COG.JUSTIFIED_TEXT' => 'wcag2aaa,wcag148',
+            'COG.ABS_FONT_SIZE' => 'wcag2aa,wcag144',
+            'COG.TARGET_SIZE' => 'wcag22aa,wcag258',
+            'COG.WALL_OF_TEXT' => 'wcag2aaa,wcag148',
+            'COG.BLOCKED_PASTE' => 'wcag22aa,wcag338',
+            'COG.COMPLEX_WORDING' => 'wcag2aaa,wcag315',
+            'COG.RAPID_FLASHING' => 'wcag2a,wcag231',
         ];
 
         return $mapping[$code] ?? 'best-practice';

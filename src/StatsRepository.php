@@ -125,7 +125,7 @@ class StatsRepository {
     public function getLiveSnapshot(int $siteId, string $sourceType = 'static'): array {
         // 1. Calculate Totals
         // Get Total Issues filtered by source_type (Allowing heuristic to include Journey pages)
-        $urlFilter = ($sourceType === 'heuristic' || $sourceType === 'journey') ? "1=1" : "p.url NOT LIKE 'JOURNEY:%'";
+        $urlFilter = ($sourceType === 'heuristic' || $sourceType === 'journey' || $sourceType === 'neurodivergence') ? "1=1" : "p.url NOT LIKE 'JOURNEY:%'";
         
         switch ($sourceType) {
             case 'static': 
@@ -142,6 +142,8 @@ class StatsRepository {
                 $engineSql = "i.source_type = 'content' AND IFNULL(s.engines_content, 1) = 1"; break;
             case 'values':
                 $engineSql = "i.source_type = 'values' AND IFNULL(s.values_enabled, 1) = 1"; break;
+            case 'neurodivergence':
+                $engineSql = "i.source_type = 'neurodivergence' AND IFNULL(s.include_neurodivergence_checks, 1) = 1"; break;
             default: $engineSql = "1=1";
         }
 
@@ -244,6 +246,10 @@ class StatsRepository {
 
     public function getLiveHeuristicSnapshot(int $siteId): array {
         return $this->getLiveSnapshot($siteId, 'heuristic');
+    }
+
+    public function getLiveNeurodivergenceSnapshot(int $siteId): array {
+        return $this->getLiveSnapshot($siteId, 'neurodivergence');
     }
 
     public function getLiveMetadataSnapshot(int $siteId): array {

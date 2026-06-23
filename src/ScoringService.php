@@ -43,7 +43,7 @@ class ScoringService {
         'redundant-entry' => ['Cognitive', 'Redundant Entry']
     ];
     
-    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = [], array $contentStats = [], array $insightStats = [], array $valuesStats = []): array {
+    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = [], array $contentStats = [], array $insightStats = [], array $valuesStats = [], array $neuroStats = []): array {
         $sScore = $staticStats['score'] ?? null;
         $hScore = $heuristicStats['score'] ?? null;
         $jScore = $journeyStats['score'] ?? null;
@@ -51,6 +51,7 @@ class ScoringService {
         $cScore = $contentStats['score'] ?? null;
         $iScore = $insightStats['score'] ?? null;
         $vScore = $valuesStats['score'] ?? null;
+        $nScore = $neuroStats['score'] ?? null;
         
         $hasStatic = ($staticStats['total_pages'] ?? 0) > 0;
         $hasHeuristic = ($heuristicStats['total_pages'] ?? 0) > 0;
@@ -59,9 +60,10 @@ class ScoringService {
         $hasContent = ($contentStats['total_pages'] ?? 0) > 0;
         $hasInsights = ($insightStats['total_pages'] ?? 0) > 0;
         $hasValues = !empty($valuesStats) && ($valuesStats['total_matches'] ?? 0) > 0;
+        $hasNeuro = !empty($neuroStats) && ($neuroStats['total_pages'] ?? 0) > 0;
         
         // Mode Determination
-        if (!$hasStatic && !$hasHeuristic && !$hasJourneys && !$hasMetadata && !$hasContent && !$hasInsights && !$hasValues) {
+        if (!$hasStatic && !$hasHeuristic && !$hasJourneys && !$hasMetadata && !$hasContent && !$hasInsights && !$hasValues && !$hasNeuro) {
             return [
                 'score' => 0,
                 'label' => 'No Data Available',
@@ -71,19 +73,20 @@ class ScoringService {
                 'metadata_score' => null,
                 'content_score' => null,
                 'insights_score' => null,
-                'values_score' => null
+                'values_score' => null,
+                'neuro_score' => null
             ];
         }
         
-        // Composite Calculation: SevenCore
-        // Base Weights: 25% Static, 10% Heuristic, 15% Journey, 10% Metadata, 15% Content, 10% Insights, 15% Brand Values
+        // Composite Calculation
+        // Base Weights adjusted for neurodivergence: 20% Static, 10% Heuristic, 15% Journey, 10% Metadata, 15% Content, 10% Insights, 10% Neurodivergence, 10% Brand Values
         
         $totalWeight = 0;
         $weightedSum = 0;
         
         if ($hasStatic && $sScore !== null) {
-            $weightedSum += ($sScore * 0.25);
-            $totalWeight += 0.25;
+            $weightedSum += ($sScore * 0.20);
+            $totalWeight += 0.20;
         }
 
         if ($hasHeuristic && $hScore !== null) {
@@ -111,9 +114,14 @@ class ScoringService {
             $totalWeight += 0.10;
         }
 
+        if ($hasNeuro && $nScore !== null) {
+            $weightedSum += ($nScore * 0.10);
+            $totalWeight += 0.10;
+        }
+
         if ($hasValues && $vScore !== null) {
-            $weightedSum += ($vScore * 0.15);
-            $totalWeight += 0.15;
+            $weightedSum += ($vScore * 0.10);
+            $totalWeight += 0.10;
         }
         
         $composite = $totalWeight > 0 ? ($weightedSum / $totalWeight) : 0;
@@ -142,7 +150,8 @@ class ScoringService {
             'metadata_score' => $mScore,
             'content_score' => $cScore,
             'insights_score' => $iScore,
-            'values_score' => $vScore
+            'values_score' => $vScore,
+            'neuro_score' => $nScore
         ];
     }
 

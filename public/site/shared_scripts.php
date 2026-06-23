@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', function() {
              <div class="display-1 fw-bold text-dark"><?= $unifiedResults['score'] ?? 'N/A' ?></div>
              <div class="ms-4 text-start border-start ps-4">
                  <div class="small fw-bold text-uppercase text-muted tracking-wider">Site Omni-Score</div>
-                 <div class="badge bg-primary px-3 py-2 mt-2"><?= $unifiedResults['label'] ?? 'SixCore Unified' ?></div>
+                 <div class="badge bg-primary px-3 py-2 mt-2"><?= $unifiedResults['label'] ?? 'Unified Score' ?></div>
              </div>
         </div>
 
@@ -72,7 +72,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <div class="card-body py-3 text-center">
                 <h6 class="text-uppercase text-muted small fw-bold mb-2"><i class="bi bi-calculator-fill me-2"></i>Site Score Computation</h6>
                 <div class="font-monospace small">
-                    OmniScore = (Static × 0.25) + (Heuristic × 0.10) + (Journey × 0.15) + (Metadata × 0.10) + (Content × 0.15) + (Insights × 0.10) + (Values × 0.15)
+                    OmniScore = (Static × 0.20) + (Heuristic × 0.10) + (Journey × 0.15) + (Metadata × 0.10) + (Content × 0.15) + (Neuro × 0.10) + (Values × 0.10) + (Insights × 0.10)
                 </div>
             </div>
         </div>
@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <div class="row g-3 text-center mb-4">
             <div class="col-md-3">
                 <div class="card bg-white border-danger h-100">
-                    <div class="card-header bg-danger text-white fw-bold py-1 small">Static (25%)</div>
+                    <div class="card-header bg-danger text-white fw-bold py-1 small">Static (20%)</div>
                     <div class="card-body py-2">
                         <div class="h3 mb-0"><?= $unifiedResults['static_score'] ?></div>
                     </div>
@@ -111,7 +111,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="card bg-white border-primary h-100">
                     <div class="card-header bg-primary text-white fw-bold py-1 small">Content (15%)</div>
                     <div class="card-body py-2">
@@ -119,15 +119,23 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
+                <div class="card bg-white border-info h-100" style="border-color: #17a2b8 !important;">
+                    <div class="card-header text-white fw-bold py-1 small" style="background-color: #17a2b8;">Neurodivergent (10%)</div>
+                    <div class="card-body py-2">
+                        <div class="h3 mb-0"><?= $unifiedResults['neuro_score'] ?? '--' ?></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
                 <div class="card bg-white border-pink h-100">
-                    <div class="card-header bg-pink text-white fw-bold py-1 small">Brand Values (15%)</div>
+                    <div class="card-header bg-pink text-white fw-bold py-1 small">Brand Values (10%)</div>
                     <div class="card-body py-2">
                         <div class="h3 mb-0"><?= $unifiedResults['values_score'] ?? '--' ?></div>
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="card bg-white border-dark h-100">
                     <div class="card-header bg-dark text-white fw-bold py-1 small">Insights (10%)</div>
                     <div class="card-body py-2">
@@ -164,8 +172,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div>
                     <strong>Tiered Safety Valves:</strong><br>
                     <ul class="mb-0 small mt-1">
-                        <li><strong>Critical Journey Fail:</strong> If Journey Score is <strong>< 40</strong>, Overall Score is capped at <strong>60</strong>.</li>
-                        <li><strong>Interaction heuristics:</strong> If Heuristic Score is <strong>< 50</strong>, Overall Score is capped at <strong>75</strong>.</li>
+                        <li><strong>Critical Journey Fail:</strong> If Journey Score is <strong>&lt; 40</strong>, Overall Score is capped at <strong>60</strong>.</li>
+                        <li><strong>Interaction heuristics:</strong> If Heuristic Score is <strong>&lt; 50</strong>, Overall Score is capped at <strong>75</strong>.</li>
                     </ul>
                 </div>
             </div>
@@ -360,6 +368,25 @@ document.addEventListener('DOMContentLoaded', function() {
                  </tbody>
              </table>
          </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Neurodivergent Score Modal -->
+<div class="modal fade" id="neuroScoreModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header text-white" style="background-color: #17a2b8;">
+        <h5 class="modal-title"><i class="bi bi-brain me-2"></i>Neurodivergent Accessibility Breakdown</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+          <div class="text-center mb-4">
+             <div class="display-2 fw-bold" style="color: #17a2b8;"><?= $neurodivergenceStats['score'] ?></div>
+             <p class="mb-0 text-muted">Neurodivergent heuristics audit across <strong><?= number_format($neurodivergenceStats['total_pages']) ?></strong> scannable pages.</p>
+         </div>
+         <?php $stats = $neurodivergenceStats; include __DIR__ . '/../views/engine_formula_card.php'; ?>
       </div>
     </div>
   </div>

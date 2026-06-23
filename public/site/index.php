@@ -25,6 +25,7 @@ $hMetadata = $repo->getSiteHistory($site_id, 'metadata', $limit);
 $hContent = $repo->getSiteHistory($site_id, 'content', $limit);
 $hJourney = $repo->getJourneyHistory($site_id, $limit);
 $hValues = $repo->getSiteHistory($site_id, 'values', $limit);
+$hNeuro = $repo->getSiteHistory($site_id, 'neurodivergence', $limit);
 
 
 // 1c. Fetch WCAG 3.0 Preview Data
@@ -34,13 +35,14 @@ $wcag3Data = $repo->scoringService->calculateWcag3Preview($staticSnapshot);
 // Collect all unique dates chronologically across all histories
 $allDates = [];
 $historiesList = [
-    'static'    => $hStatic,
-    'heuristic' => $hHeuristic,
-    'insights'  => $hInsights,
-    'metadata'  => $hMetadata,
-    'content'   => $hContent,
-    'journey'   => $hJourney,
-    'values'    => $hValues
+    'static'          => $hStatic,
+    'heuristic'       => $hHeuristic,
+    'insights'        => $hInsights,
+    'metadata'        => $hMetadata,
+    'content'         => $hContent,
+    'journey'         => $hJourney,
+    'values'          => $hValues,
+    'neurodivergence' => $hNeuro
 ];
 
 foreach ($historiesList as $hArr) {
@@ -77,14 +79,15 @@ $dataPages = [];
 $dataJourneys = [];
 
 $scoreDatasets = [
-    'omni'      => [],
-    'static'    => [],
-    'heuristic' => [],
-    'insights'  => [],
-    'metadata'  => [],
-    'content'   => [],
-    'journey'   => [],
-    'values'    => []
+    'omni'            => [],
+    'static'          => [],
+    'heuristic'       => [],
+    'insights'        => [],
+    'metadata'        => [],
+    'content'         => [],
+    'journey'         => [],
+    'values'          => [],
+    'neurodivergence' => []
 ];
 
 // Engine Datasets Configuration
@@ -107,9 +110,12 @@ if (($site['engines_content'] ?? 1) == 1) {
 if (($site['engines_journey'] ?? 1) == 1) {
     $engines['journey'] = ['label' => 'Journey accessibility', 'color' => '#20c997', 'history' => $hJourney];
 }
-
 if (($site['values_enabled'] ?? 1) == 1) {
     $engines['values'] = ['label' => 'Brand values resonance', 'color' => '#fd7e14', 'history' => $hValues];
+}
+$includeNeuroGlobal = $repo->getGlobalSetting('include_neurodivergence_checks') ?? 1;
+if ($includeNeuroGlobal == 1) {
+    $engines['neurodivergence'] = ['label' => 'Neurodivergent accessibility', 'color' => '#17a2b8', 'history' => $hNeuro];
 }
 
 $datasetMap = [];
@@ -129,6 +135,7 @@ foreach ($uniqueDates as $day) {
     $contentRec = getRecordForDate($hContent, $day);
     $insightsRec = getRecordForDate($hInsights, $day);
     $valuesRec = getRecordForDate($hValues, $day);
+    $neuroRec = getRecordForDate($hNeuro, $day);
 
     $dataPages[] = $staticRec ? ($staticRec['total_pages'] ?? 0) : 0;
     $dataJourneys[] = $journeyRec ? ($journeyRec['total_journeys'] ?? 0) : 0;
@@ -148,9 +155,10 @@ foreach ($uniqueDates as $day) {
     $cStats = $contentRec ? $repo->scoringService->calculateScore($contentRec, $targetV, $targetL, 'content') : ['score' => null, 'total_pages' => 0];
     $iStats = $insightsRec ? $repo->scoringService->calculateScore($insightsRec, $targetV, $targetL, 'insights') : ['score' => null, 'total_pages' => 0];
     $vStats = $valuesRec ? $repo->scoringService->calculateScore($valuesRec, $targetV, $targetL, 'values') : ['score' => null, 'total_pages' => 0];
+    $nStats = $neuroRec ? $repo->scoringService->calculateScore($neuroRec, $targetV, $targetL, 'neurodivergence') : ['score' => null, 'total_pages' => 0];
 
     // Compute Omni-Score
-    $unified = $repo->calculateUnifiedScore($sStats, $hStats, $jStats, $mStats, $cStats, $iStats, $vStats);
+    $unified = $repo->calculateUnifiedScore($sStats, $hStats, $jStats, $mStats, $cStats, $iStats, $vStats, $nStats);
     
     $scoreDatasets['omni'][] = $unified['score'];
     $scoreDatasets['static'][] = $sStats['score'] ?? 0;
@@ -160,6 +168,7 @@ foreach ($uniqueDates as $day) {
     $scoreDatasets['content'][] = $cStats['score'];
     $scoreDatasets['journey'][] = $jStats['score'];
     $scoreDatasets['values'][] = $vStats['score'];
+    $scoreDatasets['neurodivergence'][] = $nStats['score'];
 
     // Populate issue count charts
     foreach ($engines as $key => $conf) {
