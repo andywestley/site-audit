@@ -119,9 +119,9 @@ try {
             $pid = $pageRepo->getPageIdByUrl((int)$site_id, $url);
             
             if ($pid) {
-                $pageRepo->queuePageScan((int)$pid);
+                $pageRepo->queuePageScan((int)$pid, 0, 0);
             } else {
-                $pageRepo->createJourneyPage((int)$site_id, $url);
+                $pageRepo->createJourneyPage((int)$site_id, $url, 0);
             }
         }
         $message = "Full site scan queued (including all journeys).";

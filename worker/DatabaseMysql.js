@@ -121,10 +121,10 @@ class DatabaseMysql {
 
         if (status === 'scanned' || status === 'error' || status === 'excluded' || status === 'unscannable') {
             if (duration !== null) {
-                sql = `UPDATE pages SET status = ?, last_checked = CURRENT_TIMESTAMP, last_scan_duration = ? WHERE id = ?`;
+                sql = `UPDATE pages SET status = ?, last_checked = CURRENT_TIMESTAMP, last_scan_duration = ?, priority = 0 WHERE id = ?`;
                 params = [status, duration, id];
             } else {
-                sql = `UPDATE pages SET status = ?, last_checked = CURRENT_TIMESTAMP WHERE id = ?`;
+                sql = `UPDATE pages SET status = ?, last_checked = CURRENT_TIMESTAMP, priority = 0 WHERE id = ?`;
                 params = [status, id];
             }
         } else if (status === 'processing') {

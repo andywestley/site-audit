@@ -118,10 +118,10 @@ class Database {
 
         if (status === 'scanned' || status === 'error' || status === 'excluded' || status === 'unscannable') {
             if (duration !== null) {
-                sql = `UPDATE pages SET status = ?, last_checked = ?, last_scan_duration = ? WHERE id = ?`;
+                sql = `UPDATE pages SET status = ?, last_checked = ?, last_scan_duration = ?, priority = 0 WHERE id = ?`;
                 params = [status, NOW, duration, id];
             } else {
-                sql = `UPDATE pages SET status = ?, last_checked = ? WHERE id = ?`;
+                sql = `UPDATE pages SET status = ?, last_checked = ?, priority = 0 WHERE id = ?`;
                 params = [status, NOW, id];
             }
         } else if (status === 'processing') {

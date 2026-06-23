@@ -52,16 +52,16 @@ class PageRepository {
         return $val ?: null;
     }
 
-    public function queuePageScan(int $pageId, int $forcePassive = 0): void {
-        $stmt = $this->pdo->prepare("UPDATE pages SET status = 'queued', force_passive = ?, priority = 10 WHERE id = ?");
-        $stmt->execute([$forcePassive, $pageId]);
+    public function queuePageScan(int $pageId, int $forcePassive = 0, int $priority = 10): void {
+        $stmt = $this->pdo->prepare("UPDATE pages SET status = 'queued', force_passive = ?, priority = ? WHERE id = ?");
+        $stmt->execute([$forcePassive, $priority, $pageId]);
     }
 
 
 
-    public function createJourneyPage(int $siteId, string $pseudoUrl): void {
-        $stmt = $this->pdo->prepare("INSERT INTO pages (site_id, url, status, priority) VALUES (?, ?, 'queued', 10)");
-        $stmt->execute([$siteId, $pseudoUrl]);
+    public function createJourneyPage(int $siteId, string $pseudoUrl, int $priority = 10): void {
+        $stmt = $this->pdo->prepare("INSERT INTO pages (site_id, url, status, priority) VALUES (?, ?, 'queued', ?)");
+        $stmt->execute([$siteId, $pseudoUrl, $priority]);
     }
 
     public function deletePagesByUrls(int $siteId, array $urls): void {
@@ -81,7 +81,7 @@ class PageRepository {
     }
 
     public function queueAllSitePages(int $siteId): void {
-        $stmt = $this->pdo->prepare("UPDATE pages SET status = 'queued' WHERE site_id = ?");
+        $stmt = $this->pdo->prepare("UPDATE pages SET status = 'queued', priority = 0 WHERE site_id = ?");
         $stmt->execute([$siteId]);
     }
 
@@ -110,7 +110,7 @@ class PageRepository {
     public function prioritizePagesInQueue(array $ids): int {
         if (empty($ids)) return 0;
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $sql = "UPDATE pages SET priority = 1 WHERE id IN ($placeholders) AND status IN ('queued', 'new')";
+        $sql = "UPDATE pages SET priority = 10 WHERE id IN ($placeholders) AND status IN ('queued', 'new')";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($ids);
         return $stmt->rowCount();
@@ -377,7 +377,7 @@ class PageRepository {
      * @param int $journeyId
      * @return void
      */
-    public function queueJourneyScan(int $siteId, $journeyIdOrUrl): void {
+    public function queueJourneyScan(int $siteId, $journeyIdOrUrl, int $priority = 10): void {
         $jUrl = is_numeric($journeyIdOrUrl) ? "JOURNEY:" . $journeyIdOrUrl : $journeyIdOrUrl;
         
         // Upsert page if missing
@@ -389,8 +389,8 @@ class PageRepository {
         $stmtPage->execute([$siteId, $jUrl]);
         
         // Reset status
-        $stmtUpd = $this->pdo->prepare("UPDATE pages SET status = 'queued', last_checked = NULL, priority = 10 WHERE url = ? AND site_id = ?");
-        $stmtUpd->execute([$jUrl, $siteId]);
+        $stmtUpd = $this->pdo->prepare("UPDATE pages SET status = 'queued', last_checked = NULL, priority = ? WHERE url = ? AND site_id = ?");
+        $stmtUpd->execute([$priority, $jUrl, $siteId]);
     }
 
     /**
