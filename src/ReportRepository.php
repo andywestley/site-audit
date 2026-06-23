@@ -296,6 +296,10 @@ class ReportRepository {
         return $this->statsRepo->getLiveContentSnapshot($siteId);
     }
 
+    public function getLiveNeurodivergenceSnapshot(int $siteId): array {
+        return $this->statsRepo->getLiveNeurodivergenceSnapshot($siteId);
+    }
+
     /**
      * Capture a point-in-time snapshot of site metrics.
      * 
