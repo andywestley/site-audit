@@ -64,6 +64,7 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
                                 <li><a class="dropdown-item <?= $view === 'static' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/static/">Static accessibility</a></li>
                                 <li><a class="dropdown-item <?= $view === 'journeys' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/journeys/">Journey accessibility</a></li>
                                 <li><a class="dropdown-item <?= $view === 'heuristics' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/heuristics/">Heuristic accessibility</a></li>
+                                <li><a class="dropdown-item <?= $view === 'neurodivergence' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/neurodivergence/">Neurodivergent accessibility</a></li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li><a class="dropdown-item <?= $view === 'insights' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/insights/">Lighthouse insights</a></li>
                                 <li><a class="dropdown-item <?= $view === 'metadata' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/metadata/">Metadata and social insights</a></li>
