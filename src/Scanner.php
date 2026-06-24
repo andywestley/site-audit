@@ -316,6 +316,7 @@ class Scanner {
             'COG.BLOCKED_PASTE' => 'wcag22aa,wcag338',
             'COG.COMPLEX_WORDING' => 'wcag2aaa,wcag315',
             'COG.RAPID_FLASHING' => 'wcag2a,wcag231',
+            'COG.COLOR_DEPENDENCY' => 'wcag2a,wcag141',
         ];
 
         return $mapping[$code] ?? 'best-practice';

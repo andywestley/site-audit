@@ -31,6 +31,11 @@
             "label": "Rapid Flashing Content",
             "desc": "Rapid CSS animation detected. Flashing/pulsing animations faster than 3Hz can cause seizures or sensory distress.",
             "wcag": "wcag231,wcag2a"
+        },
+        "COG.COLOR_DEPENDENCY": {
+            "label": "Colour Dependency",
+            "desc": "Information is conveyed purely by color (e.g. status indicator, validation border, or link in text) without text or visual alternatives.",
+            "wcag": "wcag141,wcag2a"
         }
     },
     "Interaction & Dexterity": {

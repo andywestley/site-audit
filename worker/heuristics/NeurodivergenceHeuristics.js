@@ -36,6 +36,19 @@ class NeurodivergenceHeuristics {
                     return el.tagName.toLowerCase();
                 };
 
+                const getRect = (el) => {
+                    if (!el) return null;
+                    const rect = el.getBoundingClientRect();
+                    return {
+                        x: rect.left + window.scrollX,
+                        y: rect.top + window.scrollY,
+                        width: rect.width,
+                        height: rect.height,
+                        docW: document.documentElement.scrollWidth,
+                        docH: document.documentElement.scrollHeight
+                    };
+                };
+
                 // 1. Zoom Blocking (COG.NO_ZOOM)
                 const viewport = document.querySelector('meta[name="viewport"]');
                 if (viewport) {
@@ -66,7 +79,8 @@ class NeurodivergenceHeuristics {
                                 type: 'warning',
                                 selector: getSelector(el),
                                 outerHTML: el.outerHTML.substring(0, 300),
-                                wcag: 'wcag148,wcag2aaa'
+                                wcag: 'wcag148,wcag2aaa',
+                                rect: getRect(el)
                             });
                         }
                     }
@@ -85,7 +99,8 @@ class NeurodivergenceHeuristics {
                                 type: 'warning',
                                 selector: getSelector(el),
                                 outerHTML: el.outerHTML.substring(0, 300),
-                                wcag: 'wcag144,wcag2aa'
+                                wcag: 'wcag144,wcag2aa',
+                                rect: getRect(el)
                             });
                         }
                     }
@@ -107,7 +122,15 @@ class NeurodivergenceHeuristics {
                             type: 'warning',
                             selector: getSelector(el),
                             outerHTML: el.outerHTML.substring(0, 300),
-                            wcag: 'wcag258,wcag22aa'
+                            wcag: 'wcag258,wcag22aa',
+                            rect: {
+                                x: rect.left + window.scrollX,
+                                y: rect.top + window.scrollY,
+                                width: rect.width,
+                                height: rect.height,
+                                docW: document.documentElement.scrollWidth,
+                                docH: document.documentElement.scrollHeight
+                            }
                         });
                     }
                 });
@@ -124,7 +147,8 @@ class NeurodivergenceHeuristics {
                             type: 'warning',
                             selector: getSelector(el),
                             outerHTML: el.outerHTML.substring(0, 300),
-                            wcag: 'wcag148,wcag2aaa'
+                            wcag: 'wcag148,wcag2aaa',
+                            rect: getRect(el)
                         });
                     }
                 });
@@ -140,7 +164,8 @@ class NeurodivergenceHeuristics {
                             type: 'error',
                             selector: getSelector(el),
                             outerHTML: el.outerHTML.substring(0, 300),
-                            wcag: 'wcag338,wcag22aa'
+                            wcag: 'wcag338,wcag22aa',
+                            rect: getRect(el)
                         });
                     }
                 });
@@ -165,7 +190,8 @@ class NeurodivergenceHeuristics {
                             type: 'warning',
                             selector: getSelector(el),
                             outerHTML: el.outerHTML.substring(0, 300),
-                            wcag: 'wcag315,wcag2aaa'
+                            wcag: 'wcag315,wcag2aaa',
+                            rect: getRect(el)
                         });
                     }
                 });
@@ -185,13 +211,25 @@ class NeurodivergenceHeuristics {
                                 if (durationMatch) {
                                     const seconds = parseFloat(durationMatch[1]);
                                     if (seconds > 0 && seconds <= 0.33 && anim.includes('infinite')) {
+                                        let rectVal = null;
+                                        if (rule.selectorText) {
+                                            try {
+                                                const matchingEl = document.querySelector(rule.selectorText);
+                                                if (matchingEl) {
+                                                    rectVal = getRect(matchingEl);
+                                                }
+                                            } catch (e) {
+                                                // Selector might be invalid/pseudo-element
+                                            }
+                                        }
                                         candidates.push({
                                             code: 'COG.RAPID_FLASHING',
                                             message: `Rapid CSS animation detected (${seconds}s duration). Flashing/pulsing animations faster than 3Hz can cause seizures or sensory distress.`,
                                             type: 'error',
                                             selector: rule.selectorText || 'style',
                                             outerHTML: 'N/A',
-                                            wcag: 'wcag231,wcag2a'
+                                            wcag: 'wcag231,wcag2a',
+                                            rect: rectVal
                                         });
                                     }
                                 }
@@ -201,6 +239,99 @@ class NeurodivergenceHeuristics {
                         // Ignore CORS stylesheet errors
                     }
                 }
+
+                // 9. Colour Dependency / Use of Colour (COG.COLOR_DEPENDENCY)
+                // Check 9a: Elements that appear to rely on color alone (e.g. colored status dot) without text/labels
+                const heuristicColors = ['red', 'green', 'blue', 'yellow', 'orange', 'purple', 'danger', 'success', 'warning', 'info'];
+                const all = document.querySelectorAll('*');
+                all.forEach(el => {
+                    if (el.offsetWidth === 0 || el.offsetHeight === 0) return;
+
+                    // Skip common container / interactive elements that are not simple status indicators
+                    if (['HTML', 'BODY', 'SCRIPT', 'STYLE', 'IFRAME', 'NOSCRIPT', 'A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName)) return;
+
+                    const text = (el.textContent || '').trim();
+                    const aria = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('title');
+                    if (text || aria) return;
+
+                    const cls = (typeof el.className === 'string') ? el.className : '';
+                    const hasColorClass = heuristicColors.some(c => cls.includes(c));
+                    const style = el.getAttribute('style') || '';
+                    const hasInlineBg = style.includes('background') || style.includes('color');
+
+                    if (!hasColorClass && !hasInlineBg) return;
+
+                    // Size check to target status dots/indicators
+                    const isSmall = el.offsetWidth < 50 && el.offsetHeight < 50;
+                    if (isSmall) {
+                        if (cls.includes('fa-') || cls.includes('material-icons') || cls.includes('icon') || cls.includes('bi-')) return;
+
+                        candidates.push({
+                            code: 'COG.COLOR_DEPENDENCY',
+                            message: 'Status indicator relies only on color without text or ARIA alternative label.',
+                            type: 'warning',
+                            selector: getSelector(el),
+                            outerHTML: el.outerHTML.substring(0, 300),
+                            wcag: 'wcag141,wcag2a',
+                            rect: getRect(el)
+                        });
+                    }
+                });
+
+                // Check 9b: Links inside text blocks distinguished only by color (no underline)
+                const links = document.querySelectorAll('a');
+                links.forEach(el => {
+                    if (el.offsetWidth === 0 || el.offsetHeight === 0) return;
+                    const style = window.getComputedStyle(el);
+                    const textDec = style.textDecorationLine || style.textDecoration || '';
+                    if (textDec.includes('none') || textDec === '') {
+                        const parent = el.parentElement;
+                        if (parent) {
+                            const parentStyle = window.getComputedStyle(parent);
+                            if (style.color !== parentStyle.color) {
+                                const parentText = parent.innerText || '';
+                                const linkText = el.innerText || '';
+                                if (parentText.length > linkText.length + 5) {
+                                    candidates.push({
+                                        code: 'COG.COLOR_DEPENDENCY',
+                                        message: 'Link inside text block is distinguished only by color (no underline or other non-color indicator).',
+                                        type: 'warning',
+                                        selector: getSelector(el),
+                                        outerHTML: el.outerHTML.substring(0, 300),
+                                        wcag: 'wcag141,wcag2a',
+                                        rect: getRect(el)
+                                    });
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // Check 9c: Inputs with error/success classes that rely only on border/outline color without helper text or ARIA descriptions
+                const inputs = document.querySelectorAll('input, select, textarea');
+                inputs.forEach(el => {
+                    if (el.offsetWidth === 0 || el.offsetHeight === 0) return;
+                    const cls = (typeof el.className === 'string') ? el.className.toLowerCase() : '';
+                    if (cls.includes('error') || cls.includes('success') || cls.includes('invalid') || cls.includes('valid')) {
+                        // Check if there's any helper text/feedback in the parent or siblings
+                        const parent = el.parentElement;
+                        if (parent) {
+                            const hasFeedback = parent.querySelector('.feedback, .error, .invalid-feedback, .valid-feedback, [id="' + el.getAttribute('aria-describedby') + '"]');
+                            const parentText = parent.textContent || '';
+                            if (!hasFeedback && parentText.length < 50) {
+                                candidates.push({
+                                    code: 'COG.COLOR_DEPENDENCY',
+                                    message: 'Form validation status is indicated only by input border color without descriptive text or ARIA feedback.',
+                                    type: 'warning',
+                                    selector: getSelector(el),
+                                    outerHTML: el.outerHTML.substring(0, 300),
+                                    wcag: 'wcag141,wcag2a',
+                                    rect: getRect(el)
+                                });
+                            }
+                        }
+                    }
+                });
 
                 return candidates;
             });
@@ -212,11 +343,16 @@ class NeurodivergenceHeuristics {
                     ln = HeuristicUtils.identifyLineNumber(pageSource, res.outerHTML);
                 }
 
+                const metaObj = { html: res.outerHTML };
+                if (res.rect) {
+                    Object.assign(metaObj, res.rect);
+                }
+
                 issues.push({
                     code: res.code,
                     message: res.message,
                     type: res.type,
-                    context: `${res.selector}|||${res.message}|||${JSON.stringify({ html: res.outerHTML })}`,
+                    context: `${res.selector}|||${res.message}|||${JSON.stringify(metaObj)}`,
                     selector: res.selector,
                     wcag: res.wcag,
                     lineNumber: ln,
