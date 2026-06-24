@@ -123,6 +123,27 @@ class StatsRepository {
      * @return array Calculated metrics and issue breakdowns.
      */
     public function getLiveSnapshot(int $siteId, string $sourceType = 'static'): array {
+        if ($sourceType === 'neurodivergence') {
+            $stmt = $this->pdo->prepare("SELECT value FROM settings WHERE `key` = 'include_neurodivergence_checks'");
+            $stmt->execute();
+            $val = $stmt->fetchColumn();
+            $includeNeuro = ($val !== false) ? (int)$val : 1;
+            if ($includeNeuro === 0) {
+                return [
+                    'site_id' => $siteId,
+                    'source_type' => 'neurodivergence',
+                    'total_issues' => 0,
+                    'total_pages' => 0,
+                    'total_unique_issues' => 0,
+                    'issue_breakdown' => json_encode([]),
+                    'unique_breakdown' => json_encode([]), 
+                    'code_breakdown' => json_encode([]),
+                    'site_wide_issues' => 0,
+                    'recorded_at' => date('Y-m-d H:i:s')
+                ];
+            }
+        }
+
         // 1. Calculate Totals
         // Get Total Issues filtered by source_type (Allowing heuristic to include Journey pages)
         $urlFilter = ($sourceType === 'heuristic' || $sourceType === 'journey' || $sourceType === 'neurodivergence') ? "1=1" : "p.url NOT LIKE 'JOURNEY:%'";
@@ -143,7 +164,7 @@ class StatsRepository {
             case 'values':
                 $engineSql = "i.source_type = 'values' AND IFNULL(s.values_enabled, 1) = 1"; break;
             case 'neurodivergence':
-                $engineSql = "i.source_type = 'neurodivergence' AND IFNULL((SELECT value FROM settings WHERE `key` = 'include_neurodivergence_checks'), 1) = 1"; break;
+                $engineSql = "i.source_type = 'neurodivergence'"; break;
             default: $engineSql = "1=1";
         }
 
