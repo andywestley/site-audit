@@ -52,6 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $engines_content = isset($_POST['engines_content']) ? 1 : 0;
     $engines_heuristics = isset($_POST['engines_heuristics']) ? 1 : 0;
     $engines_lighthouse = isset($_POST['engines_lighthouse']) ? 1 : 0;
+    $engines_neurodivergence = isset($_POST['engines_neurodivergence']) ? 1 : 0;
 
     $values_enabled = isset($_POST['values_enabled']) ? 1 : 0;
     $values_thesaurus = isset($_POST['values_thesaurus']) ? 1 : 0;
@@ -72,9 +73,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 cookie_selector, cookie_strategy, extra_css,
                 discovery_mode, max_pages, crawl_throttle, run_crawl_on_import,
                 target_version, target_level, 
-                engines_static, engines_metadata, engines_content, engines_heuristics, engines_lighthouse, engines_journey,
+                engines_static, engines_metadata, engines_content, engines_heuristics, engines_lighthouse, engines_journey, engines_neurodivergence,
                 values_enabled, values_dictionary, values_thesaurus
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             
     $stmt = $pdo->prepare($sql);
     $stmt->execute([
@@ -84,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $cookie_selector, $cookie_strategy, $extra_css,
         $discovery_mode, $max_pages, $crawl_throttle, $run_crawl_on_import,
         $target_version, $target_level, 
-        $engines_static, $engines_metadata, $engines_content, $engines_heuristics, $engines_lighthouse, $engines_journey,
+        $engines_static, $engines_metadata, $engines_content, $engines_heuristics, $engines_lighthouse, $engines_journey, $engines_neurodivergence,
         $values_enabled, $values_dictionary, $values_thesaurus
     ]);
     
@@ -113,7 +114,7 @@ $site = [
     'run_crawl_on_import' => 1, 'target_version' => '2.2', 'target_level' => 'AA', 'org_name' => '',
     'statement_contact_email' => '', 'statement_contact_phone' => '', 'statement_response_days' => '',
     'statement_feedback_contact' => '', 'statement_fix_date' => '', 'cookie_selector' => '', 'extra_css' => '',
-    'engines_static' => 1, 'engines_metadata' => 1, 'engines_content' => 1, 'engines_heuristics' => 1, 'engines_lighthouse' => 1, 'engines_journey' => 1,
+    'engines_static' => 1, 'engines_metadata' => 1, 'engines_content' => 1, 'engines_heuristics' => 1, 'engines_lighthouse' => 1, 'engines_journey' => 1, 'engines_neurodivergence' => 1,
     'values_enabled' => 1, 'values_dictionary' => '', 'values_thesaurus' => 0
 ];
 
