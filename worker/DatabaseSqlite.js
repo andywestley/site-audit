@@ -327,7 +327,7 @@ class Database {
 
     async captureSnapshot(siteId) {
         try {
-            const engines = ['static', 'heuristic', 'journey', 'insights', 'metadata', 'content', 'values'];
+            const engines = ['static', 'heuristic', 'journey', 'insights', 'metadata', 'content', 'values', 'neurodivergence'];
             for (const engine of engines) {
                 await this.captureTypedSnapshot(siteId, engine);
             }
@@ -337,7 +337,7 @@ class Database {
     }
 
     async captureTypedSnapshot(siteId, sourceType) {
-        const urlFilter = (sourceType === 'heuristic' || sourceType === 'journey') ? "1=1" : "p.url NOT LIKE 'JOURNEY:%'";
+        const urlFilter = (sourceType === 'heuristic' || sourceType === 'journey' || sourceType === 'neurodivergence') ? "1=1" : "p.url NOT LIKE 'JOURNEY:%'";
         let engineSql = "";
         switch (sourceType) {
             case 'static': engineSql = "i.source_type IN ('static', 'axe')"; break;
@@ -347,6 +347,7 @@ class Database {
             case 'metadata': engineSql = "i.source_type = 'metadata'"; break;
             case 'content': engineSql = "i.source_type = 'content'"; break;
             case 'values': engineSql = "i.source_type = 'values'"; break;
+            case 'neurodivergence': engineSql = "i.source_type = 'neurodivergence'"; break;
             default: engineSql = "1=1";
         }
 
