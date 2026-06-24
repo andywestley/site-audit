@@ -124,11 +124,17 @@ class StatsRepository {
      */
     public function getLiveSnapshot(int $siteId, string $sourceType = 'static'): array {
         if ($sourceType === 'neurodivergence') {
-            $stmt = $this->pdo->prepare("SELECT value FROM settings WHERE `key` = 'include_neurodivergence_checks'");
-            $stmt->execute();
-            $val = $stmt->fetchColumn();
-            $includeNeuro = ($val !== false) ? (int)$val : 1;
-            if ($includeNeuro === 0) {
+            $stmtGlob = $this->pdo->prepare("SELECT value FROM settings WHERE `key` = 'include_neurodivergence_checks'");
+            $stmtGlob->execute();
+            $globVal = $stmtGlob->fetchColumn();
+            $includeNeuroGlobal = ($globVal !== false) ? (int)$globVal : 1;
+
+            $stmtSite = $this->pdo->prepare("SELECT engines_neurodivergence FROM sites WHERE id = ?");
+            $stmtSite->execute([$siteId]);
+            $siteVal = $stmtSite->fetchColumn();
+            $includeNeuroSite = ($siteVal !== false && $siteVal !== null) ? (int)$siteVal : 1;
+
+            if ($includeNeuroGlobal === 0 || $includeNeuroSite === 0) {
                 return [
                     'site_id' => $siteId,
                     'source_type' => 'neurodivergence',

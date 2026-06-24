@@ -219,7 +219,7 @@ class ViolationRepository {
     }
 
     private function getEngineViolations(int $siteId, string $engine, $wcagFilter, string $sort, string $dir): array {
-        $stmtSite = $this->pdo->prepare("SELECT engines_static, engines_heuristics, engines_metadata, engines_content, engines_lighthouse, engines_journey, values_enabled FROM sites WHERE id = ?");
+        $stmtSite = $this->pdo->prepare("SELECT engines_static, engines_heuristics, engines_metadata, engines_content, engines_lighthouse, engines_journey, values_enabled, engines_neurodivergence FROM sites WHERE id = ?");
         $stmtSite->execute([$siteId]);
         $siteConfig = $stmtSite->fetch(PDO::FETCH_ASSOC) ?: [];
 
@@ -231,6 +231,7 @@ class ViolationRepository {
             case 'metadata': if (($siteConfig['engines_metadata'] ?? 1) == 0) return []; break;
             case 'content': if (($siteConfig['engines_content'] ?? 1) == 0) return []; break;
             case 'neurodivergence':
+                if (($siteConfig['engines_neurodivergence'] ?? 1) == 0) return [];
                 $stmtGlob = $this->pdo->query("SELECT value FROM settings WHERE `key` = 'include_neurodivergence_checks'");
                 $val = $stmtGlob->fetchColumn();
                 if ($val !== false && $val == 0) return [];

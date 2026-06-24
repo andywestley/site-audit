@@ -52,6 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $engines_content = isset($_POST['engines_content']) ? 1 : 0;
         $engines_heuristics = isset($_POST['engines_heuristics']) ? 1 : 0;
         $engines_lighthouse = isset($_POST['engines_lighthouse']) ? 1 : 0;
+        $engines_neurodivergence = isset($_POST['engines_neurodivergence']) ? 1 : 0;
 
         // Values engine settings
         $values_enabled = isset($_POST['values_enabled']) ? 1 : 0;
@@ -94,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'cookie_selector' => $cookie_selector, 'cookie_strategy' => $cookie_strategy, 'extra_css' => $extra_css,
             'discovery_mode' => $discovery_mode, 'max_pages' => $max_pages, 'crawl_throttle' => $crawl_throttle, 'run_crawl_on_import' => $run_crawl_on_import,
             'target_version' => $target_version, 'target_level' => $target_level,
-            'engines_static' => $engines_static, 'engines_metadata' => $engines_metadata, 'engines_content' => $engines_content, 'engines_heuristics' => $engines_heuristics, 'engines_lighthouse' => $engines_lighthouse, 'engines_journey' => $engines_journey,
+            'engines_static' => $engines_static, 'engines_metadata' => $engines_metadata, 'engines_content' => $engines_content, 'engines_heuristics' => $engines_heuristics, 'engines_lighthouse' => $engines_lighthouse, 'engines_journey' => $engines_journey, 'engines_neurodivergence' => $engines_neurodivergence,
             'values_enabled' => $values_enabled, 'values_dictionary' => $values_dictionary, 'values_thesaurus' => $values_thesaurus,
             'content_max_nlp_issues' => $content_max_nlp_issues, 'values_max_nlp_issues' => $values_max_nlp_issues,
             'content_rules_config' => $content_rules_config, 'values_rules_config' => $values_rules_config

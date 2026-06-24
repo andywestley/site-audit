@@ -318,11 +318,11 @@ async function processNextJob(includeBestPractices, scanDelay) {
                         lighthouse: journey.engines_lighthouse !== undefined ? !!journey.engines_lighthouse : true,
                         journey: journey.engines_journey !== undefined ? !!journey.engines_journey : true,
                         values: journey.values_enabled !== undefined ? !!journey.values_enabled : true,
-                        neurodivergence: !!includeNeurodivergence
+                        neurodivergence: !!includeNeurodivergence && (journey.engines_neurodivergence !== undefined ? !!journey.engines_neurodivergence : true)
                     },
                     browser: sharedBrowser,
                     scanDelay: scanDelay,
-                    includeNeurodivergence: !!includeNeurodivergence,
+                    includeNeurodivergence: !!includeNeurodivergence && (journey.engines_neurodivergence !== undefined ? !!journey.engines_neurodivergence : true),
                     onCookieDetected: async (platform, selector) => {
                         logger.info(`Job [${page.id}] Journey detected cookie platform: ${platform}`);
                         await db.updateSiteCookieDetection(journey.site_id, platform, selector);
@@ -372,13 +372,13 @@ async function processNextJob(includeBestPractices, scanDelay) {
                         lighthouse: page.engines_lighthouse !== undefined ? !!page.engines_lighthouse : true,
                         journey: page.engines_journey !== undefined ? !!page.engines_journey : true,
                         values: page.values_enabled !== undefined ? !!page.values_enabled : true,
-                        neurodivergence: !!includeNeurodivergence
+                        neurodivergence: !!includeNeurodivergence && (page.engines_neurodivergence !== undefined ? !!page.engines_neurodivergence : true)
                     },
                     browser: sharedBrowser,
                     scanDelay: scanDelay,
                     forcePassive: !!page.force_passive,
                     includeBestPractices: !!includeBestPractices,
-                    includeNeurodivergence: !!includeNeurodivergence,
+                    includeNeurodivergence: !!includeNeurodivergence && (page.engines_neurodivergence !== undefined ? !!page.engines_neurodivergence : true),
                     onCookieDetected: async (platform, selector) => {
                         logger.info(`Job [${page.id}] Detected cookie platform: ${platform}`);
                         await db.updateSiteCookieDetection(page.site_id, platform, selector);

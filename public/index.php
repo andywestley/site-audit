@@ -67,7 +67,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 $vSnap = $repo->getLiveValuesSnapshot($site['id']);
                                 
                                 $includeNeuroGlobal = $repo->getGlobalSetting('include_neurodivergence_checks') ?? 1;
-                                $eNeuro = $includeNeuroGlobal == 1;
+                                $eNeuro = ($includeNeuroGlobal == 1) && (!isset($site['engines_neurodivergence']) || $site['engines_neurodivergence'] == 1);
                                 $nSnap = $eNeuro ? $repo->getLiveNeurodivergenceSnapshot($site['id']) : [];
                                 
                                 // Calculate Scores for each

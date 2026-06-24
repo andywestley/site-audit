@@ -55,7 +55,7 @@ $eJourney = ($site['engines_journey'] ?? 1) == 1;
 $eValues = ($site['values_enabled'] ?? 1) == 1;
 
 $includeNeuroGlobal = $repo->getGlobalSetting('include_neurodivergence_checks') ?? 1;
-$eNeuro = $includeNeuroGlobal == 1;
+$eNeuro = ($includeNeuroGlobal == 1) && (!isset($site['engines_neurodivergence']) || $site['engines_neurodivergence'] == 1);
 
 // Live Snapshots
 $staticSnapshot = $eStatic ? $repo->getLiveSnapshot($site_id) : [];
