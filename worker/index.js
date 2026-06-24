@@ -317,7 +317,8 @@ async function processNextJob(includeBestPractices, scanDelay) {
                         heuristics: journey.engines_heuristics !== undefined ? !!journey.engines_heuristics : true,
                         lighthouse: journey.engines_lighthouse !== undefined ? !!journey.engines_lighthouse : true,
                         journey: journey.engines_journey !== undefined ? !!journey.engines_journey : true,
-                        values: journey.values_enabled !== undefined ? !!journey.values_enabled : true
+                        values: journey.values_enabled !== undefined ? !!journey.values_enabled : true,
+                        neurodivergence: !!includeNeurodivergence
                     },
                     browser: sharedBrowser,
                     scanDelay: scanDelay,
@@ -370,7 +371,8 @@ async function processNextJob(includeBestPractices, scanDelay) {
                         heuristics: page.engines_heuristics !== undefined ? !!page.engines_heuristics : true,
                         lighthouse: page.engines_lighthouse !== undefined ? !!page.engines_lighthouse : true,
                         journey: page.engines_journey !== undefined ? !!page.engines_journey : true,
-                        values: page.values_enabled !== undefined ? !!page.values_enabled : true
+                        values: page.values_enabled !== undefined ? !!page.values_enabled : true,
+                        neurodivergence: !!includeNeurodivergence
                     },
                     browser: sharedBrowser,
                     scanDelay: scanDelay,
