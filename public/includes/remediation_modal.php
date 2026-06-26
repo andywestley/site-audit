@@ -155,7 +155,19 @@ document.addEventListener('DOMContentLoaded', function() {
     // Attach event listeners for updating preview live
     if (remediationForm) {
         remediationForm.querySelectorAll('input[name="scope"]').forEach(radio => {
-            radio.addEventListener('change', updateRemediationPreview);
+            radio.addEventListener('change', function() {
+                const cssContainer = document.getElementById('css_selector_option_container');
+                const scopeSite = document.getElementById('scope_site');
+                const hasSelector = document.getElementById('rem_css_selector').value.trim() !== '';
+                if (cssContainer && scopeSite) {
+                    if (hasSelector && scopeSite.checked) {
+                        cssContainer.classList.remove('d-none');
+                    } else {
+                        cssContainer.classList.add('d-none');
+                    }
+                }
+                updateRemediationPreview();
+            });
         });
         if (useCssSelectorCheckbox) {
             useCssSelectorCheckbox.addEventListener('change', function() {
@@ -340,13 +352,13 @@ function openRemediationModal(siteId, pageId, code, hash, url, scope = 'instance
     const cssInput = document.getElementById('txt_css_selector');
     const cssCheckbox = document.getElementById('use_css_selector');
 
-    if (cssSelector && cssSelector.trim() !== '') {
+    const hasSelector = cssSelector && cssSelector.trim() !== '';
+    if (hasSelector) {
         cssSelField.value = cssSelector;
         if (cssInput) {
             cssInput.value = cssSelector;
             cssInput.disabled = false;
         }
-        cssContainer.classList.remove('d-none');
         cssCheckbox.checked = true; // Default to checked if present
     } else {
         cssSelField.value = '';
@@ -354,7 +366,6 @@ function openRemediationModal(siteId, pageId, code, hash, url, scope = 'instance
             cssInput.value = '';
             cssInput.disabled = true;
         }
-        cssContainer.classList.add('d-none');
         cssCheckbox.checked = false;
     }
 
@@ -377,6 +388,13 @@ function openRemediationModal(siteId, pageId, code, hash, url, scope = 'instance
     if (scope === 'site') scopeSite.checked = true;
     else if (scope === 'page') scopePage.checked = true;
     else scopeInstance.checked = true;
+
+    // Set initial visibility of CSS selector option container
+    if (hasSelector && scopeSite.checked) {
+        cssContainer.classList.remove('d-none');
+    } else {
+        cssContainer.classList.add('d-none');
+    }
     
     // Hide preview alert initially and trigger live preview update
     const previewAlert = document.getElementById('remediation_preview_alert');
