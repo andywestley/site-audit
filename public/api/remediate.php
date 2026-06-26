@@ -36,7 +36,7 @@ if (!$siteId || !$hash) {
     exit;
 }
 
-if ($cssSelector !== null) {
+if ($action === 'add' && $cssSelector !== null) {
     $trimmed = trim($cssSelector);
     if ($trimmed === '') {
         echo json_encode(['success' => false, 'error' => 'CSS selector path is empty']);
@@ -61,7 +61,7 @@ if ($cssSelector !== null) {
 
 try {
     if ($action === 'preview') {
-        $count = $repo->countAffectedIssues([
+        $counts = $repo->countAffectedIssues([
             'site_id' => $siteId,
             'page_id' => $pageId,
             'scope' => $scope,
@@ -73,7 +73,7 @@ try {
             'user_id' => $userId,
             'css_selector' => $cssSelector
         ]);
-        echo json_encode(['success' => true, 'count' => $count]);
+        echo json_encode(array_merge(['success' => true], $counts));
     } elseif ($action === 'add') {
         $success = $repo->addRemediationRule([
             'site_id' => $siteId,

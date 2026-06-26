@@ -670,45 +670,72 @@ class ViolationRepository {
      * Count how many issues will be affected by a remediation rule.
      * 
      * @param array $data Rule definition parameters.
-     * @return int Affected count.
+     * @return array Affected count breakdown: ['page' => int, 'other' => int, 'total' => int].
      */
-    public function countAffectedIssues(array $data): int {
-        $isBrandValue = str_starts_with($data['issue_code'] ?? '', 'brand-value-');
+    public function countAffectedIssues(array $data): array {
+        $siteId = (int)$data['site_id'];
+        $pageId = (int)($data['page_id'] ?? 0);
+        $pageUrl = $data['page_url'] ?? '';
+        $cssSelector = $data['css_selector'] ?? null;
+        $hash = $data['match_hash'] ?? '';
+        $issueCode = $data['issue_code'] ?? '';
+        $scope = $data['scope'] ?? 'site';
+        
+        $isBrandValue = str_starts_with($issueCode, 'brand-value-');
 
-        if (!empty($data['css_selector'])) {
-            if ($data['scope'] === 'site' || $data['scope'] === 'page') {
-                $sql = "SELECT COUNT(*) FROM issues WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND selector = ? AND status IN ('active', 'needs_review')";
-                $params = [$data['site_id'], $data['css_selector']];
+        // Resolve page ID if page_id is missing but page_url is present
+        if ($pageId === 0 && !empty($pageUrl)) {
+            $pageStmt = $this->pdo->prepare("SELECT id FROM pages WHERE site_id = ? AND url = ?");
+            $pageStmt->execute([$siteId, $pageUrl]);
+            $pageId = (int)$pageStmt->fetchColumn();
+        }
+
+        // Construct standard filters based on scope/selector/hash
+        $filterSql = "";
+        $params = [];
+
+        if (!empty($cssSelector)) {
+            if ($scope === 'site' || $scope === 'page') {
+                $filterSql = "selector = ?";
+                $params[] = $cssSelector;
             } else {
-                $sql = "SELECT COUNT(*) FROM issues WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND selector = ? AND match_hash = ? AND status IN ('active', 'needs_review')";
-                $params = [$data['site_id'], $data['css_selector'], $data['match_hash']];
+                $filterSql = "selector = ? AND match_hash = ?";
+                $params[] = $cssSelector;
+                $params[] = $hash;
             }
         } else {
-            if ($data['scope'] === 'site' || $data['scope'] === 'page') {
-                $sql = "SELECT COUNT(*) FROM issues WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND (match_hash = ? OR code = ?) AND status IN ('active', 'needs_review')";
-                $params = [$data['site_id'], $data['match_hash'], $data['issue_code']];
+            if ($scope === 'site' || $scope === 'page') {
+                $filterSql = "(match_hash = ? OR code = ?)";
+                $params[] = $hash;
+                $params[] = $issueCode;
                 if ($isBrandValue) {
-                    $sql .= " AND type = 'recommendation'";
+                    $filterSql .= " AND type = 'recommendation'";
                 }
             } else {
-                $sql = "SELECT COUNT(*) FROM issues WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND match_hash = ? AND status IN ('active', 'needs_review')";
-                $params = [$data['site_id'], $data['match_hash']];
+                $filterSql = "match_hash = ?";
+                $params[] = $hash;
             }
         }
 
-        if ($data['scope'] === 'page' || $data['scope'] === 'instance') {
-            if (!empty($data['page_id'])) {
-                $sql .= " AND page_id = ?";
-                $params[] = $data['page_id'];
-            } else {
-                $sql .= " AND page_id IN (SELECT id FROM pages WHERE url = ?)";
-                $params[] = $data['page_url'];
-            }
-        }
+        // 1. Get count on current page
+        $pageSql = "SELECT COUNT(*) FROM issues WHERE page_id = ? AND status IN ('active', 'needs_review') AND ($filterSql)";
+        $pageParams = array_merge([$pageId], $params);
+        $pageStmt = $this->pdo->prepare($pageSql);
+        $pageStmt->execute($pageParams);
+        $countPage = (int)$pageStmt->fetchColumn();
 
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute($params);
-        return (int)$stmt->fetchColumn();
+        // 2. Get count on other pages of the site
+        $otherSql = "SELECT COUNT(*) FROM issues WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND page_id != ? AND status IN ('active', 'needs_review') AND ($filterSql)";
+        $otherParams = array_merge([$siteId, $pageId], $params);
+        $otherStmt = $this->pdo->prepare($otherSql);
+        $otherStmt->execute($otherParams);
+        $countOther = (int)$otherStmt->fetchColumn();
+
+        return [
+            'page' => $countPage,
+            'other' => $countOther,
+            'total' => $countPage + $countOther
+        ];
     }
 
     public function removeRemediationRule(int $siteId, string $hash, ?string $scope = null, ?string $pageUrl = null): bool {

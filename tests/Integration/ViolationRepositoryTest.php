@@ -118,12 +118,15 @@ class ViolationRepositoryTest extends DatabaseTestCase {
      }
 
      public function testCountAffectedIssues() {
+         $this->pdo->exec("INSERT INTO pages (id, site_id, url, status) VALUES (2, 1, 'https://example.com/p2', 'scanned')");
          $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'fake-issue', '.test-selector', 'hash123', 'active')");
          $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'another-issue', '.test-selector', 'hash456', 'needs_review')");
          $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'third-issue', '.test-selector', 'hash789', 'remediated')");
+         $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (2, 'other-issue', '.test-selector', 'hash000', 'active')");
 
          $data = [
              'site_id' => 1,
+             'page_id' => 1,
              'scope' => 'site',
              'match_hash' => 'hash123',
              'issue_code' => 'fake-issue',
@@ -131,7 +134,9 @@ class ViolationRepositoryTest extends DatabaseTestCase {
              'css_selector' => '.test-selector'
          ];
 
-         $count = $this->repository->countAffectedIssues($data);
-         $this->assertEquals(2, $count); // Only counts 'active' and 'needs_review'
+         $counts = $this->repository->countAffectedIssues($data);
+         $this->assertEquals(2, $counts['page']);
+         $this->assertEquals(1, $counts['other']);
+         $this->assertEquals(3, $counts['total']);
      }
 }

@@ -119,8 +119,23 @@ document.addEventListener('DOMContentLoaded', function() {
         })
         .then(res => res.json())
         .then(data => {
-            if (data.success && typeof data.count !== 'undefined') {
-                previewAlert.textContent = `This will affect ${data.count} active issue(s).`;
+            if (data.success && typeof data.total !== 'undefined') {
+                const scope = formData.get('scope');
+                let msg = '';
+                previewAlert.className = 'alert alert-info py-2 small mb-3';
+                
+                if (data.total === 0) {
+                    previewAlert.className = 'alert alert-warning py-2 small mb-3';
+                    msg = `<strong>Warning:</strong> No active issues found matching this filter.`;
+                } else if (scope === 'instance') {
+                    msg = `This action affects <strong>1 issue</strong> (this instance only).<br><span class="text-muted">(Note: There are ${data.total} total matching issues across the site.)</span>`;
+                } else if (scope === 'page') {
+                    msg = `This action affects <strong>${data.page} issue(s)</strong> on this page.<br><span class="text-muted">(Note: There are ${data.other} matching issues on other pages.)</span>`;
+                } else if (scope === 'site') {
+                    msg = `This action affects <strong>${data.total} issue(s)</strong> site-wide.<br><span class="text-muted">(${data.page} on this page, and ${data.other} on other pages.)</span>`;
+                }
+                
+                previewAlert.innerHTML = msg;
                 previewAlert.style.display = 'block';
             } else {
                 previewAlert.style.display = 'none';
