@@ -226,12 +226,43 @@ class Scanner {
                 $status = $rules['page'][$pageUrl][$hash];
             } elseif (isset($rules['site'][$hash])) {
                 $status = $rules['site'][$hash];
-            } elseif (isset($rules['selector']['instance'][$pageUrl][$selector])) {
-                $status = $rules['selector']['instance'][$pageUrl][$selector];
-            } elseif (isset($rules['selector']['page'][$pageUrl][$selector])) {
-                $status = $rules['selector']['page'][$pageUrl][$selector];
-            } elseif (isset($rules['selector']['site'][$selector])) {
-                $status = $rules['selector']['site'][$selector];
+            } else {
+                // Check CSS selector rules using hierarchical matching
+                $matchedSelectorStatus = null;
+                
+                // 1. Instance-level selector rules
+                if (isset($rules['selector']['instance'][$pageUrl])) {
+                    foreach ($rules['selector']['instance'][$pageUrl] as $ruleSelector => $ruleStatus) {
+                        if (ViolationRepository::matchSelector($selector, $ruleSelector)) {
+                            $matchedSelectorStatus = $ruleStatus;
+                            break;
+                        }
+                    }
+                }
+                
+                // 2. Page-level selector rules
+                if ($matchedSelectorStatus === null && isset($rules['selector']['page'][$pageUrl])) {
+                    foreach ($rules['selector']['page'][$pageUrl] as $ruleSelector => $ruleStatus) {
+                        if (ViolationRepository::matchSelector($selector, $ruleSelector)) {
+                            $matchedSelectorStatus = $ruleStatus;
+                            break;
+                        }
+                    }
+                }
+                
+                // 3. Site-level selector rules
+                if ($matchedSelectorStatus === null && isset($rules['selector']['site'])) {
+                    foreach ($rules['selector']['site'] as $ruleSelector => $ruleStatus) {
+                        if (ViolationRepository::matchSelector($selector, $ruleSelector)) {
+                            $matchedSelectorStatus = $ruleStatus;
+                            break;
+                        }
+                    }
+                }
+                
+                if ($matchedSelectorStatus !== null) {
+                    $status = $matchedSelectorStatus;
+                }
             }
 
             $stmt->execute([
