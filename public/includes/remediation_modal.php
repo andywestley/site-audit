@@ -14,6 +14,7 @@
                 <input type="hidden" name="page_url" id="rem_page_url">
                 <input type="hidden" name="instance_index" id="rem_instance_index">
                 <input type="hidden" name="issue_code" id="rem_issue_code">
+                <input type="hidden" name="css_selector" id="rem_css_selector">
                 <input type="hidden" name="action" value="add">
 
                 <div class="modal-header">
@@ -46,6 +47,18 @@
                         </div>
                     </div>
 
+                    <div class="mb-3 d-none" id="css_selector_option_container">
+                        <div class="form-check card p-2 bg-light border-0">
+                            <input class="form-check-input ms-0 me-2" type="checkbox" id="use_css_selector" name="use_css_selector">
+                            <label class="form-check-label ms-4" for="use_css_selector">
+                                <strong>Match by CSS Path</strong><br>
+                                <small class="text-muted">Target all elements matching: <code id="lbl_css_selector" class="text-break"></code> (useful for shared template issues).</small>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info py-2 small mb-3" id="remediation_preview_alert" style="display:none;"></div>
+
                     <div class="mb-3">
                         <label class="form-label fw-bold">Reason / Category</label>
                         <select class="form-select" name="status" id="rem_status">
@@ -75,6 +88,49 @@
 document.addEventListener('DOMContentLoaded', function() {
     const remediationModal = document.getElementById('remediationModal');
     const remediationForm = document.getElementById('remediationForm');
+    const useCssSelectorCheckbox = document.getElementById('use_css_selector');
+    const previewAlert = document.getElementById('remediation_preview_alert');
+
+    function updateRemediationPreview() {
+        if (!remediationForm) return;
+        const formData = new FormData(remediationForm);
+        
+        // Use CSS selector if checkbox is checked and visible
+        const isSelectorChecked = useCssSelectorCheckbox && useCssSelectorCheckbox.checked && !useCssSelectorCheckbox.closest('#css_selector_option_container').classList.contains('d-none');
+        if (!isSelectorChecked) {
+            formData.set('css_selector', '');
+        }
+
+        formData.set('action', 'preview');
+
+        fetch('/api/remediate.php', {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success && typeof data.count !== 'undefined') {
+                previewAlert.textContent = `This will affect ${data.count} active issue(s).`;
+                previewAlert.style.display = 'block';
+            } else {
+                previewAlert.style.display = 'none';
+            }
+        })
+        .catch(err => {
+            console.error('Preview error:', err);
+            previewAlert.style.display = 'none';
+        });
+    }
+
+    // Attach event listeners for updating preview live
+    if (remediationForm) {
+        remediationForm.querySelectorAll('input[name="scope"]').forEach(radio => {
+            radio.addEventListener('change', updateRemediationPreview);
+        });
+        if (useCssSelectorCheckbox) {
+            useCssSelectorCheckbox.addEventListener('change', updateRemediationPreview);
+        }
+    }
     
     if (remediationForm) {
         remediationForm.addEventListener('submit', function(e) {
@@ -88,13 +144,19 @@ document.addEventListener('DOMContentLoaded', function() {
             const pageId = formData.get('page_id');
             const hash = formData.get('hash');
 
+            const isSelectorChecked = useCssSelectorCheckbox && useCssSelectorCheckbox.checked && !useCssSelectorCheckbox.closest('#css_selector_option_container').classList.contains('d-none');
+            if (!isSelectorChecked) {
+                formData.set('css_selector', '');
+            }
+
             if (typeof window.Logger !== 'undefined') window.Logger.info('Remediation Submission', {
                 site_id: siteId,
                 page_id: pageId,
                 hash: hash,
                 issue_code: formData.get('issue_code'),
                 scope: formData.get('scope'),
-                status: formData.get('status')
+                status: formData.get('status'),
+                css_selector: formData.get('css_selector')
             });
 
             const scope = formData.get('scope');
@@ -104,6 +166,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 btn.innerHTML = 'Confirm Remediation';
                 return;
             }
+
+            formData.set('action', 'add'); // Ensure action is add
 
             fetch('/api/remediate.php', {
                 method: 'POST',
@@ -207,9 +271,12 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     }
+
+    // Expose the update function globally so it can be called on modal open
+    window.updateRemediationPreview = updateRemediationPreview;
 });
 
-function openRemediationModal(siteId, pageId, code, hash, url, scope = 'instance', instanceIndex = null) {
+function openRemediationModal(siteId, pageId, code, hash, url, scope = 'instance', instanceIndex = null, cssSelector = null) {
     document.getElementById('rem_site_id').value = siteId;
     document.getElementById('rem_page_id').value = pageId;
     document.getElementById('rem_issue_code').value = code;
@@ -217,6 +284,24 @@ function openRemediationModal(siteId, pageId, code, hash, url, scope = 'instance
     document.getElementById('rem_page_url').value = url;
     document.getElementById('rem_instance_index').value = instanceIndex !== null ? instanceIndex : '';
     
+    // Set CSS selector
+    const cssSelField = document.getElementById('rem_css_selector');
+    const cssContainer = document.getElementById('css_selector_option_container');
+    const cssLabel = document.getElementById('lbl_css_selector');
+    const cssCheckbox = document.getElementById('use_css_selector');
+
+    if (cssSelector && cssSelector.trim() !== '') {
+        cssSelField.value = cssSelector;
+        cssLabel.textContent = cssSelector;
+        cssContainer.classList.remove('d-none');
+        cssCheckbox.checked = true; // Default to checked if present
+    } else {
+        cssSelField.value = '';
+        cssLabel.textContent = '';
+        cssContainer.classList.add('d-none');
+        cssCheckbox.checked = false;
+    }
+
     const isBrandValue = code.startsWith('brand-value-');
     const scopeSiteContainer = document.getElementById('scope_site_container');
     if (scopeSiteContainer) {
@@ -237,7 +322,16 @@ function openRemediationModal(siteId, pageId, code, hash, url, scope = 'instance
     else if (scope === 'page') scopePage.checked = true;
     else scopeInstance.checked = true;
     
+    // Hide preview alert initially and trigger live preview update
+    const previewAlert = document.getElementById('remediation_preview_alert');
+    if (previewAlert) previewAlert.style.display = 'none';
+    
     const myModal = new bootstrap.Modal(document.getElementById('remediationModal'));
     myModal.show();
+
+    // Trigger update preview on open
+    setTimeout(() => {
+        if (window.updateRemediationPreview) window.updateRemediationPreview();
+    }, 200);
 }
 </script>
