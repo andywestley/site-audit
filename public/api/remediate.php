@@ -36,7 +36,7 @@ if (!$siteId || !$hash) {
     exit;
 }
 
-if ($action === 'add' && $cssSelector !== null) {
+if ($action === 'add' && $cssSelector !== null && $cssSelector !== '') {
     $trimmed = trim($cssSelector);
     if ($trimmed === '') {
         echo json_encode(['success' => false, 'error' => 'CSS selector path is empty']);
