@@ -139,7 +139,7 @@ if (!($isAjax ?? false)): ?>
                                 <input type="checkbox" id="selectAll" class="form-check-input">
                             </th>
                         <?php endif; ?>
-                        <th data-sortable="true" style="max-width: 200px;">
+                        <th data-sortable="true">
                             <a href="javascript:void(0)" onclick="refreshPages({sort: 'url', dir: '<?= ($sort === 'url' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-dark">
                                 Target URL <?= getSortIcon('url', $sort, $dir) ?>
                             </a>
@@ -153,14 +153,14 @@ if (!($isAjax ?? false)): ?>
                         <th class="text-center border-start text-purple" style="width: 7%">Content <span class="small opacity-50 fw-normal">U/I</span></th>
                         <th class="text-center border-start text-info" style="width: 7%">Neuro <span class="small opacity-50 fw-normal">U/I</span></th>
 
-                        <th data-sortable="true" class="border-start text-pink">
-                            <a href="javascript:void(0)" onclick="refreshPages({sort: 'values_score', dir: '<?= ($sort === 'values_score' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-pink">
-                                Resonance <?= getSortIcon('values_score', $sort, $dir) ?>
+                        <th data-sortable="true" class="text-center border-start text-pink" style="width: 7%">
+                            <a href="javascript:void(0)" onclick="refreshPages({sort: 'values_score', dir: '<?= ($sort === 'values_score' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-pink d-block">
+                                Brand <?= getSortIcon('values_score', $sort, $dir) ?>
                             </a>
                         </th>
                         <th class="text-center border-start">Dur</th>
-                        <th class="text-center">Last Scan</th>
-                        <th class="text-end">Actions</th>
+                        <th class="text-center border-start">Last Scan</th>
+                        <th class="text-end border-start">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -178,7 +178,7 @@ if (!($isAjax ?? false)): ?>
                                     <?php if ($isJourney): ?>
                                         <i class="bi bi-diagram-3 me-1 text-info"></i>
                                     <?php endif; ?>
-                                    <span class="text-break d-inline-block" style="max-width: 200px;"><?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?></span>
+                                    <span class="text-break d-inline-block" style="max-width: 400px;"><?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?></span>
                                 </a>
                             </td>
                             
@@ -239,10 +239,10 @@ if (!($isAjax ?? false)): ?>
                             <td class="text-center small border-start">
                                 <?= !empty($p['last_scan_duration']) ? number_format($p['last_scan_duration'] / 1000, 1) . 's' : '-' ?>
                             </td>
-                            <td class="text-center small text-muted">
+                            <td class="text-center small text-muted border-start">
                                 <?= $p['last_checked'] ? date('M j, H:i', strtotime($p['last_checked'])) : 'Never' ?>
                             </td>
-                            <td class="text-end">
+                            <td class="text-end border-start">
                                 <div class="btn-group">
                                     <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
                                         Actions
