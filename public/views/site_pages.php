@@ -131,7 +131,7 @@ if (!($isAjax ?? false)): ?>
 
         <!-- Desktop Table View -->
         <div class="table-responsive d-none d-md-block">
-            <table class="table table-hover mb-0">
+            <table class="table table-sm table-hover mb-0 align-middle" style="font-size: 0.85rem;">
                 <thead class="table-light">
                     <tr>
                         <?php if ($currentFilter === 'discovered'): ?>
@@ -184,56 +184,56 @@ if (!($isAjax ?? false)): ?>
                             
                             <!-- TOTALS -->
                             <td class="text-center border-start bg-light">
-                                <span class="fs-5 fw-bold"><?= $p['distinct_issue_count'] ?? 0 ?></span>
+                                <span class="fs-6 fw-bold"><?= $p['distinct_issue_count'] ?? 0 ?></span>
                                 <span class="small text-muted">/ <?= $p['issue_count'] ?? 0 ?></span>
                             </td>
                             
                             <!-- STATIC -->
                             <td class="text-center border-start">
-                                <span class="fs-5 fw-bold"><?= $p['count_static_unique'] ?? 0 ?></span>
+                                <span class="fs-6 fw-bold"><?= $p['count_static_unique'] ?? 0 ?></span>
                                 <span class="small text-muted">/ <?= $p['count_static_instances'] ?? 0 ?></span>
                             </td>
 
                             <!-- JOURNEY -->
                             <td class="text-center border-start">
-                                <span class="fs-5 fw-bold"><?= $p['count_journey_unique'] ?? 0 ?></span>
+                                <span class="fs-6 fw-bold"><?= $p['count_journey_unique'] ?? 0 ?></span>
                                 <span class="small text-muted">/ <?= $p['count_journey_instances'] ?? 0 ?></span>
                             </td>
                             
                             <!-- HEURISTIC -->
                             <td class="text-center border-start">
-                                <span class="fs-5 fw-bold"><?= $p['count_heuristic_unique'] ?? 0 ?></span>
+                                <span class="fs-6 fw-bold"><?= $p['count_heuristic_unique'] ?? 0 ?></span>
                                 <span class="small text-muted">/ <?= $p['count_heuristic_instances'] ?? 0 ?></span>
                             </td>
                             
                             <!-- INSIGHTS -->
                             <td class="text-center border-start">
-                                <span class="fs-5 fw-bold"><?= $p['count_insights_unique'] ?? 0 ?></span>
+                                <span class="fs-6 fw-bold"><?= $p['count_insights_unique'] ?? 0 ?></span>
                                 <span class="small text-muted">/ <?= $p['count_insights_instances'] ?? 0 ?></span>
                             </td>
 
                             <!-- METADATA -->
                             <td class="text-center border-start">
-                                <span class="fs-5 fw-bold"><?= $p['count_metadata_unique'] ?? 0 ?></span>
+                                <span class="fs-6 fw-bold"><?= $p['count_metadata_unique'] ?? 0 ?></span>
                                 <span class="small text-muted">/ <?= $p['count_metadata_instances'] ?? 0 ?></span>
                             </td>
 
                             <!-- CONTENT -->
                             <td class="text-center border-start">
-                                <span class="fs-5 fw-bold"><?= $p['count_content_unique'] ?? 0 ?></span>
+                                <span class="fs-6 fw-bold"><?= $p['count_content_unique'] ?? 0 ?></span>
                                 <span class="small text-muted">/ <?= $p['count_content_instances'] ?? 0 ?></span>
                             </td>
 
                             <!-- NEURODIVERGENT -->
                             <td class="text-center border-start">
-                                <span class="fs-5 fw-bold"><?= $p['count_neurodivergence_unique'] ?? 0 ?></span>
+                                <span class="fs-6 fw-bold"><?= $p['count_neurodivergence_unique'] ?? 0 ?></span>
                                 <span class="small text-muted">/ <?= $p['count_neurodivergence_instances'] ?? 0 ?></span>
                             </td>
                             
                             <td class="text-center border-start">
                                 <?php 
                                     $vScore = $p['values_score'] ?? null;
-                                    echo ($vScore !== null) ? "<span class=\"fs-5 fw-bold text-pink\">$vScore%</span>" : '<span class="text-muted small">-</span>';
+                                    echo ($vScore !== null) ? "<span class=\"fs-6 fw-bold text-pink\">$vScore%</span>" : '<span class="text-muted small">-</span>';
                                 ?>
                             </td>
                             <td class="text-center small">
