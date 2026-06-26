@@ -36,6 +36,27 @@ if (!$siteId || !$hash) {
     exit;
 }
 
+if ($cssSelector !== null) {
+    $trimmed = trim($cssSelector);
+    if ($trimmed === '') {
+        echo json_encode(['success' => false, 'error' => 'CSS selector path is empty']);
+        exit;
+    }
+    
+    // Verify that the selector actually exists in the database for this site
+    $checkStmt = $db->getPdo()->prepare("
+        SELECT COUNT(*) 
+        FROM issues i
+        JOIN pages p ON i.page_id = p.id
+        WHERE p.site_id = ? AND i.selector = ?
+    ");
+    $checkStmt->execute([$siteId, $trimmed]);
+    if (((int)$checkStmt->fetchColumn()) === 0) {
+        echo json_encode(['success' => false, 'error' => 'CSS selector path not found on any issues for this site']);
+        exit;
+    }
+}
+
 // Rule processed
 
 try {
