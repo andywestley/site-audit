@@ -123,6 +123,25 @@ require __DIR__ . '/../../views/section_header.php';
                                 elseif ($issue['status'] === 'remediated') $badgeClass = 'bg-success';
                             ?>
                             <span class="badge <?= $badgeClass ?>"><?= $lbl ?></span>
+                            <?php if (!empty($issue['rule_scope'])): ?>
+                                <?php 
+                                    $scopeLabels = [
+                                        'site' => 'Site-wide',
+                                        'page' => 'Page-wide',
+                                        'instance' => 'Instance Only'
+                                    ];
+                                    $scopeLbl = $scopeLabels[$issue['rule_scope']] ?? ucfirst($issue['rule_scope']);
+                                    $scopeClass = 'bg-light text-secondary border';
+                                    if ($issue['rule_scope'] === 'site') {
+                                        $scopeClass = 'bg-secondary text-white';
+                                    } elseif ($issue['rule_scope'] === 'page') {
+                                        $scopeClass = 'bg-light text-dark border';
+                                    }
+                                ?>
+                                <div class="mt-1">
+                                    <span class="badge <?= $scopeClass ?>" style="font-size: 0.75rem; font-weight: normal;"><?= $scopeLbl ?></span>
+                                </div>
+                            <?php endif; ?>
                         </td>
                         <td class="small">
                             <?= htmlspecialchars($issue['justification'] ?: '-') ?>

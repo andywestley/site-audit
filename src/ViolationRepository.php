@@ -912,22 +912,76 @@ class ViolationRepository {
     }
 
     public function getRemediatedIssues(int $siteId): array {
-        $sql = "
-            SELECT i.*, p.url, r.justification, r.new_status as rule_status
+        // Fetch all issues that are not active/needs_review
+        $issuesSql = "
+            SELECT i.*, p.url
             FROM issues i
             JOIN pages p ON i.page_id = p.id
-            JOIN remediation_rules r ON (
-                (r.scope = 'site' AND r.match_hash = i.match_hash) OR 
-                (r.scope = 'page' AND r.match_hash = i.match_hash AND r.page_url = p.url) OR
-                (r.scope = 'instance' AND r.match_hash = i.match_hash AND r.page_url = p.url)
-            )
             WHERE p.site_id = ? AND i.status NOT IN ('active', 'needs_review')
-            GROUP BY i.code, p.url, i.match_hash
             ORDER BY i.id DESC
         ";
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([$siteId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $issuesStmt = $this->pdo->prepare($issuesSql);
+        $issuesStmt->execute([$siteId]);
+        $issues = $issuesStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Fetch all remediation rules for the site
+        $rulesSql = "SELECT * FROM remediation_rules WHERE site_id = ?";
+        $rulesStmt = $this->pdo->prepare($rulesSql);
+        $rulesStmt->execute([$siteId]);
+        $rules = $rulesStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $results = [];
+        
+        foreach ($issues as $issue) {
+            // Find the matching rule for this issue
+            $matchedRule = null;
+            foreach ($rules as $rule) {
+                // If it is a CSS selector rule
+                if (!empty($rule['css_selector'])) {
+                    if (self::matchSelector($issue['selector'], $rule['css_selector'])) {
+                        // Check scope
+                        if ($rule['scope'] === 'site') {
+                            $matchedRule = $rule;
+                            break;
+                        } elseif ($rule['scope'] === 'page' && $rule['page_url'] === $issue['url']) {
+                            $matchedRule = $rule;
+                            break;
+                        } elseif ($rule['scope'] === 'instance' && $rule['page_url'] === $issue['url'] && $rule['match_hash'] === $issue['match_hash']) {
+                            $matchedRule = $rule;
+                            break;
+                        }
+                    }
+                } else {
+                    // Standard rule (by match_hash)
+                    if ($rule['match_hash'] === $issue['match_hash']) {
+                        if ($rule['scope'] === 'site') {
+                            $matchedRule = $rule;
+                            break;
+                        } elseif ($rule['scope'] === 'page' && $rule['page_url'] === $issue['url']) {
+                            $matchedRule = $rule;
+                            break;
+                        } elseif ($rule['scope'] === 'instance' && $rule['page_url'] === $issue['url']) {
+                            $matchedRule = $rule;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if ($matchedRule) {
+                $issue['justification'] = $matchedRule['justification'];
+                $issue['rule_status'] = $matchedRule['new_status'];
+                $issue['rule_scope'] = $matchedRule['scope'];
+            } else {
+                // Fallback: if no rule found, just include empty justification
+                $issue['justification'] = '';
+                $issue['rule_status'] = $issue['status'];
+                $issue['rule_scope'] = 'instance';
+            }
+            $results[] = $issue;
+        }
+
+        return $results;
     }
 
     public function getPagesWithLighthouse($site_id) {
