@@ -48,12 +48,17 @@
                     </div>
 
                     <div class="mb-3 d-none" id="css_selector_option_container">
-                        <div class="form-check card p-2 bg-light border-0">
-                            <input class="form-check-input ms-0 me-2" type="checkbox" id="use_css_selector" name="use_css_selector">
-                            <label class="form-check-label ms-4" for="use_css_selector">
-                                <strong>Match by CSS Path</strong><br>
-                                <small class="text-muted">Target all elements matching: <code id="lbl_css_selector" class="text-break"></code> (useful for shared template issues).</small>
-                            </label>
+                        <div class="card p-2 bg-light border-0">
+                            <div class="form-check mb-1">
+                                <input class="form-check-input ms-0 me-2" type="checkbox" id="use_css_selector" name="use_css_selector">
+                                <label class="form-check-label ms-4 fw-bold" for="use_css_selector">
+                                    Match by Custom CSS Path
+                                </label>
+                            </div>
+                            <div class="ms-4">
+                                <input type="text" class="form-control form-control-sm" id="txt_css_selector" placeholder="e.g. .rounded-circle">
+                                <small class="text-muted small">Target all elements matching this CSS selector path (useful for shared template issues).</small>
+                            </div>
                         </div>
                     </div>
 
@@ -89,7 +94,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const remediationModal = document.getElementById('remediationModal');
     const remediationForm = document.getElementById('remediationForm');
     const useCssSelectorCheckbox = document.getElementById('use_css_selector');
+    const txtCssSelector = document.getElementById('txt_css_selector');
+    const remCssSelectorHidden = document.getElementById('rem_css_selector');
     const previewAlert = document.getElementById('remediation_preview_alert');
+    let previewTimeout = null;
 
     function updateRemediationPreview() {
         if (!remediationForm) return;
@@ -99,6 +107,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const isSelectorChecked = useCssSelectorCheckbox && useCssSelectorCheckbox.checked && !useCssSelectorCheckbox.closest('#css_selector_option_container').classList.contains('d-none');
         if (!isSelectorChecked) {
             formData.set('css_selector', '');
+        } else {
+            formData.set('css_selector', txtCssSelector ? txtCssSelector.value : '');
         }
 
         formData.set('action', 'preview');
@@ -122,13 +132,36 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    function debouncedUpdatePreview() {
+        if (previewTimeout) clearTimeout(previewTimeout);
+        previewTimeout = setTimeout(updateRemediationPreview, 250);
+    }
+
     // Attach event listeners for updating preview live
     if (remediationForm) {
         remediationForm.querySelectorAll('input[name="scope"]').forEach(radio => {
             radio.addEventListener('change', updateRemediationPreview);
         });
         if (useCssSelectorCheckbox) {
-            useCssSelectorCheckbox.addEventListener('change', updateRemediationPreview);
+            useCssSelectorCheckbox.addEventListener('change', function() {
+                if (txtCssSelector) {
+                    txtCssSelector.disabled = !this.checked;
+                    if (this.checked) {
+                        remCssSelectorHidden.value = txtCssSelector.value;
+                    } else {
+                        remCssSelectorHidden.value = '';
+                    }
+                }
+                updateRemediationPreview();
+            });
+        }
+        if (txtCssSelector) {
+            txtCssSelector.addEventListener('input', function() {
+                if (remCssSelectorHidden) {
+                    remCssSelectorHidden.value = this.value;
+                }
+                debouncedUpdatePreview();
+            });
         }
     }
     
@@ -147,6 +180,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const isSelectorChecked = useCssSelectorCheckbox && useCssSelectorCheckbox.checked && !useCssSelectorCheckbox.closest('#css_selector_option_container').classList.contains('d-none');
             if (!isSelectorChecked) {
                 formData.set('css_selector', '');
+            } else {
+                formData.set('css_selector', txtCssSelector ? txtCssSelector.value : '');
             }
 
             if (typeof window.Logger !== 'undefined') window.Logger.info('Remediation Submission', {
@@ -287,17 +322,23 @@ function openRemediationModal(siteId, pageId, code, hash, url, scope = 'instance
     // Set CSS selector
     const cssSelField = document.getElementById('rem_css_selector');
     const cssContainer = document.getElementById('css_selector_option_container');
-    const cssLabel = document.getElementById('lbl_css_selector');
+    const cssInput = document.getElementById('txt_css_selector');
     const cssCheckbox = document.getElementById('use_css_selector');
 
     if (cssSelector && cssSelector.trim() !== '') {
         cssSelField.value = cssSelector;
-        cssLabel.textContent = cssSelector;
+        if (cssInput) {
+            cssInput.value = cssSelector;
+            cssInput.disabled = false;
+        }
         cssContainer.classList.remove('d-none');
         cssCheckbox.checked = true; // Default to checked if present
     } else {
         cssSelField.value = '';
-        cssLabel.textContent = '';
+        if (cssInput) {
+            cssInput.value = '';
+            cssInput.disabled = true;
+        }
         cssContainer.classList.add('d-none');
         cssCheckbox.checked = false;
     }
