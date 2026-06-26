@@ -607,8 +607,8 @@ class ViolationRepository {
      */
     public function addRemediationRule(array $data): bool {
         $sql = "
-            INSERT INTO remediation_rules (site_id, scope, match_hash, page_url, issue_code, new_status, justification, user_id)
-            VALUES (:site_id, :scope, :match_hash, :page_url, :issue_code, :new_status, :justification, :user_id)
+            INSERT INTO remediation_rules (site_id, scope, match_hash, page_url, issue_code, new_status, justification, user_id, css_selector)
+            VALUES (:site_id, :scope, :match_hash, :page_url, :issue_code, :new_status, :justification, :user_id, :css_selector)
         ";
         $stmt = $this->pdo->prepare($sql);
         $success = $stmt->execute([
@@ -619,23 +619,32 @@ class ViolationRepository {
             ':issue_code' => $data['issue_code'] ?? null,
             ':new_status' => $data['new_status'],
             ':justification' => $data['justification'] ?? '',
-            ':user_id' => $data['user_id'] ?? null
+            ':user_id' => $data['user_id'] ?? null,
+            ':css_selector' => $data['css_selector'] ?? null
         ]);
 
         if ($success) {
-            // For site-wide or page-wide remediation, we allow matching by code if the hash is missing or inconsistent.
-            // For instance-specific remediation, we MUST stick to the hash for precision.
             $isBrandValue = str_starts_with($data['issue_code'] ?? '', 'brand-value-');
 
-            if ($data['scope'] === 'site' || $data['scope'] === 'page') {
-                $updateSql = "UPDATE issues SET status = ? WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND (match_hash = ? OR code = ?)";
-                $updateParams = [$data['new_status'], $data['site_id'], $data['match_hash'], $data['issue_code']];
-                if ($isBrandValue) {
-                    $updateSql .= " AND type = 'recommendation'";
+            if (!empty($data['css_selector'])) {
+                if ($data['scope'] === 'site' || $data['scope'] === 'page') {
+                    $updateSql = "UPDATE issues SET status = ? WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND selector = ?";
+                    $updateParams = [$data['new_status'], $data['site_id'], $data['css_selector']];
+                } else {
+                    $updateSql = "UPDATE issues SET status = ? WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND selector = ? AND match_hash = ?";
+                    $updateParams = [$data['new_status'], $data['site_id'], $data['css_selector'], $data['match_hash']];
                 }
             } else {
-                $updateSql = "UPDATE issues SET status = ? WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND match_hash = ?";
-                $updateParams = [$data['new_status'], $data['site_id'], $data['match_hash']];
+                if ($data['scope'] === 'site' || $data['scope'] === 'page') {
+                    $updateSql = "UPDATE issues SET status = ? WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND (match_hash = ? OR code = ?)";
+                    $updateParams = [$data['new_status'], $data['site_id'], $data['match_hash'], $data['issue_code']];
+                    if ($isBrandValue) {
+                        $updateSql .= " AND type = 'recommendation'";
+                    }
+                } else {
+                    $updateSql = "UPDATE issues SET status = ? WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND match_hash = ?";
+                    $updateParams = [$data['new_status'], $data['site_id'], $data['match_hash']];
+                }
             }
 
             if ($data['scope'] === 'page' || $data['scope'] === 'instance') {
@@ -657,7 +666,58 @@ class ViolationRepository {
         return $success;
     }
 
+    /**
+     * Count how many issues will be affected by a remediation rule.
+     * 
+     * @param array $data Rule definition parameters.
+     * @return int Affected count.
+     */
+    public function countAffectedIssues(array $data): int {
+        $isBrandValue = str_starts_with($data['issue_code'] ?? '', 'brand-value-');
+
+        if (!empty($data['css_selector'])) {
+            if ($data['scope'] === 'site' || $data['scope'] === 'page') {
+                $sql = "SELECT COUNT(*) FROM issues WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND selector = ? AND status IN ('active', 'needs_review')";
+                $params = [$data['site_id'], $data['css_selector']];
+            } else {
+                $sql = "SELECT COUNT(*) FROM issues WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND selector = ? AND match_hash = ? AND status IN ('active', 'needs_review')";
+                $params = [$data['site_id'], $data['css_selector'], $data['match_hash']];
+            }
+        } else {
+            if ($data['scope'] === 'site' || $data['scope'] === 'page') {
+                $sql = "SELECT COUNT(*) FROM issues WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND (match_hash = ? OR code = ?) AND status IN ('active', 'needs_review')";
+                $params = [$data['site_id'], $data['match_hash'], $data['issue_code']];
+                if ($isBrandValue) {
+                    $sql .= " AND type = 'recommendation'";
+                }
+            } else {
+                $sql = "SELECT COUNT(*) FROM issues WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND match_hash = ? AND status IN ('active', 'needs_review')";
+                $params = [$data['site_id'], $data['match_hash']];
+            }
+        }
+
+        if ($data['scope'] === 'page' || $data['scope'] === 'instance') {
+            if (!empty($data['page_id'])) {
+                $sql .= " AND page_id = ?";
+                $params[] = $data['page_id'];
+            } else {
+                $sql .= " AND page_id IN (SELECT id FROM pages WHERE url = ?)";
+                $params[] = $data['page_url'];
+            }
+        }
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+        return (int)$stmt->fetchColumn();
+    }
+
     public function removeRemediationRule(int $siteId, string $hash, ?string $scope = null, ?string $pageUrl = null): bool {
+        // Fetch rule details before deletion to know if it's selector-based
+        $ruleStmt = $this->pdo->prepare("SELECT css_selector FROM remediation_rules WHERE site_id = ? AND match_hash = ?");
+        $ruleStmt->execute([$siteId, $hash]);
+        $rule = $ruleStmt->fetch(\PDO::FETCH_ASSOC);
+        $cssSelector = $rule ? $rule['css_selector'] : null;
+
         $sql = "DELETE FROM remediation_rules WHERE site_id = ? AND match_hash = ?";
         $params = [$siteId, $hash];
         if ($scope) {
@@ -675,8 +735,13 @@ class ViolationRepository {
             // Restore issues to active/needs_review
             // Note: Since we don't know the exact original status, we default to 'active'
             // or 'needs_review' if it was a review item.
-            $updateSql = "UPDATE issues SET status = 'active' WHERE match_hash = ? AND page_id IN (SELECT id FROM pages WHERE site_id = ?)";
-            $updateParams = [$hash, $siteId];
+            if ($cssSelector) {
+                $updateSql = "UPDATE issues SET status = 'active' WHERE selector = ? AND page_id IN (SELECT id FROM pages WHERE site_id = ?)";
+                $updateParams = [$cssSelector, $siteId];
+            } else {
+                $updateSql = "UPDATE issues SET status = 'active' WHERE match_hash = ? AND page_id IN (SELECT id FROM pages WHERE site_id = ?)";
+                $updateParams = [$hash, $siteId];
+            }
 
             if ($scope === 'page' || $scope === 'instance') {
                 $updateSql .= " AND page_id IN (SELECT id FROM pages WHERE url = ?)";

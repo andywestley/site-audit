@@ -137,6 +137,7 @@ CREATE TABLE remediation_rules (
     new_status VARCHAR(50) NOT NULL,
     justification TEXT,
     user_id INT,
+    css_selector TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

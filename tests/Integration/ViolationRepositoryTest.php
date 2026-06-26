@@ -72,5 +72,66 @@ class ViolationRepositoryTest extends DatabaseTestCase {
         // Verify rule created
         $stmt = $this->pdo->query("SELECT COUNT(*) FROM remediation_rules WHERE match_hash = 'hash123'");
         $this->assertEquals(1, $stmt->fetchColumn());
-    }
+     }
+
+     public function testAddSelectorRemediationRule() {
+         $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'fake-issue', '.test-selector', 'hash123', 'active')");
+         $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'another-issue', '.test-selector', 'hash456', 'active')");
+         
+         $data = [
+             'site_id' => 1,
+             'scope' => 'site',
+             'match_hash' => 'hash123',
+             'issue_code' => 'fake-issue',
+             'new_status' => 'false_positive',
+             'css_selector' => '.test-selector'
+         ];
+         
+         $success = $this->repository->addRemediationRule($data);
+         
+         $this->assertTrue($success);
+         
+         // Verify all issues with selector '.test-selector' are updated to false_positive
+         $stmt = $this->pdo->query("SELECT COUNT(*) FROM issues WHERE status = 'false_positive' AND selector = '.test-selector'");
+         $this->assertEquals(2, $stmt->fetchColumn());
+     }
+
+     public function testRemoveSelectorRemediationRule() {
+         $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'fake-issue', '.test-selector', 'hash123', 'false_positive')");
+         
+         $data = [
+             'site_id' => 1,
+             'scope' => 'site',
+             'match_hash' => 'hash123',
+             'issue_code' => 'fake-issue',
+             'new_status' => 'false_positive',
+             'css_selector' => '.test-selector'
+         ];
+         $this->repository->addRemediationRule($data);
+         
+         $success = $this->repository->removeRemediationRule(1, 'hash123', 'site');
+         $this->assertTrue($success);
+         
+         // Verify the issue is restored to active
+         $stmt = $this->pdo->query("SELECT status FROM issues WHERE selector = '.test-selector'");
+         $this->assertEquals('active', $stmt->fetchColumn());
+     }
+
+     public function testCountAffectedIssues() {
+         $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'fake-issue', '.test-selector', 'hash123', 'active')");
+         $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'another-issue', '.test-selector', 'hash456', 'needs_review')");
+         $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'third-issue', '.test-selector', 'hash789', 'remediated')");
+
+         $data = [
+             'site_id' => 1,
+             'scope' => 'site',
+             'match_hash' => 'hash123',
+             'issue_code' => 'fake-issue',
+             'new_status' => 'false_positive',
+             'css_selector' => '.test-selector'
+         ];
+
+         $count = $this->repository->countAffectedIssues($data);
+         $this->assertEquals(2, $count); // Only counts 'active' and 'needs_review'
+     }
 }

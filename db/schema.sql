@@ -121,6 +121,7 @@ CREATE TABLE remediation_rules (
     new_status TEXT NOT NULL,
     justification TEXT,
     user_id INTEGER,
+    css_selector TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
 );

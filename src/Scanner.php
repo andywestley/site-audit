@@ -219,13 +219,19 @@ class Scanner {
             // Determine status based on remediation rules
             $status = 'active';
             
-            // Priority: Instance > Page > Site
+            // Priority: Instance > Page > Site (by Hash), then Instance > Page > Site (by CSS Selector)
             if (isset($rules['instance'][$pageUrl][$hash])) {
                 $status = $rules['instance'][$pageUrl][$hash];
             } elseif (isset($rules['page'][$pageUrl][$hash])) {
                 $status = $rules['page'][$pageUrl][$hash];
             } elseif (isset($rules['site'][$hash])) {
                 $status = $rules['site'][$hash];
+            } elseif (isset($rules['selector']['instance'][$pageUrl][$selector])) {
+                $status = $rules['selector']['instance'][$pageUrl][$selector];
+            } elseif (isset($rules['selector']['page'][$pageUrl][$selector])) {
+                $status = $rules['selector']['page'][$pageUrl][$selector];
+            } elseif (isset($rules['selector']['site'][$selector])) {
+                $status = $rules['selector']['site'][$selector];
             }
 
             $stmt->execute([
@@ -252,20 +258,29 @@ class Scanner {
 
     private function getSiteRemediationRules($siteId) {
         $pdo = $this->db->getPdo();
-        $stmt = $pdo->prepare("SELECT scope, match_hash, page_url, new_status FROM remediation_rules WHERE site_id = ?");
+        $stmt = $pdo->prepare("SELECT scope, match_hash, page_url, new_status, css_selector FROM remediation_rules WHERE site_id = ?");
         $stmt->execute([$siteId]);
         
-        $rules = ['instance' => [], 'page' => [], 'site' => []];
+        $rules = ['instance' => [], 'page' => [], 'site' => [], 'selector' => ['instance' => [], 'page' => [], 'site' => []]];
         while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
             $scope = $row['scope'];
             $hash = $row['match_hash'];
             $url = $row['page_url'];
             $status = $row['new_status'];
+            $cssSelector = $row['css_selector'];
 
-            if ($scope === 'site') {
-                $rules['site'][$hash] = $status;
+            if (!empty($cssSelector)) {
+                if ($scope === 'site') {
+                    $rules['selector']['site'][$cssSelector] = $status;
+                } else {
+                    $rules['selector'][$scope][$url][$cssSelector] = $status;
+                }
             } else {
-                $rules[$scope][$url][$hash] = $status;
+                if ($scope === 'site') {
+                    $rules['site'][$hash] = $status;
+                } else {
+                    $rules[$scope][$url][$hash] = $status;
+                }
             }
         }
         return $rules;

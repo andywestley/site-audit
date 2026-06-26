@@ -28,6 +28,7 @@ $issueCode = $_POST['issue_code'] ?? null;
 $status = $_POST['status'] ?? 'remediated';
 $justification = $_POST['justification'] ?? '';
 $userId = $_SESSION['user_id'] ?? null;
+$cssSelector = $_POST['css_selector'] ?? null;
 
 if (!$siteId || !$hash) {
     error_log("Remediate API Error: Missing siteId ($siteId) or hash ($hash)");
@@ -38,7 +39,21 @@ if (!$siteId || !$hash) {
 // Rule processed
 
 try {
-    if ($action === 'add') {
+    if ($action === 'preview') {
+        $count = $repo->countAffectedIssues([
+            'site_id' => $siteId,
+            'page_id' => $pageId,
+            'scope' => $scope,
+            'match_hash' => $hash,
+            'page_url' => $pageUrl,
+            'issue_code' => $issueCode,
+            'new_status' => $status,
+            'justification' => $justification,
+            'user_id' => $userId,
+            'css_selector' => $cssSelector
+        ]);
+        echo json_encode(['success' => true, 'count' => $count]);
+    } elseif ($action === 'add') {
         $success = $repo->addRemediationRule([
             'site_id' => $siteId,
             'page_id' => $pageId,
@@ -48,13 +63,14 @@ try {
             'issue_code' => $issueCode,
             'new_status' => $status,
             'justification' => $justification,
-            'user_id' => $userId
+            'user_id' => $userId,
+            'css_selector' => $cssSelector
         ]);
+        echo json_encode(['success' => $success]);
     } else {
         $success = $repo->removeRemediationRule($siteId, $hash, $scope, $pageUrl);
+        echo json_encode(['success' => $success]);
     }
-
-    echo json_encode(['success' => $success]);
 } catch (\Throwable $e) {
     error_log("Remediate API Exception: " . $e->getMessage());
     echo json_encode(['success' => false, 'error' => $e->getMessage()]);
