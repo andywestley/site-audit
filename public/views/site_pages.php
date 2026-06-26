@@ -158,7 +158,7 @@ if (!($isAjax ?? false)): ?>
                                 Resonance <?= getSortIcon('values_score', $sort, $dir) ?>
                             </a>
                         </th>
-                        <th class="text-center border-start">Dur.</th>
+                        <th class="text-center border-start">Dur</th>
                         <th class="text-center">Last Scan</th>
                         <th class="text-end">Actions</th>
                     </tr>
