@@ -803,12 +803,10 @@ class ViolationRepository {
             return true;
         }
 
-        // Tokenize query selector by spaces (descendants)
+        // Tokenize query selector by space/combinators
         // E.g., ".navbar-brand .rounded-circle" => [".navbar-brand", ".rounded-circle"]
-        $queryParts = preg_split('/\s+/', $query);
-        $queryParts = array_filter($queryParts, function($part) {
-            return $part !== '>'; // Ignore child combinators for simpler path matching
-        });
+        $queryParts = preg_split('/[\s>]+/', $query);
+        $queryParts = array_filter($queryParts);
         $queryParts = array_values($queryParts);
 
         // Tokenize stored selector by space/combinators
