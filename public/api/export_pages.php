@@ -47,6 +47,9 @@ try {
         'Journey (U)', 'Journey (I)',
         'Heuristic (U)', 'Heuristic (I)',
         'Insights (U)', 'Insights (I)',
+        'Metadata (U)', 'Metadata (I)',
+        'Content (U)', 'Content (I)',
+        'Neurodivergent (U)', 'Neurodivergent (I)',
         'Score', 
         'Last Checked'
     ]);
@@ -65,6 +68,9 @@ try {
             $p['count_journey_unique'] ?? 0, $p['count_journey_instances'] ?? 0,
             $p['count_heuristic_unique'] ?? 0, $p['count_heuristic_instances'] ?? 0,
             $p['count_insights_unique'] ?? 0, $p['count_insights_instances'] ?? 0,
+            $p['count_metadata_unique'] ?? 0, $p['count_metadata_instances'] ?? 0,
+            $p['count_content_unique'] ?? 0, $p['count_content_instances'] ?? 0,
+            $p['count_neurodivergence_unique'] ?? 0, $p['count_neurodivergence_instances'] ?? 0,
             $p['interactivity_score'] ?? '-',
             $p['last_checked'] ? date('Y-m-d H:i:s', strtotime($p['last_checked'])) : 'Never'
         ]);

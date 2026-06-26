@@ -151,6 +151,7 @@ if (!($isAjax ?? false)): ?>
                         <th class="text-center border-start text-dark" style="width: 7%">Insights <span class="small opacity-50 fw-normal">U/I</span></th>
                         <th class="text-center border-start text-indigo" style="width: 7%">Metadata <span class="small opacity-50 fw-normal">U/I</span></th>
                         <th class="text-center border-start text-purple" style="width: 7%">Content <span class="small opacity-50 fw-normal">U/I</span></th>
+                        <th class="text-center border-start text-info" style="width: 7%">Neuro <span class="small opacity-50 fw-normal">U/I</span></th>
 
                         <th data-sortable="true" class="border-start text-pink">
                             <a href="javascript:void(0)" onclick="refreshPages({sort: 'values_score', dir: '<?= ($sort === 'values_score' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-pink">
@@ -222,6 +223,12 @@ if (!($isAjax ?? false)): ?>
                                 <span class="fs-5 fw-bold"><?= $p['count_content_unique'] ?? 0 ?></span>
                                 <span class="small text-muted">/ <?= $p['count_content_instances'] ?? 0 ?></span>
                             </td>
+
+                            <!-- NEURODIVERGENT -->
+                            <td class="text-center border-start">
+                                <span class="fs-5 fw-bold"><?= $p['count_neurodivergence_unique'] ?? 0 ?></span>
+                                <span class="small text-muted">/ <?= $p['count_neurodivergence_instances'] ?? 0 ?></span>
+                            </td>
                             
                             <td class="text-center border-start">
                                 <?php 
@@ -251,7 +258,7 @@ if (!($isAjax ?? false)): ?>
                         <?php endforeach; ?>
                     <?php else: ?>
                         <tr>
-                            <td colspan="<?= $currentFilter === 'discovered' ? 13 : 12 ?>" class="text-center py-4 text-muted">
+                            <td colspan="<?= $currentFilter === 'discovered' ? 14 : 13 ?>" class="text-center py-4 text-muted">
                                 <?php if ($currentFilter === 'discovered'): ?>
                                     No discovered pages waiting for approval.
                                 <?php else: ?>
@@ -316,6 +323,9 @@ if (!($isAjax ?? false)): ?>
                             <?php endif; ?>
                             <?php if ($p['count_content_unique'] ?? 0): ?>
                                 <span class="badge bg-purple text-white" style="font-size: 0.75rem;">Content: <?= $p['count_content_unique'] ?>/<?= $p['count_content_instances'] ?></span>
+                            <?php endif; ?>
+                            <?php if ($p['count_neurodivergence_unique'] ?? 0): ?>
+                                <span class="badge bg-info text-white" style="font-size: 0.75rem;">Neuro: <?= $p['count_neurodivergence_unique'] ?>/<?= $p['count_neurodivergence_instances'] ?></span>
                             <?php endif; ?>
                             <?php 
                                 $vScore = $p['values_score'] ?? null;
