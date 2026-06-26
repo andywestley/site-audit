@@ -43,15 +43,22 @@ if ($action === 'add' && $cssSelector !== null) {
         exit;
     }
     
-    // Verify that the selector actually exists in the database for this site
+    // Verify that the selector matches at least one issue for this site
     $checkStmt = $db->getPdo()->prepare("
-        SELECT COUNT(*) 
+        SELECT DISTINCT i.selector 
         FROM issues i
         JOIN pages p ON i.page_id = p.id
-        WHERE p.site_id = ? AND i.selector = ?
+        WHERE p.site_id = ? AND i.selector IS NOT NULL AND i.selector != ''
     ");
-    $checkStmt->execute([$siteId, $trimmed]);
-    if (((int)$checkStmt->fetchColumn()) === 0) {
+    $checkStmt->execute([$siteId]);
+    $matched = false;
+    while ($storedSelector = $checkStmt->fetchColumn()) {
+        if (ViolationRepository::matchSelector($storedSelector, $trimmed)) {
+            $matched = true;
+            break;
+        }
+    }
+    if (!$matched) {
         echo json_encode(['success' => false, 'error' => 'CSS selector path not found on any issues for this site']);
         exit;
     }
