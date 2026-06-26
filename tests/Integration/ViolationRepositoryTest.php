@@ -139,4 +139,28 @@ class ViolationRepositoryTest extends DatabaseTestCase {
          $this->assertEquals(1, $counts['other']);
          $this->assertEquals(3, $counts['total']);
      }
+
+     public function testMatchSelectorHierarchical() {
+         // Direct exact match
+         $this->assertTrue(ViolationRepository::matchSelector('div.test', 'div.test'));
+
+         // Hierarchical match: .rounded-circle inside brand navbar
+         $stored1 = 'nav.navbar > div.container > a.navbar-brand > img.rounded-circle';
+         $this->assertTrue(ViolationRepository::matchSelector($stored1, '.navbar-brand .rounded-circle'));
+         $this->assertTrue(ViolationRepository::matchSelector($stored1, 'a.navbar-brand img.rounded-circle'));
+         $this->assertTrue(ViolationRepository::matchSelector($stored1, '.rounded-circle'));
+
+         // Should NOT match if the target element (last component) does not match
+         $this->assertFalse(ViolationRepository::matchSelector($stored1, '.navbar-brand'));
+         $this->assertFalse(ViolationRepository::matchSelector($stored1, 'nav.navbar > div.container'));
+
+         // Should NOT match if ancestor is missing or incorrect
+         $stored2 = 'div.footer > img.rounded-circle';
+         $this->assertFalse(ViolationRepository::matchSelector($stored2, '.navbar-brand .rounded-circle'));
+
+         // Tag matching checks
+         $stored3 = 'button.btn-primary';
+         $this->assertTrue(ViolationRepository::matchSelector($stored3, 'button'));
+         $this->assertFalse(ViolationRepository::matchSelector($stored3, 'a')); // Should not match 'a' or contain-based false positives
+     }
 }

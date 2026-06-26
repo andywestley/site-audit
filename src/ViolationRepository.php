@@ -627,12 +627,42 @@ class ViolationRepository {
             $isBrandValue = str_starts_with($data['issue_code'] ?? '', 'brand-value-');
 
             if (!empty($data['css_selector'])) {
-                if ($data['scope'] === 'site' || $data['scope'] === 'page') {
-                    $updateSql = "UPDATE issues SET status = ? WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND selector = ?";
-                    $updateParams = [$data['new_status'], $data['site_id'], $data['css_selector']];
+                // Fetch issues for the site to filter via matchSelector
+                $issuesSql = "SELECT id, selector, match_hash, page_id FROM issues WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?)";
+                $issuesParams = [$data['site_id']];
+                
+                if ($data['scope'] === 'page' || $data['scope'] === 'instance') {
+                    if (!empty($data['page_id'])) {
+                        $issuesSql .= " AND page_id = ?";
+                        $issuesParams[] = $data['page_id'];
+                    } else {
+                        $issuesSql .= " AND page_id IN (SELECT id FROM pages WHERE url = ?)";
+                        $issuesParams[] = $data['page_url'];
+                    }
+                }
+                
+                $issuesStmt = $this->pdo->prepare($issuesSql);
+                $issuesStmt->execute($issuesParams);
+                $matchingIssueIds = [];
+                
+                while ($issue = $issuesStmt->fetch(\PDO::FETCH_ASSOC)) {
+                    if (self::matchSelector($issue['selector'], $data['css_selector'])) {
+                        if ($data['scope'] !== 'instance' || $issue['match_hash'] === $data['match_hash']) {
+                            $matchingIssueIds[] = $issue['id'];
+                        }
+                    }
+                }
+                
+                if (!empty($matchingIssueIds)) {
+                    $inClause = implode(',', array_fill(0, count($matchingIssueIds), '?'));
+                    $updateSql = "UPDATE issues SET status = ? WHERE id IN ($inClause)";
+                    $updateParams = array_merge([$data['new_status']], $matchingIssueIds);
+                    
+                    $updStmt = $this->pdo->prepare($updateSql);
+                    $updStmt->execute($updateParams);
+                    $affected = $updStmt->rowCount();
                 } else {
-                    $updateSql = "UPDATE issues SET status = ? WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND selector = ? AND match_hash = ?";
-                    $updateParams = [$data['new_status'], $data['site_id'], $data['css_selector'], $data['match_hash']];
+                    $affected = 0;
                 }
             } else {
                 if ($data['scope'] === 'site' || $data['scope'] === 'page') {
@@ -645,22 +675,23 @@ class ViolationRepository {
                     $updateSql = "UPDATE issues SET status = ? WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND match_hash = ?";
                     $updateParams = [$data['new_status'], $data['site_id'], $data['match_hash']];
                 }
-            }
 
-            if ($data['scope'] === 'page' || $data['scope'] === 'instance') {
-                if (!empty($data['page_id'])) {
-                    $updateSql .= " AND page_id = ?";
-                    $updateParams[] = $data['page_id'];
-                } else {
-                    $updateSql .= " AND page_id IN (SELECT id FROM pages WHERE url = ?)";
-                    $updateParams[] = $data['page_url'];
+                if ($data['scope'] === 'page' || $data['scope'] === 'instance') {
+                    if (!empty($data['page_id'])) {
+                        $updateSql .= " AND page_id = ?";
+                        $updateParams[] = $data['page_id'];
+                    } else {
+                        $updateSql .= " AND page_id IN (SELECT id FROM pages WHERE url = ?)";
+                        $updateParams[] = $data['page_url'];
+                    }
                 }
+                
+                $updStmt = $this->pdo->prepare($updateSql);
+                $updStmt->execute($updateParams);
+                $affected = $updStmt->rowCount();
             }
             
-            $updStmt = $this->pdo->prepare($updateSql);
-            $updStmt->execute($updateParams);
-            $affected = $updStmt->rowCount();
-            error_log("Remediation Complete: site_id={$data['site_id']}, scope={$data['scope']}, hash={$data['match_hash']}, rows_updated=$affected, SQL=$updateSql");
+            error_log("Remediation Complete: site_id={$data['site_id']}, scope={$data['scope']}, hash={$data['match_hash']}, rows_updated=$affected");
         }
 
         return $success;
@@ -690,31 +721,42 @@ class ViolationRepository {
             $pageId = (int)$pageStmt->fetchColumn();
         }
 
-        // Construct standard filters based on scope/selector/hash
-        $filterSql = "";
-        $params = [];
-
         if (!empty($cssSelector)) {
-            if ($scope === 'site' || $scope === 'page') {
-                $filterSql = "selector = ?";
-                $params[] = $cssSelector;
-            } else {
-                $filterSql = "selector = ? AND match_hash = ?";
-                $params[] = $cssSelector;
-                $params[] = $hash;
-            }
-        } else {
-            if ($scope === 'site' || $scope === 'page') {
-                $filterSql = "(match_hash = ? OR code = ?)";
-                $params[] = $hash;
-                $params[] = $issueCode;
-                if ($isBrandValue) {
-                    $filterSql .= " AND type = 'recommendation'";
+            // Fetch all issues for the site
+            $issuesSql = "SELECT page_id, selector, match_hash FROM issues WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?) AND status IN ('active', 'needs_review')";
+            $issuesParams = [$siteId];
+            
+            $issuesStmt = $this->pdo->prepare($issuesSql);
+            $issuesStmt->execute($issuesParams);
+            
+            $countPage = 0;
+            $countOther = 0;
+            
+            while ($issue = $issuesStmt->fetch(\PDO::FETCH_ASSOC)) {
+                if (self::matchSelector($issue['selector'], $cssSelector)) {
+                    if ($scope === 'instance' && $issue['match_hash'] !== $hash) {
+                        continue;
+                    }
+                    if ($issue['page_id'] === $pageId) {
+                        $countPage++;
+                    } else {
+                        $countOther++;
+                    }
                 }
-            } else {
-                $filterSql = "match_hash = ?";
-                $params[] = $hash;
             }
+            
+            return [
+                'page' => $countPage,
+                'other' => $countOther,
+                'total' => $countPage + $countOther
+            ];
+        }
+
+        // Construct standard filters based on scope/hash
+        $filterSql = "(match_hash = ? OR code = ?)";
+        $params = [$hash, $issueCode];
+        if ($isBrandValue) {
+            $filterSql .= " AND type = 'recommendation'";
         }
 
         // 1. Get count on current page
@@ -736,6 +778,92 @@ class ViolationRepository {
             'other' => $countOther,
             'total' => $countPage + $countOther
         ];
+    }
+
+    /**
+     * Check if a stored selector matches a query selector (handling hierarchy).
+     * 
+     * @param string|null $stored The stored CSS selector path.
+     * @param string|null $query The query CSS selector typed by the user.
+     * @return bool True if matched.
+     */
+    public static function matchSelector(?string $stored, ?string $query): bool {
+        if ($stored === null || $query === null) {
+            return false;
+        }
+        $stored = trim($stored);
+        $query = trim($query);
+        
+        if (empty($stored) || empty($query)) {
+            return false;
+        }
+
+        // Direct exact match
+        if ($stored === $query) {
+            return true;
+        }
+
+        // Tokenize query selector by spaces (descendants)
+        // E.g., ".navbar-brand .rounded-circle" => [".navbar-brand", ".rounded-circle"]
+        $queryParts = preg_split('/\s+/', $query);
+        $queryParts = array_filter($queryParts, function($part) {
+            return $part !== '>'; // Ignore child combinators for simpler path matching
+        });
+        $queryParts = array_values($queryParts);
+
+        // Tokenize stored selector by space/combinators
+        $storedParts = preg_split('/[\s>]+/', $stored);
+        $storedParts = array_filter($storedParts);
+        $storedParts = array_values($storedParts);
+
+        if (empty($queryParts) || empty($storedParts)) {
+            return false;
+        }
+
+        // The target element (the last part of the query selector) MUST match the target element of the stored selector (the last part of the stored selector).
+        $lastQueryPart = end($queryParts);
+        $lastStoredPart = end($storedParts);
+        if (!self::partMatches($lastStoredPart, $lastQueryPart)) {
+            return false;
+        }
+
+        // Match preceding query parts (ancestors) in sequence
+        $storedIndex = 0;
+        $matchedParts = 0;
+        $ancestorQueryParts = array_slice($queryParts, 0, -1);
+        $ancestorStoredParts = array_slice($storedParts, 0, -1);
+
+        foreach ($ancestorQueryParts as $qPart) {
+            $found = false;
+            for ($i = $storedIndex; $i < count($ancestorStoredParts); $i++) {
+                if (self::partMatches($ancestorStoredParts[$i], $qPart)) {
+                    $storedIndex = $i + 1; // Must match subsequent parts later
+                    $matchedParts++;
+                    $found = true;
+                    break;
+                }
+            }
+            if (!$found) {
+                return false;
+            }
+        }
+
+        return $matchedParts === count($ancestorQueryParts);
+    }
+
+    private static function partMatches(string $storedPart, string $queryPart): bool {
+        // Handle class matches, e.g. ".rounded-circle" matches "div.rounded-circle:nth-of-type(1)"
+        if (str_starts_with($queryPart, '.')) {
+            $className = substr($queryPart, 1);
+            return preg_match('/(?:\.|#|^)' . preg_quote($className, '/') . '(?:\.|#|:|$)/', $storedPart) === 1;
+        }
+        // Handle ID matches, e.g. "#footer"
+        if (str_starts_with($queryPart, '#')) {
+            $idName = substr($queryPart, 1);
+            return preg_match('/(?:\.|#|^)' . preg_quote($idName, '/') . '(?:\.|#|:|$)/', $storedPart) === 1;
+        }
+        // Handle tag name matches, e.g. "div" matches "div.rounded-circle"
+        return preg_match('/^' . preg_quote($queryPart, '/') . '(?:\.|#|:|$)/', $storedPart) === 1;
     }
 
     public function removeRemediationRule(int $siteId, string $hash, ?string $scope = null, ?string $pageUrl = null): bool {

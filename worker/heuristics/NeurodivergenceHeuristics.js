@@ -28,12 +28,33 @@ class NeurodivergenceHeuristics {
 
                 // Helper to build a unique selector for elements
                 const getSelector = (el) => {
-                    if (el.id) return '#' + el.id;
-                    if (el.className) {
-                        const firstClass = el.className.split(' ')[0];
-                        if (firstClass && typeof firstClass === 'string') return '.' + firstClass;
+                    if (!el || el.nodeType !== 1) return '';
+                    const path = [];
+                    let curr = el;
+                    while (curr && curr.tagName && curr.tagName.toLowerCase() !== 'html' && path.length < 5) {
+                        let s = curr.tagName.toLowerCase();
+                        if (curr.id) {
+                            s += '#' + curr.id;
+                            path.unshift(s);
+                            break;
+                        } else {
+                            if (curr.className && typeof curr.className === 'string' && curr.className.trim()) {
+                                const firstClass = curr.className.trim().split(/\s+/)[0];
+                                if (firstClass) s += '.' + firstClass;
+                            }
+                            const parent = curr.parentNode;
+                            if (parent && parent.children) {
+                                const siblings = Array.from(parent.children).filter(c => c.tagName === curr.tagName);
+                                if (siblings.length > 1) {
+                                    const index = siblings.indexOf(curr) + 1;
+                                    s += `:nth-of-type(${index})`;
+                                }
+                            }
+                        }
+                        path.unshift(s);
+                        curr = curr.parentNode;
                     }
-                    return el.tagName.toLowerCase();
+                    return path.join(' > ');
                 };
 
                 const getRect = (el) => {
