@@ -827,6 +827,11 @@ class ViolationRepository {
             return false;
         }
 
+        // Graceful fallback for legacy flat selectors in database (which have no ancestor path)
+        if (count($storedParts) === 1) {
+            return true;
+        }
+
         // Match preceding query parts (ancestors) in sequence
         $storedIndex = 0;
         $matchedParts = 0;

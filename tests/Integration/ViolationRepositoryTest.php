@@ -162,5 +162,11 @@ class ViolationRepositoryTest extends DatabaseTestCase {
          $stored3 = 'button.btn-primary';
          $this->assertTrue(ViolationRepository::matchSelector($stored3, 'button'));
          $this->assertFalse(ViolationRepository::matchSelector($stored3, 'a')); // Should not match 'a' or contain-based false positives
+
+         // Legacy flat selector fallback checks
+         $storedLegacy = '.rounded-circle';
+         $this->assertTrue(ViolationRepository::matchSelector($storedLegacy, '.navbar-brand .rounded-circle'));
+         $this->assertTrue(ViolationRepository::matchSelector($storedLegacy, '.rounded-circle'));
+         $this->assertFalse(ViolationRepository::matchSelector($storedLegacy, '.navbar-brand'));
      }
 }
