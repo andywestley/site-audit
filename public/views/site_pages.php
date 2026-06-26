@@ -139,7 +139,7 @@ if (!($isAjax ?? false)): ?>
                                 <input type="checkbox" id="selectAll" class="form-check-input">
                             </th>
                         <?php endif; ?>
-                        <th data-sortable="true" style="min-width: 250px;">
+                        <th data-sortable="true" style="max-width: 200px;">
                             <a href="javascript:void(0)" onclick="refreshPages({sort: 'url', dir: '<?= ($sort === 'url' && $dir === 'ASC') ? 'DESC' : 'ASC' ?>'})" class="text-decoration-none text-dark">
                                 Target URL <?= getSortIcon('url', $sort, $dir) ?>
                             </a>
@@ -158,7 +158,7 @@ if (!($isAjax ?? false)): ?>
                                 Resonance <?= getSortIcon('values_score', $sort, $dir) ?>
                             </a>
                         </th>
-                        <th class="text-center">Duration</th>
+                        <th class="text-center border-start">Dur.</th>
                         <th class="text-center">Last Scan</th>
                         <th class="text-end">Actions</th>
                     </tr>
@@ -178,7 +178,7 @@ if (!($isAjax ?? false)): ?>
                                     <?php if ($isJourney): ?>
                                         <i class="bi bi-diagram-3 me-1 text-info"></i>
                                     <?php endif; ?>
-                                    <span class="text-break d-inline-block" style="max-width: 400px;"><?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?></span>
+                                    <span class="text-break d-inline-block" style="max-width: 200px;"><?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?></span>
                                 </a>
                             </td>
                             
@@ -236,7 +236,7 @@ if (!($isAjax ?? false)): ?>
                                     echo ($vScore !== null) ? "<span class=\"fs-6 fw-bold text-pink\">$vScore%</span>" : '<span class="text-muted small">-</span>';
                                 ?>
                             </td>
-                            <td class="text-center small">
+                            <td class="text-center small border-start">
                                 <?= !empty($p['last_scan_duration']) ? number_format($p['last_scan_duration'] / 1000, 1) . 's' : '-' ?>
                             </td>
                             <td class="text-center small text-muted">
