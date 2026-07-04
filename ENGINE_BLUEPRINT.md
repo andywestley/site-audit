@@ -116,6 +116,7 @@ Once the data is scored and stored, it is exposed to the UI templates (`src/Temp
 - [ ] Push progress messages to `options.scanLog`.
 - [ ] Ensure issues output standardized properties (`code`, `message`, `context`, `selector`, `wcag`, `type`, `source_type`). **CRITICAL**: Do not miss `type` and `source_type`.
 - [ ] Add the engine's `source_type` to `captureSnapshot` and `captureTypedSnapshot` in `worker/DatabaseSqlite.js` and `worker/DatabaseMysql.js`.
+- [ ] Add the engine's `source_type` to the SQL query switch statements in `src/StatsRepository.php` (`getLiveSnapshot`) and `src/ViolationRepository.php` (`getEngineViolations`) to prevent the default `1=1` fallback.
 - [ ] Update `calculateUnifiedScore` signature in `src/ScoringService.php` and `src/ReportRepository.php` and apply weights.
 - [ ] Update `db/schema.sql`, `db/schema.mysql.sql` with new `engines_*` toggle columns.
 - [ ] Create a DB migration script in `db/updates/` to apply the schema change to existing instances.
