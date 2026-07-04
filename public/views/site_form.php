@@ -280,6 +280,12 @@
                                                 <label class="form-check-label fw-bold" for="engines_neurodivergence">Neurodivergence</label>
                                             </div>
                                         </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input engine-toggle" type="checkbox" id="engines_coga" name="engines_coga" value="1" data-target="accordion-coga-container" <?= !isset($site['engines_coga']) || $site['engines_coga'] ? 'checked' : '' ?>>
+                                                <label class="form-check-label fw-bold" for="engines_coga">COGA Accessibility</label>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -372,6 +378,20 @@
                                         </button>
                                     </h2>
                                     <div id="accordion-neurodivergence" class="accordion-collapse collapse" data-bs-parent="#scannerAccordion">
+                                        <div class="accordion-body text-muted small">
+                                            There is no additional configuration required for this engine. It will run automatically when enabled.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- COGA -->
+                                <div class="accordion-item" id="accordion-coga-container">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#accordion-coga">
+                                            COGA Accessibility <span class="badge bg-secondary ms-2 fw-normal" style="font-size: 0.7em;">No config required</span>
+                                        </button>
+                                    </h2>
+                                    <div id="accordion-coga" class="accordion-collapse collapse" data-bs-parent="#scannerAccordion">
                                         <div class="accordion-body text-muted small">
                                             There is no additional configuration required for this engine. It will run automatically when enabled.
                                         </div>

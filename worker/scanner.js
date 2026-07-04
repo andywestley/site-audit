@@ -27,6 +27,7 @@ const PageHeuristics = require('./heuristics/PageHeuristics');
 const ContentScanner = require('./engines/ContentScanner');
 const ValuesScanner = require('./engines/ValuesScanner');
 const NeurodivergenceHeuristics = require('./heuristics/NeurodivergenceHeuristics');
+const CogaScanner = require('./engines/CogaScanner');
 
 const VERSION = '3.1.2-DEBUG';
 
@@ -324,6 +325,21 @@ class Scanner {
                     log("Analysis 2b/6: Neurodivergent accessibility skipped by configuration.");
                 }
 
+                // --- COGA SCAN ---
+                options._currentEngine = 'COGA Engine';
+                let cogaIssues = [];
+                if (options.engines?.coga !== false) {
+                    try {
+                        log("Analysis 2c/6: COGA Cognitive accessibility...");
+                        cogaIssues = await CogaScanner.run(page, options);
+                        log(`COGA Cognitive accessibility Complete: Found ${cogaIssues.length} issues.`);
+                    } catch (cogaErr) {
+                        logger.warn(`COGA scan failed: ${cogaErr.message}`);
+                    }
+                } else {
+                    log("Analysis 2c/6: COGA Cognitive accessibility skipped by configuration.");
+                }
+
                 // --- VISUAL CAPTURE ---
                 if (options.pageId) {
                     options._currentEngine = 'ScreenshotManager';
@@ -445,7 +461,7 @@ class Scanner {
                 if (options.scanLog) {
                     options.scanLog.push(`Merging results...Scan Complete.`);
                 }
-                return [...axeIssues, ...heuristicIssues, ...neuroIssues, ...lighthouseIssues, ...metadataIssues, ...contentIssues, ...valuesIssues];
+                return [...axeIssues, ...heuristicIssues, ...neuroIssues, ...cogaIssues, ...lighthouseIssues, ...metadataIssues, ...contentIssues, ...valuesIssues];
             })();
 
             const finalIssues = await Promise.race([workPromise, timeoutPromise]);
