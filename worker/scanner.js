@@ -144,17 +144,6 @@ class Scanner {
             });
 
             const workPromise = (async () => {
-                options._currentEngine = 'System';
-                log("Scan configuration initialized:");
-                log(`  - Static Engine: ${options.engines?.static !== false ? 'Enabled' : 'Disabled'}`);
-                log(`  - Heuristics Engine: ${options.engines?.heuristics !== false ? 'Enabled' : 'Disabled'}`);
-                log(`  - Neurodivergent Engine: ${options.includeNeurodivergence !== false && options.engines?.neurodivergence !== false ? 'Enabled' : 'Disabled'}`);
-                log(`  - COGA Engine: ${options.engines?.coga !== false ? 'Enabled' : 'Disabled'}`);
-                log(`  - Lighthouse Engine: ${options.includeBestPractices && options.engines?.lighthouse !== false ? 'Enabled' : 'Disabled'}`);
-                log(`  - Metadata Engine: ${options.engines?.metadata !== false ? 'Enabled' : 'Disabled'}`);
-                log(`  - Content Engine: ${options.engines?.content !== false ? 'Enabled' : 'Disabled'}`);
-                log(`  - Values Engine: ${options.engines?.values !== false ? 'Enabled' : 'Disabled'}`);
-                
                 options._currentEngine = 'BrowserManager';
                 log("Phase 1: Launching/Acquiring Browser...");
                 browser = await BrowserManager.launch(options);
