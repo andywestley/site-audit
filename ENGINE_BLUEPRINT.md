@@ -124,3 +124,4 @@ Once the data is scored and stored, it is exposed to the UI templates (`src/Temp
 - [ ] Update `public/index.php`, `public/site/index.php`, and `public/site/boot.php` to conditionally fetch the snapshot/history and add to grids and charts.
 - [ ] Create `public/site/new_engine/index.php` and `occurrence.php` to display issue details.
 - [ ] Update `public/.htaccess` to route traffic to your new engine's directory.
+- [ ] Update `public/includes/header.php` to add your new engine to the "Engines" navigation dropdown menu.
