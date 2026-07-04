@@ -327,7 +327,7 @@ class Database {
 
     async captureSnapshot(siteId) {
         try {
-            const engines = ['static', 'heuristic', 'journey', 'insights', 'metadata', 'content', 'values', 'neurodivergence'];
+            const engines = ['static', 'heuristic', 'journey', 'insights', 'metadata', 'content', 'values', 'neurodivergence', 'coga'];
             for (const engine of engines) {
                 await this.captureTypedSnapshot(siteId, engine);
             }
@@ -348,6 +348,7 @@ class Database {
             case 'content': engineSql = "i.source_type = 'content'"; break;
             case 'values': engineSql = "i.source_type = 'values'"; break;
             case 'neurodivergence': engineSql = "i.source_type = 'neurodivergence'"; break;
+            case 'coga': engineSql = "i.source_type = 'coga'"; break;
             default: engineSql = "1=1";
         }
 

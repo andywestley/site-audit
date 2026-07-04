@@ -94,6 +94,7 @@ Scan results are saved as snapshots in the database.
 - Issues are grouped by `code` and `tag`. 
 - The system generates an `issue_breakdown` (total count of each tag) and `unique_breakdown` (count of unique issues per tag).
 - Any high-level metrics (e.g., `METRIC_CUSTOM`) should be parsed and stored appropriately in the relevant database repository (e.g., `ReportRepository.php` or `StatsRepository.php`).
+- **Snapshot Generators**: You MUST update `worker/DatabaseSqlite.js` and `worker/DatabaseMysql.js`. Add your engine's `source_type` to the `engines` array in `captureSnapshot()`, and add a switch case in `captureTypedSnapshot()` (e.g. `case 'custom': engineSql = "i.source_type = 'custom'"; break;`) so the system knows how to query and group your engine's findings.
 - **Migrations**: When adding a new engine toggle, you MUST update `db/schema.sql` and `db/schema.mysql.sql` with the new column (e.g. `engines_custom`), and create a migration script in `db/updates/update_db_vXX_custom_toggle.php` to run on existing servers.
 
 ## 5. UI: Charts, Pages, and Admin
@@ -113,6 +114,7 @@ Once the data is scored and stored, it is exposed to the UI templates (`src/Temp
 - [ ] Add the engine call in `worker/scanner.js` and manage `options._currentEngine`.
 - [ ] Push progress messages to `options.scanLog`.
 - [ ] Ensure issues output standardized properties (`code`, `message`, `context`, `selector`, `wcag`, `type`, `source_type`). **CRITICAL**: Do not miss `type` and `source_type`.
+- [ ] Add the engine's `source_type` to `captureSnapshot` and `captureTypedSnapshot` in `worker/DatabaseSqlite.js` and `worker/DatabaseMysql.js`.
 - [ ] Update `calculateUnifiedScore` signature in `src/ScoringService.php` and `src/ReportRepository.php` and apply weights.
 - [ ] Update `db/schema.sql`, `db/schema.mysql.sql` with new `engines_*` toggle columns.
 - [ ] Create a DB migration script in `db/updates/` to apply the schema change to existing instances.
