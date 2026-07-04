@@ -130,8 +130,19 @@ foreach ($sites as $site) {
 }
 
 // 2. Sorting Logic
-$sort = $_GET['sort'] ?? 'name';
-$dir = strtoupper($_GET['dir'] ?? 'ASC');
+if (isset($_GET['sort'])) {
+    $sort = $_GET['sort'];
+    setcookie('dashboard_sort', $sort, time() + (86400 * 30), "/");
+} else {
+    $sort = $_COOKIE['dashboard_sort'] ?? 'name';
+}
+
+if (isset($_GET['dir'])) {
+    $dir = strtoupper($_GET['dir']);
+    setcookie('dashboard_dir', $dir, time() + (86400 * 30), "/");
+} else {
+    $dir = strtoupper($_COOKIE['dashboard_dir'] ?? 'ASC');
+}
 
 usort($siteDataList, function($a, $b) use ($sort, $dir) {
     $valA = null;
