@@ -39,6 +39,7 @@ CREATE TABLE sites (
     engines_lighthouse INTEGER DEFAULT 1,
     engines_journey INTEGER DEFAULT 1,
     engines_neurodivergence INTEGER DEFAULT 1,
+    engines_coga INTEGER DEFAULT 1,
     content_max_nlp_issues INTEGER DEFAULT 20,
     values_max_nlp_issues INTEGER DEFAULT 100,
     content_rules_config TEXT DEFAULT NULL,

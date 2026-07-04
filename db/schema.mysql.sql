@@ -55,6 +55,8 @@ CREATE TABLE sites (
     engines_heuristics INT DEFAULT 1,
     engines_lighthouse INT DEFAULT 1,
     engines_journey INT DEFAULT 1,
+    engines_neurodivergence INT DEFAULT 1,
+    engines_coga INT DEFAULT 1,
     content_max_nlp_issues INT DEFAULT 20,
     values_max_nlp_issues INT DEFAULT 100,
     content_rules_config TEXT DEFAULT NULL,
