@@ -107,7 +107,8 @@ Once the data is scored and stored, it is exposed to the UI templates (`src/Temp
 3. **Global Dashboard (`public/index.php`)**: Update the snapshot fetching logic. **CRITICAL**: Always wrap your fetch in a conditional check (e.g. `$site['engines_custom'] == 1`) so skipped engines don't return an empty array that `calculateScore()` wrongly scores as `100`. Add the engine to the `$engines` grid array if enabled.
 4. **Site Dashboard (`public/site/index.php`)**: Similar to the global dashboard, add your engine to the `$historiesList`, the chart rendering loops, and the stats grids, strictly ensuring you conditionally render and calculate scores only if enabled.
 5. **Charts**: Use Chart.js or the existing charting library in the frontend templates to visualize your engine's `METRIC_*` issues.
-6. **Sections/Pages**: Add a new tab or section in the report view (e.g., `templates/report_custom.php`) to display the detailed list of issues, utilizing the `context` string (which is split by `|||` into Snippet, Explanation, and MetaJSON).
+6. **Routing & Directories**: You MUST create a directory for your engine in `public/site/your_engine_name/` (usually easiest to copy an existing one like `content`) and update `public/.htaccess` to add your engine name to the `RewriteRule` regular expressions so that the detail pages resolve correctly without 404ing!
+7. **Sections/Pages**: Add a new tab or section in the report view (e.g., `templates/report_custom.php`) to display the detailed list of issues, utilizing the `context` string (which is split by `|||` into Snippet, Explanation, and MetaJSON).
 
 ## Summary Checklist for New Engines
 - [ ] Create `worker/engines/NewEngine.js` following the standard class structure.
@@ -120,4 +121,6 @@ Once the data is scored and stored, it is exposed to the UI templates (`src/Temp
 - [ ] Create a DB migration script in `db/updates/` to apply the schema change to existing instances.
 - [ ] Update `public/site/settings.php` to handle the engine's POST data (e.g. `$engines_new = isset($_POST['engines_new']) ? 1 : 0`).
 - [ ] Add a toggle checkbox and accordion for any configuration in `public/views/site_form.php`.
-- [ ] Update `public/index.php` and `public/site/index.php` to conditionally fetch the snapshot/history and add to grids and charts.
+- [ ] Update `public/index.php`, `public/site/index.php`, and `public/site/boot.php` to conditionally fetch the snapshot/history and add to grids and charts.
+- [ ] Create `public/site/new_engine/index.php` and `occurrence.php` to display issue details.
+- [ ] Update `public/.htaccess` to route traffic to your new engine's directory.

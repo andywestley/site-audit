@@ -202,6 +202,10 @@ class ViolationRepository {
         return $this->getEngineViolations($siteId, 'neurodivergence', $wcagFilter, $sort, $dir);
     }
 
+    public function getCogaViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->getEngineViolations($siteId, 'coga', $wcagFilter, $sort, $dir);
+    }
+
     /**
      * Helper to route engine-specific violation requests.
      */
@@ -214,6 +218,7 @@ class ViolationRepository {
             case 'metadata':        return $this->getMetadataViolations($siteId);
             case 'content':         return $this->getContentViolations($siteId);
             case 'neurodivergence': return $this->getNeurodivergenceViolations($siteId);
+            case 'coga':            return $this->getCogaViolations($siteId);
             default:                return [];
         }
     }
@@ -230,8 +235,12 @@ class ViolationRepository {
             case 'insights': if (($siteConfig['engines_lighthouse'] ?? 1) == 0) return []; break;
             case 'metadata': if (($siteConfig['engines_metadata'] ?? 1) == 0) return []; break;
             case 'content': if (($siteConfig['engines_content'] ?? 1) == 0) return []; break;
+            case 'neurodivergence': if (($siteConfig['engines_neurodivergence'] ?? 1) == 0) return []; break;
+            case 'coga': if (($siteConfig['engines_coga'] ?? 1) == 0) return []; break;
+        }
+
+        switch ($engine) {
             case 'neurodivergence':
-                if (($siteConfig['engines_neurodivergence'] ?? 1) == 0) return [];
                 $stmtGlob = $this->pdo->query("SELECT value FROM settings WHERE `key` = 'include_neurodivergence_checks'");
                 $val = $stmtGlob->fetchColumn();
                 if ($val !== false && $val == 0) return [];

@@ -170,6 +170,10 @@ class ReportRepository {
         return $this->violationRepo->getContentViolations($siteId, $wcagFilter, $sort, $dir);
     }
 
+    public function getCogaViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->violationRepo->getCogaViolations($siteId, $wcagFilter, $sort, $dir);
+    }
+
     public function getNeurodivergenceViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
         return $this->violationRepo->getNeurodivergenceViolations($siteId, $wcagFilter, $sort, $dir);
     }

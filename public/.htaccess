@@ -6,16 +6,16 @@ ErrorDocument 404 /404.php
     RewriteEngine On
 
     # Matches /site/123/pages/ -> site/pages/index.php?id=123
-    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content|values|neurodivergence)/?$ site/$2/index.php?id=$1 [QSA,L]
+    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content|values|neurodivergence|coga)/?$ site/$2/index.php?id=$1 [QSA,L]
     
     # Matches /site/123/export_wizard/ -> site/export_wizard.php?id=123
     RewriteRule ^site/([0-9]+)/(export_wizard)/?$ site/$2.php?id=$1 [QSA,L]
 
     # Matches /site/123/pages/page/2/ -> site/pages/index.php?id=123&page=$3
-    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content|values|neurodivergence)/page/([0-9]+)/?$ site/$2/index.php?id=$1&page=$3 [QSA,L]
+    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content|values|neurodivergence|coga)/page/([0-9]+)/?$ site/$2/index.php?id=$1&page=$3 [QSA,L]
 
     # Old rules (kept for index.php compatibility if needed, but updated for cleaner matching)
-    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content|neurodivergence)/index\.php$ site/$2/index.php?id=$1 [QSA,L]
+    RewriteRule ^site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content|neurodivergence|coga)/index\.php$ site/$2/index.php?id=$1 [QSA,L]
 
     # 2. Detail pages
     # /site/[SID]/pages/[PID]/issue/[CODE]/
@@ -37,7 +37,7 @@ ErrorDocument 404 /404.php
     RewriteRule ^site/([0-9]+)/journeys/([0-9]+)/step/([0-9]+)/(index\.php)?$ site/journeys/step.php?site_id=$1&journey_id=$2&step=$3 [QSA,L]
 
     # /site/[SID]/[LENS]/[CODE]/[PID]/ (3rd level occurrences)
-    RewriteRule ^site/([0-9]+)/(issues|insights|content|neurodivergence)/([^/]+)/([0-9]+)/(index\.php)?$ site/$2/occurrence.php?id=$1&code=$3&page_id=$4 [QSA,L]
+    RewriteRule ^site/([0-9]+)/(issues|insights|content|neurodivergence|coga)/([^/]+)/([0-9]+)/(index\.php)?$ site/$2/occurrence.php?id=$1&code=$3&page_id=$4 [QSA,L]
     RewriteRule ^site/([0-9]+)/(heuristics|metadata|static)/([^/]+)/([0-9]+)/(index\.php)?$ site/issues/occurrence.php?id=$1&code=$3&page_id=$4&lens=$2 [QSA,L]
 
     # /site/[SID]/issues/remediated.php
