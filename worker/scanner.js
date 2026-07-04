@@ -189,7 +189,11 @@ class Scanner {
                 // --- INTERACTIVITY CHECK (Passive) ---
                 options._currentEngine = 'Interaction Workout';
                 const interactionLogs = [];
-                if (!options.forcePassive) {
+                const needsWorkout = !options.forcePassive && (options.engines?.heuristics !== false || options.engines?.static !== false);
+
+                let midScanVisualIssues = [];
+                
+                if (needsWorkout) {
                     if (options.scanLog) {
                         options.scanLog.push(`Injecting interaction observers...`);
                     }
@@ -199,7 +203,6 @@ class Scanner {
                     if (options.scanLog) {
                         options.scanLog.push(`Performing active interactivity workout (exploratory)...`);
                     }
-                    const midScanVisualIssues = [];
                     try {
                         await new Promise(r => setTimeout(r, 1000));
 
