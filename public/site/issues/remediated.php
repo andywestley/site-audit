@@ -115,6 +115,7 @@ require __DIR__ . '/../../views/section_header.php';
                                     'false_positive' => 'False Positive',
                                     'wont_fix' => "Won't Fix",
                                     'third_party' => 'Third-Party',
+                                    'user_generated' => 'User Generated Content',
                                     'misidentified' => 'Misidentified'
                                 ];
                                 $lbl = $statusLabels[$issue['status']] ?? ucfirst($issue['status']);

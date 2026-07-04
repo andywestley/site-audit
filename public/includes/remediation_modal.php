@@ -71,6 +71,7 @@
                             <option value="false_positive">False Positive</option>
                             <option value="wont_fix">Won't Fix / Strategic Choice / Accepted Risk</option>
                             <option value="third_party">Third-Party / External Source</option>
+                            <option value="user_generated">User generated content</option>
                             <option value="misidentified">Misidentified</option>
                         </select>
                     </div>
