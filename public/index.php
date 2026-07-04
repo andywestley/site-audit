@@ -41,88 +41,197 @@ try {
     exit;
 }
 
+$repo = new \App\ReportRepository($db);
+$journeyRepo = new \App\JourneyRepository($pdo);
+
+// 1. Fetch and calculate all data before rendering
+$siteDataList = [];
+foreach ($sites as $site) {
+    // Fetch Snapshots for all engines based on configuration
+    $eStatic = !isset($site['engines_static']) || $site['engines_static'] == 1;
+    $sSnap = $eStatic ? $repo->getLiveSnapshot($site['id'], 'static') : [];
+
+    $eHeuristics = !isset($site['engines_heuristics']) || $site['engines_heuristics'] == 1;
+    $hSnap = $eHeuristics ? $repo->getLiveHeuristicSnapshot($site['id']) : [];
+
+    $eJourney = !isset($site['engines_journey']) || $site['engines_journey'] == 1;
+    $jSnap = $eJourney ? $repo->getLiveJourneySnapshot($site['id']) : [];
+
+    $eLighthouse = !isset($site['engines_lighthouse']) || $site['engines_lighthouse'] == 1;
+    $iSnap = $eLighthouse ? $repo->getLiveSnapshot($site['id'], 'insights') : [];
+
+    $eMetadata = !isset($site['engines_metadata']) || $site['engines_metadata'] == 1;
+    $mSnap = $eMetadata ? $repo->getLiveMetadataSnapshot($site['id']) : [];
+
+    $eContent = !isset($site['engines_content']) || $site['engines_content'] == 1;
+    $cSnap = $eContent ? $repo->getLiveContentSnapshot($site['id']) : [];
+
+    $vEnabled = !isset($site['values_enabled']) || $site['values_enabled'] == 1;
+    $vSnap = $vEnabled ? $repo->getLiveValuesSnapshot($site['id']) : [];
+    
+    $includeNeuroGlobal = $repo->getGlobalSetting('include_neurodivergence_checks') ?? 1;
+    $eNeuro = ($includeNeuroGlobal == 1) && (!isset($site['engines_neurodivergence']) || $site['engines_neurodivergence'] == 1);
+    $nSnap = $eNeuro ? $repo->getLiveNeurodivergenceSnapshot($site['id']) : [];
+
+    $eCoga = !isset($site['engines_coga']) || $site['engines_coga'] == 1;
+    $cogaSnap = $eCoga ? $repo->getLiveSnapshot($site['id'], 'coga') : [];
+    
+    // Calculate Scores conditionally
+    $sStats = $eStatic && !empty($sSnap) ? $repo->calculateScore($sSnap) : [];
+    $hStats = $eHeuristics && !empty($hSnap) ? $repo->calculateScore($hSnap) : [];
+    $jStats = $eJourney && !empty($jSnap) ? $repo->calculateScore($jSnap) : [];
+    $iStats = $eLighthouse && !empty($iSnap) ? $repo->calculateScore($iSnap) : [];
+    $mStats = $eMetadata && !empty($mSnap) ? $repo->calculateScore($mSnap) : [];
+    $cStats = $eContent && !empty($cSnap) ? $repo->calculateScore($cSnap) : [];
+    $vStats = $vEnabled && !empty($vSnap) ? $repo->scoringService->calculateValuesScore($vSnap) : [];
+    $nStats = $eNeuro && !empty($nSnap) ? $repo->calculateScore($nSnap) : [];
+    $cogaStats = $eCoga && !empty($cogaSnap) ? $repo->calculateScore($cogaSnap) : [];
+    
+    // Unified Score
+    $uStats = $repo->calculateUnifiedScore($sStats ?: ['score'=>100], $hStats ?: ['score'=>100], $jStats ?: ['score'=>100], $mStats ?: [], $cStats ?: [], $iStats ?: [], $vStats ?: [], $nStats ?: [], $cogaStats ?: []);
+    
+    // WCAG 3.0 Preview
+    $wcag3Data = $repo->scoringService->calculateWcag3Preview($sSnap ?: []);
+    
+    $lastScan = $repo->getLastScanTime($site['id']);
+    $score = $uStats['score'];
+    $scoreLabel = $uStats['label'];
+    
+    $totalPages = $sSnap['total_pages'] ?? 0;
+    
+    $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger');
+
+    // Define engines for grid
+    $engines = [
+        ['label' => 'Static accessibility', 'stats' => $sStats, 'color' => 'text-primary', 'icon' => 'bi-code-square', 'type' => 'wcag'],
+        ['label' => 'Journey accessibility', 'stats' => $jStats, 'color' => 'text-indigo', 'icon' => 'bi-cursor-fill', 'type' => 'wcag'],
+        ['label' => 'Heuristic accessibility', 'stats' => $hStats, 'color' => 'text-purple', 'icon' => 'bi-search', 'type' => 'wcag'],
+        ['label' => 'Lighthouse insights', 'stats' => $iStats, 'color' => 'text-orange', 'icon' => 'bi-lightning-fill', 'type' => 'other'],
+        ['label' => 'Metadata insights', 'stats' => $mStats, 'color' => 'text-teal', 'icon' => 'bi-share-fill', 'type' => 'other'],
+        ['label' => 'Content insights', 'stats' => $cStats, 'color' => 'text-success', 'icon' => 'bi-chat-left-text-fill', 'type' => 'other'],
+        ['label' => 'Neurodivergent', 'stats' => $nStats, 'color' => 'text-info', 'icon' => 'bi-brain', 'type' => 'wcag'],
+        ['label' => 'Brand resonance', 'stats' => $vStats, 'color' => 'text-danger', 'icon' => 'bi-heart-fill', 'type' => 'values'],
+        ['label' => 'Cognitive (COGA)', 'stats' => $cogaStats, 'color' => 'text-primary', 'icon' => 'bi-person-check', 'type' => 'wcag']
+    ];
+
+    $siteDataList[] = [
+        'site' => $site,
+        'sSnap' => $sSnap,
+        'jSnap' => $jSnap,
+        'uStats' => $uStats,
+        'wcag3Data' => $wcag3Data,
+        'lastScan' => $lastScan,
+        'totalPages' => $totalPages,
+        'engines' => $engines,
+        'score' => $score,
+        'scoreLabel' => $scoreLabel,
+        'badgeClass' => $badgeClass
+    ];
+}
+
+// 2. Sorting Logic
+$sort = $_GET['sort'] ?? 'name';
+$dir = strtoupper($_GET['dir'] ?? 'ASC');
+
+usort($siteDataList, function($a, $b) use ($sort, $dir) {
+    $valA = null;
+    $valB = null;
+
+    if ($sort === 'name') {
+        $valA = strtolower($a['site']['name']);
+        $valB = strtolower($b['site']['name']);
+    } elseif ($sort === 'pages') {
+        $valA = $a['totalPages'];
+        $valB = $b['totalPages'];
+    } elseif ($sort === 'last_scan') {
+        $valA = $a['lastScan'] ? strtotime($a['lastScan']) : 0;
+        $valB = $b['lastScan'] ? strtotime($b['lastScan']) : 0;
+    } elseif ($sort === 'omni_score') {
+        $valA = $a['score'];
+        $valB = $b['score'];
+    } elseif ($sort === 'static_score') {
+        $valA = $a['engines'][0]['stats']['score'] ?? -1;
+        $valB = $b['engines'][0]['stats']['score'] ?? -1;
+    } elseif ($sort === 'journey_score') {
+        $valA = $a['engines'][1]['stats']['score'] ?? -1;
+        $valB = $b['engines'][1]['stats']['score'] ?? -1;
+    } elseif ($sort === 'heuristic_score') {
+        $valA = $a['engines'][2]['stats']['score'] ?? -1;
+        $valB = $b['engines'][2]['stats']['score'] ?? -1;
+    } elseif ($sort === 'lighthouse_score') {
+        $valA = $a['engines'][3]['stats']['score'] ?? -1;
+        $valB = $b['engines'][3]['stats']['score'] ?? -1;
+    } elseif ($sort === 'metadata_score') {
+        $valA = $a['engines'][4]['stats']['score'] ?? -1;
+        $valB = $b['engines'][4]['stats']['score'] ?? -1;
+    } elseif ($sort === 'content_score') {
+        $valA = $a['engines'][5]['stats']['score'] ?? -1;
+        $valB = $b['engines'][5]['stats']['score'] ?? -1;
+    } elseif ($sort === 'neurodivergent_score') {
+        $valA = $a['engines'][6]['stats']['score'] ?? -1;
+        $valB = $b['engines'][6]['stats']['score'] ?? -1;
+    } elseif ($sort === 'values_score') {
+        $valA = $a['engines'][7]['stats']['score'] ?? -1;
+        $valB = $b['engines'][7]['stats']['score'] ?? -1;
+    } elseif ($sort === 'coga_score') {
+        $valA = $a['engines'][8]['stats']['score'] ?? -1;
+        $valB = $b['engines'][8]['stats']['score'] ?? -1;
+    }
+
+    if ($valA === $valB) return 0;
+    
+    if ($dir === 'ASC') {
+        return ($valA < $valB) ? -1 : 1;
+    } else {
+        return ($valA > $valB) ? -1 : 1;
+    }
+});
+
 require_once __DIR__ . '/includes/header.php'; ?>
 
     <div class="row">
         <div class="col-md-12">
             <div class="card mb-4">
-                <div class="card-header d-flex justify-content-between align-items-center">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <h5 class="mb-0">Monitored Sites</h5>
-                    <a href="/add_site.php" class="btn btn-primary btn-sm">Add New Site</a>
+                    <div class="d-flex gap-2">
+                        <form method="GET" class="d-flex gap-2 align-items-center m-0">
+                            <select name="sort" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                                <option value="name" <?= $sort === 'name' ? 'selected' : '' ?>>Site Name</option>
+                                <option value="pages" <?= $sort === 'pages' ? 'selected' : '' ?>>Number of Pages</option>
+                                <option value="last_scan" <?= $sort === 'last_scan' ? 'selected' : '' ?>>Last Scanned</option>
+                                <option value="omni_score" <?= $sort === 'omni_score' ? 'selected' : '' ?>>Omni-Score</option>
+                                <option value="static_score" <?= $sort === 'static_score' ? 'selected' : '' ?>>Static Score</option>
+                                <option value="journey_score" <?= $sort === 'journey_score' ? 'selected' : '' ?>>Journey Score</option>
+                                <option value="heuristic_score" <?= $sort === 'heuristic_score' ? 'selected' : '' ?>>Heuristic Score</option>
+                                <option value="lighthouse_score" <?= $sort === 'lighthouse_score' ? 'selected' : '' ?>>Lighthouse Score</option>
+                                <option value="metadata_score" <?= $sort === 'metadata_score' ? 'selected' : '' ?>>Metadata Score</option>
+                                <option value="content_score" <?= $sort === 'content_score' ? 'selected' : '' ?>>Content Score</option>
+                                <option value="neurodivergent_score" <?= $sort === 'neurodivergent_score' ? 'selected' : '' ?>>Neurodivergent Score</option>
+                                <option value="values_score" <?= $sort === 'values_score' ? 'selected' : '' ?>>Brand Resonance Score</option>
+                                <option value="coga_score" <?= $sort === 'coga_score' ? 'selected' : '' ?>>COGA Score</option>
+                            </select>
+                            <select name="dir" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                                <option value="ASC" <?= $dir === 'ASC' ? 'selected' : '' ?>>Ascending</option>
+                                <option value="DESC" <?= $dir === 'DESC' ? 'selected' : '' ?>>Descending</option>
+                            </select>
+                        </form>
+                        <a href="/add_site.php" class="btn btn-primary btn-sm text-nowrap">Add New Site</a>
+                    </div>
                 </div>
                 <div class="card-body">
-                    <?php if (count($sites) > 0): ?>
+                    <?php if (count($siteDataList) > 0): ?>
                         <div class="d-flex flex-column gap-3">
-                            <?php 
-                            $repo = new \App\ReportRepository($db);
-                            $journeyRepo = new \App\JourneyRepository($pdo);
-                            foreach ($sites as $site): 
-                                // Fetch Snapshots for all engines based on configuration
-                                $eStatic = !isset($site['engines_static']) || $site['engines_static'] == 1;
-                                $sSnap = $eStatic ? $repo->getLiveSnapshot($site['id'], 'static') : [];
-
-                                $eHeuristics = !isset($site['engines_heuristics']) || $site['engines_heuristics'] == 1;
-                                $hSnap = $eHeuristics ? $repo->getLiveHeuristicSnapshot($site['id']) : [];
-
-                                $eJourney = !isset($site['engines_journey']) || $site['engines_journey'] == 1;
-                                $jSnap = $eJourney ? $repo->getLiveJourneySnapshot($site['id']) : [];
-
-                                $eLighthouse = !isset($site['engines_lighthouse']) || $site['engines_lighthouse'] == 1;
-                                $iSnap = $eLighthouse ? $repo->getLiveSnapshot($site['id'], 'insights') : [];
-
-                                $eMetadata = !isset($site['engines_metadata']) || $site['engines_metadata'] == 1;
-                                $mSnap = $eMetadata ? $repo->getLiveMetadataSnapshot($site['id']) : [];
-
-                                $eContent = !isset($site['engines_content']) || $site['engines_content'] == 1;
-                                $cSnap = $eContent ? $repo->getLiveContentSnapshot($site['id']) : [];
-
-                                $vEnabled = !isset($site['values_enabled']) || $site['values_enabled'] == 1;
-                                $vSnap = $vEnabled ? $repo->getLiveValuesSnapshot($site['id']) : [];
-                                
-                                $includeNeuroGlobal = $repo->getGlobalSetting('include_neurodivergence_checks') ?? 1;
-                                $eNeuro = ($includeNeuroGlobal == 1) && (!isset($site['engines_neurodivergence']) || $site['engines_neurodivergence'] == 1);
-                                $nSnap = $eNeuro ? $repo->getLiveNeurodivergenceSnapshot($site['id']) : [];
-
-                                $eCoga = !isset($site['engines_coga']) || $site['engines_coga'] == 1;
-                                $cogaSnap = $eCoga ? $repo->getLiveSnapshot($site['id'], 'coga') : [];
-                                
-                                // Calculate Scores conditionally
-                                $sStats = $eStatic && !empty($sSnap) ? $repo->calculateScore($sSnap) : [];
-                                $hStats = $eHeuristics && !empty($hSnap) ? $repo->calculateScore($hSnap) : [];
-                                $jStats = $eJourney && !empty($jSnap) ? $repo->calculateScore($jSnap) : [];
-                                $iStats = $eLighthouse && !empty($iSnap) ? $repo->calculateScore($iSnap) : [];
-                                $mStats = $eMetadata && !empty($mSnap) ? $repo->calculateScore($mSnap) : [];
-                                $cStats = $eContent && !empty($cSnap) ? $repo->calculateScore($cSnap) : [];
-                                $vStats = $vEnabled && !empty($vSnap) ? $repo->scoringService->calculateValuesScore($vSnap) : [];
-                                $nStats = $eNeuro && !empty($nSnap) ? $repo->calculateScore($nSnap) : [];
-                                $cogaStats = $eCoga && !empty($cogaSnap) ? $repo->calculateScore($cogaSnap) : [];
-                                
-                                // Unified Score
-                                $uStats = $repo->calculateUnifiedScore($sStats ?: ['score'=>100], $hStats ?: ['score'=>100], $jStats ?: ['score'=>100], $mStats ?: [], $cStats ?: [], $iStats ?: [], $vStats ?: [], $nStats ?: [], $cogaStats ?: []);
-                                
-                                // WCAG 3.0 Preview
-                                $wcag3Data = $repo->scoringService->calculateWcag3Preview($sSnap ?: []);
-                                
-                                $lastScan = $repo->getLastScanTime($site['id']);
-                                $score = $uStats['score'];
-                                $scoreLabel = $uStats['label'];
-                                
-                                $totalPages = $sSnap['total_pages'] ?? 0;
-                                
-                                $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger');
- 
-                                // Define engines for grid
-                                $engines = [
-                                    ['label' => 'Static accessibility', 'stats' => $sStats, 'color' => 'text-primary', 'icon' => 'bi-code-square', 'type' => 'wcag'],
-                                    ['label' => 'Journey accessibility', 'stats' => $jStats, 'color' => 'text-indigo', 'icon' => 'bi-cursor-fill', 'type' => 'wcag'],
-                                    ['label' => 'Heuristic accessibility', 'stats' => $hStats, 'color' => 'text-purple', 'icon' => 'bi-search', 'type' => 'wcag'],
-                                    ['label' => 'Lighthouse insights', 'stats' => $iStats, 'color' => 'text-orange', 'icon' => 'bi-lightning-fill', 'type' => 'other'],
-                                    ['label' => 'Metadata insights', 'stats' => $mStats, 'color' => 'text-teal', 'icon' => 'bi-share-fill', 'type' => 'other'],
-                                    ['label' => 'Content insights', 'stats' => $cStats, 'color' => 'text-success', 'icon' => 'bi-chat-left-text-fill', 'type' => 'other'],
-                                    ['label' => 'Neurodivergent', 'stats' => $nStats, 'color' => 'text-info', 'icon' => 'bi-brain', 'type' => 'wcag'],
-                                    ['label' => 'Brand resonance', 'stats' => $vStats, 'color' => 'text-danger', 'icon' => 'bi-heart-fill', 'type' => 'values'],
-                                    ['label' => 'Cognitive (COGA)', 'stats' => $cogaStats, 'color' => 'text-primary', 'icon' => 'bi-person-check', 'type' => 'wcag']
-                                ];
+                            <?php foreach ($siteDataList as $data): 
+                                $site = $data['site'];
+                                $totalPages = $data['totalPages'];
+                                $jSnap = $data['jSnap'];
+                                $score = $data['score'];
+                                $scoreLabel = $data['scoreLabel'];
+                                $badgeClass = $data['badgeClass'];
+                                $wcag3Data = $data['wcag3Data'];
+                                $lastScan = $data['lastScan'];
+                                $engines = $data['engines'];
                             ?>
                             <div class="card shadow-sm border-0 mb-3">
                                 <div class="card-body p-4">
