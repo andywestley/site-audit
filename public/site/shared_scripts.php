@@ -72,7 +72,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <div class="card-body py-3 text-center">
                 <h6 class="text-uppercase text-muted small fw-bold mb-2"><i class="bi bi-calculator-fill me-2"></i>Site Score Computation</h6>
                 <div class="font-monospace small">
-                    OmniScore = (Static × 0.20) + (Heuristic × 0.10) + (Journey × 0.15) + (Metadata × 0.10) + (Content × 0.15) + (Neuro × 0.10) + (Values × 0.10) + (Insights × 0.10)
+                    OmniScore = (Static × 0.20) + (Heuristic × 0.10) + (Journey × 0.15) + (Metadata × 0.10) + (Content × 0.15) + (Neuro × 0.10) + (Values × 0.10) + (Insights × 0.10) + (COGA × 0.10)
                 </div>
             </div>
         </div>
@@ -140,6 +140,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="card-header bg-dark text-white fw-bold py-1 small">Insights (10%)</div>
                     <div class="card-body py-2">
                         <div class="h3 mb-0"><?= $unifiedResults['insights_score'] ?? '--' ?></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-white h-100" style="border-color: #6610f2 !important;">
+                    <div class="card-header text-white fw-bold py-1 small" style="background-color: #6610f2;">Cognitive (COGA) (10%)</div>
+                    <div class="card-body py-2">
+                        <div class="h3 mb-0"><?= $unifiedResults['coga_score'] ?? '--' ?></div>
                     </div>
                 </div>
             </div>

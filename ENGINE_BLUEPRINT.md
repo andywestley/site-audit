@@ -126,3 +126,4 @@ Once the data is scored and stored, it is exposed to the UI templates (`src/Temp
 - [ ] Create `public/site/new_engine/index.php` and `occurrence.php` to display issue details.
 - [ ] Update `public/.htaccess` to route traffic to your new engine's directory.
 - [ ] Update `public/includes/header.php` to add your new engine to the "Engines" navigation dropdown menu.
+- [ ] Update `public/site/shared_scripts.php` to add your engine to the composite score modal and update the OmniScore formula display text.
