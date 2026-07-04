@@ -57,6 +57,9 @@
                                     if ($eNeuro) {
                                         $engines_ui[] = ['id' => 'neurodivergence', 'label' => 'Neurodivergent accessibility', 'color' => '#17a2b8', 'snap' => $neurodivergenceSnapshot, 'stats' => $neurodivergenceStats, 'url' => "/site/$site_id/neurodivergence/", 'modal' => '#neuroScoreModal'];
                                     }
+                                    if (($site['engines_coga'] ?? 1) == 1) {
+                                        $engines_ui[] = ['id' => 'coga', 'label' => 'Cognitive accessibility', 'color' => '#0dcaf0', 'snap' => $cogaSnapshot, 'stats' => $cogaStats, 'url' => "/site/$site_id/coga/", 'modal' => '#cogaScoreModal'];
+                                    }
                                     if (($site['values_enabled'] ?? 1) == 1) {
                                         $engines_ui[] = ['id' => 'values',    'label' => 'Brand values resonance', 'color' => '#d63384', 'snap' => $valuesSnapshot ?? [], 'stats' => $valuesStats ?? [], 'url' => "/site/$site_id/values/", 'modal' => '#valuesScoreModal'];
                                     }
