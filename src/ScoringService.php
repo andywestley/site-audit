@@ -43,7 +43,7 @@ class ScoringService {
         'redundant-entry' => ['Cognitive', 'Redundant Entry']
     ];
     
-    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = [], array $contentStats = [], array $insightStats = [], array $valuesStats = [], array $neuroStats = []): array {
+    public function calculateUnifiedScore(array $staticStats, array $heuristicStats, array $journeyStats, array $metadataStats = [], array $contentStats = [], array $insightStats = [], array $valuesStats = [], array $neuroStats = [], array $cogaStats = []): array {
         $sScore = $staticStats['score'] ?? null;
         $hScore = $heuristicStats['score'] ?? null;
         $jScore = $journeyStats['score'] ?? null;
@@ -52,6 +52,7 @@ class ScoringService {
         $iScore = $insightStats['score'] ?? null;
         $vScore = $valuesStats['score'] ?? null;
         $nScore = $neuroStats['score'] ?? null;
+        $cgScore = $cogaStats['score'] ?? null;
         
         $hasStatic = ($staticStats['total_pages'] ?? 0) > 0;
         $hasHeuristic = ($heuristicStats['total_pages'] ?? 0) > 0;
@@ -61,9 +62,10 @@ class ScoringService {
         $hasInsights = ($insightStats['total_pages'] ?? 0) > 0;
         $hasValues = !empty($valuesStats) && ($valuesStats['total_matches'] ?? 0) > 0;
         $hasNeuro = !empty($neuroStats) && ($neuroStats['total_pages'] ?? 0) > 0;
+        $hasCoga = !empty($cogaStats) && ($cogaStats['total_pages'] ?? 0) > 0;
         
         // Mode Determination
-        if (!$hasStatic && !$hasHeuristic && !$hasJourneys && !$hasMetadata && !$hasContent && !$hasInsights && !$hasValues && !$hasNeuro) {
+        if (!$hasStatic && !$hasHeuristic && !$hasJourneys && !$hasMetadata && !$hasContent && !$hasInsights && !$hasValues && !$hasNeuro && !$hasCoga) {
             return [
                 'score' => 0,
                 'label' => 'No Data Available',
@@ -123,6 +125,11 @@ class ScoringService {
             $weightedSum += ($vScore * 0.10);
             $totalWeight += 0.10;
         }
+
+        if ($hasCoga && $cgScore !== null) {
+            $weightedSum += ($cgScore * 0.10);
+            $totalWeight += 0.10;
+        }
         
         $composite = $totalWeight > 0 ? ($weightedSum / $totalWeight) : 0;
         $label = 'Site Audit unified model';
@@ -151,7 +158,8 @@ class ScoringService {
             'content_score' => $cScore,
             'insights_score' => $iScore,
             'values_score' => $vScore,
-            'neuro_score' => $nScore
+            'neuro_score' => $nScore,
+            'coga_score' => $cgScore
         ];
     }
 

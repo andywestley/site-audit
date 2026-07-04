@@ -57,34 +57,51 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             $repo = new \App\ReportRepository($db);
                             $journeyRepo = new \App\JourneyRepository($pdo);
                             foreach ($sites as $site): 
-                                // Fetch Snapshots for all 6 engines
-                                $sSnap = $repo->getLiveSnapshot($site['id'], 'static');
-                                $hSnap = $repo->getLiveHeuristicSnapshot($site['id']);
-                                $jSnap = $repo->getLiveJourneySnapshot($site['id']);
-                                $iSnap = $repo->getLiveSnapshot($site['id'], 'insights');
-                                $mSnap = $repo->getLiveMetadataSnapshot($site['id']);
-                                $cSnap = $repo->getLiveContentSnapshot($site['id']);
-                                $vSnap = $repo->getLiveValuesSnapshot($site['id']);
+                                // Fetch Snapshots for all engines based on configuration
+                                $eStatic = !isset($site['engines_static']) || $site['engines_static'] == 1;
+                                $sSnap = $eStatic ? $repo->getLiveSnapshot($site['id'], 'static') : [];
+
+                                $eHeuristics = !isset($site['engines_heuristics']) || $site['engines_heuristics'] == 1;
+                                $hSnap = $eHeuristics ? $repo->getLiveHeuristicSnapshot($site['id']) : [];
+
+                                $eJourney = !isset($site['engines_journey']) || $site['engines_journey'] == 1;
+                                $jSnap = $eJourney ? $repo->getLiveJourneySnapshot($site['id']) : [];
+
+                                $eLighthouse = !isset($site['engines_lighthouse']) || $site['engines_lighthouse'] == 1;
+                                $iSnap = $eLighthouse ? $repo->getLiveSnapshot($site['id'], 'insights') : [];
+
+                                $eMetadata = !isset($site['engines_metadata']) || $site['engines_metadata'] == 1;
+                                $mSnap = $eMetadata ? $repo->getLiveMetadataSnapshot($site['id']) : [];
+
+                                $eContent = !isset($site['engines_content']) || $site['engines_content'] == 1;
+                                $cSnap = $eContent ? $repo->getLiveContentSnapshot($site['id']) : [];
+
+                                $vEnabled = !isset($site['values_enabled']) || $site['values_enabled'] == 1;
+                                $vSnap = $vEnabled ? $repo->getLiveValuesSnapshot($site['id']) : [];
                                 
                                 $includeNeuroGlobal = $repo->getGlobalSetting('include_neurodivergence_checks') ?? 1;
                                 $eNeuro = ($includeNeuroGlobal == 1) && (!isset($site['engines_neurodivergence']) || $site['engines_neurodivergence'] == 1);
                                 $nSnap = $eNeuro ? $repo->getLiveNeurodivergenceSnapshot($site['id']) : [];
+
+                                $eCoga = !isset($site['engines_coga']) || $site['engines_coga'] == 1;
+                                $cogaSnap = $eCoga ? $repo->getLiveSnapshot($site['id'], 'coga') : [];
                                 
-                                // Calculate Scores for each
-                                $sStats = $repo->calculateScore($sSnap);
-                                $hStats = $repo->calculateScore($hSnap);
-                                $jStats = $repo->calculateScore($jSnap);
-                                $iStats = $repo->calculateScore($iSnap);
-                                $mStats = $repo->calculateScore($mSnap);
-                                $cStats = $repo->calculateScore($cSnap);
-                                $vStats = $repo->scoringService->calculateValuesScore($vSnap);
-                                $nStats = $eNeuro ? $repo->calculateScore($nSnap) : [];
+                                // Calculate Scores conditionally
+                                $sStats = $eStatic && !empty($sSnap) ? $repo->calculateScore($sSnap) : [];
+                                $hStats = $eHeuristics && !empty($hSnap) ? $repo->calculateScore($hSnap) : [];
+                                $jStats = $eJourney && !empty($jSnap) ? $repo->calculateScore($jSnap) : [];
+                                $iStats = $eLighthouse && !empty($iSnap) ? $repo->calculateScore($iSnap) : [];
+                                $mStats = $eMetadata && !empty($mSnap) ? $repo->calculateScore($mSnap) : [];
+                                $cStats = $eContent && !empty($cSnap) ? $repo->calculateScore($cSnap) : [];
+                                $vStats = $vEnabled && !empty($vSnap) ? $repo->scoringService->calculateValuesScore($vSnap) : [];
+                                $nStats = $eNeuro && !empty($nSnap) ? $repo->calculateScore($nSnap) : [];
+                                $cogaStats = $eCoga && !empty($cogaSnap) ? $repo->calculateScore($cogaSnap) : [];
                                 
                                 // Unified Score
-                                $uStats = $repo->calculateUnifiedScore($sStats, $hStats, $jStats, $mStats, $cStats, $iStats, $vStats, $nStats);
+                                $uStats = $repo->calculateUnifiedScore($sStats ?: ['score'=>100], $hStats ?: ['score'=>100], $jStats ?: ['score'=>100], $mStats ?: [], $cStats ?: [], $iStats ?: [], $vStats ?: [], $nStats ?: [], $cogaStats ?: []);
                                 
                                 // WCAG 3.0 Preview
-                                $wcag3Data = $repo->scoringService->calculateWcag3Preview($sSnap);
+                                $wcag3Data = $repo->scoringService->calculateWcag3Preview($sSnap ?: []);
                                 
                                 $lastScan = $repo->getLastScanTime($site['id']);
                                 $score = $uStats['score'];
@@ -103,7 +120,8 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                     ['label' => 'Metadata insights', 'stats' => $mStats, 'color' => 'text-teal', 'icon' => 'bi-share-fill', 'type' => 'other'],
                                     ['label' => 'Content insights', 'stats' => $cStats, 'color' => 'text-success', 'icon' => 'bi-chat-left-text-fill', 'type' => 'other'],
                                     ['label' => 'Neurodivergent', 'stats' => $nStats, 'color' => 'text-info', 'icon' => 'bi-brain', 'type' => 'wcag'],
-                                    ['label' => 'Brand resonance', 'stats' => $vStats, 'color' => 'text-danger', 'icon' => 'bi-heart-fill', 'type' => 'values']
+                                    ['label' => 'Brand resonance', 'stats' => $vStats, 'color' => 'text-danger', 'icon' => 'bi-heart-fill', 'type' => 'values'],
+                                    ['label' => 'Cognitive (COGA)', 'stats' => $cogaStats, 'color' => 'text-primary', 'icon' => 'bi-person-check', 'type' => 'wcag']
                                 ];
                             ?>
                             <div class="card shadow-sm border-0 mb-3">

@@ -47,7 +47,9 @@ class CogaScanner {
                         message,
                         snippet,
                         selector,
-                        wcag: wcagTag
+                        wcag: wcagTag,
+                        type: 'error',
+                        source_type: 'coga'
                     });
                 };
 

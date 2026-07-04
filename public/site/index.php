@@ -26,6 +26,7 @@ $hContent = $repo->getSiteHistory($site_id, 'content', $limit);
 $hJourney = $repo->getJourneyHistory($site_id, $limit);
 $hValues = $repo->getSiteHistory($site_id, 'values', $limit);
 $hNeuro = $repo->getSiteHistory($site_id, 'neurodivergence', $limit);
+$hCoga = $repo->getSiteHistory($site_id, 'coga', $limit);
 
 
 // 1c. Fetch WCAG 3.0 Preview Data
@@ -42,7 +43,8 @@ $historiesList = [
     'content'         => $hContent,
     'journey'         => $hJourney,
     'values'          => $hValues,
-    'neurodivergence' => $hNeuro
+    'neurodivergence' => $hNeuro,
+    'coga'            => $hCoga
 ];
 
 foreach ($historiesList as $hArr) {
@@ -87,7 +89,8 @@ $scoreDatasets = [
     'content'         => [],
     'journey'         => [],
     'values'          => [],
-    'neurodivergence' => []
+    'neurodivergence' => [],
+    'coga'            => []
 ];
 
 // Engine Datasets Configuration
@@ -114,8 +117,11 @@ if (($site['values_enabled'] ?? 1) == 1) {
     $engines['values'] = ['label' => 'Brand values resonance', 'color' => '#fd7e14', 'history' => $hValues];
 }
 $includeNeuroGlobal = $repo->getGlobalSetting('include_neurodivergence_checks') ?? 1;
-if ($includeNeuroGlobal == 1) {
+if ($includeNeuroGlobal == 1 && (!isset($site['engines_neurodivergence']) || $site['engines_neurodivergence'] == 1)) {
     $engines['neurodivergence'] = ['label' => 'Neurodivergent accessibility', 'color' => '#17a2b8', 'history' => $hNeuro];
+}
+if (($site['engines_coga'] ?? 1) == 1) {
+    $engines['coga'] = ['label' => 'Cognitive accessibility', 'color' => '#0dcaf0', 'history' => $hCoga];
 }
 
 $datasetMap = [];
@@ -136,6 +142,7 @@ foreach ($uniqueDates as $day) {
     $insightsRec = getRecordForDate($hInsights, $day);
     $valuesRec = getRecordForDate($hValues, $day);
     $neuroRec = getRecordForDate($hNeuro, $day);
+    $cogaRec = getRecordForDate($hCoga, $day);
 
     $dataPages[] = $staticRec ? ($staticRec['total_pages'] ?? 0) : 0;
     $dataJourneys[] = $journeyRec ? ($journeyRec['total_journeys'] ?? 0) : 0;
@@ -156,9 +163,10 @@ foreach ($uniqueDates as $day) {
     $iStats = $insightsRec ? $repo->scoringService->calculateScore($insightsRec, $targetV, $targetL, 'insights') : ['score' => null, 'total_pages' => 0];
     $vStats = $valuesRec ? $repo->scoringService->calculateScore($valuesRec, $targetV, $targetL, 'values') : ['score' => null, 'total_pages' => 0];
     $nStats = $neuroRec ? $repo->scoringService->calculateScore($neuroRec, $targetV, $targetL, 'neurodivergence') : ['score' => null, 'total_pages' => 0];
+    $cogaStats = $cogaRec ? $repo->scoringService->calculateScore($cogaRec, $targetV, $targetL, 'coga') : ['score' => null, 'total_pages' => 0];
 
     // Compute Omni-Score
-    $unified = $repo->calculateUnifiedScore($sStats, $hStats, $jStats, $mStats, $cStats, $iStats, $vStats, $nStats);
+    $unified = $repo->calculateUnifiedScore($sStats, $hStats, $jStats, $mStats, $cStats, $iStats, $vStats, $nStats, $cogaStats);
     
     $scoreDatasets['omni'][] = $unified['score'];
     $scoreDatasets['static'][] = $sStats['score'] ?? 0;
@@ -169,6 +177,7 @@ foreach ($uniqueDates as $day) {
     $scoreDatasets['journey'][] = $jStats['score'];
     $scoreDatasets['values'][] = $vStats['score'];
     $scoreDatasets['neurodivergence'][] = $nStats['score'];
+    $scoreDatasets['coga'][] = $cogaStats['score'];
 
     // Populate issue count charts
     foreach ($engines as $key => $conf) {
