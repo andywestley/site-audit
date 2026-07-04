@@ -204,6 +204,14 @@ class StatsRepository {
            $total_pages = 1;
         }
 
+        // If no issues exist, check if the engine was ever actually run
+        if ($total_issues === 0) {
+            $history = $this->getSiteHistory($siteId, $sourceType, 1);
+            if (empty($history)) {
+                return [];
+            }
+        }
+
         // 3. Calculate Site-Wide Issues & Unique Breakdown
         $site_wide_issues = 0;
         $tagCounts = [];
