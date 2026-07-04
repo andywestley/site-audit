@@ -51,6 +51,7 @@ ErrorDocument 404 /404.php
     RewriteRule ^site/([0-9]+)/metadata/([^/]+)/(index\.php)?$ site/issues/details.php?site_id=$1&code=$2&lens=metadata [QSA,L]
     RewriteRule ^site/([0-9]+)/content/([^/]+)/(index\.php)?$ site/issues/details.php?site_id=$1&code=$2&lens=content [QSA,L]
     RewriteRule ^site/([0-9]+)/neurodivergence/([^/0-9][^/]*)/(index\.php)?$ site/issues/details.php?site_id=$1&code=$2&lens=neurodivergence [QSA,L]
+    RewriteRule ^site/([0-9]+)/coga/([^/0-9][^/]*)/(index\.php)?$ site/issues/details.php?site_id=$1&code=$2&lens=coga [QSA,L]
 
     # Brand Values Detail & Occurrences
     RewriteRule ^site/([0-9]+)/values/gaps\.php$ site/values/gaps.php?id=$1 [QSA,L]
