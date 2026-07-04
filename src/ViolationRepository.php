@@ -265,6 +265,8 @@ class ViolationRepository {
                 $engineSql = "i.source_type = 'content'"; break;
             case 'neurodivergence':
                 $engineSql = "i.source_type = 'neurodivergence'"; break;
+            case 'coga':
+                $engineSql = "i.source_type = 'coga'"; break;
             default: $engineSql = "1=1";
         }
 

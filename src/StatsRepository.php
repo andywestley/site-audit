@@ -171,6 +171,8 @@ class StatsRepository {
                 $engineSql = "i.source_type = 'values' AND IFNULL(s.values_enabled, 1) = 1"; break;
             case 'neurodivergence':
                 $engineSql = "i.source_type = 'neurodivergence'"; break;
+            case 'coga':
+                $engineSql = "i.source_type = 'coga' AND IFNULL(s.engines_coga, 1) = 1"; break;
             default: $engineSql = "1=1";
         }
 
