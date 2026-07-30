@@ -215,6 +215,13 @@
                                     <input type="number" class="form-control" name="crawl_throttle" value="<?= $site['crawl_throttle'] ?? 2000 ?>">
                                 </div>
                             </div>
+                            <div class="row g-3 mb-4">
+                                <div class="col-12">
+                                    <label for="crawler_headers" class="form-label fw-bold">Custom HTTP Headers (JSON)</label>
+                                    <textarea class="form-control font-monospace" name="crawler_headers" id="crawler_headers" rows="4" placeholder='{"Header-Name": "Header-Value"}'><?= htmlspecialchars($site['crawler_headers'] ?? '') ?></textarea>
+                                    <div class="form-text">Specify JSON headers to be sent by the crawler and scanner (e.g. for Shopify Web Bot Auth: <code>{"Signature-Input": "...", "Signature": "...", "Signature-Agent": "\"https://shopify.com\""}</code>). Invalid JSON is ignored.</div>
+                                </div>
+                            </div>
                             <div class="row g-3 mb-4 crawl-settings" style="display:none;">
                                 <div class="col-12">
                                     <div class="form-check form-switch">

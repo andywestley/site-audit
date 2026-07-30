@@ -41,6 +41,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $cookie_strategy = $_POST['cookie_strategy'] ?? 'default';
         $extra_css = $_POST['extra_css'] ?? null;
         
+        $crawler_headers = $_POST['crawler_headers'] ?? null;
+        if ($crawler_headers) {
+            $decoded = json_decode($crawler_headers, true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                $crawler_headers = null;
+            } else {
+                $crawler_headers = json_encode($decoded, JSON_PRETTY_PRINT);
+            }
+        }
+        
         $target_version = $_POST['target_version'] ?? '2.2';
         $target_level = $_POST['target_level'] ?? 'AA';
         $target_level = $_POST['target_level'] ?? 'AA';
@@ -93,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'name' => $name, 'enabled' => $enabled, 'frequency' => $frequency, 'scan_time' => $scan_time, 'scan_day' => $scan_day,
             'org_name' => $org_name, 'statement_contact_email' => $statement_contact_email, 'statement_contact_phone' => $statement_contact_phone,
             'statement_response_days' => $statement_response_days, 'statement_feedback_contact' => $statement_feedback_contact, 'statement_fix_date' => $statement_fix_date,
-            'cookie_selector' => $cookie_selector, 'cookie_strategy' => $cookie_strategy, 'extra_css' => $extra_css,
+            'cookie_selector' => $cookie_selector, 'cookie_strategy' => $cookie_strategy, 'extra_css' => $extra_css, 'crawler_headers' => $crawler_headers,
             'discovery_mode' => $discovery_mode, 'max_pages' => $max_pages, 'crawl_throttle' => $crawl_throttle, 'run_crawl_on_import' => $run_crawl_on_import,
             'target_version' => $target_version, 'target_level' => $target_level,
             'engines_static' => $engines_static, 'engines_metadata' => $engines_metadata, 'engines_content' => $engines_content, 'engines_heuristics' => $engines_heuristics, 'engines_lighthouse' => $engines_lighthouse, 'engines_journey' => $engines_journey, 'engines_neurodivergence' => $engines_neurodivergence, 'engines_coga' => $engines_coga,
