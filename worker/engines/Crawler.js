@@ -81,6 +81,13 @@ class Crawler {
 
             page = await browser.newPage();
             await page.setUserAgent('AccessibilityAnalyser/3.0 (Crawler)');
+            if (options.headers) {
+                try {
+                    await page.setExtraHTTPHeaders(options.headers);
+                } catch (hErr) {
+                    logger.warn(`Failed to set crawler headers: ${hErr.message}`);
+                }
+            }
 
             let pagesCrawled = 0;
             while (queue.length > 0 && discoveredUrls.size < maxPages) {
@@ -101,6 +108,13 @@ class Crawler {
                         await page.close();
                         page = await browser.newPage();
                         await page.setUserAgent('AccessibilityAnalyser/3.0 (Crawler)');
+                        if (options.headers) {
+                            try {
+                                await page.setExtraHTTPHeaders(options.headers);
+                            } catch (hErr) {
+                                logger.warn(`Failed to set crawler headers: ${hErr.message}`);
+                            }
+                        }
                     } catch (pErr) {
                         logger.warn(`Failed to recycle page: ${pErr.message}. Attempting to continue with existing state.`);
                     }

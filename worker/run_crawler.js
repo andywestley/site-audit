@@ -44,10 +44,20 @@ if (!siteId) {
         const maxPages = site.max_pages || 100;
         const throttle = site.crawl_throttle || 2000;
 
+        let headers = null;
+        if (site.crawler_headers) {
+            try {
+                headers = JSON.parse(site.crawler_headers);
+            } catch (e) {
+                logger.error(`Failed to parse crawler_headers: ${e.message}`);
+            }
+        }
+
         const discoveredUrls = await scanner.crawl(site.base_url, {
             maxPages: maxPages,
             throttle: throttle,
-            siteId: site.id
+            siteId: site.id,
+            headers: headers
         });
 
         if (discoveredUrls.length > 0) {

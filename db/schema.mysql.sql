@@ -60,7 +60,10 @@ CREATE TABLE sites (
     content_max_nlp_issues INT DEFAULT 20,
     values_max_nlp_issues INT DEFAULT 100,
     content_rules_config TEXT DEFAULT NULL,
-    values_rules_config TEXT DEFAULT NULL
+    values_rules_config TEXT DEFAULT NULL,
+    rate_limited INT DEFAULT 0,
+    suspension_reason VARCHAR(255) DEFAULT NULL,
+    crawler_headers TEXT DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE site_stats_history (

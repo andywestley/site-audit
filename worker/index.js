@@ -296,11 +296,12 @@ async function processNextJob(includeBestPractices, scanDelay) {
                 
                 let contentRules = null;
                 try { if (journey.content_rules_config) contentRules = JSON.parse(journey.content_rules_config); } catch(e){}
-                let valuesRules = null;
-                try { if (journey.values_rules_config) valuesRules = JSON.parse(journey.values_rules_config); } catch(e){}
+                let headers = null;
+                try { if (journey.crawler_headers) headers = JSON.parse(journey.crawler_headers); } catch(e){}
 
                 const scanOptions = {
                     scanLog: scanLog,
+                    headers: headers,
                     cookieSelector: journey.cookie_selector,
                     extraCss: journey.extra_css,
                     cookieStrategy: (journey.cookie_strategy && journey.cookie_strategy !== 'default') ? journey.cookie_strategy : (journey.site_cookie_strategy || 'default'),
@@ -348,11 +349,12 @@ async function processNextJob(includeBestPractices, scanDelay) {
 
                 let contentRules = null;
                 try { if (page.content_rules_config) contentRules = JSON.parse(page.content_rules_config); } catch(e){}
-                let valuesRules = null;
-                try { if (page.values_rules_config) valuesRules = JSON.parse(page.values_rules_config); } catch(e){}
+                let headers = null;
+                try { if (page.crawler_headers) headers = JSON.parse(page.crawler_headers); } catch(e){}
 
                 const scanOptions = {
                     scanLog: scanLog,
+                    headers: headers,
                     pageId: page.id,
                     siteId: page.site_id, // Ensure siteId is passed
                     cookieSelector: page.cookie_selector,

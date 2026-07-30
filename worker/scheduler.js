@@ -118,11 +118,21 @@ class Scheduler {
                         const throttle = site.crawl_throttle || 2000;
                         logger.info(`Crawler Config - Max: ${maxPages}, Throttle: ${throttle}`);
 
+                        let headers = null;
+                        if (site.crawler_headers) {
+                            try {
+                                headers = JSON.parse(site.crawler_headers);
+                            } catch (e) {
+                                logger.error(`Failed to parse crawler_headers for site ${site.id}: ${e.message}`);
+                            }
+                        }
+
                         const discoveredUrls = await scanner.crawl(site.base_url, {
                             maxPages: maxPages,
                             throttle: throttle,
                             browser: browser,
                             siteId: site.id,
+                            headers: headers,
                             heartbeatCallback: () => db.updateHeartbeat()
                         });
 
