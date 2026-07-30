@@ -202,6 +202,41 @@ require_once __DIR__ . '/includes/header.php'; ?>
 
     <div class="row">
         <div class="col-md-12">
+            <?php
+            // Find suspended sites
+            $suspendedSites = [];
+            foreach ($siteDataList as $data) {
+                if (isset($data['site']['rate_limited']) && $data['site']['rate_limited'] == 1) {
+                    $suspendedSites[] = $data['site'];
+                }
+            }
+            if (!empty($suspendedSites)): ?>
+                <div class="alert alert-danger shadow-sm mb-4" role="alert">
+                    <h6 class="fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-2"></i> Automated Scanning Suspended</h6>
+                    <ul class="mb-0 ps-3">
+                        <?php foreach ($suspendedSites as $sSite): 
+                            $reason = $sSite['suspension_reason'] ?? 'Unknown error';
+                            $advice = '';
+                            if (strpos($reason, '429') !== false) {
+                                $advice = 'The host is rate-limiting requests. Try increasing the <strong>Crawl Throttle</strong> delay in Discovery settings or wait for the host\'s limit to reset before reactivating.';
+                            } elseif (strpos($reason, '403') !== false) {
+                                $advice = 'The host\'s firewall is blocking the scanner. Try whitelisting the scanner server IP or check user-agent restrictions.';
+                            } else {
+                                $advice = 'The host could not be resolved or refused the connection. Please verify the URL is correct and the site is online.';
+                            }
+                        ?>
+                            <li class="mb-2">
+                                <strong><?= htmlspecialchars($sSite['name']) ?></strong>: <?= htmlspecialchars($reason) ?>.
+                                <div class="small text-muted mt-1"><?= $advice ?></div>
+                                <div class="mt-2">
+                                    <a href="/site/<?= $sSite['id'] ?>/settings.php" class="btn btn-sm btn-outline-danger me-2 py-1 px-2" style="font-size: 0.85em;">Go to Settings</a>
+                                </div>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            <?php endif; ?>
+
             <div class="card mb-4">
                 <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <h5 class="mb-0">Monitored Sites</h5>
@@ -258,7 +293,9 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                                         style="font-size: 0.7em; position: relative; z-index: 5;" 
                                                         data-bs-toggle="tooltip" 
                                                         title="<?= htmlspecialchars($site['base_url']) ?>"></i>
-                                                     <?php if (isset($site['enabled']) && !$site['enabled']): ?>
+                                                     <?php if (isset($site['rate_limited']) && $site['rate_limited'] == 1): ?>
+                                                         <span class="badge bg-danger ms-1" style="font-size: 0.5em; vertical-align: text-top;"><i class="bi bi-pause-circle-fill me-1"></i>Suspended</span>
+                                                     <?php elseif (isset($site['enabled']) && !$site['enabled']): ?>
                                                          <span class="badge bg-secondary ms-1" style="font-size: 0.5em; vertical-align: text-top;">Disabled</span>
                                                      <?php endif; ?>
                                                  </h5>

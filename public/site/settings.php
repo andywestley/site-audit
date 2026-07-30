@@ -126,6 +126,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exec("$cmd >> \"$logFile\" 2>&1 &");
             $message = "Process started in background. Check logs/cli_debug.txt for details.";
         }
+    } elseif ($action === 'reactivate') {
+        $repo->clearSiteSuspension($id);
+        $message = "Site reactivated successfully. Automated scanning will resume.";
+        $site = $repo->getSite($id);
     } elseif ($action === 'delete') {
         $repo->deleteSite($id);
         header('Location: /');

@@ -52,6 +52,30 @@
                     </div>
                 <?php endif; ?>
 
+                <?php if (isset($site['rate_limited']) && $site['rate_limited'] == 1): 
+                    $reason = $site['suspension_reason'] ?? 'Unknown error';
+                    $advice = '';
+                    if (strpos($reason, '429') !== false) {
+                        $advice = 'The host is rate-limiting requests. Try increasing the <strong>Crawl Throttle</strong> delay (in the <strong>Discovery</strong> tab) or wait for the host\'s rate-limiting window to cool down before reactivating.';
+                    } elseif (strpos($reason, '403') !== false) {
+                        $advice = 'The server\'s firewall is blocking the scanner. Try whitelisting the scanner server IP or check user-agent restrictions.';
+                    } else {
+                        $advice = 'The server could not be resolved or refused the connection. Please verify the URL is correct and the site is online.';
+                    }
+                ?>
+                    <div class="alert alert-danger shadow-sm mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3" role="alert">
+                        <div>
+                            <h6 class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i> Automated Scanning Suspended</h6>
+                            <p class="mb-1 small"><strong>Reason:</strong> <?= htmlspecialchars($reason) ?></p>
+                            <p class="mb-0 small text-muted"><?= $advice ?></p>
+                        </div>
+                        <form method="post" action="/site/<?= $id ?>/settings.php" class="m-0">
+                            <input type="hidden" name="action" value="reactivate">
+                            <button type="submit" class="btn btn-danger btn-sm text-nowrap"><i class="bi bi-play-circle-fill me-1"></i> Reactivate Scanning</button>
+                        </form>
+                    </div>
+                <?php endif; ?>
+
                 <form method="post" action="<?= $isNew ? '/add_site.php' : '/site/' . $id . '/settings.php' ?>" id="siteForm">
                     <div class="tab-content">
                         
@@ -591,6 +615,19 @@
                         <?php if (!$isNew): ?>
                         <div class="tab-pane fade" id="danger">
                             <h5 class="mb-3 text-danger">Actions & Danger Zone</h5>
+                            
+                            <?php if (isset($site['rate_limited']) && $site['rate_limited'] == 1): ?>
+                            <div class="card border-danger mb-4">
+                                <div class="card-body">
+                                    <h6 class="fw-bold text-danger"><i class="bi bi-play-circle-fill"></i> Reactivate Scanning</h6>
+                                    <p class="text-muted small">This site's automated scanning is currently suspended because the target host returned an error (<?= htmlspecialchars($site['suspension_reason'] ?? '429') ?>).</p>
+                                    <form method="post" action="/site/<?= $id ?>/settings.php" class="m-0">
+                                        <input type="hidden" name="action" value="reactivate">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Reactivate Site Scanning</button>
+                                    </form>
+                                </div>
+                            </div>
+                            <?php endif; ?>
                             
                             <div class="card border-warning mb-4">
                                 <div class="card-body">

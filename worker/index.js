@@ -497,6 +497,38 @@ async function processNextJob(includeBestPractices, scanDelay) {
             const duration = Date.now() - (typeof startTime !== 'undefined' ? startTime : Date.now());
             const memoryUsage = Math.round(process.memoryUsage().rss / 1024 / 1024);
 
+            // Check for suspension conditions (429, 403, DNS/Connection errors)
+            let shouldSuspend = false;
+            let suspensionReason = '';
+            
+            const errorCode = error.code;
+            const errorMsg = error.message || '';
+            
+            if (errorCode === 429) {
+                shouldSuspend = true;
+                suspensionReason = 'Rate limited (HTTP 429)';
+            } else if (errorCode === 403) {
+                shouldSuspend = true;
+                suspensionReason = 'Access Forbidden (HTTP 403)';
+            } else if (
+                errorMsg.includes('ERR_NAME_NOT_RESOLVED') ||
+                errorMsg.includes('ERR_CONNECTION_REFUSED') ||
+                errorMsg.includes('ERR_CONNECTION_TIMED_OUT') ||
+                errorMsg.includes('ERR_ADDRESS_UNREACHABLE') ||
+                errorMsg.includes('ERR_TIMED_OUT')
+            ) {
+                shouldSuspend = true;
+                suspensionReason = 'Connection Failed (Host Offline or Invalid URL)';
+            }
+
+            if (shouldSuspend && page && page.site_id) {
+                try {
+                    await db.suspendSiteRateLimited(page.site_id, suspensionReason);
+                } catch (suspErr) {
+                    logger.error(`Failed to trigger site suspension for site ${page.site_id}: ${suspErr.message}`);
+                }
+            }
+
             if (error.custom && error.status) {
                 logger.info(`Job [${page.id}] Marked as ${error.status} (${error.code || error.reason || ''})`);
                 await db.updatePageStatus(page.id, error.status);

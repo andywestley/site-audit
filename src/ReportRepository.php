@@ -120,6 +120,11 @@ class ReportRepository {
         $stmt->execute([$id]);
     }
 
+    public function clearSiteSuspension(int $id): void {
+        $stmt = $this->pdo->prepare("UPDATE sites SET rate_limited = 0, suspension_reason = NULL WHERE id = ?");
+        $stmt->execute([$id]);
+    }
+
     public function getGlobalSetting(string $key): ?string {
         $stmt = $this->pdo->prepare("SELECT value FROM settings WHERE `key` = ?");
         $stmt->execute([$key]);

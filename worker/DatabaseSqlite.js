@@ -298,9 +298,20 @@ class Database {
         }
     }
 
+    async suspendSiteRateLimited(siteId, reason) {
+        try {
+            this.db.prepare("UPDATE sites SET rate_limited = 1, suspension_reason = ? WHERE id = ?").run(reason, siteId);
+            this.db.prepare("UPDATE pages SET status = 'skipped', worker_id = NULL WHERE site_id = ? AND status IN ('queued', 'processing')").run(siteId);
+            logger.info(`Site [${siteId}] suspended due to: ${reason}. Pending jobs canceled.`);
+        } catch (err) {
+            logger.error(`Failed to suspend site ${siteId}:`, err.message);
+            throw err;
+        }
+    }
+
     async getSites() {
         try {
-            return this.db.prepare("SELECT * FROM sites WHERE enabled = 1").all();
+            return this.db.prepare("SELECT * FROM sites WHERE enabled = 1 AND rate_limited = 0").all();
         } catch (err) {
             logger.error("Scheduler Error:", { error: err.message });
             throw err;

@@ -1,9 +1,10 @@
 These rules are permanent. Always check this file before proposing any terminal commands or verification steps.
 
 ### 1. Environment & Data Integrity
-- **LOCAL IS FOR DEVELOPMENT ONLY**: The local database (`db/database.sqlite`) is typically a blank or development instance. It does **not** contain production data.
+- **LOCAL IS FOR DEVELOPMENT ONLY**: The local database (`db/database.sqlite`) is typically a blank or development instance. It does **not** contain production data. All active scans, history, and user settings run on the production server.
 - **NO LOCAL VERIFICATION**: Never attempt to run `browser_subagent` or CLI database queries against `localhost` to verify "production-style" data. It will always return zero results or feel "empty."
 - **PRODUCTION DEPLOYMENT**: All logic, migrations, and scripts must be written for deployment to a remote production server. The user handles the physical deployment.
+- **PRODUCTION DATA QUERIES**: When looking up scan histories, site records, or jobs, always query the production database using the production API endpoint (`https://site-audit.andrewwestley.co.uk/api/debug_data.php`) with the custom User-Agent `Antigravity-Debug-Agent` to bypass login. Do NOT query local databases.
 
 ### 2. Architecture Constraints
 - **Hybrid System**: This is a PHP (Frontend/Reporting) and Node.js (Scanning) hybrid.
@@ -19,7 +20,7 @@ These rules are permanent. Always check this file before proposing any terminal 
 - **Foreign Key Integrity**: Always use `PRAGMA foreign_keys = ON;` and `ON DELETE CASCADE` for relations to `pages(id)`.
 
 ### 4. Production Environment Access
-- **URL**: `https://accessibility.andrewwestley.co.uk/`
+- **URL**: `https://site-audit.andrewwestley.co.uk/`
 - **Username**: `antigravity`
 - **Password**: `pa55w0rd`
 - **Note**: Use the `Antigravity-Debug-Agent` User-Agent to bypass login when using debug APIs, or use these credentials for UI-based testing.

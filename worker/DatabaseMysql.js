@@ -305,9 +305,20 @@ class DatabaseMysql {
         }
     }
 
+    async suspendSiteRateLimited(siteId, reason) {
+        try {
+            await this.pool.execute("UPDATE sites SET rate_limited = 1, suspension_reason = ? WHERE id = ?", [reason, siteId]);
+            await this.pool.execute("UPDATE pages SET status = 'skipped', worker_id = NULL WHERE site_id = ? AND status IN ('queued', 'processing')", [siteId]);
+            logger.info(`Site [${siteId}] suspended due to: ${reason}. Pending jobs canceled.`);
+        } catch (err) {
+            logger.error(`Failed to suspend site ${siteId}:`, err.message);
+            throw err;
+        }
+    }
+
     async getSites() {
         try {
-            const [rows] = await this.pool.query("SELECT * FROM sites WHERE enabled = 1");
+            const [rows] = await this.pool.query("SELECT * FROM sites WHERE enabled = 1 AND rate_limited = 0");
             return rows;
         } catch (err) {
             logger.error("Scheduler Error:", { error: err.message });
