@@ -628,10 +628,7 @@
                                 <div class="card-body">
                                     <h6 class="fw-bold text-danger"><i class="bi bi-play-circle-fill"></i> Reactivate Scanning</h6>
                                     <p class="text-muted small">This site's automated scanning is currently suspended because the target host returned an error (<?= htmlspecialchars($site['suspension_reason'] ?? '429') ?>).</p>
-                                    <form method="post" action="/site/<?= $id ?>/settings.php" class="m-0">
-                                        <input type="hidden" name="action" value="reactivate">
-                                        <button type="submit" class="btn btn-outline-danger btn-sm">Reactivate Site Scanning</button>
-                                    </form>
+                                    <button type="submit" form="reactivateFormDanger" class="btn btn-outline-danger btn-sm">Reactivate Site Scanning</button>
                                 </div>
                             </div>
                             <?php endif; ?>
@@ -699,6 +696,9 @@
         </div>
     </div>
 </div>
+<form id="reactivateFormDanger" method="post" action="/site/<?= $id ?>/settings.php" style="display:none;">
+    <input type="hidden" name="action" value="reactivate">
+</form>
 <?php endif; ?>
 
 <!-- Add Value Modal -->
