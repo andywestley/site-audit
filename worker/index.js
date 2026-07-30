@@ -296,6 +296,8 @@ async function processNextJob(includeBestPractices, scanDelay) {
                 
                 let contentRules = null;
                 try { if (journey.content_rules_config) contentRules = JSON.parse(journey.content_rules_config); } catch(e){}
+                let valuesRules = null;
+                try { if (journey.values_rules_config) valuesRules = JSON.parse(journey.values_rules_config); } catch(e){}
                 let headers = null;
                 try { if (journey.crawler_headers) headers = JSON.parse(journey.crawler_headers); } catch(e){}
 
@@ -349,6 +351,8 @@ async function processNextJob(includeBestPractices, scanDelay) {
 
                 let contentRules = null;
                 try { if (page.content_rules_config) contentRules = JSON.parse(page.content_rules_config); } catch(e){}
+                let valuesRules = null;
+                try { if (page.values_rules_config) valuesRules = JSON.parse(page.values_rules_config); } catch(e){}
                 let headers = null;
                 try { if (page.crawler_headers) headers = JSON.parse(page.crawler_headers); } catch(e){}
 
