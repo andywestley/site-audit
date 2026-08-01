@@ -309,6 +309,16 @@ class Database {
         }
     }
 
+    async unsuspendSiteRateLimited(siteId) {
+        try {
+            this.db.prepare("UPDATE sites SET rate_limited = 0, suspension_reason = NULL WHERE id = ?").run(siteId);
+            logger.info(`Site [${siteId}] unsuspended.`);
+        } catch (err) {
+            logger.error(`Failed to unsuspend site ${siteId}:`, err.message);
+            throw err;
+        }
+    }
+
     async getSites() {
         try {
             return this.db.prepare("SELECT * FROM sites WHERE enabled = 1 AND rate_limited = 0").all();

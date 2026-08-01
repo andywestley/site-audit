@@ -485,6 +485,13 @@ async function processNextJob(includeBestPractices, scanDelay) {
             logger.info(`Job [${page.id}] Completed in ${duration}ms. Found ${issues.length} issues (${errorCount} errors, ${warningCount} warnings). Mem: ${memoryUsage}MB`);
             await db.logHistory(page.id, 200, true, statusMsg, duration, errorCount, warningCount);
 
+            // Automatically clear rate_limited / suspension state since this page scan completed successfully!
+            try {
+                await db.unsuspendSiteRateLimited(page.site_id);
+            } catch (unsuspendErr) {
+                logger.error(`Failed to automatically unsuspend site ${page.site_id}: ${unsuspendErr.message}`);
+            }
+
             const pending = await db.getPendingPageCount(page.site_id);
             if (pending === 0) {
                 logger.info(`Site [${page.site_id}] Scan Complete. Capturing Snapshot...`);

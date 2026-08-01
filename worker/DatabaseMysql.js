@@ -316,6 +316,16 @@ class DatabaseMysql {
         }
     }
 
+    async unsuspendSiteRateLimited(siteId) {
+        try {
+            await this.pool.execute("UPDATE sites SET rate_limited = 0, suspension_reason = NULL WHERE id = ?", [siteId]);
+            logger.info(`Site [${siteId}] unsuspended.`);
+        } catch (err) {
+            logger.error(`Failed to unsuspend site ${siteId}:`, err.message);
+            throw err;
+        }
+    }
+
     async getSites() {
         try {
             const [rows] = await this.pool.query("SELECT * FROM sites WHERE enabled = 1 AND rate_limited = 0");
