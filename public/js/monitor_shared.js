@@ -103,7 +103,7 @@ function spawnWorker(callback) {
         .catch(err => { if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger'); });
 }
 
-function renderThroughputChart(labels, jobCounts, errorCounts, hourlyData) {
+function renderThroughputChart(labels, jobCounts, errorCounts) {
     const canvas = document.getElementById('throughputChart');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -112,82 +112,45 @@ function renderThroughputChart(labels, jobCounts, errorCounts, hourlyData) {
         throughputChartInstance.data.labels = labels;
         throughputChartInstance.data.datasets[0].data = jobCounts;
         throughputChartInstance.data.datasets[1].data = errorCounts;
-        // Update ticks callback with the new hourlyData reference
-        throughputChartInstance.options.scales.x.ticks.callback = function(val, index) {
-            const item = hourlyData[index];
-            if (!item) return '';
-            if (index === 0 || index === 167) return item.label;
-            if (item.isStartOfDay) return item.shortLabel;
-            return '';
-        };
         throughputChartInstance.update('none');
         return;
     }
 
-    // Create gradient for jobs completed
-    const jobsGradient = ctx.createLinearGradient(0, 0, 0, 160);
-    jobsGradient.addColorStop(0, 'rgba(13, 110, 253, 0.3)');
-    jobsGradient.addColorStop(1, 'rgba(13, 110, 253, 0.01)');
-
-    // Create gradient for errors
-    const errorsGradient = ctx.createLinearGradient(0, 0, 0, 160);
-    errorsGradient.addColorStop(0, 'rgba(220, 53, 69, 0.2)');
-    errorsGradient.addColorStop(1, 'rgba(220, 53, 69, 0.01)');
-
     throughputChartInstance = new Chart(ctx, {
-        type: 'line',
+        type: 'bar',
         data: {
             labels: labels,
             datasets: [
                 {
                     label: 'Jobs Completed',
                     data: jobCounts,
+                    backgroundColor: 'rgba(13, 110, 253, 0.65)',
                     borderColor: '#0d6efd',
-                    backgroundColor: jobsGradient,
-                    fill: true,
-                    tension: 0.25,
-                    borderWidth: 2,
-                    pointRadius: 0,
-                    pointHoverRadius: 4,
-                    pointBackgroundColor: '#0d6efd'
+                    borderWidth: 1,
+                    borderRadius: 4
                 },
                 {
                     label: 'Errors',
                     data: errorCounts,
+                    backgroundColor: 'rgba(220, 53, 69, 0.65)',
                     borderColor: '#dc3545',
-                    backgroundColor: errorsGradient,
-                    fill: true,
-                    tension: 0.25,
-                    borderWidth: 1.5,
-                    pointRadius: 0,
-                    pointHoverRadius: 4,
-                    pointBackgroundColor: '#dc3545'
+                    borderWidth: 1,
+                    borderRadius: 4
                 }
             ]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            interaction: {
-                mode: 'index',
-                intersect: false
-            },
             scales: {
                 x: {
-                    grid: { 
-                        display: true,
-                        color: 'rgba(255,255,255,0.05)'
-                    },
+                    grid: { display: false },
                     ticks: {
-                        color: 'rgba(255,255,255,0.5)',
+                        color: 'rgba(255,255,255,0.7)',
                         font: { size: 9 },
-                        callback: function(val, index) {
-                            const item = hourlyData[index];
-                            if (!item) return '';
-                            if (index === 0 || index === 167) return item.label;
-                            if (item.isStartOfDay) return item.shortLabel;
-                            return '';
-                        }
+                        autoSkip: false,
+                        maxRotation: 45,
+                        minRotation: 45
                     }
                 },
                 y: {
@@ -329,40 +292,17 @@ function updateCommonStats(data) {
     // Performance Stats
     if (data.performance_stats && data.performance_stats.length > 0) {
         const stats = data.performance_stats;
+        const labels = stats.map(s => {
+            const dateStr = s.hour_time.replace(/-/g, '/');
+            const dateObj = new Date(dateStr);
+            const time = dateObj.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            const date = dateObj.toLocaleDateString([], {month: 'short', day: 'numeric'});
+            return `${date} ${time}`;
+        });
         
-        // Generate continuous 7 days (168 hours) timeline in local browser timezone
-        const hourlyData = [];
-        const nowLocal = new Date();
-        
-        for (let i = 167; i >= 0; i--) {
-            const d = new Date(nowLocal.getTime() - i * 60 * 60 * 1000);
-            
-            // Generate comparison format YYYY-MM-DD HH
-            const yyyy = d.getFullYear();
-            const mm = String(d.getMonth() + 1).padStart(2, '0');
-            const dd = String(d.getDate()).padStart(2, '0');
-            const hh = String(d.getHours()).padStart(2, '0');
-            const hourPrefix = `${yyyy}-${mm}-${dd} ${hh}`;
-            
-            // Find match in stats
-            const match = stats.find(s => s.hour_time.startsWith(hourPrefix));
-            
-            const labelDate = d.toLocaleDateString([], {month: 'short', day: 'numeric'});
-            const labelTime = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
-            
-            hourlyData.push({
-                label: `${labelDate} ${labelTime}`,
-                shortLabel: labelTime === '00:00' ? labelDate : labelTime,
-                isStartOfDay: labelTime === '00:00',
-                jobCount: match ? parseInt(match.job_count || 0) : 0,
-                errorCount: match ? parseInt(match.error_count || 0) : 0
-            });
-        }
-        
-        const labels = hourlyData.map(h => h.label);
-        const jobCounts = hourlyData.map(h => h.jobCount);
-        const errorCounts = hourlyData.map(h => h.errorCount);
-        
-        renderThroughputChart(labels, jobCounts, errorCounts, hourlyData);
+        const jobCounts = stats.map(s => parseInt(s.job_count || 0));
+        const errorCounts = stats.map(s => parseInt(s.error_count || 0));
+
+        renderThroughputChart(labels, jobCounts, errorCounts);
     }
 }
