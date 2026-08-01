@@ -468,6 +468,7 @@ class ContentScanner {
                     if (msg.expected && msg.expected.length > 0) {
                         meta.expected = msg.expected;
                     }
+                }
                 // Skip sentence complexity warning for text elements inside headings (false positives)
                 // or if the text does not resemble a standard grammatical prose sentence (e.g. straplines/titles in <p> tags)
                 if (code === 'coga-readability') {
