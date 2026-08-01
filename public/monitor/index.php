@@ -31,6 +31,7 @@ $breadcrumbs = [
 ];
 
 require_once __DIR__ . '/../includes/header.php'; ?>
+<script src="/js/monitor_shared.js"></script>
 
     <div class="row mb-4">
         <div class="col-12">
@@ -50,128 +51,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         </div>
     </div>
     
-    <div class="row mb-4">
-        <!-- 1. Active Workers (Full Width) -->
-        <div class="col-12 mb-3">
-            <div class="card text-white bg-dark mb-3">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span>Active Worker Persistent Instances</span>
-                    <div class="d-flex align-items-center gap-3">
-                        <a href="/admin_logs.php?log=worker" class="btn btn-sm btn-outline-light" style="font-size: 0.7em;">Logs</a>
-                        <button class="btn btn-sm btn-outline-success" onclick="spawnWorker()" style="font-size: 0.7em;">Spawn Worker</button>
-                        <span id="workerCountBadge" class="badge bg-light text-dark">- / -</span>
-                    </div>
-                </div>
-                <div class="card-body p-0" style="max-height: 400px; overflow-y: auto;">
-                    <ul class="list-group list-group-flush" id="activeWorkersList">
-                        <li class="list-group-item bg-transparent text-white border-secondary py-3 text-center">Loading workers...</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="row mb-4">
-        <!-- 2. Worker Queue Card -->
-        <div class="col-12 col-md-6 mb-3">
-            <div class="card text-white bg-primary mb-3 h-100">
-                <div class="card-header text-center">Queue Depth</div>
-                <div class="card-body text-center">
-                    <h1 class="card-title display-4" id="queueCount">-</h1>
-                    <p class="card-text small">Jobs waiting in database</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- 3. Discovery Crawler Card -->
-        <div class="col-12 col-md-6 mb-3">
-            <div class="card text-white bg-secondary mb-3 h-100" id="crawlerCard">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span>Discovery Crawler</span>
-                    <a href="/admin_logs.php?log=crawler" class="btn btn-sm btn-light text-dark" style="font-size: 0.7em;">Logs</a>
-                </div>
-                <div class="card-body text-center">
-                    <h1 class="card-title display-4" id="crawlerStatusBadge">Idle</h1>
-                    <p class="card-text small" id="crawlerLastActive">Last seen: Never</p>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card bg-light">
-                <div class="card-header py-2 d-flex justify-content-between align-items-center">
-                    <strong>System Resources</strong>
-                    <div>
-                        <button class="btn btn-outline-danger btn-sm me-2" onclick="killWorkers()" id="killBtn">Kill All Workers</button>
-                        <button class="btn btn-outline-warning btn-sm me-2" onclick="pruneChrome()" id="pruneBtn">Prune Chrome</button>
-                        <span class="badge bg-secondary" id="sysOs"><?php echo PHP_OS; ?></span>
-                    </div>
-                </div>
-                <div class="card-body p-0">
-                    <div class="row g-0 text-center">
-                        <div class="col-6 col-md-3 border-end py-3">
-                            <div class="text-muted small mb-1">Load Average</div>
-                            <h4 class="mb-0" id="sysLoad">-</h4>
-                        </div>
-                        <div class="col-6 col-md-3 border-md-end py-3">
-                            <div class="text-muted small mb-1">System Memory</div>
-                            <h4 class="mb-0" id="sysMem">-</h4>
-                        </div>
-                        <div class="col-6 col-md-3 border-end py-3">
-                            <div class="text-muted small mb-1">Node Processes</div>
-                            <h4 class="mb-0" id="sysNode">0</h4>
-                        </div>
-                        <div class="col-6 col-md-3 py-3" id="chromeProcCard">
-                            <div class="text-muted small mb-1" title="Main Browser Processes / Sub-processes (Renderers, GPU, etc)">
-                                Chrome Instances <i class="bi bi-info-circle" style="font-size: 0.8em;"></i>
-                                <span id="sysChromeOrphans"></span>
-                            </div>
-                            <h4 class="mb-0" id="sysChrome">0 / 0</h4>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 4. Worker Throughput (Hourly / 7 Days) -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card bg-dark text-white border-0 shadow-sm">
-                <div class="card-header border-secondary py-2 d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#throughputCollapse">
-                    <strong>Worker Throughput (Last 7 Days)</strong>
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="badge bg-secondary">Hourly Avg (Jobs/min)</span>
-                        <i class="bi bi-chevron-down"></i>
-                    </div>
-                </div>
-                <div id="throughputCollapse" class="collapse show">
-                    <div class="card-body p-0 position-relative">
-                        <!-- Y-Axis Scale -->
-                        <div id="performanceScale" class="position-absolute start-0 top-0 bottom-0 d-flex flex-column justify-content-between p-2 text-white-50 small opacity-50" style="z-index: 10; pointer-events: none;">
-                            <div id="scaleMax">0.5</div>
-                            <div id="scaleMid">0.25</div>
-                            <div id="scaleZero">0</div>
-                        </div>
-                        
-                        <!-- Chart Area -->
-                        <div class="p-3" style="padding-left: 55px !important;">
-                            <div id="performanceChart" style="height: 120px; display: flex; align-items: flex-end; gap: 2px;">
-                                <div class="text-white-50 small w-100 text-center py-4">Waiting for performance data...</div>
-                            </div>
-                            <!-- X-Axis Labels -->
-                            <div id="performanceLabels" class="d-flex justify-content-between mt-2 pt-2 border-top border-secondary border-opacity-25 text-white-50" style="font-size: 0.65em;">
-                                <span>Earlier</span>
-                                <span>Recent</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <?php require_once __DIR__ . '/../includes/monitor_common_layout.php'; ?>
 
 
 
@@ -354,97 +234,6 @@ require_once __DIR__ . '/../includes/header.php'; ?>
             .catch(err => { if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger'); });
         }
 
-        function spawnWorker() {
-            if (!confirm("Launch an additional scanner worker instance? This will increase server load but clear the queue faster.")) return;
-            
-            fetch('/api/worker_spawn.php', { method: 'POST' })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.success) {
-                        if (typeof window.showToast !== 'undefined') window.showToast(data.message, 'success');
-                        updateStats();
-                    } else {
-                        if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
-                    }
-                })
-                .catch(err => { if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger'); });
-        }
-
-        function killWorkers() {
-            if (!confirm("CRITICAL: This will kill ALL active worker processes (Node.exe) and reset the worker table. Any running scans will be interrupted. Proceed?")) return;
-            
-            const btn = document.getElementById('killBtn');
-            btn.disabled = true;
-            btn.innerText = 'Killing...';
-
-            fetch('/api/system_worker_kill.php', { method: 'POST' })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.success) {
-                        if (typeof window.showToast !== 'undefined') window.showToast('Cleanup complete: ' + data.message, 'success');
-                        updateStats();
-                    } else {
-                        if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
-                    }
-                })
-                .catch(err => { if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger'); })
-                .finally(() => {
-                    btn.disabled = false;
-                    btn.innerText = 'Kill All Workers';
-                });
-        }
-
-        function pruneChrome() {
-            if (!confirm("This will kill ALL Chrome/Chromium processes on the server. If a scan is currently running, it will fail. Proceed?")) return;
-            
-            const btn = document.getElementById('pruneBtn');
-            btn.disabled = true;
-            btn.innerText = 'Pruning...';
-
-            fetch('/api/system_cleanup.php', { method: 'POST' })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.success) {
-                        if (typeof window.showToast !== 'undefined') window.showToast('Cleanup complete: ' + data.message, 'success');
-                        updateStats(); // Refresh
-                    } else {
-                        if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
-                    }
-                })
-                .catch(err => { if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger'); })
-                .finally(() => {
-                    btn.disabled = false;
-                    btn.innerText = 'Prune Chrome';
-                });
-        }
-
-        function formatStatusTime(timestamp) {
-            if (!timestamp || timestamp == 0) return 'Never';
-            const now = Math.floor(Date.now() / 1000);
-            const diff = now - timestamp;
-            if (diff < 0) return 'Just now'; // Clock skew
-            if (diff < 60) return diff + 's ago';
-            if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
-            if (diff < 172800) return Math.floor(diff / 3600) + 'h ago'; // Up to 48h
-            
-            const date = new Date(timestamp * 1000);
-            return date.toLocaleDateString([], {month: 'short', day: 'numeric'}) + ' ' + 
-                   date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-        }
-
-        function formatDisplayUrl(url) {
-            if (!url) return '-';
-            if (url.startsWith('JOURNEY:')) {
-                return `<span class="badge bg-info text-dark me-1">Journey</span>${url.replace('JOURNEY: ', '')}`;
-            }
-            try {
-                const urlObj = new URL(url);
-                return urlObj.pathname + urlObj.search + urlObj.hash;
-            } catch (e) {
-                return url; // Fallback for things that aren't full URLs
-            }
-        }
-
         function updateStats() {
             // Pause updates if user is selecting items to prevent UI jumping
             if (isSelectionActive) return;
@@ -452,10 +241,10 @@ require_once __DIR__ . '/../includes/header.php'; ?>
             fetch(`/api/worker_stats.php?q_page=${currentQueuePage}&q_limit=${currentQueueLimit}`)
                 .then(response => response.json())
                 .then(data => {
-                    const now = Math.floor(Date.now() / 1000);
+                    // Update common dashboard components
+                    updateCommonStats(data);
 
-                    // Queue Count
-                    document.getElementById('queueCount').innerText = data.queued;
+                    const now = Math.floor(Date.now() / 1000);
 
                     // Pagination Logic
                     if (data.queued_pagination) {
@@ -473,7 +262,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                     // Queued Pages List
                     const queuedTableBody = document.getElementById('queuedJobsTable');
                     if (!data.queued_list || data.queued_list.length === 0) {
-                            queuedTableBody.innerHTML = '<tr><td colspan="4" class="text-center">Queue empty.</td></tr>';
+                        queuedTableBody.innerHTML = '<tr><td colspan="4" class="text-center">Queue empty.</td></tr>';
                     } else {
                         // Calculate Average Duration
                         let avgDurationMs = 30000; // Default 30s
@@ -517,48 +306,8 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         }).join('');
                     }
 
-                    // Active Workers (Persistent Instances)
-                    const workersList = document.getElementById('activeWorkersList');
-                    const workerBadge = document.getElementById('workerCountBadge');
-                    
-                    workerBadge.innerText = `${data.active_workers.length} / ${data.max_workers}`;
-                    
-                    if (data.active_workers && data.active_workers.length > 0) {
-                        workersList.innerHTML = data.active_workers.map(worker => {
-                            const shortId = worker.id.split('-').pop();
-                            const lastSeen = formatStatusTime(new Date(worker.last_heartbeat).getTime() / 1000);
-                            
-                            // Check if this worker is currently processing a job
-                            const activeJob = data.active_jobs.find(j => j.worker_id === worker.id);
-                            const statusColor = activeJob ? 'text-success' : 'text-white-50';
-                            const jobLabel = activeJob ? formatDisplayUrl(activeJob.display_url || activeJob.url) : '<span class="opacity-50">Idle (Polling)</span>';
-
-                            return `
-                                <li class="list-group-item bg-transparent text-white border-secondary py-2 px-3">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <div class="text-wrap" style="max-width: 85%;">
-                                            <div class="d-flex align-items-center gap-2 mb-1">
-                                                <small class="text-info fw-bold" style="font-size: 0.75em; letter-spacing: 0.05em;">WORKER #${shortId}</small>
-                                                <small class="text-white-50" style="font-size: 0.7em;">${worker.hostname}:${worker.pid}</small>
-                                                <small class="badge bg-dark border border-secondary text-white-50 ms-1" style="font-size: 0.65em;" title="Chrome Main / Sub-processes">Chrome: ${worker.chrome_main || 0}/${worker.chrome_child || 0}</small>
-                                            </div>
-                                            <div class="${statusColor} fw-bold text-break" style="font-size: 1.0em;">${jobLabel}</div>
-                                        </div>
-                                        <div class="d-flex flex-column align-items-end flex-shrink-0">
-                                            <div class="spinner-grow spinner-grow-sm ${activeJob ? 'text-success' : 'text-secondary'} mb-1" role="status" style="width: 0.6rem; height: 0.6rem;"></div>
-                                            <small class="text-light opacity-75" style="font-size: 0.7em;">Seen ${lastSeen}</small>
-                                        </div>
-                                    </div>
-                                </li>
-                            `;
-                        }).join('');
-                    } else {
-                        workersList.innerHTML = '<li class="list-group-item bg-transparent text-white border-secondary py-4 text-center opacity-50">No active worker processes detected</li>';
-                    }
-
                     // Recent Jobs
                     const tableBody = document.getElementById('recentJobsTable');
-                    // Only show the latest 5 here
                     const displayJobs = data.recent_jobs.slice(0, 5);
                     
                     if (displayJobs.length === 0) {
@@ -600,131 +349,9 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                             `;
                         }).join('');
                     }
-
-                    // --- CRAWLER STATUS ---
-                    if (data.crawler_status) {
-                        const cCardEl = document.getElementById('crawlerCard');
-                        const cStatusEl = document.getElementById('crawlerStatusBadge');
-                        const cLastEl = document.getElementById('crawlerLastActive');
-                        
-                        const lastActive = data.crawler_status.last_active ? parseInt(data.crawler_status.last_active) : 0;
-                        const isRecentlyActive = (now - lastActive) < 300; // 5 mins
-
-                        // Status Badge - only show Running if recently active log or process found
-                        if (data.crawler_status.running && isRecentlyActive) {
-                            cStatusEl.innerText = 'Running';
-                            cCardEl.classList.remove('bg-secondary');
-                            cCardEl.classList.add('bg-success');
-                        } else {
-                            cStatusEl.innerText = 'Idle';
-                            cCardEl.classList.remove('bg-success');
-                            cCardEl.classList.add('bg-secondary');
-                        }
-
-                        // Last Activity
-                        cLastEl.innerText = 'Last activity: ' + formatStatusTime(lastActive);
-                    } 
-
-                    // --- SYSTEM STATS ---
-                    if (data.system_stats) {
-                        const stats = data.system_stats;
-                        document.getElementById('sysLoad').innerText = stats.load || 'N/A';
-                        document.getElementById('sysMem').innerText = stats.memory || 'N/A';
-                        document.getElementById('sysNode').innerText = stats.node_procs;
-                        document.getElementById('sysChrome').innerHTML = `${stats.chrome_main || 0} <span class="opacity-50 mx-1" style="font-size: 0.8em;">Main /</span> ${stats.chrome_child || 0} <span class="opacity-50" style="font-size: 0.8em;">Sub</span>`;
-                        
-                        const orphanEl = document.getElementById('sysChromeOrphans');
-                        if (stats.chrome_orphans > 0) {
-                            orphanEl.innerHTML = `<span class="badge bg-danger pulse-red" title="${stats.chrome_orphans} Orphaned Chrome processes detected (No parent worker)">${stats.chrome_orphans} Orphans</span>`;
-                        } else {
-                            orphanEl.innerHTML = '';
-                        }
-                        
-                        // Show warning colors if procs too high
-                        const chromeCard = document.getElementById('chromeProcCard');
-                        if (stats.chrome_procs > 20) {
-                            chromeCard.classList.remove('bg-info', 'bg-secondary');
-                            chromeCard.classList.add('bg-danger');
-                        } else if (stats.chrome_procs > 5) {
-                            chromeCard.classList.remove('bg-secondary', 'bg-danger');
-                            chromeCard.classList.add('bg-info');
-                        } else {
-                            chromeCard.classList.remove('bg-info', 'bg-danger');
-                            chromeCard.classList.add('bg-secondary');
-                        }
-                    }
-
-                    // --- PERFORMANCE STATS ---
-                    if (data.performance_stats && data.performance_stats.length > 0) {
-                        const chartEl = document.getElementById('performanceChart');
-                        const labelsEl = document.getElementById('performanceLabels');
-                        const stats = data.performance_stats;
-                        
-                        // Find max for scaling
-                        const maxJpm = Math.max(...stats.map(s => parseFloat(s.jobs_per_min || 0)), 0.1);
-                        
-                        // Update scale labels
-                        document.getElementById('scaleMax').innerText = maxJpm.toFixed(1) + ' j/m';
-                        document.getElementById('scaleMid').innerText = (maxJpm / 2).toFixed(2) + ' j/m';
-
-                        chartEl.innerHTML = stats.map(s => {
-                            const jpm = parseFloat(s.jobs_per_min || 0);
-                            const height = Math.max((jpm / maxJpm) * 100, 2); // Min 2% height
-                            
-                            // Safe date parsing for cross browser
-                            const dateStr = s.hour_time.replace(/-/g, '/');
-                            const dateObj = new Date(dateStr);
-                            const time = dateObj.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-                            const date = dateObj.toLocaleDateString([], {month: 'short', day: 'numeric'});
-                            
-                            let color = 'bg-primary';
-                            if (jpm > (maxJpm * 0.75)) color = 'bg-success';
-                            if (jpm < 0.05 && jpm > 0) color = 'bg-warning';
-
-                            return `
-                                <div class="flex-grow-1 ${color} opacity-75 chart-bar" 
-                                     style="height: ${height}%; min-width: 4px; transition: height 0.3s;" 
-                                     title="${date} ${time}: ${jpm.toFixed(2)} jobs/min (${s.job_count} total)">
-                                </div>
-                            `;
-                        }).join('');
-
-                        // Update X-Axis labels (start, mid, end)
-                        if (stats.length > 0) {
-                            let lastDate = '';
-                            const days = [];
-                            stats.forEach(s => {
-                                const dateStr = s.hour_time.replace(/-/g, '/');
-                                const dateObj = new Date(dateStr);
-                                const shortDate = dateObj.toLocaleDateString([], {month: 'short', day: 'numeric'});
-                                if (shortDate !== lastDate) {
-                                    days.push(shortDate);
-                                    lastDate = shortDate;
-                                }
-                            });
-                            
-                            // Show max 7 labels, evenly distributed
-                            const step = Math.max(1, Math.floor(days.length / 7));
-                            const displayDays = days.filter((d, i) => i % step === 0 || i === days.length - 1);
-                            
-                            labelsEl.innerHTML = displayDays.map((d, i) => {
-                                // Add "Current" to the last element
-                                const isLast = i === displayDays.length - 1;
-                                return `<span>${d}${isLast ? ' (Current)' : ''}</span>`;
-                            }).join('');
-                        }
-                    } else if (data.performance_stats) {
-                        document.getElementById('performanceChart').innerHTML = '<div class="text-white-50 small w-100 text-center py-4">No performance history recorded yet.</div>';
-                    }
                 })
                 .catch(err => {
                     if (typeof window.Logger !== 'undefined') window.Logger.error('Failed to poll status', {error: err.toString()});
-                    
-                    const statusEl = document.getElementById('workerStatus');
-                    if(statusEl) {
-                         statusEl.innerText = 'Error';
-                         statusEl.title = err.toString();
-                    }
                 });
         }
 
