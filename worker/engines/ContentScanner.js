@@ -24,6 +24,39 @@ function getPassivePhrase(text, startOffset, endOffset) {
     return phraseWords.join(' ');
 }
 
+function isLikelyProseSentence(text) {
+    if (!text || typeof text !== 'string') return false;
+    const trimmed = text.trim();
+    if (!trimmed) return false;
+
+    // Straplines often use separator symbols like —, |, or •
+    const separators = /[—|•]|\s-\s/g;
+    const separatorCount = (trimmed.match(separators) || []).length;
+    if (separatorCount >= 1) {
+        // If there's a separator and it doesn't end with sentence punctuation (. ! ?)
+        // or has multiple separators, it is likely a strapline/title/metadata list
+        if (separatorCount >= 2 || !/[.!?]$/.test(trimmed)) {
+            return false;
+        }
+    }
+
+    // A real prose sentence must contain at least a few words
+    const words = trimmed.split(/\s+/).filter(w => w.length > 0);
+    if (words.length < 3) return false; // Too short to be a grammatical sentence
+
+    // If it is in ALL CAPS or Title Case without ending punctuation, it might be a header/strapline
+    const hasPunctuation = /[.!?]/.test(trimmed);
+    const isTitleCased = words.every(w => {
+        const firstLetter = w.charAt(0);
+        return firstLetter === firstLetter.toUpperCase() && /[a-zA-Z]/.test(firstLetter);
+    });
+    if (isTitleCased && !hasPunctuation && words.length < 8) {
+        return false;
+    }
+
+    return true;
+}
+
 const stopWords = new Set([
     'to', 'for', 'in', 'at', 'on', 'with', 'by', 'from', 'about', 'against', 'through', 'during', 'before', 'after', 'above', 'below',
     'and', 'but', 'or', 'so', 'yet',
@@ -324,6 +357,8 @@ class ContentScanner {
                     }
                     
                     if (bestNode) {
+                        const parentEl = bestNode.parentElement;
+                        const isHeading = !!(parentEl && parentEl.closest('h1, h2, h3, h4, h5, h6'));
                         const range = document.createRange();
                         const start = bestNode.textContent.indexOf(actual);
                         range.setStart(bestNode, start);
@@ -335,7 +370,8 @@ class ContentScanner {
                             width: rect.width,
                             height: rect.height,
                             docW: document.documentElement.scrollWidth,
-                            docH: document.documentElement.scrollHeight
+                            docH: document.documentElement.scrollHeight,
+                            isHeading: isHeading
                         };
                     }
                     return null;
@@ -431,6 +467,12 @@ class ContentScanner {
                 } else if (code === 'coga-simplify' || code === 'coga-equality') {
                     if (msg.expected && msg.expected.length > 0) {
                         meta.expected = msg.expected;
+                    }
+                // Skip sentence complexity warning for text elements inside headings (false positives)
+                // or if the text does not resemble a standard grammatical prose sentence (e.g. straplines/titles in <p> tags)
+                if (code === 'coga-readability') {
+                    if (meta.isHeading || !isLikelyProseSentence(msg.actual)) {
+                        return;
                     }
                 }
 

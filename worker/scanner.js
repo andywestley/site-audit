@@ -164,6 +164,13 @@ class Scanner {
                     throw { custom: true, status: 'error', reason: 'No Response from Page' };
                 }
 
+                // Wait for web fonts to load to prevent layout shifts and missing text in screenshots
+                try {
+                    await page.evaluate(() => document.fonts.ready);
+                } catch (fontErr) {
+                    logger.warn(`Font load wait failed or timed out: ${fontErr.message}`);
+                }
+
                 const status = response.status();
                 const headers = response.headers();
                 const contentType = headers['content-type'] || '';
