@@ -1016,4 +1016,43 @@ class ViolationRepository {
         $stmt->execute([$site_id]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    public function getTemplateAffectedPageIds(int $siteId, string $code): array {
+        $stmt = $this->pdo->prepare("
+            SELECT i.context, p.id as page_id
+            FROM issues i
+            JOIN pages p ON i.page_id = p.id
+            WHERE p.site_id = ? 
+              AND i.code = ? 
+              AND i.status IN ('active', 'needs_review')
+        ");
+        $stmt->execute([$siteId, $code]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $groups = [];
+        foreach ($rows as $row) {
+            $parts = explode('|||', $row['context'] ?? '');
+            $snippet = trim($parts[0]);
+            if (empty($snippet)) {
+                continue;
+            }
+            $normalized = strtolower(preg_replace('/\s+/', ' ', $snippet));
+            if (!isset($groups[$normalized])) {
+                $groups[$normalized] = [];
+            }
+            $groups[$normalized][] = $row['page_id'];
+        }
+
+        $templatePageIds = [];
+        foreach ($groups as $norm => $pageIds) {
+            $uniquePageIds = array_unique($pageIds);
+            if (count($uniquePageIds) >= 2) {
+                foreach ($uniquePageIds as $pId) {
+                    $templatePageIds[$pId] = true;
+                }
+            }
+        }
+
+        return array_keys($templatePageIds);
+    }
 }

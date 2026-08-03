@@ -169,4 +169,19 @@ class ViolationRepositoryTest extends DatabaseTestCase {
          $this->assertTrue(ViolationRepository::matchSelector($storedLegacy, '.rounded-circle'));
          $this->assertFalse(ViolationRepository::matchSelector($storedLegacy, '.navbar-brand'));
      }
+
+     public function testGetTemplateAffectedPageIds() {
+         $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/p2', 'scanned')");
+         $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/p3', 'scanned')");
+         
+         $this->pdo->exec("INSERT INTO issues (page_id, code, context, status) VALUES (1, 'coga-readability', 'Some repeated text|||Too long|||{}', 'active')");
+         $this->pdo->exec("INSERT INTO issues (page_id, code, context, status) VALUES (2, 'coga-readability', 'Some repeated text|||Too long|||{}', 'active')");
+         $this->pdo->exec("INSERT INTO issues (page_id, code, context, status) VALUES (3, 'coga-readability', 'Different text|||Too long|||{}', 'active')");
+         
+         $pageIds = $this->repository->getTemplateAffectedPageIds(1, 'coga-readability');
+         $this->assertCount(2, $pageIds);
+         $this->assertContains(1, $pageIds);
+         $this->assertContains(2, $pageIds);
+         $this->assertNotContains(3, $pageIds);
+     }
 }

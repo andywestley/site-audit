@@ -28,6 +28,7 @@ if (!$site) die("Site not found");
 
 // Fetch Pages with this Issue
 $pages = $repo->getPagesWithViolation($id, $code, true);
+$templatePageIds = $repo->getTemplateAffectedPageIds((int)$id, $code);
 
 // Get Issue Name
 $issueName = $repo->getIssueMessage($code);
@@ -220,6 +221,9 @@ require __DIR__ . '/../../views/section_header.php';
                             <a href="/site/<?= $id ?>/<?= $engine ?>/<?= urlencode($code) ?>/<?= $p['id'] ?>/" class="text-decoration-none fw-bold text-break">
                                 <?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?>
                             </a>
+                            <?php if (in_array((int)$p['id'], $templatePageIds)): ?>
+                                <span class="badge ms-2" style="font-size: 0.75em; padding: 0.25em 0.5em; color: #856404; background-color: #fff3cd; border: 1px solid #ffeeba;" title="Contains issue copy shared across multiple pages (likely template-driven)."><i class="bi bi-layout-text-window-reverse me-1"></i> Template</span>
+                            <?php endif; ?>
                             <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/" class="text-muted ms-2" title="View Page Report">
                                 <i class="bi bi-box-arrow-up-right small"></i>
                             </a>
