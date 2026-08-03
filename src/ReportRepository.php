@@ -245,8 +245,8 @@ class ReportRepository {
         return $this->violationRepo->getIssueInstances($pageId, $code);
     }
 
-    public function getTemplateAffectedPageIds(int $siteId, string $code): array {
-        return $this->violationRepo->getTemplateAffectedPageIds($siteId, $code);
+    public function getPageSharedVsUniqueCounts(int $siteId, string $code): array {
+        return $this->violationRepo->getPageSharedVsUniqueCounts($siteId, $code);
     }
 
     public function getPagesWithViolation(int $siteId, string $code, bool $includeJourneys = false): array {

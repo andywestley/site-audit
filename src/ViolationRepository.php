@@ -1017,9 +1017,9 @@ class ViolationRepository {
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function getTemplateAffectedPageIds(int $siteId, string $code): array {
+    public function getPageSharedVsUniqueCounts(int $siteId, string $code): array {
         $stmt = $this->pdo->prepare("
-            SELECT i.context, p.id as page_id
+            SELECT i.id as issue_id, i.context, p.id as page_id
             FROM issues i
             JOIN pages p ON i.page_id = p.id
             WHERE p.site_id = ? 
@@ -1029,30 +1029,46 @@ class ViolationRepository {
         $stmt->execute([$siteId, $code]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        $groups = [];
+        $snippetPages = [];
+        $issueSnippet = [];
         foreach ($rows as $row) {
             $parts = explode('|||', $row['context'] ?? '');
             $snippet = trim($parts[0]);
-            if (empty($snippet)) {
-                continue;
-            }
             $normalized = strtolower(preg_replace('/\s+/', ' ', $snippet));
-            if (!isset($groups[$normalized])) {
-                $groups[$normalized] = [];
+            
+            $issueSnippet[$row['issue_id']] = $normalized;
+            if (!isset($snippetPages[$normalized])) {
+                $snippetPages[$normalized] = [];
             }
-            $groups[$normalized][] = $row['page_id'];
+            $snippetPages[$normalized][] = $row['page_id'];
         }
 
-        $templatePageIds = [];
-        foreach ($groups as $norm => $pageIds) {
-            $uniquePageIds = array_unique($pageIds);
-            if (count($uniquePageIds) >= 2) {
-                foreach ($uniquePageIds as $pId) {
-                    $templatePageIds[$pId] = true;
-                }
+        $sharedSnippets = [];
+        foreach ($snippetPages as $normalized => $pIds) {
+            if (count(array_unique($pIds)) >= 2) {
+                $sharedSnippets[$normalized] = true;
             }
         }
 
-        return array_keys($templatePageIds);
+        $counts = [];
+        foreach ($rows as $row) {
+            $pId = $row['page_id'];
+            if (!isset($counts[$pId])) {
+                $counts[$pId] = [
+                    'template' => 0,
+                    'unique' => 0,
+                    'total' => 0
+                ];
+            }
+            $normalized = $issueSnippet[$row['issue_id']];
+            if (isset($sharedSnippets[$normalized])) {
+                $counts[$pId]['template']++;
+            } else {
+                $counts[$pId]['unique']++;
+            }
+            $counts[$pId]['total']++;
+        }
+
+        return $counts;
     }
 }

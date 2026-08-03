@@ -75,113 +75,114 @@ class ViolationRepositoryTest extends DatabaseTestCase {
      }
 
      public function testAddSelectorRemediationRule() {
-         $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'fake-issue', '.test-selector', 'hash123', 'active')");
-         $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'another-issue', '.test-selector', 'hash456', 'active')");
-         
-         $data = [
-             'site_id' => 1,
-             'scope' => 'site',
-             'match_hash' => 'hash123',
-             'issue_code' => 'fake-issue',
-             'new_status' => 'false_positive',
-             'css_selector' => '.test-selector'
-         ];
-         
-         $success = $this->repository->addRemediationRule($data);
-         
-         $this->assertTrue($success);
-         
-         // Verify all issues with selector '.test-selector' are updated to false_positive
-         $stmt = $this->pdo->query("SELECT COUNT(*) FROM issues WHERE status = 'false_positive' AND selector = '.test-selector'");
-         $this->assertEquals(2, $stmt->fetchColumn());
-     }
+          $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'fake-issue', '.test-selector', 'hash123', 'active')");
+          $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'another-issue', '.test-selector', 'hash456', 'active')");
+          
+          $data = [
+              'site_id' => 1,
+              'scope' => 'site',
+              'match_hash' => 'hash123',
+              'issue_code' => 'fake-issue',
+              'new_status' => 'false_positive',
+              'css_selector' => '.test-selector'
+          ];
+          
+          $success = $this->repository->addRemediationRule($data);
+          
+          $this->assertTrue($success);
+          
+          // Verify all issues with selector '.test-selector' are updated to false_positive
+          $stmt = $this->pdo->query("SELECT COUNT(*) FROM issues WHERE status = 'false_positive' AND selector = '.test-selector'");
+          $this->assertEquals(2, $stmt->fetchColumn());
+      }
 
-     public function testRemoveSelectorRemediationRule() {
-         $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'fake-issue', '.test-selector', 'hash123', 'false_positive')");
-         
-         $data = [
-             'site_id' => 1,
-             'scope' => 'site',
-             'match_hash' => 'hash123',
-             'issue_code' => 'fake-issue',
-             'new_status' => 'false_positive',
-             'css_selector' => '.test-selector'
-         ];
-         $this->repository->addRemediationRule($data);
-         
-         $success = $this->repository->removeRemediationRule(1, 'hash123', 'site');
-         $this->assertTrue($success);
-         
-         // Verify the issue is restored to active
-         $stmt = $this->pdo->query("SELECT status FROM issues WHERE selector = '.test-selector'");
-         $this->assertEquals('active', $stmt->fetchColumn());
-     }
+      public function testRemoveSelectorRemediationRule() {
+          $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'fake-issue', '.test-selector', 'hash123', 'false_positive')");
+          
+          $data = [
+              'site_id' => 1,
+              'scope' => 'site',
+              'match_hash' => 'hash123',
+              'issue_code' => 'fake-issue',
+              'new_status' => 'false_positive',
+              'css_selector' => '.test-selector'
+          ];
+          $this->repository->addRemediationRule($data);
+          
+          $success = $this->repository->removeRemediationRule(1, 'hash123', 'site');
+          $this->assertTrue($success);
+          
+          // Verify the issue is restored to active
+          $stmt = $this->pdo->query("SELECT status FROM issues WHERE selector = '.test-selector'");
+          $this->assertEquals('active', $stmt->fetchColumn());
+      }
 
-     public function testCountAffectedIssues() {
-         $this->pdo->exec("INSERT INTO pages (id, site_id, url, status) VALUES (2, 1, 'https://example.com/p2', 'scanned')");
-         $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'fake-issue', '.test-selector', 'hash123', 'active')");
-         $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'another-issue', '.test-selector', 'hash456', 'needs_review')");
-         $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'third-issue', '.test-selector', 'hash789', 'remediated')");
-         $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (2, 'other-issue', '.test-selector', 'hash000', 'active')");
+      public function testCountAffectedIssues() {
+          $this->pdo->exec("INSERT INTO pages (id, site_id, url, status) VALUES (2, 1, 'https://example.com/p2', 'scanned')");
+          $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'fake-issue', '.test-selector', 'hash123', 'active')");
+          $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'another-issue', '.test-selector', 'hash456', 'needs_review')");
+          $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (1, 'third-issue', '.test-selector', 'hash789', 'remediated')");
+          $this->pdo->exec("INSERT INTO issues (page_id, code, selector, match_hash, status) VALUES (2, 'other-issue', '.test-selector', 'hash000', 'active')");
 
-         $data = [
-             'site_id' => 1,
-             'page_id' => 1,
-             'scope' => 'site',
-             'match_hash' => 'hash123',
-             'issue_code' => 'fake-issue',
-             'new_status' => 'false_positive',
-             'css_selector' => '.test-selector'
-         ];
+          $data = [
+              'site_id' => 1,
+              'page_id' => 1,
+              'scope' => 'site',
+              'match_hash' => 'hash123',
+              'issue_code' => 'fake-issue',
+              'new_status' => 'false_positive',
+              'css_selector' => '.test-selector'
+          ];
 
-         $counts = $this->repository->countAffectedIssues($data);
-         $this->assertEquals(2, $counts['page']);
-         $this->assertEquals(1, $counts['other']);
-         $this->assertEquals(3, $counts['total']);
-     }
+          $counts = $this->repository->countAffectedIssues($data);
+          $this->assertEquals(2, $counts['page']);
+          $this->assertEquals(1, $counts['other']);
+          $this->assertEquals(3, $counts['total']);
+      }
 
-     public function testMatchSelectorHierarchical() {
-         // Direct exact match
-         $this->assertTrue(ViolationRepository::matchSelector('div.test', 'div.test'));
+      public function testMatchSelectorHierarchical() {
+          // Direct exact match
+          $this->assertTrue(ViolationRepository::matchSelector('div.test', 'div.test'));
 
-         // Hierarchical match: .rounded-circle inside brand navbar
-         $stored1 = 'nav.navbar > div.container > a.navbar-brand > img.rounded-circle';
-         $this->assertTrue(ViolationRepository::matchSelector($stored1, '.navbar-brand .rounded-circle'));
-         $this->assertTrue(ViolationRepository::matchSelector($stored1, 'a.navbar-brand img.rounded-circle'));
-         $this->assertTrue(ViolationRepository::matchSelector($stored1, '.rounded-circle'));
+          // Hierarchical match: .rounded-circle inside brand navbar
+          $stored1 = 'nav.navbar > div.container > a.navbar-brand > img.rounded-circle';
+          $this->assertTrue(ViolationRepository::matchSelector($stored1, '.navbar-brand .rounded-circle'));
+          $this->assertTrue(ViolationRepository::matchSelector($stored1, 'a.navbar-brand img.rounded-circle'));
+          $this->assertTrue(ViolationRepository::matchSelector($stored1, '.rounded-circle'));
 
-         // Should NOT match if the target element (last component) does not match
-         $this->assertFalse(ViolationRepository::matchSelector($stored1, '.navbar-brand'));
-         $this->assertFalse(ViolationRepository::matchSelector($stored1, 'nav.navbar > div.container'));
+          // Should NOT match if the target element (last component) does not match
+          $this->assertFalse(ViolationRepository::matchSelector($stored1, '.navbar-brand'));
+          $this->assertFalse(ViolationRepository::matchSelector($stored1, 'nav.navbar > div.container'));
 
-         // Should NOT match if ancestor is missing or incorrect
-         $stored2 = 'div.footer > img.rounded-circle';
-         $this->assertFalse(ViolationRepository::matchSelector($stored2, '.navbar-brand .rounded-circle'));
+          // Should NOT match if ancestor is missing or incorrect
+          $stored2 = 'div.footer > img.rounded-circle';
+          $this->assertFalse(ViolationRepository::matchSelector($stored2, '.navbar-brand .rounded-circle'));
 
-         // Tag matching checks
-         $stored3 = 'button.btn-primary';
-         $this->assertTrue(ViolationRepository::matchSelector($stored3, 'button'));
-         $this->assertFalse(ViolationRepository::matchSelector($stored3, 'a')); // Should not match 'a' or contain-based false positives
+          // Tag matching checks
+          $stored3 = 'button.btn-primary';
+          $this->assertTrue(ViolationRepository::matchSelector($stored3, 'button'));
+          $this->assertFalse(ViolationRepository::matchSelector($stored3, 'a')); // Should not match 'a' or contain-based false positives
 
-         // Legacy flat selector fallback checks
-         $storedLegacy = '.rounded-circle';
-         $this->assertTrue(ViolationRepository::matchSelector($storedLegacy, '.navbar-brand .rounded-circle'));
-         $this->assertTrue(ViolationRepository::matchSelector($storedLegacy, '.rounded-circle'));
-         $this->assertFalse(ViolationRepository::matchSelector($storedLegacy, '.navbar-brand'));
-     }
+          // Legacy flat selector fallback checks
+          $storedLegacy = '.rounded-circle';
+          $this->assertTrue(ViolationRepository::matchSelector($storedLegacy, '.navbar-brand .rounded-circle'));
+          $this->assertTrue(ViolationRepository::matchSelector($storedLegacy, '.rounded-circle'));
+          $this->assertFalse(ViolationRepository::matchSelector($storedLegacy, '.navbar-brand'));
+      }
 
-     public function testGetTemplateAffectedPageIds() {
-         $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/p2', 'scanned')");
-         $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/p3', 'scanned')");
-         
-         $this->pdo->exec("INSERT INTO issues (page_id, code, context, status) VALUES (1, 'coga-readability', 'Some repeated text|||Too long|||{}', 'active')");
-         $this->pdo->exec("INSERT INTO issues (page_id, code, context, status) VALUES (2, 'coga-readability', 'Some repeated text|||Too long|||{}', 'active')");
-         $this->pdo->exec("INSERT INTO issues (page_id, code, context, status) VALUES (3, 'coga-readability', 'Different text|||Too long|||{}', 'active')");
-         
-         $pageIds = $this->repository->getTemplateAffectedPageIds(1, 'coga-readability');
-         $this->assertCount(2, $pageIds);
-         $this->assertContains(1, $pageIds);
-         $this->assertContains(2, $pageIds);
-         $this->assertNotContains(3, $pageIds);
-     }
+      public function testGetPageSharedVsUniqueCounts() {
+          $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/p2', 'scanned')");
+          $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/p3', 'scanned')");
+          
+          $this->pdo->exec("INSERT INTO issues (page_id, code, context, status) VALUES (1, 'coga-readability', 'Some repeated text|||Too long|||{}', 'active')");
+          $this->pdo->exec("INSERT INTO issues (page_id, code, context, status) VALUES (2, 'coga-readability', 'Some repeated text|||Too long|||{}', 'active')");
+          $this->pdo->exec("INSERT INTO issues (page_id, code, context, status) VALUES (3, 'coga-readability', 'Different text|||Too long|||{}', 'active')");
+          
+          $counts = $this->repository->getPageSharedVsUniqueCounts(1, 'coga-readability');
+          
+          $this->assertCount(3, $counts);
+          $this->assertEquals(['template' => 1, 'unique' => 0, 'total' => 1], $counts[1]);
+          $this->assertEquals(['template' => 1, 'unique' => 0, 'total' => 1], $counts[2]);
+          $this->assertEquals(['template' => 0, 'unique' => 1, 'total' => 1], $counts[3]);
+      }
 }

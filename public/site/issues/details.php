@@ -28,7 +28,7 @@ if (!$site) die("Site not found");
 
 // Fetch Pages with this Issue
 $pages = $repo->getPagesWithViolation($id, $code, true);
-$templatePageIds = $repo->getTemplateAffectedPageIds((int)$id, $code);
+$pageBreakdowns = $repo->getPageSharedVsUniqueCounts((int)$id, $code);
 
 // Get Issue Name
 $issueName = $repo->getIssueMessage($code);
@@ -211,24 +211,31 @@ require __DIR__ . '/../../views/section_header.php';
                 <thead class="table-light">
                     <tr>
                         <th data-type="text">Page URL</th>
-                        <th class="text-center" data-type="numeric">Instances on Page</th>
+                        <th class="text-center" data-type="numeric">Template Instances</th>
+                        <th class="text-center" data-type="numeric">Unique Instances</th>
+                        <th class="text-center" data-type="numeric">Total Instances</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($pages as $p): ?>
+                    <?php foreach ($pages as $p): 
+                        $breakdown = $pageBreakdowns[$p['id']] ?? ['template' => 0, 'unique' => 0];
+                    ?>
                     <tr>
                         <td>
                             <a href="/site/<?= $id ?>/<?= $engine ?>/<?= urlencode($code) ?>/<?= $p['id'] ?>/" class="text-decoration-none fw-bold text-break">
                                 <?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?>
                             </a>
-                            <?php if (in_array((int)$p['id'], $templatePageIds)): ?>
-                                <span class="badge ms-2" style="font-size: 0.75em; padding: 0.25em 0.5em; color: #856404; background-color: #fff3cd; border: 1px solid #ffeeba;" title="Contains issue copy shared across multiple pages (likely template-driven)."><i class="bi bi-layout-text-window-reverse me-1"></i> Template</span>
-                            <?php endif; ?>
                             <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/" class="text-muted ms-2" title="View Page Report">
                                 <i class="bi bi-box-arrow-up-right small"></i>
                             </a>
                         </td>
                         <td class="text-center">
+                            <?= $breakdown['template'] ?>
+                        </td>
+                        <td class="text-center">
+                            <?= $breakdown['unique'] ?>
+                        </td>
+                        <td class="text-center fw-bold">
                             <?= $p['instance_count'] ?>
                         </td>
                     </tr>
