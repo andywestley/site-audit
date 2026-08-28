@@ -109,25 +109,25 @@ function fallbackCopy(text, cb) {
     document.body.removeChild(temp);
 }
 
-function whitelistWord(btn) {
+function allowWord(btn) {
     if (!btn) return;
     const siteId = btn.dataset.siteId;
     const word = btn.dataset.word;
     if (!siteId || !word) return;
 
-    if (!confirm(`Add "${word}" to this site's content whitelist?\n\nAll existing violations matching this word will be automatically removed across the entire site.`)) {
+    if (!confirm(`Add "${word}" to this site's allowed terms?\n\nAll existing violations matching this term will be automatically removed across the entire site.`)) {
         return;
     }
 
     const orig = btn.innerHTML;
     btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Whitelisting...';
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Allowing term...';
 
     const params = new URLSearchParams();
     params.append('site_id', siteId);
     params.append('word', word);
 
-    fetch('/api/whitelist_word.php', {
+    fetch('/api/allowlist_word.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: params.toString()
@@ -135,8 +135,8 @@ function whitelistWord(btn) {
     .then(r => r.json())
     .then(data => {
         if (data.success) {
-            btn.innerHTML = '<i class="bi bi-check2 text-success me-1"></i> Whitelisted!';
-            btn.classList.replace('btn-outline-warning', 'btn-success');
+            btn.innerHTML = '<i class="bi bi-check2 text-success me-1"></i> Term Allowed!';
+            btn.classList.add('text-success');
 
             const normalizedWord = word.toLowerCase().trim();
             const matchingCards = [];
@@ -144,8 +144,8 @@ function whitelistWord(btn) {
             // Find all matching cards on current page
             document.querySelectorAll('.js-instance-card').forEach(card => {
                 const cardWord = (card.dataset.flaggedWord || '').toLowerCase().trim();
-                const cardWhitelistBtn = card.querySelector('[data-whitelist-btn]');
-                const btnWord = cardWhitelistBtn ? (cardWhitelistBtn.dataset.word || '').toLowerCase().trim() : '';
+                const cardAllowBtn = card.querySelector('[data-allowlist-btn], [data-whitelist-btn]');
+                const btnWord = cardAllowBtn ? (cardAllowBtn.dataset.word || '').toLowerCase().trim() : '';
 
                 if (cardWord === normalizedWord || btnWord === normalizedWord || (cardWord && cardWord.includes(normalizedWord))) {
                     matchingCards.push(card);
@@ -180,34 +180,34 @@ function whitelistWord(btn) {
             });
 
             // Show Toast feedback
-            const toastMsg = `✨ "${word}" added to whitelist. ${data.deleted_count || matchingCards.length} matching issue(s) removed site-wide.`;
+            const toastMsg = `✨ "${word}" added to allowed terms. ${data.deleted_count || matchingCards.length} matching issue(s) removed site-wide.`;
             if (typeof window.showToast !== 'undefined') {
                 window.showToast(toastMsg, 'success');
             } else {
                 showFloatingToast(toastMsg);
             }
         } else {
-            alert('Error: ' + (data.error || 'Failed to whitelist word.'));
+            alert('Error: ' + (data.error || 'Failed to allow term.'));
             btn.disabled = false;
             btn.innerHTML = orig;
         }
     })
     .catch(err => {
-        alert('Network error while attempting to whitelist word.');
+        alert('Network error while attempting to allow term.');
         btn.disabled = false;
         btn.innerHTML = orig;
     });
 }
 
-window.whitelistWord = whitelistWord;
+window.allowWord = allowWord;
+window.whitelistWord = allowWord; // backward-compatibility
 
-// Delegated click handler for whitelist buttons
+// Delegated click handler for allowlist buttons
 document.addEventListener('click', function(e) {
-    const btn = e.target.closest('[data-whitelist-btn]');
+    const btn = e.target.closest('[data-allowlist-btn], [data-whitelist-btn]');
     if (btn) {
-        // Prevent default if button inside form or link
         e.preventDefault();
-        whitelistWord(btn);
+        allowWord(btn);
     }
 });
 

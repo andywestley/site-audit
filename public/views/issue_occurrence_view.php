@@ -242,71 +242,22 @@ $references = $remData['references'] ?? [];
             }
         ?>
         <div class="card mb-4 border-0 shadow-sm js-instance-card" id="instance-<?= $index ?>" data-issue-type="<?= htmlspecialchars($issue['type'] ?? '') ?>" data-flagged-word="<?= htmlspecialchars(strtolower($flaggedWord ?? '')) ?>" data-index="<?= (int)$index ?>">
-            <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                <div>
-                    <h3 class="mb-0 d-inline-block h5">Instance #<?= $index + 1 ?></h3>
+            <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <h3 class="mb-0 h5 fw-bold me-1">Instance #<?= $index + 1 ?></h3>
                     <?php 
                     $mHash = $issue['match_hash'] ?? '';
                     if (empty($mHash)) {
                         // Fallback hash generation
                         $normalizedContext = preg_replace('/\s+/', ' ', trim($issue['context'] ?? ''));
                         $rawCode = $issue['code'] ?? $code;
-                        // Consistently try to match the scanner's uppercase/underscore logic if it looks like a PhpAlly code
                         $normalizedCode = strpos($rawCode, '-') === false ? str_replace(' ', '_', strtoupper($rawCode)) : $rawCode;
                         $mHash = hash('sha256', $normalizedCode . '|' . ($issue['selector'] ?? '') . '|' . $normalizedContext);
                     }
-                    ?>
-                    <?php if (($view ?? '') !== 'values' || ($issue['type'] ?? '') === 'recommendation'): ?>
-                    <?php
                     $instanceImpact = 0;
                     if (!empty($page['id']) && !empty($issue['id'])) {
                         $instanceImpact = $repo->calculatePageIssueImpact((int)$page['id'], (string)$code, (int)$issue['id']);
                     }
-                    ?>
-                    <button type="button" class="btn btn-sm btn-link text-decoration-none ms-2" 
-                            data-remediate-btn="1"
-                            data-site-id="<?= htmlspecialchars((string)($page['site_id'] ?? '')) ?>"
-                            data-page-id="<?= htmlspecialchars((string)($page['id'] ?? '')) ?>"
-                            data-code="<?= htmlspecialchars((string)$code) ?>"
-                            data-hash="<?= htmlspecialchars((string)$mHash) ?>"
-                            data-url="<?= htmlspecialchars((string)($page['url'] ?? '')) ?>"
-                            data-scope="instance"
-                            data-index="<?= (int)$index ?>"
-                            data-impact="<?= $instanceImpact ?>"
-                            data-selector="<?= htmlspecialchars((string)($issue['selector'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-                        <i class="bi bi-shield-check"></i> Remediate
-                        <?php if ($instanceImpact > 0): ?>
-                            <span class="badge bg-success-subtle text-success border border-success-subtle ms-1" style="font-size: 0.75em;">+<?= $instanceImpact ?> pts</span>
-                        <?php endif; ?>
-                    </button>
-                    <?php endif; ?>
-                    <?php if ($flaggedWord && in_array($code, ['coga-profane', 'coga-equality', 'coga-simplify', 'coga-cliches', 'coga-overuse', 'coga-intensify'])): ?>
-                    <button type="button" class="btn btn-sm btn-outline-warning ms-2"
-                            data-whitelist-btn="1"
-                            data-site-id="<?= htmlspecialchars((string)($page['site_id'] ?? '')) ?>"
-                            data-word="<?= htmlspecialchars($flaggedWord, ENT_QUOTES, 'UTF-8') ?>"
-                            title="Add '<?= htmlspecialchars($flaggedWord) ?>' to site whitelist and remove all matching issues site-wide"
-                            onclick="whitelistWord(this)">
-                        <i class="bi bi-patch-check me-1"></i> Whitelist "<?= htmlspecialchars($flaggedWord) ?>"
-                    </button>
-                    <?php endif; ?>
-                    <?php
-                    $promptData = [
-                        'url' => $page['url'],
-                        'issue' => $displayMessage,
-                        'selector' => $issue['selector'] ?? 'N/A',
-                        'context' => $issue['context'] ?? 'N/A',
-                        'remediation' => $issueHelp ?? 'N/A'
-                    ];
-                    $promptJson = htmlspecialchars(json_encode($promptData), ENT_QUOTES, 'UTF-8');
-                    ?>
-                    <button type="button" class="btn btn-sm btn-outline-secondary ms-2" 
-                            data-prompt="<?= $promptJson ?>"
-                            onclick="copyAgentPrompt(this)">
-                        <i class="bi bi-robot"></i> Copy Prompt
-                    </button>
-                    <?php
-                    // Construct Interactive Live Context Inspector URL
                     $inspectInContextUrl = '/inspect_in_context.php?' . http_build_query([
                         'url' => $page['url'],
                         'selector' => $issue['selector'] ?? '',
@@ -316,24 +267,89 @@ $references = $remData['references'] ?? [];
                         'page_id' => (int)($page['id'] ?? 0),
                         'site_id' => (int)($page['site_id'] ?? 0)
                     ]);
+                    $promptData = [
+                        'url' => $page['url'],
+                        'issue' => $displayMessage,
+                        'selector' => $issue['selector'] ?? 'N/A',
+                        'context' => $issue['context'] ?? 'N/A',
+                        'remediation' => $issueHelp ?? 'N/A'
+                    ];
+                    $promptJson = htmlspecialchars(json_encode($promptData), ENT_QUOTES, 'UTF-8');
                     ?>
-                    <a href="<?= htmlspecialchars($inspectInContextUrl) ?>" target="_blank" class="btn btn-sm btn-primary ms-2" title="Open Interactive Live Inspector with toolbar in a new tab">
+                    <!-- Primary Inspect Button -->
+                    <a href="<?= htmlspecialchars($inspectInContextUrl) ?>" target="_blank" class="btn btn-sm btn-primary" title="Open Interactive Live Inspector with toolbar in a new tab">
                         <i class="bi bi-display me-1"></i> Inspect in Context
                     </a>
-                    <?php if (!empty($issue['selector'])): ?>
-                    <button type="button" class="btn btn-sm btn-outline-dark ms-2" 
-                            data-selector="<?= htmlspecialchars((string)$issue['selector'], ENT_QUOTES, 'UTF-8') ?>"
-                            onclick="copyLiveInspectorScript(this)"
-                            title="Copy console snippet to highlight this element in DevTools Console">
-                        <i class="bi bi-code-square me-1"></i> DevTools Script
-                    </button>
+
+                    <!-- Actions Dropdown -->
+                    <div class="dropdown d-inline-block">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-gear me-1"></i> Actions
+                        </button>
+                        <ul class="dropdown-menu shadow border-0">
+                            <?php if (($view ?? '') !== 'values' || ($issue['type'] ?? '') === 'recommendation'): ?>
+                            <li>
+                                <button type="button" class="dropdown-item d-flex align-items-center justify-content-between"
+                                        data-remediate-btn="1"
+                                        data-site-id="<?= htmlspecialchars((string)($page['site_id'] ?? '')) ?>"
+                                        data-page-id="<?= htmlspecialchars((string)($page['id'] ?? '')) ?>"
+                                        data-code="<?= htmlspecialchars((string)$code) ?>"
+                                        data-hash="<?= htmlspecialchars((string)$mHash) ?>"
+                                        data-url="<?= htmlspecialchars((string)($page['url'] ?? '')) ?>"
+                                        data-scope="instance"
+                                        data-index="<?= (int)$index ?>"
+                                        data-impact="<?= $instanceImpact ?>"
+                                        data-selector="<?= htmlspecialchars((string)($issue['selector'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                                    <span><i class="bi bi-shield-check text-primary me-2"></i> Remediate Instance</span>
+                                    <?php if ($instanceImpact > 0): ?>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle ms-2">+<?= $instanceImpact ?> pts</span>
+                                    <?php endif; ?>
+                                </button>
+                            </li>
+                            <?php endif; ?>
+
+                            <?php if ($flaggedWord && in_array($code, ['coga-profane', 'coga-equality', 'coga-simplify', 'coga-cliches', 'coga-overuse', 'coga-intensify'])): ?>
+                            <li>
+                                <button type="button" class="dropdown-item text-warning-emphasis"
+                                        data-allowlist-btn="1"
+                                        data-site-id="<?= htmlspecialchars((string)($page['site_id'] ?? '')) ?>"
+                                        data-word="<?= htmlspecialchars($flaggedWord, ENT_QUOTES, 'UTF-8') ?>"
+                                        title="Add '<?= htmlspecialchars($flaggedWord) ?>' to allowed terms and remove all matching issues site-wide"
+                                        onclick="allowWord(this)">
+                                    <i class="bi bi-patch-check text-warning me-2"></i> Allow "<?= htmlspecialchars($flaggedWord) ?>" Site-wide
+                                </button>
+                            </li>
+                            <?php endif; ?>
+
+                            <li><hr class="dropdown-divider"></li>
+
+                            <li>
+                                <button type="button" class="dropdown-item" 
+                                        data-prompt="<?= $promptJson ?>"
+                                        onclick="copyAgentPrompt(this)">
+                                    <i class="bi bi-robot text-secondary me-2"></i> Copy AI Prompt
+                                </button>
+                            </li>
+
+                            <?php if (!empty($issue['selector'])): ?>
+                            <li>
+                                <button type="button" class="dropdown-item" 
+                                        data-selector="<?= htmlspecialchars((string)$issue['selector'], ENT_QUOTES, 'UTF-8') ?>"
+                                        onclick="copyLiveInspectorScript(this)">
+                                    <i class="bi bi-code-square text-dark me-2"></i> Copy DevTools Snippet
+                                </button>
+                            </li>
+                            <?php endif; ?>
+                        </ul>
+                    </div>
+                </div>
+                <div>
+                    <?php if (!empty($issue['line_number'])): ?>
+                        <span class="badge bg-primary">Line <?= (int)$issue['line_number'] ?></span>
+                    <?php else: ?>
+                        <span class="badge bg-secondary">Line Unknown</span>
                     <?php endif; ?>
                 </div>
-                <?php if (!empty($issue['line_number'])): ?>
-                    <span class="badge bg-primary">Line <?= (int)$issue['line_number'] ?></span>
-                <?php else: ?>
-                    <span class="badge bg-secondary">Line Unknown</span>
-                <?php endif; ?>
             </div>
             <div class="card-body">
                 <?php 

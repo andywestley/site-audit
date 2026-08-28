@@ -472,7 +472,7 @@
                                                 <div class="form-text text-muted">Caps the maximum number of content issues saved per page to avoid database bloat.</div>
                                             </div>
                                             <div class="mb-3">
-                                                 <label class="form-label fw-bold">Word & Phrase Whitelist (Ignored Terms)</label>
+                                                 <label class="form-label fw-bold">Allowed Terms (Allowlist)</label>
                                                  <div class="input-group mb-2">
                                                      <input type="text" id="whitelist_input" class="form-control" placeholder="Type a word or phrase (e.g. Christian, church, St. Luke's)...">
                                                      <button type="button" class="btn btn-primary px-3" id="btn_add_whitelist">
@@ -488,7 +488,7 @@
                                                  ?>
                                                  <div id="whitelist_tags_container" class="d-flex flex-wrap gap-2 p-3 bg-light rounded border align-items-center" style="min-height: 58px;">
                                                      <?php if (empty($initialTerms)): ?>
-                                                         <div class="text-muted small fst-italic"><i class="bi bi-info-circle me-1"></i>No custom whitelisted terms configured. Type a word above and click "Add Term".</div>
+                                                         <div class="text-muted small fst-italic"><i class="bi bi-info-circle me-1"></i>No custom allowed terms configured. Type a word above and click "Add Term".</div>
                                                      <?php else: ?>
                                                          <?php foreach (array_values($initialTerms) as $idx => $term): ?>
                                                              <span class="badge bg-white text-dark border shadow-sm px-3 py-2 d-inline-flex align-items-center gap-2 fs-6">

@@ -661,7 +661,7 @@ const freqSelect = document.getElementById('freqSelect');
         whitelistContainer.innerHTML = '';
 
         if (whitelistTerms.length === 0) {
-            whitelistContainer.innerHTML = '<div class="text-muted small fst-italic"><i class="bi bi-info-circle me-1"></i>No custom whitelisted terms configured. Type a word above and click "Add Term".</div>';
+            whitelistContainer.innerHTML = '<div class="text-muted small fst-italic"><i class="bi bi-info-circle me-1"></i>No custom allowed terms configured. Type a word above and click "Add Term".</div>';
             syncWhitelistHidden();
             return;
         }
