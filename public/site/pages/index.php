@@ -13,10 +13,20 @@ require_once __DIR__ . '/../boot.php';
 
 // POST Actions for Pages
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    $pageRepo = new \App\PageRepository($db);
+    if ($_POST['action'] === 'add_pages') {
+        $rawUrls = $_POST['urls'] ?? '';
+        $urlList = preg_split('/[\r\n,]+/', (string)$rawUrls);
+        $queueNow = !empty($_POST['queue_now']);
+        $priority = isset($_POST['priority']) ? (int)$_POST['priority'] : 10;
+        $result = $pageRepo->addManualPages((int)$site_id, $urlList, $queueNow, $priority);
+        header("Location: ./?msg=pages_added&added=" . ($result['added'] ?? 0) . "&updated=" . ($result['updated'] ?? 0));
+        exit;
+    }
+    
     $pageIds = $_POST['page_ids'] ?? [];
     if (!empty($pageIds)) {
         $ids = array_map('intval', $pageIds);
-        $pageRepo = new \App\PageRepository($db);
         if ($_POST['action'] === 'approve_pages') {
             $pageRepo->queuePagesBulk($ids);
             header("Location: ./?msg=approved"); exit;

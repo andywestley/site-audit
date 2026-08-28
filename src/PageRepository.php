@@ -80,6 +80,142 @@ class PageRepository {
         $stmt->execute([$siteId, $url, $status]);
     }
 
+    /**
+     * Manually add one or more pages to a site's catalog and optionally queue them immediately.
+     *
+     * @param int $siteId
+     * @param array $rawUrls Array of URLs or relative paths (e.g. ['/about', 'https://example.com/contact'])
+     * @param bool $queueImmediately Whether to set status = 'queued' immediately
+     * @param int $priority Queue priority (default 10 for high priority manual scans)
+     * @return array Result summary with counts and details.
+     */
+    public function addManualPages(int $siteId, array $rawUrls, bool $queueImmediately = true, int $priority = 10): array {
+        $stmt = $this->pdo->prepare("SELECT id, base_url FROM sites WHERE id = ?");
+        $stmt->execute([$siteId]);
+        $site = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$site) {
+            return [
+                'success' => false,
+                'error' => 'Site not found',
+                'added' => 0,
+                'updated' => 0,
+                'total' => 0,
+                'invalid' => [],
+                'pages' => []
+            ];
+        }
+
+        $baseUrl = $site['base_url'];
+        $parsedBase = parse_url($baseUrl);
+        $baseScheme = $parsedBase['scheme'] ?? 'https';
+        $baseHost = strtolower($parsedBase['host'] ?? '');
+        $basePort = isset($parsedBase['port']) ? ':' . $parsedBase['port'] : '';
+        $siteOrigin = "$baseScheme://$baseHost$basePort";
+
+        $sitemapParser = new SitemapParser($this->db);
+
+        $validUrls = [];
+        $invalid = [];
+
+        foreach ($rawUrls as $raw) {
+            $raw = trim($raw, " \t\n\r\0\x0B\"'");
+            if ($raw === '') continue;
+
+            // Remove hash fragment
+            $raw = preg_replace('/#.*$/', '', $raw);
+            $raw = trim($raw);
+            if ($raw === '') continue;
+
+            $normalizedUrl = null;
+
+            if (str_starts_with($raw, 'http://') || str_starts_with($raw, 'https://')) {
+                $parsed = parse_url($raw);
+                if (!isset($parsed['host'])) {
+                    $invalid[] = ['url' => $raw, 'reason' => 'Invalid URL structure'];
+                    continue;
+                }
+                $host = strtolower($parsed['host']);
+                $cleanBaseHost = preg_replace('/^www\./', '', $baseHost);
+                $cleanHost = preg_replace('/^www\./', '', $host);
+
+                if ($cleanHost !== $cleanBaseHost && !str_ends_with($host, '.' . $cleanBaseHost)) {
+                    $invalid[] = ['url' => $raw, 'reason' => "URL domain ($host) does not match site base domain ($baseHost)"];
+                    continue;
+                }
+
+                $scheme = $parsed['scheme'] ?? $baseScheme;
+                $port = isset($parsed['port']) ? ':' . $parsed['port'] : '';
+                $path = $parsed['path'] ?? '/';
+                $query = isset($parsed['query']) ? '?' . $parsed['query'] : '';
+                $normalizedUrl = "$scheme://{$parsed['host']}$port$path$query";
+            } else {
+                // Relative path
+                $path = str_starts_with($raw, '/') ? $raw : '/' . $raw;
+                $normalizedUrl = $siteOrigin . $path;
+            }
+
+            if (!filter_var($normalizedUrl, FILTER_VALIDATE_URL)) {
+                $invalid[] = ['url' => $raw, 'reason' => 'URL failed validation filter'];
+                continue;
+            }
+
+            if ($sitemapParser->isExcluded($normalizedUrl)) {
+                $invalid[] = ['url' => $raw, 'reason' => 'URL has an excluded file extension'];
+                continue;
+            }
+
+            $validUrls[$normalizedUrl] = true;
+        }
+
+        $addedCount = 0;
+        $updatedCount = 0;
+        $processedPages = [];
+
+        $statusToSet = $queueImmediately ? 'queued' : 'new';
+
+        foreach (array_keys($validUrls) as $url) {
+            // Check if page already exists
+            $stmtCheck = $this->pdo->prepare("SELECT id, status, priority FROM pages WHERE site_id = ? AND url = ?");
+            $stmtCheck->execute([$siteId, $url]);
+            $existing = $stmtCheck->fetch(PDO::FETCH_ASSOC);
+
+            if ($existing) {
+                $pageId = (int)$existing['id'];
+                if ($queueImmediately) {
+                    $stmtUpd = $this->pdo->prepare("UPDATE pages SET status = 'queued', priority = ?, last_checked = NULL, worker_id = NULL WHERE id = ?");
+                    $stmtUpd->execute([$priority, $pageId]);
+                }
+                $updatedCount++;
+                $processedPages[] = [
+                    'id' => $pageId,
+                    'url' => $url,
+                    'action' => 'updated',
+                    'status' => $queueImmediately ? 'queued' : $existing['status']
+                ];
+            } else {
+                $stmtIns = $this->pdo->prepare("INSERT INTO pages (site_id, url, status, priority) VALUES (?, ?, ?, ?)");
+                $stmtIns->execute([$siteId, $url, $statusToSet, $priority]);
+                $pageId = (int)$this->pdo->lastInsertId();
+                $addedCount++;
+                $processedPages[] = [
+                    'id' => $pageId,
+                    'url' => $url,
+                    'action' => 'added',
+                    'status' => $statusToSet
+                ];
+            }
+        }
+
+        return [
+            'success' => true,
+            'added' => $addedCount,
+            'updated' => $updatedCount,
+            'total' => $addedCount + $updatedCount,
+            'invalid' => $invalid,
+            'pages' => $processedPages
+        ];
+    }
+
     public function queueAllSitePages(int $siteId): void {
         $stmt = $this->pdo->prepare("UPDATE pages SET status = 'queued', priority = 0 WHERE site_id = ?");
         $stmt->execute([$siteId]);

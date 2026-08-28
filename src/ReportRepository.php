@@ -226,6 +226,10 @@ class ReportRepository {
         return $this->pageRepo->getSitePages($siteId, $filter, $limit, $offset, $sort, $dir, $search, $includeJourneys);
     }
 
+    public function addManualPages(int $siteId, array $rawUrls, bool $queueImmediately = true, int $priority = 10): array {
+        return $this->pageRepo->addManualPages($siteId, $rawUrls, $queueImmediately, $priority);
+    }
+
     public function getPage(int $pageId): ?array {
         return $this->pageRepo->getPage($pageId);
     }

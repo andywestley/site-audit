@@ -28,7 +28,7 @@ if (!($isAjax ?? false)): ?>
 <div id="pagesTableContainer">
 <?php endif; ?>
 
-<div class="card-header">
+<div class="card-header d-flex align-items-center justify-content-between">
     <ul class="nav nav-tabs card-header-tabs">
         <li class="nav-item">
             <a class="nav-link <?= $activeClass ?>" href="javascript:void(0)" onclick="refreshPages({filter: 'scannable', page: 1})">Active Pages</a>
@@ -42,6 +42,11 @@ if (!($isAjax ?? false)): ?>
             </a>
         </li>
     </ul>
+    <div>
+        <button type="button" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 shadow-sm" data-bs-toggle="modal" data-bs-target="#addPagesModal">
+            <i class="bi bi-plus-circle"></i> <span>Add Page(s)</span>
+        </button>
+    </div>
 </div>
 
 <div class="card-body p-0">
@@ -548,6 +553,136 @@ if (!($isAjax ?? false)): ?>
         }
     });
 
+    // Handle Add Pages Modal Form Submission
+    const addPagesForm = document.getElementById('addPagesForm');
+    if (addPagesForm) {
+        addPagesForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const textarea = document.getElementById('manualPagesInput');
+            const queueCheck = document.getElementById('queueImmediatelyCheck');
+            const alertBox = document.getElementById('addPagesAlert');
+            const submitBtn = document.getElementById('btnSubmitAddPages');
+            const submitBtnText = document.getElementById('btnSubmitAddPagesText');
+
+            const urls = textarea.value.trim();
+            if (!urls) {
+                alertBox.className = 'alert alert-danger';
+                alertBox.textContent = 'Please enter at least one URL or relative path.';
+                alertBox.classList.remove('d-none');
+                return;
+            }
+
+            // Disable button and show spinner
+            submitBtn.disabled = true;
+            submitBtnText.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Adding...';
+            alertBox.classList.add('d-none');
+
+            fetch('/api/add_pages.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    site_id: '<?= $site_id ?>',
+                    urls: urls,
+                    queue_now: queueCheck ? queueCheck.checked : true,
+                    priority: (queueCheck && queueCheck.checked) ? 10 : 0
+                })
+            })
+            .then(res => res.json().then(data => ({ status: res.status, ok: res.ok, data })))
+            .then(({ ok, data }) => {
+                if (ok && data.success) {
+                    textarea.value = '';
+                    const modalEl = document.getElementById('addPagesModal');
+                    if (modalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                        const modalInstance = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+                        if (modalInstance) modalInstance.hide();
+                    }
+
+                    if (typeof window.showToast !== 'undefined') {
+                        window.showToast(data.message || 'Pages added successfully.', 'success');
+                    }
+                    
+                    // Refresh pages table
+                    refreshPages({});
+                } else {
+                    let errMsg = data.error || 'Failed to add pages.';
+                    if (data.invalid && data.invalid.length > 0) {
+                        errMsg += ' Invalid entries: ' + data.invalid.map(i => i.url + ' (' + i.reason + ')').join(', ');
+                    }
+                    alertBox.className = 'alert alert-danger';
+                    alertBox.textContent = errMsg;
+                    alertBox.classList.remove('d-none');
+                }
+            })
+            .catch(err => {
+                alertBox.className = 'alert alert-danger';
+                alertBox.textContent = 'Network or server error occurred: ' + err.message;
+                alertBox.classList.remove('d-none');
+            })
+            .finally(() => {
+                submitBtn.disabled = false;
+                submitBtnText.textContent = 'Add and Queue Pages';
+            });
+        });
+    }
+
 })();
 </script>
+
+<!-- Modal: Add Pages Manually -->
+<div class="modal fade" id="addPagesModal" tabindex="-1" aria-labelledby="addPagesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title d-flex align-items-center gap-2" id="addPagesModalLabel">
+                    <i class="bi bi-plus-circle-fill text-primary"></i>
+                    <span>Add Pages to Audit Queue</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="addPagesForm" method="post" action="./">
+                <input type="hidden" name="action" value="add_pages">
+                <div class="modal-body p-4">
+                    <div class="alert alert-light border d-flex align-items-center justify-content-between p-2 px-3 mb-3 small">
+                        <div>
+                            <span class="text-muted me-1">Site Base URL:</span>
+                            <code class="fw-bold"><?= htmlspecialchars($site['base_url'] ?? '') ?></code>
+                        </div>
+                        <span class="badge bg-light text-secondary border">Relative or Absolute URLs</span>
+                    </div>
+
+                    <div id="addPagesAlert" class="alert d-none" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label for="manualPagesInput" class="form-label fw-semibold">
+                            Page URLs or Paths <span class="text-danger">*</span>
+                        </label>
+                        <textarea class="form-control font-monospace" id="manualPagesInput" name="urls" rows="6" placeholder="/about-us&#10;/services/audit&#10;https://example.com/blog/new-post" style="font-size: 0.9rem;" required></textarea>
+                        <div class="form-text small text-muted mt-1">
+                            Enter one URL or path per line. Relative paths (e.g. <code>/contact</code>) will automatically resolve to the site domain.
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-light rounded-2 border">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="queueImmediatelyCheck" name="queue_now" value="1" checked>
+                            <label class="form-check-label fw-semibold" for="queueImmediatelyCheck">
+                                Queue for immediate scan (High Priority)
+                            </label>
+                            <div class="text-muted small">
+                                When enabled, added pages will be prioritized at the front of the queue so the worker processes them immediately.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light px-4 py-2">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="btnSubmitAddPages" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-cloud-plus-fill"></i>
+                        <span id="btnSubmitAddPagesText">Add and Queue Pages</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 <?php endif; ?>
