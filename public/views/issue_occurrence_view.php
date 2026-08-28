@@ -242,6 +242,33 @@ $references = $remData['references'] ?? [];
                     </button>
                     <?php endif; ?>
                     <?php
+                    $flaggedWord = null;
+                    $rawContext = $issue['context'] ?? '';
+                    $ctxParts = explode('|||', $rawContext);
+                    if (!empty($ctxParts[2])) {
+                        $metaDecoded = json_decode($ctxParts[2], true);
+                        if (!empty($metaDecoded['actual'])) {
+                            $flaggedWord = trim($metaDecoded['actual']);
+                        }
+                    }
+                    if (!$flaggedWord && !empty($ctxParts[0])) {
+                        $cleanedSnippet = trim(strip_tags($ctxParts[0]));
+                        if (strlen($cleanedSnippet) > 0 && strlen($cleanedSnippet) < 30 && !str_contains($cleanedSnippet, ' ')) {
+                            $flaggedWord = $cleanedSnippet;
+                        }
+                    }
+                    ?>
+                    <?php if ($flaggedWord && in_array($code, ['coga-profane', 'coga-equality', 'coga-simplify', 'coga-cliches', 'coga-overuse', 'coga-intensify'])): ?>
+                    <button type="button" class="btn btn-sm btn-outline-warning ms-2"
+                            data-whitelist-btn="1"
+                            data-site-id="<?= htmlspecialchars((string)($page['site_id'] ?? '')) ?>"
+                            data-word="<?= htmlspecialchars($flaggedWord, ENT_QUOTES, 'UTF-8') ?>"
+                            title="Add '<?= htmlspecialchars($flaggedWord) ?>' to site whitelist and remove all matching issues site-wide"
+                            onclick="whitelistWord(this)">
+                        <i class="bi bi-patch-check me-1"></i> Whitelist "<?= htmlspecialchars($flaggedWord) ?>"
+                    </button>
+                    <?php endif; ?>
+                    <?php
                     $promptData = [
                         'url' => $page['url'],
                         'issue' => $displayMessage,

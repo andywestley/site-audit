@@ -108,3 +108,46 @@ function fallbackCopy(text, cb) {
     }
     document.body.removeChild(temp);
 }
+
+window.whitelistWord = function(btn) {
+    const siteId = btn.dataset.siteId;
+    const word = btn.dataset.word;
+    if (!siteId || !word) return;
+
+    if (!confirm(`Add "${word}" to this site's content whitelist?\n\nAll existing violations matching this word will be automatically removed across the entire site.`)) {
+        return;
+    }
+
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> Whitelisting...';
+
+    const params = new URLSearchParams();
+    params.append('site_id', siteId);
+    params.append('word', word);
+
+    fetch('/api/whitelist_word.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString()
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            btn.innerHTML = '<i class="bi bi-check2 text-success me-1"></i> Whitelisted!';
+            btn.classList.replace('btn-outline-warning', 'btn-success');
+            setTimeout(() => {
+                window.location.reload();
+            }, 1000);
+        } else {
+            alert('Error: ' + (data.error || 'Failed to whitelist word.'));
+            btn.disabled = false;
+            btn.innerHTML = orig;
+        }
+    })
+    .catch(err => {
+        alert('Network error while attempting to whitelist word.');
+        btn.disabled = false;
+        btn.innerHTML = orig;
+    });
+};

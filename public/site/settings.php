@@ -82,6 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $content_max_nlp_issues = (int)($_POST['content_max_nlp_issues'] ?? 20);
         $values_max_nlp_issues = (int)($_POST['values_max_nlp_issues'] ?? 100);
+        $content_whitelist = $_POST['content_whitelist'] ?? null;
 
         $content_rules_config = $_POST['content_rules_config'] ?? null;
         if ($content_rules_config) {
@@ -109,7 +110,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'engines_static' => $engines_static, 'engines_metadata' => $engines_metadata, 'engines_content' => $engines_content, 'engines_heuristics' => $engines_heuristics, 'engines_lighthouse' => $engines_lighthouse, 'engines_journey' => $engines_journey, 'engines_neurodivergence' => $engines_neurodivergence, 'engines_coga' => $engines_coga,
             'values_enabled' => $values_enabled, 'values_dictionary' => $values_dictionary, 'values_thesaurus' => $values_thesaurus,
             'content_max_nlp_issues' => $content_max_nlp_issues, 'values_max_nlp_issues' => $values_max_nlp_issues,
-            'content_rules_config' => $content_rules_config, 'values_rules_config' => $values_rules_config
+            'content_rules_config' => $content_rules_config, 'values_rules_config' => $values_rules_config,
+            'content_whitelist' => $content_whitelist
         ];
         
         $repo->updateSite($id, $data);

@@ -472,6 +472,11 @@
                                                 <div class="form-text text-muted">Caps the maximum number of content issues saved per page to avoid database bloat.</div>
                                             </div>
                                             <div class="mb-3">
+                                                <label class="form-label fw-bold">Word & Phrase Whitelist (Ignored Terms)</label>
+                                                <textarea class="form-control font-monospace" name="content_whitelist" rows="3" placeholder="Christian, church, blind tasting, St. Luke's"><?= htmlspecialchars($site['content_whitelist'] ?? '') ?></textarea>
+                                                <div class="form-text text-muted">Comma-separated or newline-separated words/phrases that will be excluded from profanity, equality, and insensitive language checks across the site.</div>
+                                            </div>
+                                            <div class="mb-3">
                                                 <label class="form-label fw-bold">Rule Prioritization & Toggles</label>
                                                 <div class="table-responsive">
                                                     <table class="table table-sm table-bordered align-middle" style="font-size: 0.85rem;">

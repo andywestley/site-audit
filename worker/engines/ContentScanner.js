@@ -217,13 +217,21 @@ class ContentScanner {
             }
 
             // 4. Retext NLP Analysis (Jargon, Complexity, Insensitive Language, Sentiment, Keywords, Overuse)
+            const rawWhitelist = options.contentWhitelist || '';
+            const customIgnore = rawWhitelist
+                .split(/[,\r\n]+/)
+                .map(w => w.trim().toLowerCase())
+                .filter(w => w.length > 0);
+            const defaultIgnore = ['christian', 'church'];
+            const fullIgnoreList = Array.from(new Set([...defaultIgnore, ...customIgnore]));
+
             const processor = retext()
                 .use(retextEnglish)
                 .use(retextReadability)
                 .use(retextSimplify)
                 .use(retextPassive)
-                .use(retextEquality)
-                .use(retextProfanities)
+                .use(retextEquality, { ignore: fullIgnoreList })
+                .use(retextProfanities, { ignore: fullIgnoreList })
                 .use(retextPos)
                 .use(retextKeywords)
                 .use(retextIntensify)
@@ -431,6 +439,12 @@ class ContentScanner {
                     wcag = 'wcag313aaa';
                     code = 'coga-cliches';
                     message = 'Avoid clichés to improve clarity';
+                }
+
+                // Discard issue if flagged term matches whitelist or default ignore list
+                const flaggedTerm = (msg.actual || '').toLowerCase().trim();
+                if (flaggedTerm && fullIgnoreList.some(w => flaggedTerm === w || flaggedTerm === w + 's' || (w.length > 3 && flaggedTerm.includes(w)))) {
+                    return;
                 }
 
                 // Standard format: Snippet ||| Explanation ||| MetaJSON
