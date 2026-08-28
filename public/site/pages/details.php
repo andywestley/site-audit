@@ -319,48 +319,92 @@ require __DIR__ . '/../../views/section_header.php';
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($groupedIssues as $group): ?>
-                        <tr>
-                            <td>
-                                <?php
-                                $engine = 'static';
-                                if (str_starts_with($page['url'], 'JOURNEY:')) $engine = 'journey';
-                                elseif (str_starts_with($group['code'], 'BP.') || ($group['source_type'] ?? '') === 'insight' || ($group['source_type'] ?? '') === 'lighthouse') $engine = 'insights';
-                                elseif (($group['source_type'] ?? '') === 'heuristic') $engine = 'heuristic';
-                                elseif (($group['source_type'] ?? '') === 'metadata') $engine = 'metadata';
-                                elseif (($group['source_type'] ?? '') === 'content') $engine = 'content';
-                                
+                        <?php 
+                        if (!function_exists('resolveIssueEngineAndLens')) {
+                            function resolveIssueEngineAndLens(array $group, array $page): array {
+                                $st = strtolower(trim((string)($group['source_type'] ?? '')));
+                                $code = (string)($group['code'] ?? '');
+                                $pageUrl = (string)($page['url'] ?? '');
+
+                                if (str_starts_with($pageUrl, 'JOURNEY:') || $st === 'journey') {
+                                    $engine = 'journey';
+                                } elseif ($st === 'values' || str_starts_with($code, 'brand-') || str_starts_with($code, 'brand_') || str_starts_with($code, 'VAL_') || str_starts_with($code, 'values-')) {
+                                    $engine = 'values';
+                                } elseif ($st === 'coga' || str_starts_with($code, 'COGA_') || str_starts_with($code, 'COG_') || str_starts_with($code, 'coga-') || str_starts_with($code, 'cog-')) {
+                                    $engine = 'coga';
+                                } elseif ($st === 'neurodivergence' || str_starts_with($code, 'neuro-') || str_starts_with($code, 'NEURO_') || str_starts_with($code, 'ADHD_') || str_starts_with($code, 'ASD_') || str_starts_with($code, 'DYS_')) {
+                                    $engine = 'neurodivergence';
+                                } elseif (str_starts_with($code, 'BP.') || in_array($st, ['insight', 'lighthouse'])) {
+                                    $engine = 'insights';
+                                } elseif ($st === 'heuristic') {
+                                    $engine = 'heuristic';
+                                } elseif ($st === 'metadata' || str_starts_with($code, 'og-') || str_starts_with($code, 'twitter-') || str_starts_with($code, 'seo-') || str_starts_with($code, 'meta-')) {
+                                    $engine = 'metadata';
+                                } elseif ($st === 'content' || str_starts_with($code, 'nlp-') || str_starts_with($code, 'readability-') || str_starts_with($code, 'content-') || str_starts_with($code, 'sentiment-')) {
+                                    $engine = 'content';
+                                } elseif ($st === 'static' || $st === 'axe') {
+                                    $engine = 'static';
+                                } elseif ($st !== '') {
+                                    // Preserve any unrecognized or future engine name rather than falling back to static
+                                    $engine = $st;
+                                } else {
+                                    $engine = 'unclassified';
+                                }
+
+                                $engineLabels = [
+                                    'static'          => ['label' => 'Static accessibility', 'class' => 'bg-danger'],
+                                    'journey'         => ['label' => 'Journey accessibility', 'class' => 'bg-teal text-white'],
+                                    'heuristic'       => ['label' => 'Heuristic accessibility', 'class' => 'bg-warning text-dark'],
+                                    'insights'        => ['label' => 'Lighthouse insights', 'class' => 'bg-dark text-white'],
+                                    'metadata'        => ['label' => 'Metadata and social insights', 'class' => 'bg-indigo text-white'],
+                                    'content'         => ['label' => 'Content insights', 'class' => 'bg-purple text-white'],
+                                    'values'          => ['label' => 'Brand Values', 'class' => 'bg-pink text-white'],
+                                    'neurodivergence' => ['label' => 'Neurodivergence', 'class' => 'bg-info text-white'],
+                                    'coga'            => ['label' => 'Cognitive & COGA', 'class' => 'bg-info text-white'],
+                                    'unclassified'    => ['label' => 'Unclassified', 'class' => 'bg-secondary text-white']
+                                ];
+
                                 $lensUrlMap = [
-                                    'static' => 'static',
-                                    'journey' => 'issues',
-                                    'insights' => 'insights',
-                                    'heuristic' => 'heuristics',
-                                    'metadata' => 'metadata',
-                                    'content' => 'content'
+                                    'static'          => 'static',
+                                    'journey'         => 'issues',
+                                    'insights'        => 'insights',
+                                    'heuristic'       => 'heuristics',
+                                    'metadata'        => 'metadata',
+                                    'content'         => 'content',
+                                    'values'          => 'values',
+                                    'neurodivergence' => 'neurodivergence',
+                                    'coga'            => 'coga'
+                                ];
+
+                                $badge = $engineLabels[$engine] ?? [
+                                    'label' => ucwords(str_replace(['_', '-'], ' ', $engine)),
+                                    'class' => 'bg-secondary text-white'
                                 ];
                                 $lensUrl = $lensUrlMap[$engine] ?? 'issues';
-                                ?>
+
+                                return [
+                                    'engine'  => $engine,
+                                    'label'   => $badge['label'],
+                                    'class'   => $badge['class'],
+                                    'lensUrl' => $lensUrl
+                                ];
+                            }
+                        }
+
+                        foreach ($groupedIssues as $group): 
+                            $info = resolveIssueEngineAndLens($group, $page);
+                        ?>
+                        <tr>
+                            <td>
                                 <div class="fw-bold">
-                                    <a href="/site/<?= $page['site_id'] ?>/<?= $lensUrl ?>/<?= urlencode($group['code']) ?>/<?= $page['id'] ?>/" class="text-decoration-none fw-bold text-dark">
+                                    <a href="/site/<?= $page['site_id'] ?>/<?= $info['lensUrl'] ?>/<?= urlencode($group['code']) ?>/<?= $page['id'] ?>/" class="text-decoration-none fw-bold text-dark">
                                         <?= htmlspecialchars($group['message']) ?>
                                     </a>
                                 </div>
                                 <small class="text-muted font-monospace"><?= htmlspecialchars($group['code']) ?></small>
                             </td>
                             <td>
-                                <?php
-                                $engineLabels = [
-                                    'static' => ['label' => 'Static accessibility', 'class' => 'bg-danger'],
-                                    'journey' => ['label' => 'Journey accessibility', 'class' => 'bg-teal'],
-                                    'heuristic' => ['label' => 'Heuristic accessibility', 'class' => 'bg-warning text-dark'],
-                                    'insights' => ['label' => 'Lighthouse insights', 'class' => 'bg-dark'],
-                                    'metadata' => ['label' => 'Metadata and social insights', 'class' => 'bg-indigo'],
-                                    'content' => ['label' => 'Content insights', 'class' => 'bg-purple']
-                                ];
-                                $l = $engineLabels[$engine];
-                                $style = isset($l['style']) ? "style='{$l['style']}'" : "";
-                                echo "<span class='badge {$l['class']}' $style>{$l['label']}</span>";
-                                ?>
+                                <span class="badge <?= $info['class'] ?>"><?= $info['label'] ?></span>
                             </td>
                             <td>
                                 <?php
@@ -387,6 +431,9 @@ require __DIR__ . '/../../views/section_header.php';
                                             elseif (str_ends_with($t, 'a')) { $label = "WCAG A"; $badgeClass = 'bg-danger'; }
                                             else continue;
                                         } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
+                                        elseif ($t === 'brand-value' || $t === 'brand') { $label = 'Brand Values'; $badgeClass = 'bg-pink text-white'; }
+                                        elseif ($t === 'coga' || str_starts_with($t, 'coga-')) { $label = 'COGA'; $badgeClass = 'bg-info text-white'; }
+                                        elseif ($t === 'neurodivergence' || str_starts_with($t, 'neuro-')) { $label = 'Neurodivergence'; $badgeClass = 'bg-info text-white'; }
                                         elseif ($t === 'section508') { $label = 'Section 508'; }
                                         elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
                                         elseif (str_starts_with($t, 'cat.')) continue;
@@ -394,7 +441,7 @@ require __DIR__ . '/../../views/section_header.php';
                                         $displayBadges[$label] = $badgeClass;
                                     endforeach; 
  
-                                    $desiredOrder = ["WCAG A", "WCAG AA", "WCAG AAA", "Best Practice", "Section 508", "Needs Review"];
+                                    $desiredOrder = ["WCAG A", "WCAG AA", "WCAG AAA", "Best Practice", "Brand Values", "COGA", "Neurodivergence", "Section 508", "Needs Review"];
                                     foreach ($desiredOrder as $lbl) {
                                         if (isset($displayBadges[$lbl])) {
                                             echo "<span class=\"badge {$displayBadges[$lbl]} me-1\">" . htmlspecialchars($lbl) . "</span>";
@@ -416,46 +463,19 @@ require __DIR__ . '/../../views/section_header.php';
                 <!-- Mobile Stacked Card View -->
                 <div class="d-md-none">
                     <div class="list-group list-group-flush">
-                        <?php foreach ($groupedIssues as $group): ?>
-                            <?php
-                            $engine = 'static';
-                            if (str_starts_with($page['url'], 'JOURNEY:')) $engine = 'journey';
-                            elseif (str_starts_with($group['code'], 'BP.') || ($group['source_type'] ?? '') === 'insight' || ($group['source_type'] ?? '') === 'lighthouse') $engine = 'insights';
-                            elseif (($group['source_type'] ?? '') === 'heuristic') $engine = 'heuristic';
-                            elseif (($group['source_type'] ?? '') === 'metadata') $engine = 'metadata';
-                            elseif (($group['source_type'] ?? '') === 'content') $engine = 'content';
-                            
-                            $lensUrlMap = [
-                                'static' => 'static',
-                                'journey' => 'issues',
-                                'insights' => 'insights',
-                                'heuristic' => 'heuristics',
-                                'metadata' => 'metadata',
-                                'content' => 'content'
-                            ];
-                            $lensUrl = $lensUrlMap[$engine] ?? 'issues';
-                            ?>
+                        <?php foreach ($groupedIssues as $group): 
+                            $info = resolveIssueEngineAndLens($group, $page);
+                        ?>
                             <div class="list-group-item p-3">
                                 <div class="mb-2">
-                                    <a href="/site/<?= $page['site_id'] ?>/<?= $lensUrl ?>/<?= urlencode($group['code']) ?>/<?= $page['id'] ?>/" class="text-decoration-none fw-bold text-dark d-block mb-1" style="font-size: 0.95rem; line-height: 1.4;">
+                                    <a href="/site/<?= $page['site_id'] ?>/<?= $info['lensUrl'] ?>/<?= urlencode($group['code']) ?>/<?= $page['id'] ?>/" class="text-decoration-none fw-bold text-dark d-block mb-1" style="font-size: 0.95rem; line-height: 1.4;">
                                         <?= htmlspecialchars($group['message']) ?>
                                     </a>
                                     <small class="text-muted font-monospace"><?= htmlspecialchars($group['code']) ?></small>
                                 </div>
 
                                 <div class="d-flex flex-wrap gap-1 align-items-center mb-3">
-                                    <?php
-                                    $engineLabels = [
-                                        'static' => ['label' => 'Static accessibility', 'class' => 'bg-danger'],
-                                        'journey' => ['label' => 'Journey accessibility', 'class' => 'bg-teal'],
-                                        'heuristic' => ['label' => 'Heuristic accessibility', 'class' => 'bg-warning text-dark'],
-                                        'insights' => ['label' => 'Lighthouse insights', 'class' => 'bg-dark'],
-                                        'metadata' => ['label' => 'Metadata and social insights', 'class' => 'bg-indigo'],
-                                        'content' => ['label' => 'Content insights', 'class' => 'bg-purple']
-                                    ];
-                                    $l = $engineLabels[$engine];
-                                    echo "<span class='badge {$l['class']} me-1' style='font-size: 0.75rem;'>{$l['label']}</span>";
-                                    ?>
+                                    <span class="badge <?= $info['class'] ?> me-1" style="font-size: 0.75rem;"><?= $info['label'] ?></span>
 
                                     <?php
                                     $tags = !empty($group['wcag']) ? explode(',', $group['wcag']) : [];
@@ -478,11 +498,14 @@ require __DIR__ . '/../../views/section_header.php';
                                                 elseif (str_ends_with($t, 'a')) { $label = "WCAG A"; $badgeClass = 'bg-danger'; }
                                                 else continue;
                                             } elseif ($t === 'best-practice') { $label = 'Best Practice'; $badgeClass = 'bg-success'; }
+                                            elseif ($t === 'brand-value' || $t === 'brand') { $label = 'Brand Values'; $badgeClass = 'bg-pink text-white'; }
+                                            elseif ($t === 'coga' || str_starts_with($t, 'coga-')) { $label = 'COGA'; $badgeClass = 'bg-info text-white'; }
+                                            elseif ($t === 'neurodivergence' || str_starts_with($t, 'neuro-')) { $label = 'Neurodivergence'; $badgeClass = 'bg-info text-white'; }
                                             elseif ($t === 'section508') { $label = 'Section 508'; }
                                             elseif ($t === 'review-item') { $label = 'Needs Review'; $badgeClass = 'bg-warning text-dark border border-dark'; }
                                             $displayBadges[$label] = $badgeClass;
                                         }
-                                        $desiredOrder = ["WCAG A", "WCAG AA", "WCAG AAA", "Best Practice", "Section 508", "Needs Review"];
+                                        $desiredOrder = ["WCAG A", "WCAG AA", "WCAG AAA", "Best Practice", "Brand Values", "COGA", "Neurodivergence", "Section 508", "Needs Review"];
                                         foreach ($desiredOrder as $lbl) {
                                             if (isset($displayBadges[$lbl])) {
                                                 echo "<span class=\"badge {$displayBadges[$lbl]} me-1\" style='font-size: 0.75rem;'>" . htmlspecialchars($lbl) . "</span>";

@@ -13,15 +13,24 @@ $uniqueEngines = [];
 
 foreach ($rawIssues as $issue) {
     $engine = 'Static';
-    if (str_starts_with($issue['url'], 'JOURNEY:') || ($issue['source_type'] ?? '') === 'journey') {
+    $st = $issue['source_type'] ?? '';
+    $code = $issue['code'] ?? '';
+
+    if (str_starts_with($issue['url'], 'JOURNEY:') || $st === 'journey') {
         $engine = 'Journey';
-    } elseif (($issue['source_type'] ?? '') === 'heuristic') {
+    } elseif ($st === 'values' || str_starts_with($code, 'brand-') || str_starts_with($code, 'BRAND_')) {
+        $engine = 'Brand Values';
+    } elseif ($st === 'coga' || str_starts_with($code, 'COGA_') || str_starts_with($code, 'coga-')) {
+        $engine = 'Cognitive & COGA';
+    } elseif ($st === 'neurodivergence' || str_starts_with($code, 'neuro-') || str_starts_with($code, 'NEURO_')) {
+        $engine = 'Neurodivergence';
+    } elseif ($st === 'heuristic') {
         $engine = 'Heuristic';
-    } elseif (str_starts_with($issue['code'], 'BP.') || in_array(($issue['source_type'] ?? ''), ['insight', 'lighthouse'])) {
+    } elseif (str_starts_with($code, 'BP.') || in_array($st, ['insight', 'lighthouse'])) {
         $engine = 'Insights';
-    } elseif (($issue['source_type'] ?? '') === 'metadata') {
+    } elseif ($st === 'metadata' || str_starts_with($code, 'og-') || str_starts_with($code, 'twitter-') || str_starts_with($code, 'seo-')) {
         $engine = 'Metadata';
-    } elseif (($issue['source_type'] ?? '') === 'content') {
+    } elseif ($st === 'content' || str_starts_with($code, 'nlp-') || str_starts_with($code, 'readability-')) {
         $engine = 'Content';
     }
     

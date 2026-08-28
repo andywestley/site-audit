@@ -74,7 +74,9 @@ elseif ($engine === 'heuristics') $engineLabel = 'Heuristic accessibility';
 elseif ($engine === 'content') $engineLabel = 'Content insights';
 elseif ($engine === 'static') $engineLabel = 'Static accessibility';
 elseif ($engine === 'metadata') $engineLabel = 'Metadata and social insights';
-elseif ($engine === 'neurodivergence') $engineLabel = 'Neurodivergent';
+elseif ($engine === 'neurodivergence') $engineLabel = 'Neurodivergence';
+elseif ($engine === 'coga') $engineLabel = 'Cognitive & COGA';
+elseif ($engine === 'values') $engineLabel = 'Brand Values';
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],

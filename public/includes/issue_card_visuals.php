@@ -122,13 +122,27 @@ if ($metaJson) {
 // 0. Engine Mapping
 $engineLabels = [
     'axe' => ['label' => 'Static Accessibility', 'class' => 'bg-danger'],
-    'content' => ['label' => 'Content Insights', 'class' => 'bg-primary'],
-    'lighthouse' => ['label' => 'Lighthouse Insights', 'class' => 'bg-dark'],
+    'static' => ['label' => 'Static Accessibility', 'class' => 'bg-danger'],
+    'journey' => ['label' => 'Journey Accessibility', 'class' => 'bg-teal text-white'],
     'heuristic' => ['label' => 'Heuristic Accessibility', 'class' => 'bg-warning text-dark'],
-    'metadata' => ['label' => 'Metadata Insights', 'class' => 'bg-purple'],
-    'static' => ['label' => 'Static Accessibility', 'class' => 'bg-danger'] // Fallback
+    'lighthouse' => ['label' => 'Lighthouse Insights', 'class' => 'bg-dark text-white'],
+    'insight' => ['label' => 'Lighthouse Insights', 'class' => 'bg-dark text-white'],
+    'metadata' => ['label' => 'Metadata Insights', 'class' => 'bg-indigo text-white'],
+    'content' => ['label' => 'Content Insights', 'class' => 'bg-purple text-white'],
+    'values' => ['label' => 'Brand Values', 'class' => 'bg-pink text-white'],
+    'neurodivergence' => ['label' => 'Neurodivergence', 'class' => 'bg-info text-white'],
+    'coga' => ['label' => 'Cognitive & COGA', 'class' => 'bg-info text-white']
 ];
 $st = $issue['source_type'] ?? 'axe';
+$code = $issue['code'] ?? '';
+if (!isset($engineLabels[$st])) {
+    if (str_starts_with($code, 'brand-') || str_starts_with($code, 'brand_') || str_starts_with($code, 'VAL_')) $st = 'values';
+    elseif (str_starts_with($code, 'COGA_') || str_starts_with($code, 'COG_') || str_starts_with($code, 'coga-')) $st = 'coga';
+    elseif (str_starts_with($code, 'neuro-') || str_starts_with($code, 'NEURO_') || str_starts_with($code, 'ADHD_') || str_starts_with($code, 'ASD_') || str_starts_with($code, 'DYS_')) $st = 'neurodivergence';
+    elseif (str_starts_with($code, 'BP.')) $st = 'lighthouse';
+    elseif (str_starts_with($code, 'og-') || str_starts_with($code, 'twitter-') || str_starts_with($code, 'seo-')) $st = 'metadata';
+    elseif (str_starts_with($code, 'nlp-') || str_starts_with($code, 'readability-')) $st = 'content';
+}
 $engine = $engineLabels[$st] ?? ['label' => strtoupper($st), 'class' => 'bg-secondary'];
 
 // Determine if the snippet is HTML or Plain Text
