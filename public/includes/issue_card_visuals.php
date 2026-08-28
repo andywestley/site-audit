@@ -199,11 +199,20 @@ $isHtmlSnippet = (str_contains($htmlSnippet, '<') && str_contains($htmlSnippet, 
         if ($targetToHighlight) {
             $escapedTarget = htmlspecialchars($targetToHighlight);
             $escapedText = htmlspecialchars($htmlSnippet);
-            $pos = mb_stripos($escapedText, $escapedTarget);
-            if ($pos !== false) {
-                $originalCasing = mb_substr($escapedText, $pos, mb_strlen($escapedTarget));
-                $highlightSpan = '<span class="bg-warning bg-opacity-75 px-1 rounded border border-warning text-dark fw-bold" style="box-shadow: 0 0 5px rgba(255,193,7,0.4);">' . $originalCasing . '</span>';
-                $displayText = mb_substr($escapedText, 0, $pos) . $highlightSpan . mb_substr($escapedText, $pos + mb_strlen($escapedTarget));
+            
+            // Strict word-boundary regex prevents subword matching (e.g., 'his' inside 'this', 'he' inside 'the', 'ass' inside 'class')
+            $pattern = '/(?<![\p{L}\p{N}_])(' . preg_quote($escapedTarget, '/') . ')(?![\p{L}\p{N}_])/iu';
+            if (preg_match($pattern, $escapedText)) {
+                $highlightSpan = '<span class="bg-warning bg-opacity-75 px-1 rounded border border-warning text-dark fw-bold" style="box-shadow: 0 0 5px rgba(255,193,7,0.4);">$1</span>';
+                $displayText = preg_replace($pattern, $highlightSpan, $escapedText, 1);
+            } else {
+                // Fallback for phrases or non-word symbols
+                $pos = mb_stripos($escapedText, $escapedTarget);
+                if ($pos !== false) {
+                    $originalCasing = mb_substr($escapedText, $pos, mb_strlen($escapedTarget));
+                    $highlightSpan = '<span class="bg-warning bg-opacity-75 px-1 rounded border border-warning text-dark fw-bold" style="box-shadow: 0 0 5px rgba(255,193,7,0.4);">' . $originalCasing . '</span>';
+                    $displayText = mb_substr($escapedText, 0, $pos) . $highlightSpan . mb_substr($escapedText, $pos + mb_strlen($escapedTarget));
+                }
             }
         }
     ?>
@@ -227,10 +236,22 @@ $isHtmlSnippet = (str_contains($htmlSnippet, '<') && str_contains($htmlSnippet, 
             <?php endif; ?>
 
             <?php if (!empty($suggestionsList)): ?>
+                <?php
+                $suggestionTitle = 'Suggested Alternative';
+                if (str_contains($code, 'passive')) {
+                    $suggestionTitle = 'Active Voice Suggestion';
+                } elseif (str_contains($code, 'simplify')) {
+                    $suggestionTitle = 'Plain Language Alternative';
+                } elseif (str_contains($code, 'equality') || str_contains($code, 'profane')) {
+                    $suggestionTitle = 'Inclusive Language Alternative';
+                } elseif (str_contains($code, 'cliche')) {
+                    $suggestionTitle = 'Clarity Suggestion';
+                }
+                ?>
                 <div class="mt-3 p-3 bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded d-flex align-items-start">
                     <i class="bi bi-magic fs-4 me-3 mt-1"></i>
                     <div>
-                        <strong class="d-block small text-uppercase fw-bold text-success text-opacity-75 mb-1">Active Voice Suggestion</strong>
+                        <strong class="d-block small text-uppercase fw-bold text-success text-opacity-75 mb-1"><?= $suggestionTitle ?></strong>
                         <div class="fs-6 fw-medium">
                             <?php if (count($suggestionsList) > 1): ?>
                                 <ul class="mb-0 ps-3">

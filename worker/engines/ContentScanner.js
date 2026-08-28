@@ -336,16 +336,33 @@ class ContentScanner {
                 }
 
                 msg.boundingBox = await page.evaluate((actual, context) => {
+                    const escapeRegex = (s) => s.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+                    const wordPattern = new RegExp('(?:^|[^a-zA-Z0-9_])(' + escapeRegex(actual) + ')(?![a-zA-Z0-9_])', 'i');
+
                     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
                     let node;
                     let bestNode = null;
+                    let bestMatchIndex = -1;
+                    let bestMatchLength = actual.length;
                     let bestScore = -1;
                     
                     const cleanContext = context.replace(/\.\.\./g, '').trim().toLowerCase();
                     
                     while (node = walker.nextNode()) {
                         const text = node.textContent;
-                        if (text.includes(actual)) {
+                        let matchIdx = -1;
+                        let matchLen = actual.length;
+
+                        const m = wordPattern.exec(text);
+                        if (m) {
+                            matchIdx = m.index + (m[0].length - m[1].length);
+                            matchLen = m[1].length;
+                        } else if (text.toLowerCase().includes(actual.toLowerCase())) {
+                            // Fallback for phrases or non-alphanumeric punctuation
+                            matchIdx = text.toLowerCase().indexOf(actual.toLowerCase());
+                        }
+
+                        if (matchIdx !== -1) {
                             const parentText = (node.parentElement?.innerText || node.parentElement?.textContent || '').toLowerCase();
                             let score = 0;
                             if (parentText.includes(cleanContext) || cleanContext.includes(parentText)) {
@@ -360,17 +377,18 @@ class ContentScanner {
                             if (score > bestScore) {
                                 bestScore = score;
                                 bestNode = node;
+                                bestMatchIndex = matchIdx;
+                                bestMatchLength = matchLen;
                             }
                         }
                     }
                     
-                    if (bestNode) {
+                    if (bestNode && bestMatchIndex !== -1) {
                         const parentEl = bestNode.parentElement;
                         const isHeading = !!(parentEl && parentEl.closest('h1, h2, h3, h4, h5, h6'));
                         const range = document.createRange();
-                        const start = bestNode.textContent.indexOf(actual);
-                        range.setStart(bestNode, start);
-                        range.setEnd(bestNode, start + actual.length);
+                        range.setStart(bestNode, bestMatchIndex);
+                        range.setEnd(bestNode, bestMatchIndex + bestMatchLength);
                         const rect = range.getBoundingClientRect();
                         return {
                             x: rect.x + window.scrollX,
