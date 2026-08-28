@@ -314,8 +314,7 @@ $references = $remData['references'] ?? [];
                                         data-allowlist-btn="1"
                                         data-site-id="<?= htmlspecialchars((string)($page['site_id'] ?? '')) ?>"
                                         data-word="<?= htmlspecialchars($flaggedWord, ENT_QUOTES, 'UTF-8') ?>"
-                                        title="Add '<?= htmlspecialchars($flaggedWord) ?>' to allowed terms and remove all matching issues site-wide"
-                                        onclick="allowWord(this)">
+                                        title="Add '<?= htmlspecialchars($flaggedWord) ?>' to allowed terms and remove all matching issues site-wide">
                                     <i class="bi bi-patch-check text-warning me-2"></i> Allow "<?= htmlspecialchars($flaggedWord) ?>" Site-wide
                                 </button>
                             </li>

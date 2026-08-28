@@ -73,29 +73,72 @@ try {
         $upd->execute([$newWhitelist, $siteId]);
     }
 
-    // 2. Remove all matching issues across this site
-    $delStmt = $pdo->prepare("
-        DELETE FROM issues 
+    // 2. Remove all matching issues across this site by precisely checking structured metadata or exact word snippets
+    $stmt = $pdo->prepare("
+        SELECT id, context, message, code FROM issues 
         WHERE page_id IN (SELECT id FROM pages WHERE site_id = ?)
         AND (
             code IN ('coga-profane', 'coga-equality', 'coga-simplify', 'coga-cliches', 'coga-overuse', 'coga-intensify')
             OR type = 'content'
         )
-        AND (
-            LOWER(context) LIKE ? 
-            OR LOWER(message) LIKE ?
-        )
     ");
-    $searchPattern = '%' . strtolower($word) . '%';
-    $delStmt->execute([$siteId, $searchPattern, $searchPattern]);
-    $deletedCount = $delStmt->rowCount();
+    $stmt->execute([$siteId]);
+    $candidateIssues = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    $toDeleteIds = [];
+    $targetWordLower = strtolower($word);
+
+    foreach ($candidateIssues as $iss) {
+        $matched = false;
+        $rawContext = $iss['context'] ?? '';
+        $ctxParts = explode('|||', $rawContext);
+
+        // 1. Check structured metadata JSON chunk (e.g. {"actual": "she", ...})
+        if (!empty($ctxParts[2])) {
+            $meta = json_decode($ctxParts[2], true);
+            if (!empty($meta['actual']) && strtolower(trim($meta['actual'])) === $targetWordLower) {
+                $matched = true;
+            }
+        }
+
+        // 2. Check exact snippet if no structured meta
+        if (!$matched && !empty($ctxParts[0])) {
+            $cleanedSnippet = trim(strip_tags($ctxParts[0]));
+            if (strtolower($cleanedSnippet) === $targetWordLower) {
+                $matched = true;
+            }
+        }
+
+        // 3. Fallback: Check word boundary in context / reason message
+        if (!$matched) {
+            $reason = $ctxParts[1] ?? ($iss['message'] ?? '');
+            if (preg_match('/\b' . preg_quote($targetWordLower, '/') . '\b/i', $reason)) {
+                $matched = true;
+            }
+        }
+
+        if ($matched) {
+            $toDeleteIds[] = (int)$iss['id'];
+        }
+    }
+
+    $deletedCount = 0;
+    if (!empty($toDeleteIds)) {
+        $chunks = array_chunk($toDeleteIds, 500);
+        foreach ($chunks as $chunk) {
+            $inClause = implode(',', array_fill(0, count($chunk), '?'));
+            $delStmt = $pdo->prepare("DELETE FROM issues WHERE id IN ($inClause)");
+            $delStmt->execute($chunk);
+            $deletedCount += $delStmt->rowCount();
+        }
+    }
 
     echo json_encode([
         'success' => true,
         'site_id' => $siteId,
         'word' => $word,
         'deleted_count' => $deletedCount,
-        'message' => "Word '{$word}' added to allowed terms and {$deletedCount} matching issues removed."
+        'message' => "Term '{$word}' added to allowed terms and {$deletedCount} matching issue(s) removed."
     ]);
 } catch (\Exception $e) {
     http_response_code(500);
