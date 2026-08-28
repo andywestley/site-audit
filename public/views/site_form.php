@@ -472,19 +472,35 @@
                                                 <div class="form-text text-muted">Caps the maximum number of content issues saved per page to avoid database bloat.</div>
                                             </div>
                                             <div class="mb-3">
-                                                <label class="form-label fw-bold">Word & Phrase Whitelist (Ignored Terms)</label>
-                                                <div class="input-group mb-2">
-                                                    <input type="text" id="whitelist_input" class="form-control" placeholder="Type a word or phrase (e.g. Christian, church, St. Luke's)...">
-                                                    <button type="button" class="btn btn-primary px-3" id="btn_add_whitelist">
-                                                        <i class="bi bi-plus-lg me-1"></i> Add Term
-                                                    </button>
-                                                </div>
-                                                <div id="whitelist_tags_container" class="d-flex flex-wrap gap-2 p-3 bg-light rounded border align-items-center" style="min-height: 58px;">
-                                                    <!-- Dynamic Whitelist Badges -->
-                                                </div>
-                                                <input type="hidden" name="content_whitelist" id="content_whitelist_hidden" value="<?= htmlspecialchars($site['content_whitelist'] ?? '') ?>">
-                                                <div class="form-text text-muted">Words and phrases configured here will be completely excluded from profanity, equality, and insensitive language checks across the entire site.</div>
-                                            </div>
+                                                 <label class="form-label fw-bold">Word & Phrase Whitelist (Ignored Terms)</label>
+                                                 <div class="input-group mb-2">
+                                                     <input type="text" id="whitelist_input" class="form-control" placeholder="Type a word or phrase (e.g. Christian, church, St. Luke's)...">
+                                                     <button type="button" class="btn btn-primary px-3" id="btn_add_whitelist">
+                                                         <i class="bi bi-plus-lg me-1"></i> Add Term
+                                                     </button>
+                                                 </div>
+                                                 <?php
+                                                 $rawWhitelist = $site['content_whitelist'] ?? '';
+                                                 $initialTerms = [];
+                                                 if (!empty($rawWhitelist)) {
+                                                     $initialTerms = array_filter(array_map('trim', preg_split('/[,\r\n]+/', $rawWhitelist)));
+                                                 }
+                                                 ?>
+                                                 <div id="whitelist_tags_container" class="d-flex flex-wrap gap-2 p-3 bg-light rounded border align-items-center" style="min-height: 58px;">
+                                                     <?php if (empty($initialTerms)): ?>
+                                                         <div class="text-muted small fst-italic"><i class="bi bi-info-circle me-1"></i>No custom whitelisted terms configured. Type a word above and click "Add Term".</div>
+                                                     <?php else: ?>
+                                                         <?php foreach (array_values($initialTerms) as $idx => $term): ?>
+                                                             <span class="badge bg-white text-dark border shadow-sm px-3 py-2 d-inline-flex align-items-center gap-2 fs-6">
+                                                                 <span class="font-monospace"><?= htmlspecialchars($term) ?></span>
+                                                                 <button type="button" class="btn-close js-remove-whitelist" data-index="<?= $idx ?>" aria-label="Remove '<?= htmlspecialchars($term) ?>'" style="font-size: 0.65rem;"></button>
+                                                             </span>
+                                                         <?php endforeach; ?>
+                                                     <?php endif; ?>
+                                                 </div>
+                                                 <input type="hidden" name="content_whitelist" id="content_whitelist_hidden" value="<?= htmlspecialchars($site['content_whitelist'] ?? '') ?>">
+                                                 <div class="form-text text-muted">Words and phrases configured here will be completely excluded from profanity, equality, and insensitive language checks across the entire site.</div>
+                                             </div>
                                             <div class="mb-3">
                                                 <label class="form-label fw-bold">Rule Prioritization & Toggles</label>
                                                 <div class="table-responsive">
@@ -775,4 +791,4 @@
         valuesDictionary: <?= json_encode($site['values_dictionary'] ?? '{}') ?>
     };
 </script>
-<script src="/assets/js/site_form.js"></script>
+<script src="/assets/js/site_form.js?v=<?= file_exists(__DIR__ . '/../assets/js/site_form.js') ? filemtime(__DIR__ . '/../assets/js/site_form.js') : time() ?>"></script>
