@@ -22,15 +22,19 @@ class ViolationRepository {
     private $pdo;
     /** @var array|null Cached WCAG success criteria definitions. */
     private $wcagDefinitions = null;
+    /** @var ScoringService The scoring service engine. */
+    private $scoringService;
 
     /**
      * ViolationRepository constructor.
      * 
      * @param Database $db
+     * @param ScoringService|null $scoringService
      */
-    public function __construct(Database $db) {
+    public function __construct(Database $db, ?ScoringService $scoringService = null) {
         $this->db = $db;
         $this->pdo = $db->getPdo();
+        $this->scoringService = $scoringService ?? new ScoringService();
     }
 
     public function getIssuesForPageAdmin(int $pageId): array {
