@@ -256,6 +256,29 @@ $references = $remData['references'] ?? [];
                             onclick="copyAgentPrompt(this)">
                         <i class="bi bi-robot"></i> Copy Prompt
                     </button>
+                    <?php
+                    // Construct Scroll-to-Text Fragment URL if applicable
+                    $rawSnippet = explode('|||', $issue['context'] ?? '')[0] ?? '';
+                    $cleanSnippet = trim(preg_replace('/\s+/', ' ', strip_tags($rawSnippet)));
+                    $liveTargetUrl = $page['url'];
+                    if (!empty($cleanSnippet) && strlen($cleanSnippet) >= 4 && !str_starts_with($cleanSnippet, '<') && !str_starts_with($cleanSnippet, '{')) {
+                        $sampleText = substr($cleanSnippet, 0, 40);
+                        if (preg_match('/^[a-zA-Z0-9\s,\.\-\'"]+$/', $sampleText)) {
+                            $liveTargetUrl .= '#:~:text=' . rawurlencode($sampleText);
+                        }
+                    }
+                    ?>
+                    <a href="<?= htmlspecialchars($liveTargetUrl) ?>" target="_blank" class="btn btn-sm btn-outline-primary ms-2" title="Open live page in a new window and scroll to text">
+                        <i class="bi bi-box-arrow-up-right"></i> View Live
+                    </a>
+                    <?php if (!empty($issue['selector'])): ?>
+                    <button type="button" class="btn btn-sm btn-outline-dark ms-2" 
+                            data-selector="<?= htmlspecialchars((string)$issue['selector'], ENT_QUOTES, 'UTF-8') ?>"
+                            onclick="copyLiveInspectorScript(this)"
+                            title="Copy console snippet to highlight this element in DevTools Console">
+                        <i class="bi bi-code-square"></i> Inspect Script
+                    </button>
+                    <?php endif; ?>
                 </div>
                 <?php if (!empty($issue['line_number'])): ?>
                     <span class="badge bg-primary">Line <?= (int)$issue['line_number'] ?></span>

@@ -71,3 +71,40 @@ window.executeCopyPrompt = function() {
         alert('Failed to copy to clipboard.');
     }
 };
+
+window.copyLiveInspectorScript = function(btn) {
+    const sel = btn.dataset.selector;
+    if (!sel || sel === 'N/A') {
+        alert('No CSS selector available for this issue.');
+        return;
+    }
+    const script = `(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.style.outline = '4px solid #dc3545'; el.style.outlineOffset = '3px'; el.style.boxShadow = '0 0 25px rgba(220,53,69,0.85)'; console.log('%c[Site Audit] Found target element:', 'color:#dc3545;font-weight:bold;', el); } else { console.warn('[Site Audit] Element not found for selector:', ${JSON.stringify(sel)}); } })();`;
+    
+    const onCopied = () => {
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-check2 text-success me-1"></i> Copied!';
+        setTimeout(() => { btn.innerHTML = orig; }, 2000);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(script).then(onCopied).catch(() => {
+            fallbackCopy(script, onCopied);
+        });
+    } else {
+        fallbackCopy(script, onCopied);
+    }
+};
+
+function fallbackCopy(text, cb) {
+    const temp = document.createElement('textarea');
+    temp.value = text;
+    document.body.appendChild(temp);
+    temp.select();
+    try {
+        document.execCommand('copy');
+        if (cb) cb();
+    } catch (e) {
+        alert('Could not copy to clipboard.');
+    }
+    document.body.removeChild(temp);
+}

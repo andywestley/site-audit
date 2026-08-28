@@ -362,26 +362,50 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 <?php endif; ?>
 
 <!-- Element Highlight (Focused Viewport) -->
-<?php if ($boundingBox && isset($screenshotPath)): ?>
+<?php if ($boundingBox && isset($screenshotPath)): 
+    $vpW = $boundingBox['docW'] ?? 1280; 
+    $vpH = $boundingBox['docH'] ?? 1024;
+    $bW = $boundingBox['width'] ?? 0;
+    $bH = $boundingBox['height'] ?? 0;
+    $bX = $boundingBox['x'] ?? 0;
+    $bY = $boundingBox['y'] ?? 0;
+
+    $isVisuallyHidden = ($bW <= 0 || $bH <= 0 || $bX < -50 || $bY < -50 || $bX > ($vpW + 50) || $bY > ($vpH + 50));
+?>
+<?php if ($isVisuallyHidden): ?>
+<div class="card mb-3 border-start border-4 border-secondary shadow-sm bg-light">
+    <div class="card-body p-3">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+                <h6 class="text-uppercase text-muted fw-bold small mb-1">
+                    <i class="bi bi-eye-slash me-1 text-secondary"></i> Non-Visual / Off-Screen Element
+                </h6>
+                <p class="small text-muted mb-0">
+                    This element has zero visual size or is positioned off-screen (e.g. skip link, sr-only text, or hidden modal component).
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+<?php else: ?>
 <div class="card mb-3 border-start border-4 border-danger shadow-sm">
     <div class="card-body p-3">
         <h6 class="text-uppercase text-muted fw-bold small mb-2">Visual Location</h6>
         <?php
-            $vpW = $boundingBox['docW'] ?? 1280; 
-            $vpH = $boundingBox['docH'] ?? 1024;
             $targetDisplayW = 600; 
             $zoom = 1.0;
-            if ($boundingBox['width'] > 0 && $boundingBox['width'] < ($vpW * 0.5)) {
-                $zoom = min(2.5, $targetDisplayW / ($boundingBox['width'] * 1.5));
+            $boxW = max(20, $bW);
+            if ($bW > 0 && $bW < ($vpW * 0.5)) {
+                $zoom = max(1.0, min(2.2, $targetDisplayW / ($boxW * 1.5)));
             }
-            $centerX = $boundingBox['x'] + ($boundingBox['width'] / 2);
-            $centerY = $boundingBox['y'] + ($boundingBox['height'] / 2);
+            $centerX = $bX + ($bW / 2);
+            $centerY = $bY + ($bH / 2);
             $offX = ($centerX / $vpW) * 100;
             $offY = ($centerY / $vpH) * 100;
-            $l = ($boundingBox['x'] / $vpW) * 100;
-            $t = ($boundingBox['y'] / $vpH) * 100;
-            $w = ($boundingBox['width'] / $vpW) * 100;
-            $h = ($boundingBox['height'] / $vpH) * 100;
+            $l = ($bX / $vpW) * 100;
+            $t = ($bY / $vpH) * 100;
+            $w = ($bW / $vpW) * 100;
+            $h = ($bH / $vpH) * 100;
         ?>
         <div class="issue-viewport-container border rounded overflow-hidden shadow-sm" style="height: 300px; position: relative; background: #f8f9fa;">
             <div class="issue-pan-zoom-target" style="position: absolute; width: <?= 100 * $zoom ?>%; height: auto; left: 50%; top: 50%; transform: translate(-<?= $offX ?>%, -<?= $offY ?>%); transition: transform 0.3s ease;">
@@ -448,6 +472,7 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
         </div>
     </div>
 </div>
+<?php endif; ?>
 <?php endif; ?>
 
 <!-- Lighthouse Highlight (Score/Value only) -->
