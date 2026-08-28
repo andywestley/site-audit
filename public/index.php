@@ -88,7 +88,7 @@ foreach ($sites as $site) {
     $cogaStats = $eCoga && !empty($cogaSnap) ? $repo->calculateScore($cogaSnap) : [];
     
     // Unified Score
-    $uStats = $repo->calculateUnifiedScore($sStats ?: ['score'=>100], $hStats ?: ['score'=>100], $jStats ?: ['score'=>100], $mStats ?: [], $cStats ?: [], $iStats ?: [], $vStats ?: [], $nStats ?: [], $cogaStats ?: []);
+    $uStats = $repo->calculateUnifiedScore($sStats ?: [], $hStats ?: [], $jStats ?: [], $mStats ?: [], $cStats ?: [], $iStats ?: [], $vStats ?: [], $nStats ?: [], $cogaStats ?: []);
     
     // WCAG 3.0 Preview
     $wcag3Data = $repo->scoringService->calculateWcag3Preview($sSnap ?: []);
@@ -97,7 +97,21 @@ foreach ($sites as $site) {
     $score = $uStats['score'];
     $scoreLabel = $uStats['label'];
     
-    $totalPages = $sSnap['total_pages'] ?? 0;
+    // Resolve scannable pages count for site across all snapshots or direct query
+    $totalPages = $repo->getSitePageCount($site['id'], 'scannable', null, false);
+    if ($totalPages === 0) {
+        $totalPages = max(
+            $sSnap['total_pages'] ?? 0,
+            $hSnap['total_pages'] ?? 0,
+            $mSnap['total_pages'] ?? 0,
+            $cSnap['total_pages'] ?? 0,
+            $iSnap['total_pages'] ?? 0,
+            $nSnap['total_pages'] ?? 0,
+            $cogaSnap['total_pages'] ?? 0
+        );
+    }
+    
+    $hasScannedData = ($totalPages > 0) || (($jSnap['total_pages'] ?? 0) > 0) || (!empty($lastScan) && $uStats['label'] !== 'No Data Available');
     
     $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger');
 
@@ -122,6 +136,7 @@ foreach ($sites as $site) {
         'wcag3Data' => $wcag3Data,
         'lastScan' => $lastScan,
         'totalPages' => $totalPages,
+        'hasScannedData' => $hasScannedData,
         'engines' => $engines,
         'score' => $score,
         'scoreLabel' => $scoreLabel,
@@ -278,6 +293,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 $wcag3Data = $data['wcag3Data'];
                                 $lastScan = $data['lastScan'];
                                 $engines = $data['engines'];
+                                $hasScannedData = $data['hasScannedData'];
                             ?>
                             <div class="card shadow-sm border-0 mb-3">
                                 <div class="card-body p-4">
@@ -303,7 +319,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                              
                                              <div class="mb-3">
                                                  <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-3">
-                                                     <?php if($totalPages > 0 || ($jSnap['total_pages'] ?? 0) > 0): ?>
+                                                     <?php if ($hasScannedData): ?>
                                                          <div class="display-5 fw-bold <?= $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger') ?>"
                                                                data-bs-toggle="tooltip" 
                                                                data-bs-html="true"
