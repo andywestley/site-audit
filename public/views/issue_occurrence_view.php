@@ -225,8 +225,24 @@ $references = $remData['references'] ?? [];
 
     <!-- RIGHT COLUMN: Instance Cards -->
     <div class="col-lg-8">
-        <?php foreach ($issues as $index => $issue): ?>
-        <div class="card mb-4 border-0 shadow-sm js-instance-card" id="instance-<?= $index ?>" data-issue-type="<?= htmlspecialchars($issue['type'] ?? '') ?>">
+        <?php foreach ($issues as $index => $issue): 
+            $flaggedWord = null;
+            $rawContext = $issue['context'] ?? '';
+            $ctxParts = explode('|||', $rawContext);
+            if (!empty($ctxParts[2])) {
+                $metaDecoded = json_decode($ctxParts[2], true);
+                if (!empty($metaDecoded['actual'])) {
+                    $flaggedWord = trim($metaDecoded['actual']);
+                }
+            }
+            if (!$flaggedWord && !empty($ctxParts[0])) {
+                $cleanedSnippet = trim(strip_tags($ctxParts[0]));
+                if (strlen($cleanedSnippet) > 0 && strlen($cleanedSnippet) < 30 && !str_contains($cleanedSnippet, ' ')) {
+                    $flaggedWord = $cleanedSnippet;
+                }
+            }
+        ?>
+        <div class="card mb-4 border-0 shadow-sm js-instance-card" id="instance-<?= $index ?>" data-issue-type="<?= htmlspecialchars($issue['type'] ?? '') ?>" data-flagged-word="<?= htmlspecialchars(strtolower($flaggedWord ?? '')) ?>" data-index="<?= (int)$index ?>">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <div>
                     <h3 class="mb-0 d-inline-block h5">Instance #<?= $index + 1 ?></h3>
@@ -265,23 +281,6 @@ $references = $remData['references'] ?? [];
                         <?php endif; ?>
                     </button>
                     <?php endif; ?>
-                    <?php
-                    $flaggedWord = null;
-                    $rawContext = $issue['context'] ?? '';
-                    $ctxParts = explode('|||', $rawContext);
-                    if (!empty($ctxParts[2])) {
-                        $metaDecoded = json_decode($ctxParts[2], true);
-                        if (!empty($metaDecoded['actual'])) {
-                            $flaggedWord = trim($metaDecoded['actual']);
-                        }
-                    }
-                    if (!$flaggedWord && !empty($ctxParts[0])) {
-                        $cleanedSnippet = trim(strip_tags($ctxParts[0]));
-                        if (strlen($cleanedSnippet) > 0 && strlen($cleanedSnippet) < 30 && !str_contains($cleanedSnippet, ' ')) {
-                            $flaggedWord = $cleanedSnippet;
-                        }
-                    }
-                    ?>
                     <?php if ($flaggedWord && in_array($code, ['coga-profane', 'coga-equality', 'coga-simplify', 'coga-cliches', 'coga-overuse', 'coga-intensify'])): ?>
                     <button type="button" class="btn btn-sm btn-outline-warning ms-2"
                             data-whitelist-btn="1"
@@ -385,6 +384,15 @@ $references = $remData['references'] ?? [];
             </div>
         </div>
         <?php endforeach; ?>
+
+        <div id="js-all-resolved-container" class="card shadow-sm border-0 p-5 text-center d-none">
+            <i class="bi bi-patch-check-fill display-1 text-success mb-3"></i>
+            <h3 class="h4 fw-bold">All Issues Resolved!</h3>
+            <p class="text-muted mb-4">All occurrences of this issue have been remediated or whitelisted for this page.</p>
+            <div>
+                <a href="<?= $backUrl ?>" class="btn btn-primary px-4">Back to <?= $lensLabel ?></a>
+            </div>
+        </div>
     </div>
 </div>
 

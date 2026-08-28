@@ -136,9 +136,55 @@ window.whitelistWord = function(btn) {
         if (data.success) {
             btn.innerHTML = '<i class="bi bi-check2 text-success me-1"></i> Whitelisted!';
             btn.classList.replace('btn-outline-warning', 'btn-success');
-            setTimeout(() => {
-                window.location.reload();
-            }, 1000);
+
+            const normalizedWord = word.toLowerCase().trim();
+            const matchingCards = [];
+
+            // Find all matching cards on current page
+            document.querySelectorAll('.js-instance-card').forEach(card => {
+                const cardWord = (card.dataset.flaggedWord || '').toLowerCase().trim();
+                const cardWhitelistBtn = card.querySelector('[data-whitelist-btn]');
+                const btnWord = cardWhitelistBtn ? (cardWhitelistBtn.dataset.word || '').toLowerCase().trim() : '';
+
+                if (cardWord === normalizedWord || btnWord === normalizedWord || (cardWord && cardWord.includes(normalizedWord))) {
+                    matchingCards.push(card);
+                }
+            });
+
+            // If no matching cards by attribute, at least remove current card
+            const currentCard = btn.closest('.js-instance-card');
+            if (matchingCards.length === 0 && currentCard) {
+                matchingCards.push(currentCard);
+            }
+
+            // Animate and remove matching cards & sidebar navigation items
+            matchingCards.forEach(card => {
+                const cardId = card.id;
+                const navItem = document.querySelector(`.js-instance-nav[href="#${cardId}"]`);
+
+                card.style.transition = 'all 0.45s ease';
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(-15px)';
+
+                if (navItem) {
+                    navItem.style.transition = 'all 0.45s ease';
+                    navItem.style.opacity = '0';
+                    setTimeout(() => navItem.remove(), 450);
+                }
+
+                setTimeout(() => {
+                    card.remove();
+                    updateCountersAndState();
+                }, 450);
+            });
+
+            // Show Toast feedback
+            const toastMsg = `✨ "${word}" added to whitelist. ${data.deleted_count || matchingCards.length} matching issue(s) removed site-wide.`;
+            if (typeof window.showToast !== 'undefined') {
+                window.showToast(toastMsg, 'success');
+            } else {
+                showFloatingToast(toastMsg);
+            }
         } else {
             alert('Error: ' + (data.error || 'Failed to whitelist word.'));
             btn.disabled = false;
@@ -151,3 +197,37 @@ window.whitelistWord = function(btn) {
         btn.innerHTML = orig;
     });
 };
+
+function updateCountersAndState() {
+    const remainingCards = document.querySelectorAll('.js-instance-card');
+    const remainingCount = remainingCards.length;
+
+    const totalCountEl = document.getElementById('js-total-count');
+    const distinctCountEl = document.getElementById('js-distinct-count');
+    if (totalCountEl) totalCountEl.textContent = remainingCount;
+    if (distinctCountEl) distinctCountEl.textContent = remainingCount;
+
+    if (remainingCount === 0) {
+        const resolvedContainer = document.getElementById('js-all-resolved-container');
+        if (resolvedContainer) {
+            resolvedContainer.classList.remove('d-none');
+            resolvedContainer.style.opacity = '0';
+            resolvedContainer.style.transition = 'all 0.4s ease';
+            setTimeout(() => { resolvedContainer.style.opacity = '1'; }, 50);
+        }
+    }
+}
+
+function showFloatingToast(msg) {
+    const toast = document.createElement('div');
+    toast.className = 'alert alert-success shadow-lg position-fixed bottom-0 end-0 m-3 py-2 px-3';
+    toast.style.zIndex = '99999';
+    toast.style.maxWidth = '400px';
+    toast.innerHTML = `<i class="bi bi-check-circle-fill me-2"></i> ${msg}`;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+        toast.style.transition = 'all 0.5s ease';
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 500);
+    }, 4000);
+}
