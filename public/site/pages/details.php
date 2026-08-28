@@ -1068,11 +1068,11 @@ require __DIR__ . '/../../views/section_header.php';
     ?>
     <?php if ($hasAnyScreenshot): ?>
     <div class="card mb-4 border-0 shadow-sm mt-4">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center" role="button" data-bs-toggle="collapse" data-bs-target="#visualAnalysisCollapse">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center collapsed" role="button" data-bs-toggle="collapse" data-bs-target="#visualAnalysisCollapse" aria-expanded="false">
              <h5 class="mb-0"><i class="bi bi-camera me-2 text-primary"></i>Visual Analysis</h5>
              <i class="bi bi-chevron-down text-muted"></i>
         </div>
-        <div class="collapse show" id="visualAnalysisCollapse">
+        <div class="collapse" id="visualAnalysisCollapse">
             <div class="card-body">
                 <div class="row g-4">
                     <?php if ($hasDesktop): ?>
