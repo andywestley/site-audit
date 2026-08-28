@@ -473,8 +473,17 @@
                                             </div>
                                             <div class="mb-3">
                                                 <label class="form-label fw-bold">Word & Phrase Whitelist (Ignored Terms)</label>
-                                                <textarea class="form-control font-monospace" name="content_whitelist" rows="3" placeholder="Christian, church, blind tasting, St. Luke's"><?= htmlspecialchars($site['content_whitelist'] ?? '') ?></textarea>
-                                                <div class="form-text text-muted">Comma-separated or newline-separated words/phrases that will be excluded from profanity, equality, and insensitive language checks across the site.</div>
+                                                <div class="input-group mb-2">
+                                                    <input type="text" id="whitelist_input" class="form-control" placeholder="Type a word or phrase (e.g. Christian, church, St. Luke's)...">
+                                                    <button type="button" class="btn btn-primary px-3" id="btn_add_whitelist">
+                                                        <i class="bi bi-plus-lg me-1"></i> Add Term
+                                                    </button>
+                                                </div>
+                                                <div id="whitelist_tags_container" class="d-flex flex-wrap gap-2 p-3 bg-light rounded border align-items-center" style="min-height: 58px;">
+                                                    <!-- Dynamic Whitelist Badges -->
+                                                </div>
+                                                <input type="hidden" name="content_whitelist" id="content_whitelist_hidden" value="<?= htmlspecialchars($site['content_whitelist'] ?? '') ?>">
+                                                <div class="form-text text-muted">Words and phrases configured here will be completely excluded from profanity, equality, and insensitive language checks across the entire site.</div>
                                             </div>
                                             <div class="mb-3">
                                                 <label class="form-label fw-bold">Rule Prioritization & Toggles</label>

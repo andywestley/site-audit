@@ -624,8 +624,114 @@ const freqSelect = document.getElementById('freqSelect');
         toggle.dispatchEvent(new Event('change'));
     });
 
+    // --- CONTENT WHITELIST MANAGEMENT ---
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    const whitelistHidden = document.getElementById('content_whitelist_hidden');
+    const whitelistInput = document.getElementById('whitelist_input');
+    const btnAddWhitelist = document.getElementById('btn_add_whitelist');
+    const whitelistContainer = document.getElementById('whitelist_tags_container');
+
+    let whitelistTerms = [];
+    if (whitelistHidden && whitelistHidden.value) {
+        whitelistTerms = whitelistHidden.value
+            .split(/[,\r\n]+/)
+            .map(w => w.trim())
+            .filter(w => w.length > 0);
+        // De-duplicate case-insensitively
+        const seen = new Set();
+        whitelistTerms = whitelistTerms.filter(w => {
+            const lower = w.toLowerCase();
+            if (seen.has(lower)) return false;
+            seen.add(lower);
+            return true;
+        });
+    }
+
+    function renderWhitelistTags() {
+        if (!whitelistContainer) return;
+        whitelistContainer.innerHTML = '';
+
+        if (whitelistTerms.length === 0) {
+            whitelistContainer.innerHTML = '<div class="text-muted small fst-italic"><i class="bi bi-info-circle me-1"></i>No custom whitelisted terms configured. Type a word above and click "Add Term".</div>';
+            syncWhitelistHidden();
+            return;
+        }
+
+        whitelistTerms.forEach((term, index) => {
+            const tag = document.createElement('span');
+            tag.className = 'badge bg-white text-dark border shadow-sm px-3 py-2 d-inline-flex align-items-center gap-2 fs-6';
+            tag.innerHTML = `
+                <span class="font-monospace">${escapeHtml(term)}</span>
+                <button type="button" class="btn-close js-remove-whitelist" data-index="${index}" aria-label="Remove '${escapeHtml(term)}'" style="font-size: 0.65rem;"></button>
+            `;
+            whitelistContainer.appendChild(tag);
+        });
+
+        whitelistContainer.querySelectorAll('.js-remove-whitelist').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const idx = parseInt(this.getAttribute('data-index'));
+                whitelistTerms.splice(idx, 1);
+                renderWhitelistTags();
+            });
+        });
+
+        syncWhitelistHidden();
+    }
+
+    function addWhitelistTerm() {
+        if (!whitelistInput) return;
+        const val = whitelistInput.value.trim();
+        if (!val) return;
+
+        // Support comma or newline separated pasting
+        const parts = val.split(/[,\r\n]+/).map(p => p.trim()).filter(p => p.length > 0);
+        parts.forEach(term => {
+            const exists = whitelistTerms.some(t => t.toLowerCase() === term.toLowerCase());
+            if (!exists) {
+                whitelistTerms.push(term);
+            }
+        });
+
+        whitelistInput.value = '';
+        renderWhitelistTags();
+        whitelistInput.focus();
+    }
+
+    function syncWhitelistHidden() {
+        if (whitelistHidden) {
+            whitelistHidden.value = whitelistTerms.join(', ');
+        }
+    }
+
+    if (btnAddWhitelist) {
+        btnAddWhitelist.addEventListener('click', (e) => {
+            e.preventDefault();
+            addWhitelistTerm();
+        });
+    }
+
+    if (whitelistInput) {
+        whitelistInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addWhitelistTerm();
+            }
+        });
+    }
+
     // Initialize UI
     renderValues();
     renderContentRules();
     renderValuesRules();
+    renderWhitelistTags();
 });
