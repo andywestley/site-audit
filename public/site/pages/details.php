@@ -40,21 +40,116 @@ $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
 $scanHistory = $repo->getPageScanHistory($page_id);
 $avgDuration = $repo->getAveragePageScanDuration($page_id);
 
+// Helper for engine and lens resolution
+if (!function_exists('resolveIssueEngineAndLens')) {
+    function resolveIssueEngineAndLens(array $group, array $page): array {
+        $st = strtolower(trim((string)($group['source_type'] ?? '')));
+        $code = (string)($group['code'] ?? '');
+        $pageUrl = (string)($page['url'] ?? '');
+
+        if (str_starts_with($pageUrl, 'JOURNEY:') || $st === 'journey') {
+            $engine = 'journey';
+        } elseif ($st === 'values' || str_starts_with($code, 'brand-') || str_starts_with($code, 'brand_') || str_starts_with($code, 'VAL_') || str_starts_with($code, 'values-')) {
+            $engine = 'values';
+        } elseif ($st === 'coga' || str_starts_with($code, 'COGA_') || str_starts_with($code, 'COG_') || str_starts_with($code, 'coga-') || str_starts_with($code, 'cog-')) {
+            $engine = 'coga';
+        } elseif ($st === 'neurodivergence' || str_starts_with($code, 'neuro-') || str_starts_with($code, 'NEURO_') || str_starts_with($code, 'ADHD_') || str_starts_with($code, 'ASD_') || str_starts_with($code, 'DYS_')) {
+            $engine = 'neurodivergence';
+        } elseif (str_starts_with($code, 'BP.') || in_array($st, ['insight', 'lighthouse'])) {
+            $engine = 'insights';
+        } elseif ($st === 'heuristic') {
+            $engine = 'heuristic';
+        } elseif ($st === 'metadata' || str_starts_with($code, 'og-') || str_starts_with($code, 'twitter-') || str_starts_with($code, 'seo-') || str_starts_with($code, 'meta-')) {
+            $engine = 'metadata';
+        } elseif ($st === 'content' || str_starts_with($code, 'nlp-') || str_starts_with($code, 'readability-') || str_starts_with($code, 'content-') || str_starts_with($code, 'sentiment-')) {
+            $engine = 'content';
+        } elseif ($st === 'static' || $st === 'axe') {
+            $engine = 'static';
+        } elseif ($st !== '') {
+            $engine = $st;
+        } else {
+            $engine = 'unclassified';
+        }
+
+        $engineLabels = [
+            'static'          => ['label' => 'Static accessibility', 'class' => 'bg-danger'],
+            'journey'         => ['label' => 'Journey accessibility', 'class' => 'bg-teal text-white'],
+            'heuristic'       => ['label' => 'Heuristic accessibility', 'class' => 'bg-warning text-dark'],
+            'insights'        => ['label' => 'Lighthouse insights', 'class' => 'bg-dark text-white'],
+            'metadata'        => ['label' => 'Metadata and social insights', 'class' => 'bg-indigo text-white'],
+            'content'         => ['label' => 'Content insights', 'class' => 'bg-purple text-white'],
+            'values'          => ['label' => 'Brand Values', 'class' => 'bg-pink text-white'],
+            'neurodivergence' => ['label' => 'Neurodivergence', 'class' => 'bg-info text-white'],
+            'coga'            => ['label' => 'Cognitive & COGA', 'class' => 'bg-info text-white'],
+            'unclassified'    => ['label' => 'Unclassified', 'class' => 'bg-secondary text-white']
+        ];
+
+        $lensUrlMap = [
+            'static'          => 'static',
+            'journey'         => 'issues',
+            'insights'        => 'insights',
+            'heuristic'       => 'heuristics',
+            'metadata'        => 'metadata',
+            'content'         => 'content',
+            'values'          => 'values',
+            'neurodivergence' => 'neurodivergence',
+            'coga'            => 'coga'
+        ];
+
+        $badge = $engineLabels[$engine] ?? [
+            'label' => ucwords(str_replace(['_', '-'], ' ', $engine)),
+            'class' => 'bg-secondary text-white'
+        ];
+        $lensUrl = $lensUrlMap[$engine] ?? 'issues';
+
+        return [
+            'engine'  => $engine,
+            'label'   => $badge['label'],
+            'class'   => $badge['class'],
+            'lensUrl' => $lensUrl
+        ];
+    }
+}
+
 // --- Calculate Statistics for Dashboard ---
 $tagCounts = [];
 $totalInstancesCount = 0;
 $errCount = 0;
 $warnCount = 0;
 
+$engineStats = [
+    'static'          => ['issues' => 0, 'instances' => 0, 'errors' => 0, 'warnings' => 0],
+    'heuristic'       => ['issues' => 0, 'instances' => 0, 'errors' => 0, 'warnings' => 0],
+    'insights'        => ['issues' => 0, 'instances' => 0, 'errors' => 0, 'warnings' => 0],
+    'metadata'        => ['issues' => 0, 'instances' => 0, 'errors' => 0, 'warnings' => 0],
+    'content'         => ['issues' => 0, 'instances' => 0, 'errors' => 0, 'warnings' => 0],
+    'values'          => ['issues' => 0, 'instances' => 0, 'errors' => 0, 'warnings' => 0],
+    'neurodivergence' => ['issues' => 0, 'instances' => 0, 'errors' => 0, 'warnings' => 0],
+    'coga'            => ['issues' => 0, 'instances' => 0, 'errors' => 0, 'warnings' => 0],
+];
+
 foreach ($groupedIssues as $group) {
     $totalInstancesCount += $group['count'];
-    if ($group['type'] === 'error') $errCount += $group['count'];
+    if (($group['type'] ?? '') === 'error') $errCount += $group['count'];
     else $warnCount += $group['count'];
 
     $tags = explode(',', $group['wcag'] ?? '');
     foreach ($tags as $t) {
         $t = trim($t);
         if ($t) $tagCounts[$t] = ($tagCounts[$t] ?? 0) + $group['count'];
+    }
+
+    $engInfo = resolveIssueEngineAndLens($group, $page);
+    $engKey = $engInfo['engine'];
+    if (!isset($engineStats[$engKey])) {
+        $engineStats[$engKey] = ['issues' => 0, 'instances' => 0, 'errors' => 0, 'warnings' => 0];
+    }
+    $engineStats[$engKey]['issues']++;
+    $engineStats[$engKey]['instances'] += $group['count'];
+    if (($group['type'] ?? '') === 'error') {
+        $engineStats[$engKey]['errors'] += $group['count'];
+    } else {
+        $engineStats[$engKey]['warnings'] += $group['count'];
     }
 }
 
@@ -66,6 +161,128 @@ $snapshotCount = [
 ];
 $stats = $repo->calculateScore($snapshotCount);
 $score = $stats['score'];
+
+// Build Configured Audit Engines List
+$enabledEngines = [];
+
+if (($site['engines_static'] ?? 1) == 1) {
+    $enabledEngines['static'] = [
+        'label'      => 'Static Accessibility',
+        'icon'       => 'bi-shield-check',
+        'color'      => 'danger',
+        'border'     => 'border-danger',
+        'issues'     => $engineStats['static']['issues'] ?? 0,
+        'instances'  => $engineStats['static']['instances'] ?? 0,
+        'metric_val' => ($engineStats['static']['instances'] ?? 0),
+        'metric_lbl' => 'Total Violations',
+        'sub_metric' => ($engineStats['static']['errors'] ?? 0) . ' Errors / ' . ($engineStats['static']['warnings'] ?? 0) . ' Warnings'
+    ];
+}
+
+if (($site['engines_heuristics'] ?? 1) == 1) {
+    $enabledEngines['heuristic'] = [
+        'label'      => 'Heuristic Accessibility',
+        'icon'       => 'bi-magic',
+        'color'      => 'warning',
+        'border'     => 'border-warning',
+        'issues'     => $engineStats['heuristic']['issues'] ?? 0,
+        'instances'  => $engineStats['heuristic']['instances'] ?? 0,
+        'metric_val' => ($engineStats['heuristic']['instances'] ?? 0),
+        'metric_lbl' => 'Heuristic Issues',
+        'sub_metric' => ($engineStats['heuristic']['issues'] ?? 0) . ' Rules Triggered'
+    ];
+}
+
+if (($site['engines_lighthouse'] ?? 1) == 1) {
+    $enabledEngines['insights'] = [
+        'label'         => 'Lighthouse Insights',
+        'icon'          => 'bi-speedometer2',
+        'color'         => 'dark',
+        'border'        => 'border-dark',
+        'is_lighthouse' => true,
+        'perf'          => $page['lighthouse_perf'] ?? null,
+        'bp'            => $page['lighthouse_bp'] ?? null,
+        'seo'           => $page['lighthouse_seo'] ?? null,
+        'issues'        => $engineStats['insights']['issues'] ?? 0,
+        'instances'     => $engineStats['insights']['instances'] ?? 0
+    ];
+}
+
+if (($site['engines_metadata'] ?? 1) == 1) {
+    $mScore = $page['og_score'] ?? null;
+    $enabledEngines['metadata'] = [
+        'label'      => 'Metadata & Social',
+        'icon'       => 'bi-tags-fill',
+        'color'      => 'indigo',
+        'border'     => 'border-indigo',
+        'issues'     => $engineStats['metadata']['issues'] ?? 0,
+        'instances'  => $engineStats['metadata']['instances'] ?? 0,
+        'metric_val' => $mScore !== null ? $mScore : ($engineStats['metadata']['instances'] ?? 0),
+        'metric_lbl' => $mScore !== null ? 'Social / OG Score' : 'Metadata Flags',
+        'sub_metric' => ($engineStats['metadata']['instances'] ?? 0) . ' Flags' . ($mScore !== null ? ' · ' . ($mScore >= 80 ? 'Good' : ($mScore >= 50 ? 'Fair' : 'Poor')) : '')
+    ];
+}
+
+if (($site['engines_content'] ?? 1) == 1) {
+    $wordCount = $page['content_word_count'] ?? null;
+    $readingTime = $page['content_reading_time'] ?? null;
+    $flesch = $page['content_flesch_kincaid'] ?? null;
+    $enabledEngines['content'] = [
+        'label'      => 'Content Insights',
+        'icon'       => 'bi-journal-text',
+        'color'      => 'purple',
+        'border'     => 'border-purple',
+        'issues'     => $engineStats['content']['issues'] ?? 0,
+        'instances'  => $engineStats['content']['instances'] ?? 0,
+        'metric_val' => $flesch !== null ? number_format($flesch, 1) : ($wordCount ? number_format($wordCount) : ($engineStats['content']['instances'] ?? 0)),
+        'metric_lbl' => $flesch !== null ? 'Readability Grade' : ($wordCount ? 'Word Count' : 'Content Issues'),
+        'sub_metric' => ($engineStats['content']['instances'] ?? 0) . ' Content Flags' . ($readingTime ? " · ~{$readingTime}m read" : '')
+    ];
+}
+
+if (($site['values_enabled'] ?? 1) == 1) {
+    $vScore = $page['values_score'] ?? null;
+    $enabledEngines['values'] = [
+        'label'      => 'Brand Values',
+        'icon'       => 'bi-heart-fill',
+        'color'      => 'pink',
+        'border'     => 'border-pink',
+        'issues'     => $engineStats['values']['issues'] ?? 0,
+        'instances'  => $engineStats['values']['instances'] ?? 0,
+        'metric_val' => $vScore !== null ? $vScore . '%' : ($engineStats['values']['instances'] ?? 0),
+        'metric_lbl' => $vScore !== null ? 'Resonance Score' : 'Brand Matches',
+        'sub_metric' => ($engineStats['values']['instances'] ?? 0) . ' Brand Value Flags'
+    ];
+}
+
+$includeNeuroGlobal = $repo->getGlobalSetting('include_neurodivergence_checks') ?? 1;
+if ($includeNeuroGlobal == 1 && (!isset($site['engines_neurodivergence']) || $site['engines_neurodivergence'] == 1)) {
+    $enabledEngines['neurodivergence'] = [
+        'label'      => 'Neurodivergence',
+        'icon'       => 'bi-puzzle-fill',
+        'color'      => 'info',
+        'border'     => 'border-info',
+        'issues'     => $engineStats['neurodivergence']['issues'] ?? 0,
+        'instances'  => $engineStats['neurodivergence']['instances'] ?? 0,
+        'metric_val' => ($engineStats['neurodivergence']['instances'] ?? 0),
+        'metric_lbl' => 'Neurodivergent Issues',
+        'sub_metric' => ($engineStats['neurodivergence']['issues'] ?? 0) . ' Rules Triggered'
+    ];
+}
+
+if (($site['engines_coga'] ?? 1) == 1) {
+    $enabledEngines['coga'] = [
+        'label'      => 'Cognitive & COGA',
+        'icon'       => 'bi-brain',
+        'color'      => 'info',
+        'border'     => 'border-info',
+        'issues'     => $engineStats['coga']['issues'] ?? 0,
+        'instances'  => $engineStats['coga']['instances'] ?? 0,
+        'metric_val' => ($engineStats['coga']['instances'] ?? 0),
+        'metric_lbl' => 'COGA Issues',
+        'sub_metric' => ($engineStats['coga']['issues'] ?? 0) . ' Rules Triggered'
+    ];
+}
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
@@ -104,129 +321,177 @@ $rightContent = ob_get_clean();
 require __DIR__ . '/../../views/section_header.php'; 
 ?>
 
-    <!-- Dashboard Cards -->
+    <!-- TIER 1: PAGE COMPLIANCE OVERVIEW -->
     <div class="row g-3 mb-4">
-        <!-- 1. SCORE -->
-        <div class="col-md-3">
-            <div class="card h-100 shadow-sm border-0">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="card-title text-muted text-uppercase small">Page Score</h6>
+        <!-- 1. COMPOSITE PAGE SCORE -->
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 <?= $score >= 80 ? 'border-success' : ($score >= 50 ? 'border-warning' : 'border-danger') ?>">
+                <div class="card-body text-center d-flex flex-column justify-content-center py-4">
+                    <h6 class="card-title text-muted text-uppercase small fw-bold mb-1">Page Score</h6>
                     <?php 
                         $textClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger'); 
                         $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger'); 
                     ?>
                     <div class="display-3 fw-bold my-1 <?= $textClass ?>"><?= $score ?></div>
                     <div>
-                        <span class="badge <?= $badgeClass ?>"><?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical')) ?></span>
+                        <span class="badge <?= $badgeClass ?> px-3 py-1"><?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical Fix')) ?></span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- 2. UNIQUE ISSUES -->
-        <div class="col-md-3">
-            <div class="card h-100 shadow-sm border-0 border-start border-4 border-warning">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="card-title text-muted text-uppercase small">Unique Issues</h6>
-                    <div class="display-4 fw-bold text-dark my-2"><?= count($groupedIssues) ?></div>
-                    <small class="text-muted">Distinct Violation Types</small>
-                </div>
-            </div>
-        </div>
-
-        <!-- 3. TOTAL INSTANCES -->
-        <div class="col-md-3">
+        <!-- 2. TOTAL INSTANCES -->
+        <div class="col-md-4">
             <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="card-title text-muted text-uppercase small">Total Instances</h6>
-                    <div class="display-4 fw-bold text-dark my-2"><?= $totalInstancesCount ?></div>
-                    <div class="small text-muted">
-                        <span class="text-danger fw-bold"><?= $errCount ?> Errors</span> / 
-                        <span class="text-warning fw-bold"><?= $warnCount ?> Warnings</span>
+                <div class="card-body text-center d-flex flex-column justify-content-center py-4">
+                    <h6 class="card-title text-muted text-uppercase small fw-bold mb-1">Total Instances</h6>
+                    <div class="display-3 fw-bold text-dark my-1"><?= number_format($totalInstancesCount) ?></div>
+                    <div class="small text-muted mt-1">
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1 me-1"><?= $errCount ?> Errors</span>
+                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1"><?= $warnCount ?> Warnings</span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- 4. SCAN PERFORMANCE -->
-        <div class="col-md-3">
-            <div class="card h-100 shadow-sm border-0 border-start border-4 border-info">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="card-title text-muted text-uppercase small">Scan Duration</h6>
-                    <div class="display-4 fw-bold text-dark my-2"><?= !empty($page['last_scan_duration']) ? number_format($page['last_scan_duration'] / 1000, 1) . 's' : '-' ?></div>
-                    <small class="text-muted">Last check performance</small>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="row g-3 mb-4">
-        <!-- 4. INTERACTIVITY -->
-        <div class="col-md-3">
-            <div class="card h-100 shadow-sm <?= ($page['interactivity_score'] ?? 0) > 20 ? 'border-primary border-2' : 'border-0' ?>">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="card-title text-muted text-uppercase small">Interactivity Score</h6>
-                    <div class="display-4 fw-bold text-dark my-2"><?= $page['interactivity_score'] ?? 0 ?></div>
-                    <div>
-                        <?php if ($page['force_passive'] ?? 0): ?>
-                            <span class="badge bg-info text-dark">Passive: Forced</span>
-                        <?php elseif (($page['interactivity_score'] ?? 0) > 5): ?>
-                            <span class="badge bg-success">Passive: Active</span>
-                        <?php else: ?>
-                            <span class="badge bg-secondary">Passive: Skipped</span>
-                        <?php endif; ?>
+        <!-- 3. UNIQUE ISSUES -->
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm border-0 border-start border-4 border-warning">
+                <div class="card-body text-center d-flex flex-column justify-content-center py-4">
+                    <h6 class="card-title text-muted text-uppercase small fw-bold mb-1">Unique Issues</h6>
+                    <div class="display-3 fw-bold text-dark my-1"><?= number_format(count($groupedIssues)) ?></div>
+                    <div class="small text-muted mt-1">
+                        <span class="text-secondary fw-semibold">Distinct Violation Rules</span>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- 5. METADATA -->
-        <div class="col-md-3">
-            <div class="card h-100 shadow-sm border-0 border-start border-4 border-purple" style="border-left-color: #6f42c1 !important;">
-                <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="card-title text-muted text-uppercase small">Metadata Score</h6>
-                    <?php 
-                        $mScore = $page['og_score'] ?? 0;
-                        $mTextClass = $mScore >= 80 ? 'text-success' : ($mScore >= 50 ? 'text-warning' : 'text-danger'); 
-                    ?>
-                    <div class="display-4 fw-bold <?= $mTextClass ?> my-2"><?= $page['og_score'] ?? '--' ?></div>
-                    <small class="text-muted">Social & OG Quality</small>
+    <!-- TIER 2: CONFIGURED AUDIT ENGINES -->
+    <div class="mb-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h6 class="text-uppercase text-muted small fw-bold mb-0">
+                <i class="bi bi-cpu-fill me-1 text-primary"></i> Configured Audit Engines (<?= count($enabledEngines) ?>)
+            </h6>
+        </div>
+
+        <div class="row g-3">
+            <?php foreach ($enabledEngines as $key => $eng): ?>
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="card h-100 shadow-sm border-0 border-top border-4 <?= $eng['border'] ?> hover-lift">
+                        <div class="card-body d-flex flex-column justify-content-between p-3">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <div class="small fw-bold text-dark d-flex align-items-center text-truncate" title="<?= htmlspecialchars($eng['label']) ?>">
+                                    <i class="bi <?= $eng['icon'] ?> text-<?= $eng['color'] ?> me-1 fs-5 flex-shrink-0"></i>
+                                    <span class="text-truncate"><?= htmlspecialchars($eng['label']) ?></span>
+                                </div>
+                                <?php if (!empty($eng['is_lighthouse'])): ?>
+                                    <span class="badge bg-dark text-white extra-small" style="font-size: 0.7rem;">LH</span>
+                                <?php elseif ($eng['instances'] > 0): ?>
+                                    <span class="badge bg-danger rounded-pill extra-small" style="font-size: 0.75rem;"><?= $eng['instances'] ?></span>
+                                <?php else: ?>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill extra-small" style="font-size: 0.75rem;">Clean</span>
+                                <?php endif; ?>
+                            </div>
+
+                            <?php if (!empty($eng['is_lighthouse'])): ?>
+                                <div class="my-2">
+                                    <div class="d-flex justify-content-around gap-1 text-center py-1 bg-light rounded">
+                                        <div>
+                                            <div class="extra-small text-muted text-uppercase" style="font-size: 0.65rem;">Perf</div>
+                                            <?php $pC = ($eng['perf'] ?? 0) >= 90 ? 'text-success' : (($eng['perf'] ?? 0) >= 50 ? 'text-warning' : 'text-danger'); ?>
+                                            <div class="fw-bold <?= $pC ?>" style="font-size: 1.1rem;"><?= $eng['perf'] !== null ? $eng['perf'] : '-' ?></div>
+                                        </div>
+                                        <div class="border-start"></div>
+                                        <div>
+                                            <div class="extra-small text-muted text-uppercase" style="font-size: 0.65rem;">BP</div>
+                                            <?php $bC = ($eng['bp'] ?? 0) >= 90 ? 'text-success' : (($eng['bp'] ?? 0) >= 50 ? 'text-warning' : 'text-danger'); ?>
+                                            <div class="fw-bold <?= $bC ?>" style="font-size: 1.1rem;"><?= $eng['bp'] !== null ? $eng['bp'] : '-' ?></div>
+                                        </div>
+                                        <div class="border-start"></div>
+                                        <div>
+                                            <div class="extra-small text-muted text-uppercase" style="font-size: 0.65rem;">SEO</div>
+                                            <?php $sC = ($eng['seo'] ?? 0) >= 90 ? 'text-success' : (($eng['seo'] ?? 0) >= 50 ? 'text-warning' : 'text-danger'); ?>
+                                            <div class="fw-bold <?= $sC ?>" style="font-size: 1.1rem;"><?= $eng['seo'] !== null ? $eng['seo'] : '-' ?></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="extra-small text-muted text-center mt-auto" style="font-size: 0.75rem;">
+                                    <?= $eng['instances'] ?> Insights Flagged
+                                </div>
+                            <?php else: ?>
+                                <div class="text-center my-2">
+                                    <div class="display-6 fw-bold text-dark mb-0"><?= htmlspecialchars((string)$eng['metric_val']) ?></div>
+                                    <div class="extra-small text-muted text-uppercase fw-semibold" style="font-size: 0.7rem;"><?= htmlspecialchars($eng['metric_lbl']) ?></div>
+                                </div>
+                                <div class="extra-small text-muted text-center border-top pt-2 mt-auto" style="font-size: 0.75rem;">
+                                    <?= htmlspecialchars($eng['sub_metric']) ?>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+
+    <!-- TIER 3: TECHNICAL SCAN DIAGNOSTICS -->
+    <div class="card mb-4 border-0 shadow-sm bg-light">
+        <div class="card-body p-3">
+            <div class="row g-3 align-items-center text-center text-md-start">
+                <div class="col-12 col-md-3">
+                    <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-2">
+                        <i class="bi bi-stopwatch fs-4 text-info"></i>
+                        <div>
+                            <div class="extra-small text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Scan Duration</div>
+                            <div class="fw-bold text-dark fs-5"><?= !empty($page['last_scan_duration']) ? number_format($page['last_scan_duration'] / 1000, 1) . 's' : '-' ?></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-3">
+                    <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-2">
+                        <i class="bi bi-cursor-fill fs-4 text-primary"></i>
+                        <div>
+                            <div class="extra-small text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Explorer Interactivity</div>
+                            <div>
+                                <span class="fw-bold text-dark fs-5 me-1"><?= $page['interactivity_score'] ?? 0 ?></span>
+                                <?php if ($page['force_passive'] ?? 0): ?>
+                                    <span class="badge bg-info text-dark extra-small">Forced</span>
+                                <?php elseif (($page['interactivity_score'] ?? 0) > 5): ?>
+                                    <span class="badge bg-success extra-small">Active</span>
+                                <?php else: ?>
+                                    <span class="badge bg-secondary extra-small">Skipped</span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-3">
+                    <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-2">
+                        <i class="bi bi-file-earmark-text fs-4 text-purple"></i>
+                        <div>
+                            <div class="extra-small text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Page Word Count</div>
+                            <div class="fw-bold text-dark fs-5">
+                                <?= !empty($page['content_word_count']) ? number_format($page['content_word_count']) . ' words' : 'Not recorded' ?>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-md-3">
+                    <div class="d-flex align-items-center justify-content-center justify-content-md-start gap-2">
+                        <i class="bi bi-clock-history fs-4 text-secondary"></i>
+                        <div>
+                            <div class="extra-small text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Last Scan Checked</div>
+                            <div class="fw-bold text-dark" style="font-size: 0.9rem;">
+                                <?= !empty($page['last_checked']) ? date('M j, Y H:i', strtotime($page['last_checked'])) : 'Never' ?>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-    
-    <!-- Lighthouse Insights -->
-    <?php if (($page['lighthouse_perf'] ?? null) !== null || ($page['lighthouse_bp'] ?? null) !== null || ($page['lighthouse_seo'] ?? null) !== null): ?>
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <?php $perfColor = $page['lighthouse_perf'] >= 90 ? 'success' : ($page['lighthouse_perf'] >= 50 ? 'warning' : 'danger'); ?>
-            <div class="card h-100 shadow-sm border-0 border-top border-4 border-<?= $perfColor ?>">
-                <div class="card-body text-center d-flex flex-column justify-content-center py-3">
-                    <h6 class="card-title text-muted text-uppercase small mb-2">Performance</h6>
-                    <div class="h2 fw-bold mb-0 text-<?= $perfColor ?>"><?= $page['lighthouse_perf'] ?? '-' ?></div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <?php $bpColor = $page['lighthouse_bp'] >= 90 ? 'success' : ($page['lighthouse_bp'] >= 50 ? 'warning' : 'danger'); ?>
-            <div class="card h-100 shadow-sm border-0 border-top border-4 border-<?= $bpColor ?>">
-                <div class="card-body text-center d-flex flex-column justify-content-center py-3">
-                    <h6 class="card-title text-muted text-uppercase small mb-2">Best Practices</h6>
-                    <div class="h2 fw-bold mb-0 text-<?= $bpColor ?>"><?= $page['lighthouse_bp'] ?? '-' ?></div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <?php $seoColor = $page['lighthouse_seo'] >= 90 ? 'success' : ($page['lighthouse_seo'] >= 50 ? 'warning' : 'danger'); ?>
-            <div class="card h-100 shadow-sm border-0 border-top border-4 border-<?= $seoColor ?>">
-                <div class="card-body text-center d-flex flex-column justify-content-center py-3">
-                    <h6 class="card-title text-muted text-uppercase small mb-2">SEO</h6>
-                    <div class="h2 fw-bold mb-0 text-<?= $seoColor ?>"><?= $page['lighthouse_seo'] ?? '-' ?></div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <?php endif; ?>
 
     <script>
     window.PageDetailsConfig = {
@@ -319,79 +584,7 @@ require __DIR__ . '/../../views/section_header.php';
                         </tr>
                     </thead>
                     <tbody>
-                        <?php 
-                        if (!function_exists('resolveIssueEngineAndLens')) {
-                            function resolveIssueEngineAndLens(array $group, array $page): array {
-                                $st = strtolower(trim((string)($group['source_type'] ?? '')));
-                                $code = (string)($group['code'] ?? '');
-                                $pageUrl = (string)($page['url'] ?? '');
-
-                                if (str_starts_with($pageUrl, 'JOURNEY:') || $st === 'journey') {
-                                    $engine = 'journey';
-                                } elseif ($st === 'values' || str_starts_with($code, 'brand-') || str_starts_with($code, 'brand_') || str_starts_with($code, 'VAL_') || str_starts_with($code, 'values-')) {
-                                    $engine = 'values';
-                                } elseif ($st === 'coga' || str_starts_with($code, 'COGA_') || str_starts_with($code, 'COG_') || str_starts_with($code, 'coga-') || str_starts_with($code, 'cog-')) {
-                                    $engine = 'coga';
-                                } elseif ($st === 'neurodivergence' || str_starts_with($code, 'neuro-') || str_starts_with($code, 'NEURO_') || str_starts_with($code, 'ADHD_') || str_starts_with($code, 'ASD_') || str_starts_with($code, 'DYS_')) {
-                                    $engine = 'neurodivergence';
-                                } elseif (str_starts_with($code, 'BP.') || in_array($st, ['insight', 'lighthouse'])) {
-                                    $engine = 'insights';
-                                } elseif ($st === 'heuristic') {
-                                    $engine = 'heuristic';
-                                } elseif ($st === 'metadata' || str_starts_with($code, 'og-') || str_starts_with($code, 'twitter-') || str_starts_with($code, 'seo-') || str_starts_with($code, 'meta-')) {
-                                    $engine = 'metadata';
-                                } elseif ($st === 'content' || str_starts_with($code, 'nlp-') || str_starts_with($code, 'readability-') || str_starts_with($code, 'content-') || str_starts_with($code, 'sentiment-')) {
-                                    $engine = 'content';
-                                } elseif ($st === 'static' || $st === 'axe') {
-                                    $engine = 'static';
-                                } elseif ($st !== '') {
-                                    // Preserve any unrecognized or future engine name rather than falling back to static
-                                    $engine = $st;
-                                } else {
-                                    $engine = 'unclassified';
-                                }
-
-                                $engineLabels = [
-                                    'static'          => ['label' => 'Static accessibility', 'class' => 'bg-danger'],
-                                    'journey'         => ['label' => 'Journey accessibility', 'class' => 'bg-teal text-white'],
-                                    'heuristic'       => ['label' => 'Heuristic accessibility', 'class' => 'bg-warning text-dark'],
-                                    'insights'        => ['label' => 'Lighthouse insights', 'class' => 'bg-dark text-white'],
-                                    'metadata'        => ['label' => 'Metadata and social insights', 'class' => 'bg-indigo text-white'],
-                                    'content'         => ['label' => 'Content insights', 'class' => 'bg-purple text-white'],
-                                    'values'          => ['label' => 'Brand Values', 'class' => 'bg-pink text-white'],
-                                    'neurodivergence' => ['label' => 'Neurodivergence', 'class' => 'bg-info text-white'],
-                                    'coga'            => ['label' => 'Cognitive & COGA', 'class' => 'bg-info text-white'],
-                                    'unclassified'    => ['label' => 'Unclassified', 'class' => 'bg-secondary text-white']
-                                ];
-
-                                $lensUrlMap = [
-                                    'static'          => 'static',
-                                    'journey'         => 'issues',
-                                    'insights'        => 'insights',
-                                    'heuristic'       => 'heuristics',
-                                    'metadata'        => 'metadata',
-                                    'content'         => 'content',
-                                    'values'          => 'values',
-                                    'neurodivergence' => 'neurodivergence',
-                                    'coga'            => 'coga'
-                                ];
-
-                                $badge = $engineLabels[$engine] ?? [
-                                    'label' => ucwords(str_replace(['_', '-'], ' ', $engine)),
-                                    'class' => 'bg-secondary text-white'
-                                ];
-                                $lensUrl = $lensUrlMap[$engine] ?? 'issues';
-
-                                return [
-                                    'engine'  => $engine,
-                                    'label'   => $badge['label'],
-                                    'class'   => $badge['class'],
-                                    'lensUrl' => $lensUrl
-                                ];
-                            }
-                        }
-
-                        foreach ($groupedIssues as $group): 
+                        <?php foreach ($groupedIssues as $group): 
                             $info = resolveIssueEngineAndLens($group, $page);
                         ?>
                         <tr>

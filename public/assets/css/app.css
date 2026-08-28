@@ -26,7 +26,16 @@ th[aria-sort="descending"]::after { content: '▼'; opacity: 1; color: #0d6efd; 
 .bg-teal   { background-color: #20c997 !important; }
 .bg-orange { background-color: #fd7e14 !important; }
 .bg-pink   { background-color: #e83e8c !important; }
-.text-pink { color: #e83e8c !important; }
+.text-purple { color: #6f42c1 !important; }
+.text-indigo { color: #6610f2 !important; }
+.text-teal   { color: #20c997 !important; }
+.text-orange { color: #fd7e14 !important; }
+.text-pink   { color: #e83e8c !important; }
+.border-purple { border-color: #6f42c1 !important; }
+.border-indigo { border-color: #6610f2 !important; }
+.border-teal   { border-color: #20c997 !important; }
+.border-orange { border-color: #fd7e14 !important; }
+.border-pink   { border-color: #e83e8c !important; }
 
 /* Global Utilities */
 .hover-lift {
