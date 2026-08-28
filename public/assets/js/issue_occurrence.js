@@ -109,7 +109,8 @@ function fallbackCopy(text, cb) {
     document.body.removeChild(temp);
 }
 
-window.whitelistWord = function(btn) {
+function whitelistWord(btn) {
+    if (!btn) return;
     const siteId = btn.dataset.siteId;
     const word = btn.dataset.word;
     if (!siteId || !word) return;
@@ -196,7 +197,19 @@ window.whitelistWord = function(btn) {
         btn.disabled = false;
         btn.innerHTML = orig;
     });
-};
+}
+
+window.whitelistWord = whitelistWord;
+
+// Delegated click handler for whitelist buttons
+document.addEventListener('click', function(e) {
+    const btn = e.target.closest('[data-whitelist-btn]');
+    if (btn) {
+        // Prevent default if button inside form or link
+        e.preventDefault();
+        whitelistWord(btn);
+    }
+});
 
 function updateCountersAndState() {
     const remainingCards = document.querySelectorAll('.js-instance-card');

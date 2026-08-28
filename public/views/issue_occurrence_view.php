@@ -36,11 +36,10 @@ if (empty($issues)) {
 
 $firstIssue = $issues[0];
 ?>
-<!-- ChartJS and PrismJS for inline snippet (Coy theme) -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-coy.min.css" rel="stylesheet" />
 <link rel="stylesheet" href="/assets/css/issue_occurrence.css">
-<script src="/assets/js/issue_occurrence.js"></script>
+<script src="/assets/js/issue_occurrence.js?v=<?= file_exists(__DIR__ . '/../assets/js/issue_occurrence.js') ? filemtime(__DIR__ . '/../assets/js/issue_occurrence.js') : time() ?>"></script>
 
 <?php
 // Pattern: Message (https://dequeuniversity.com/...)
