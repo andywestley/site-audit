@@ -147,13 +147,45 @@ $codeJson = json_encode($code);
 
 $script = <<<JS
 <style>
+    @keyframes a11y-pulse-glow {
+        0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.8), 0 0 0 4px #dc3545; }
+        50% { box-shadow: 0 0 0 14px rgba(220, 53, 69, 0), 0 0 0 4px #dc3545; }
+        100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0), 0 0 0 4px #dc3545; }
+    }
     .a11y-highlight-box {
-        outline: 4px solid #dc3545 !important;
-        outline-offset: 4px !important;
-        box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.8), 0 0 20px rgba(220, 53, 69, 0.8) !important;
-        background-color: rgba(220, 53, 69, 0.1) !important;
-        transition: all 0.5s ease-in-out;
-        z-index: 999999;
+        outline: 3px solid #dc3545 !important;
+        outline-offset: 3px !important;
+        animation: a11y-pulse-glow 2s infinite !important;
+        background-color: rgba(220, 53, 69, 0.15) !important;
+        transition: all 0.3s ease !important;
+        position: relative !important;
+        z-index: 999999 !important;
+    }
+    .a11y-badge-pointer {
+        position: absolute;
+        background: #dc3545;
+        color: #fff;
+        padding: 4px 10px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 700;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        z-index: 1000000;
+        pointer-events: none;
+        white-space: nowrap;
+        line-height: 1.4;
+    }
+    .a11y-badge-pointer::after {
+        content: '';
+        position: absolute;
+        bottom: -6px;
+        left: 12px;
+        border-width: 6px 6px 0;
+        border-style: solid;
+        border-color: #dc3545 transparent;
+        display: block;
+        width: 0;
     }
     /* Hide common cookie banners */
     #silktide-wrapper, .cookie-banner, [aria-label*="cookie"], #cookie-consent, .cc-window, #onetrust-banner-sdk, .qc-cmp2-container { 
@@ -169,80 +201,121 @@ $script = <<<JS
         const code = $codeJson;
         if (!selector) return;
 
-        // Wait for load in case content is dynamic
-        window.addEventListener('load', function() {
+        function highlightTarget() {
             try {
-                // Selector might need escaping if it comes from axe-core with weird chars
                 const el = document.querySelector(selector);
-                if (el) {
-                    el.scrollIntoView({behavior: 'smooth', block: 'center'});
-                    el.classList.add('a11y-highlight-box');
-                    
-                    // Add a tooltip/overlay
-                    const isBrandValue = code && code.startsWith('brand-value');
-                    const overlay = document.createElement('div');
-                    overlay.innerText = isBrandValue ? "BRAND RESONANCE" : "ACCESSIBILITY ISSUE HERE";
-                    overlay.style.position = 'absolute';
-                    overlay.style.background = isBrandValue ? '#e83e8c' : '#dc3545';
-                    overlay.style.color = '#fff';
-                    overlay.style.padding = '5px 10px';
-                    overlay.style.borderRadius = '4px';
-                    overlay.style.fontSize = '12px';
-                    overlay.style.fontWeight = 'bold';
-                    overlay.style.zIndex = '1000000';
-                    
-                    // Position it above the element
-                    const rect = el.getBoundingClientRect();
-                    overlay.style.top = (window.scrollY + rect.top - 30) + 'px';
-                    overlay.style.left = (window.scrollX + rect.left) + 'px';
-                    
-                    document.body.appendChild(overlay);
+                if (!el) {
+                    console.warn('[Site Audit] Element not found for selector:', selector);
+                    return;
+                }
 
-                    // Special Overlays based on Code
-                    if (code === 'target-size' || code === 'target-size-minimum') {
-                        const size = (code === 'target-size') ? 44 : 24;
-                        const circle = document.createElement('div');
-                        circle.style.position = 'absolute';
-                        circle.style.width = size + 'px';
-                        circle.style.height = size + 'px';
-                        circle.style.borderRadius = '50%';
-                        circle.style.backgroundColor = 'rgba(220, 53, 69, 0.2)'; // Use Bootstrap danger color (lighter)
-                        circle.style.border = '2px dashed #dc3545'; // Dashed border for visibility
-                        circle.style.zIndex = '1000000';
-                        circle.style.pointerEvents = 'none'; // Click through
-                        circle.style.boxSizing = 'border-box'; // Ensure border is included in size
-                        
-                        // Center on element
-                        // rect is already calculated
-                        const centerX = rect.left + (rect.width / 2);
-                        const centerY = rect.top + (rect.height / 2);
-                        
-                        circle.style.left = (window.scrollX + centerX - (size/2)) + 'px';
-                        circle.style.top = (window.scrollY + centerY - (size/2)) + 'px';
-                        
-                        // Add Label
-                        const label = document.createElement('div');
-                        label.innerText = (code === 'target-size') ? "44px (AAA)" : "24px Min";
-                        label.style.position = 'absolute';
-                        label.style.top = '-20px';
-                        label.style.left = '50%';
-                        label.style.transform = 'translateX(-50%)';
-                        label.style.fontSize = '10px';
-                        label.style.color = '#dc3545';
-                        label.style.fontWeight = 'bold';
-                        label.style.whiteSpace = 'nowrap';
-                        circle.appendChild(label);
-
-                        document.body.appendChild(circle);
+                // 1. Auto-Reveal hidden or dormant parents (e.g. modals, drawers, tabs, aria-hidden)
+                let parent = el.parentElement;
+                let depth = 0;
+                while (parent && depth < 10 && parent !== document.body) {
+                    const style = window.getComputedStyle(parent);
+                    if (style.display === 'none') {
+                        parent.style.display = 'block';
                     }
-                    
+                    if (style.visibility === 'hidden') {
+                        parent.style.visibility = 'visible';
+                    }
+                    if (style.opacity === '0') {
+                        parent.style.opacity = '1';
+                    }
+                    if (parent.hasAttribute('aria-hidden') && parent.getAttribute('aria-hidden') === 'true') {
+                        parent.setAttribute('aria-hidden', 'false');
+                    }
+                    parent = parent.parentElement;
+                    depth++;
+                }
+
+                // 2. Check if element itself is visually off-screen (e.g. skip-link top: -9999px)
+                const rect = el.getBoundingClientRect();
+                const isOffscreen = (rect.top < -50 || rect.left < -50 || rect.width <= 0 || rect.height <= 0);
+                if (isOffscreen) {
+                    el.style.position = 'fixed';
+                    el.style.top = '80px';
+                    el.style.left = '30px';
+                    el.style.display = 'inline-block';
+                    el.style.visibility = 'visible';
+                    el.style.opacity = '1';
+                    el.style.zIndex = '999999';
+                }
+
+                // 3. Apply spotlight class and scroll
+                el.classList.add('a11y-highlight-box');
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+                // 4. Remove previous badges if any
+                document.querySelectorAll('.a11y-badge-pointer').forEach(b => b.remove());
+
+                // 5. Create and attach floating pointer badge
+                const isBrandValue = code && code.startsWith('brand-value');
+                const badge = document.createElement('div');
+                badge.className = 'a11y-badge-pointer';
+                if (isBrandValue) {
+                    badge.style.background = '#e83e8c';
+                    badge.innerText = 'BRAND RESONANCE: ' + (code || 'ISSUE');
+                } else if (isOffscreen) {
+                    badge.innerText = 'OFF-SCREEN ELEMENT (Brought into View): ' + (code || 'ISSUE');
                 } else {
-                    if (typeof window.Logger !== 'undefined') window.Logger.warn("Accessible Analyser: Element not found for selector", {selector: selector});
-                    
-                    if (typeof window.showToast !== 'undefined') window.showToast("Could not automatically locate the element on this page. It might be generated by JS or the layout changed.", 'warning');
+                    badge.innerText = 'ACCESSIBILITY VIOLATION: ' + (code || 'ISSUE');
+                }
+
+                const updatedRect = el.getBoundingClientRect();
+                badge.style.top = Math.max(10, window.scrollY + updatedRect.top - 34) + 'px';
+                badge.style.left = Math.max(10, window.scrollX + updatedRect.left) + 'px';
+                document.body.appendChild(badge);
+
+                // 6. Special Overlays for touch targets
+                if (code === 'target-size' || code === 'target-size-minimum') {
+                    const size = (code === 'target-size') ? 44 : 24;
+                    const circle = document.createElement('div');
+                    circle.style.position = 'absolute';
+                    circle.style.width = size + 'px';
+                    circle.style.height = size + 'px';
+                    circle.style.borderRadius = '50%';
+                    circle.style.backgroundColor = 'rgba(220, 53, 69, 0.2)';
+                    circle.style.border = '2px dashed #dc3545';
+                    circle.style.zIndex = '1000000';
+                    circle.style.pointerEvents = 'none';
+                    circle.style.boxSizing = 'border-box';
+
+                    const centerX = updatedRect.left + (updatedRect.width / 2);
+                    const centerY = updatedRect.top + (updatedRect.height / 2);
+                    circle.style.left = (window.scrollX + centerX - (size / 2)) + 'px';
+                    circle.style.top = (window.scrollY + centerY - (size / 2)) + 'px';
+
+                    const label = document.createElement('div');
+                    label.innerText = (code === 'target-size') ? "44px (AAA)" : "24px Min";
+                    label.style.position = 'absolute';
+                    label.style.top = '-20px';
+                    label.style.left = '50%';
+                    label.style.transform = 'translateX(-50%)';
+                    label.style.fontSize = '10px';
+                    label.style.color = '#dc3545';
+                    label.style.fontWeight = 'bold';
+                    label.style.whiteSpace = 'nowrap';
+                    circle.appendChild(label);
+                    document.body.appendChild(circle);
                 }
             } catch (e) {
-                if (typeof window.Logger !== 'undefined') window.Logger.error("Selector error", {error: e.toString()});
+                console.error('[Site Audit] Highlighter error:', e);
+            }
+        }
+
+        // Run on initial load
+        if (document.readyState === 'complete') {
+            setTimeout(highlightTarget, 300);
+        } else {
+            window.addEventListener('load', () => setTimeout(highlightTarget, 300));
+        }
+
+        // Listen for postMessage commands from parent inspector toolbar
+        window.addEventListener('message', function(event) {
+            if (event.data && (event.data.action === 'pulse' || event.data.action === 'focus')) {
+                highlightTarget();
             }
         });
     })();

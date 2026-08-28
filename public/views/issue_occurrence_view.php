@@ -257,26 +257,26 @@ $references = $remData['references'] ?? [];
                         <i class="bi bi-robot"></i> Copy Prompt
                     </button>
                     <?php
-                    // Construct Scroll-to-Text Fragment URL if applicable
-                    $rawSnippet = explode('|||', $issue['context'] ?? '')[0] ?? '';
-                    $cleanSnippet = trim(preg_replace('/\s+/', ' ', strip_tags($rawSnippet)));
-                    $liveTargetUrl = $page['url'];
-                    if (!empty($cleanSnippet) && strlen($cleanSnippet) >= 4 && !str_starts_with($cleanSnippet, '<') && !str_starts_with($cleanSnippet, '{')) {
-                        $sampleText = substr($cleanSnippet, 0, 40);
-                        if (preg_match('/^[a-zA-Z0-9\s,\.\-\'"]+$/', $sampleText)) {
-                            $liveTargetUrl .= '#:~:text=' . rawurlencode($sampleText);
-                        }
-                    }
+                    // Construct Interactive Live Context Inspector URL
+                    $inspectInContextUrl = '/inspect_in_context.php?' . http_build_query([
+                        'url' => $page['url'],
+                        'selector' => $issue['selector'] ?? '',
+                        'code' => $code,
+                        'message' => $displayMessage,
+                        'line' => (int)($issue['line_number'] ?? 0),
+                        'page_id' => (int)($page['id'] ?? 0),
+                        'site_id' => (int)($page['site_id'] ?? 0)
+                    ]);
                     ?>
-                    <a href="<?= htmlspecialchars($liveTargetUrl) ?>" target="_blank" class="btn btn-sm btn-outline-primary ms-2" title="Open live page in a new window and scroll to text">
-                        <i class="bi bi-box-arrow-up-right"></i> View Live
+                    <a href="<?= htmlspecialchars($inspectInContextUrl) ?>" target="_blank" class="btn btn-sm btn-primary ms-2" title="Open Interactive Live Inspector with toolbar in a new tab">
+                        <i class="bi bi-display me-1"></i> Inspect in Context
                     </a>
                     <?php if (!empty($issue['selector'])): ?>
                     <button type="button" class="btn btn-sm btn-outline-dark ms-2" 
                             data-selector="<?= htmlspecialchars((string)$issue['selector'], ENT_QUOTES, 'UTF-8') ?>"
                             onclick="copyLiveInspectorScript(this)"
                             title="Copy console snippet to highlight this element in DevTools Console">
-                        <i class="bi bi-code-square"></i> Inspect Script
+                        <i class="bi bi-code-square me-1"></i> DevTools Script
                     </button>
                     <?php endif; ?>
                 </div>
