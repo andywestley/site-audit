@@ -69,16 +69,20 @@ try {
     if ($page_id) {
         // Single Page Scan
         $forcePassive = isset($data['force_passive']) ? (int)$data['force_passive'] : 0;
-        $pageRepo->queuePageScan((int)$page_id, $forcePassive);
+        $priority = (isset($data['priority']) && $data['priority'] === 'normal') ? 0 : 10;
+        $pageRepo->queuePageScan((int)$page_id, $forcePassive, $priority);
         $message = "Page queued for re-scan" . ($forcePassive ? " (Passive Explorer Forced)" : "") . ".";
     } elseif ($journey_id) {
         // Single Journey Scan
+        $priority = (isset($data['priority']) && $data['priority'] === 'normal') ? 0 : 10;
         $pseudoUrl = "JOURNEY:" . $journey_id;
         $pageRepo->queueJourneyScan((int)$site_id, $pseudoUrl);
         
         $pid = $pageRepo->getPageIdByUrl((int)$site_id, $pseudoUrl);
-        if (!$pid) {
-            $pageRepo->createJourneyPage((int)$site_id, $pseudoUrl);
+        if ($pid) {
+            $pageRepo->queuePageScan((int)$pid, 0, $priority);
+        } else {
+            $pageRepo->createJourneyPage((int)$site_id, $pseudoUrl, $priority);
         }
         $message = "Journey queued for re-scan.";
     } else {
