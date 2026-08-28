@@ -277,6 +277,18 @@ class ReportRepository {
         return $this->violationRepo->getIssueMessage($code);
     }
 
+    public function calculatePageScore(int $pageId, ?string $excludeCode = null, ?int $excludeIssueId = null, bool $includeRemediated = false): array {
+        return $this->violationRepo->calculatePageScore($pageId, $excludeCode, $excludeIssueId, $includeRemediated);
+    }
+
+    public function calculatePageIssueImpact(int $pageId, string $code, ?int $issueId = null): float {
+        return $this->violationRepo->calculatePageIssueImpact($pageId, $code, $issueId);
+    }
+
+    public function calculatePageRemediationMetrics(int $pageId): array {
+        return $this->violationRepo->calculatePageRemediationMetrics($pageId);
+    }
+
     public function getSiteHistory(int $siteId, string $sourceType = 'static', int $limit = 30): array {
         return $this->statsRepo->getSiteHistory($siteId, $sourceType, $limit);
     }
