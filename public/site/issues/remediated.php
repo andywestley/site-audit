@@ -152,6 +152,17 @@ require __DIR__ . '/../../views/section_header.php';
                                     <span class="badge <?= $scopeClass ?>" style="font-size: 0.75rem; font-weight: normal;"><?= $scopeLbl ?></span>
                                 </div>
                             <?php endif; ?>
+                            <?php 
+                                $violationRepo = new \App\ViolationRepository($db);
+                                $ptsSaved = $violationRepo->calculatePageIssueImpact((int)$issue['page_id'], (string)$issue['code'], (int)$issue['id']);
+                            ?>
+                            <?php if ($ptsSaved > 0): ?>
+                                <div class="mt-1">
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.7rem;">
+                                        <i class="bi bi-shield-check me-1"></i>+<?= $ptsSaved ?> pts protected
+                                    </span>
+                                </div>
+                            <?php endif; ?>
                         </td>
                         <td class="small">
                             <?= htmlspecialchars($issue['justification'] ?: '-') ?>

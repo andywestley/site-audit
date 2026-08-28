@@ -80,6 +80,11 @@ try {
             'user_id' => $userId,
             'css_selector' => $cssSelector
         ]);
+        $impact = 0;
+        if ($pageId && $issueCode) {
+            $impact = $repo->calculatePageIssueImpact((int)$pageId, (string)$issueCode);
+        }
+        $counts['score_impact'] = $impact;
         echo json_encode(array_merge(['success' => true], $counts));
     } elseif ($action === 'add') {
         $success = $repo->addRemediationRule([

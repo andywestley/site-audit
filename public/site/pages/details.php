@@ -331,10 +331,23 @@ require __DIR__ . '/../../views/section_header.php';
                     <?php 
                         $textClass = $score >= 80 ? 'text-success' : ($score >= 50 ? 'text-warning' : 'text-danger'); 
                         $badgeClass = $score >= 80 ? 'bg-success' : ($score >= 50 ? 'bg-warning' : 'bg-danger'); 
+                        $remMetrics = $repo->calculatePageRemediationMetrics((int)$page_id);
                     ?>
                     <div class="display-3 fw-bold my-1 <?= $textClass ?>"><?= $score ?></div>
-                    <div>
+                    <div class="mb-2">
                         <span class="badge <?= $badgeClass ?> px-3 py-1"><?= $score >= 90 ? 'Excellent' : ($score >= 80 ? 'Good' : ($score >= 50 ? 'Needs Work' : 'Critical Fix')) ?></span>
+                    </div>
+                    <div class="d-flex justify-content-center gap-1 flex-wrap">
+                        <?php if (($remMetrics['points_saved'] ?? 0) > 0): ?>
+                            <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1" style="font-size: 0.75rem;" title="Points protected by active remediation rules on this page">
+                                <i class="bi bi-shield-check me-1"></i>+<?= $remMetrics['points_saved'] ?> pts saved
+                            </span>
+                        <?php endif; ?>
+                        <?php if (($remMetrics['points_to_gain'] ?? 0) > 0): ?>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size: 0.75rem;" title="Potential score gain if all issues on this page are fixed">
+                                <i class="bi bi-arrow-up-circle me-1"></i>+<?= $remMetrics['points_to_gain'] ?> pts potential
+                            </span>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -580,12 +593,14 @@ require __DIR__ . '/../../views/section_header.php';
                             <th>Issue</th>
                             <th>Engine</th>
                             <th>Category</th>
+                            <th class="text-center">Score Lift</th>
                             <th class="text-center">Count</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($groupedIssues as $group): 
                             $info = resolveIssueEngineAndLens($group, $page);
+                            $rowImpact = $repo->calculatePageIssueImpact((int)$page['id'], (string)$group['code']);
                         ?>
                         <tr>
                             <td>
@@ -646,6 +661,13 @@ require __DIR__ . '/../../views/section_header.php';
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
+                                <?php if ($rowImpact > 0): ?>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle">+<?= $rowImpact ?> pts</span>
+                                <?php else: ?>
+                                    <span class="text-muted small">-</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-center">
                                 <?= $group['count'] ?>
                             </td>
                         </tr>
@@ -658,6 +680,7 @@ require __DIR__ . '/../../views/section_header.php';
                     <div class="list-group list-group-flush">
                         <?php foreach ($groupedIssues as $group): 
                             $info = resolveIssueEngineAndLens($group, $page);
+                            $rowImpact = $repo->calculatePageIssueImpact((int)$page['id'], (string)$group['code']);
                         ?>
                             <div class="list-group-item p-3">
                                 <div class="mb-2">
@@ -708,7 +731,12 @@ require __DIR__ . '/../../views/section_header.php';
                                     ?>
                                 </div>
 
-                                <div class="text-muted small pt-2 border-top text-end">
+                                <div class="text-muted small pt-2 border-top d-flex justify-content-between align-items-center">
+                                    <?php if ($rowImpact > 0): ?>
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle">+<?= $rowImpact ?> pts lift</span>
+                                    <?php else: ?>
+                                        <span></span>
+                                    <?php endif; ?>
                                     <span class="badge bg-danger rounded-pill px-2 py-1" style="font-size: 0.8rem;"><?= number_format($group['count']) ?> instances</span>
                                 </div>
                             </div>

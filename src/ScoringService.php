@@ -292,6 +292,112 @@ class ScoringService {
     }
 
     /**
+     * Calculate the point impact (score gain) of resolving a specific issue / set of occurrences.
+     * 
+     * @param array $snapshot Current snapshot with issue_breakdown and unique_breakdown.
+     * @param array $tagsToRemove Key-value array of [tag => count_to_remove].
+     * @param array $uniqueTagsToRemove Key-value array of [tag => unique_count_to_remove].
+     * @param string $targetVersion
+     * @param string $targetLevel
+     * @param string|null $engine
+     * @return float Score delta (e.g. +4.2).
+     */
+    public function calculateIssueImpact(
+        array $snapshot, 
+        array $tagsToRemove, 
+        array $uniqueTagsToRemove = [], 
+        string $targetVersion = '2.2', 
+        string $targetLevel = 'AA', 
+        ?string $engine = null
+    ): float {
+        $current = $this->calculateScore($snapshot, $targetVersion, $targetLevel, $engine);
+        $currentScore = $current['score'];
+
+        $bd = json_decode($snapshot['issue_breakdown'] ?? '{}', true);
+        if (!is_array($bd)) $bd = [];
+        $uniqueBd = isset($snapshot['unique_breakdown']) ? json_decode($snapshot['unique_breakdown'], true) : $bd;
+        if (!is_array($uniqueBd)) $uniqueBd = $bd;
+
+        // Create hypothetical snapshot with removed tags
+        $hypotheticalBd = $bd;
+        foreach ($tagsToRemove as $tag => $count) {
+            if (isset($hypotheticalBd[$tag])) {
+                $hypotheticalBd[$tag] = max(0, $hypotheticalBd[$tag] - (int)$count);
+            }
+        }
+
+        $hypotheticalUniqueBd = $uniqueBd;
+        foreach ($uniqueTagsToRemove as $tag => $uCount) {
+            if (isset($hypotheticalUniqueBd[$tag])) {
+                $hypotheticalUniqueBd[$tag] = max(0, $hypotheticalUniqueBd[$tag] - (int)$uCount);
+            }
+        }
+
+        $hypoSnapshot = $snapshot;
+        $hypoSnapshot['issue_breakdown'] = json_encode($hypotheticalBd);
+        $hypoSnapshot['unique_breakdown'] = json_encode($hypotheticalUniqueBd);
+
+        $hypoResult = $this->calculateScore($hypoSnapshot, $targetVersion, $targetLevel, $engine);
+        $hypoScore = $hypoResult['score'];
+
+        return round(max(0, $hypoScore - $currentScore), 1);
+    }
+
+    /**
+     * Calculate points saved/protected by active remediations.
+     * 
+     * @param array $activeSnapshot Snapshot containing current active issues.
+     * @param array $remediatedTags Breakdown of remediated issues [tag => count].
+     * @param array $remediatedUniqueTags Breakdown of remediated unique issues [tag => unique_count].
+     * @param string $targetVersion
+     * @param string $targetLevel
+     * @param string|null $engine
+     * @return array ['current_score' => int, 'baseline_score' => int, 'points_saved' => float]
+     */
+    public function calculateRemediationLift(
+        array $activeSnapshot,
+        array $remediatedTags,
+        array $remediatedUniqueTags = [],
+        string $targetVersion = '2.2',
+        string $targetLevel = 'AA',
+        ?string $engine = null
+    ): array {
+        $current = $this->calculateScore($activeSnapshot, $targetVersion, $targetLevel, $engine);
+        $currentScore = $current['score'];
+
+        $bd = json_decode($activeSnapshot['issue_breakdown'] ?? '{}', true);
+        if (!is_array($bd)) $bd = [];
+        $uniqueBd = isset($activeSnapshot['unique_breakdown']) ? json_decode($activeSnapshot['unique_breakdown'], true) : $bd;
+        if (!is_array($uniqueBd)) $uniqueBd = $bd;
+
+        // Baseline includes both active and remediated issues
+        $baselineBd = $bd;
+        foreach ($remediatedTags as $tag => $count) {
+            $baselineBd[$tag] = ($baselineBd[$tag] ?? 0) + (int)$count;
+        }
+
+        $baselineUniqueBd = $uniqueBd;
+        foreach ($remediatedUniqueTags as $tag => $uCount) {
+            $baselineUniqueBd[$tag] = ($baselineUniqueBd[$tag] ?? 0) + (int)$uCount;
+        }
+
+        $baselineSnapshot = $activeSnapshot;
+        $baselineSnapshot['issue_breakdown'] = json_encode($baselineBd);
+        $baselineSnapshot['unique_breakdown'] = json_encode($baselineUniqueBd);
+
+        $baselineResult = $this->calculateScore($baselineSnapshot, $targetVersion, $targetLevel, $engine);
+        $baselineScore = $baselineResult['score'];
+
+        $pointsSaved = round(max(0, $currentScore - $baselineScore), 1);
+
+        return [
+            'current_score' => $currentScore,
+            'baseline_score' => $baselineScore,
+            'points_saved' => $pointsSaved
+        ];
+    }
+
+    /**
      * Classify a WCAG tag as IN_SCOPE or BEYOND based on target version and level.
      * 
      * @param string $tag The violation tag (e.g. 'wcag21aa').

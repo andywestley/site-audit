@@ -93,4 +93,59 @@ class ScoringServiceTest extends TestCase {
         // densityScore = 100 / (1 + (0.36 / 5)) = 100 / 1.072 = 93.28
         $this->assertEquals(93, $result['breakdown']['compliance']);
     }
+
+    public function testCalculateIssueImpact() {
+        $snapshot = [
+            'total_pages' => 1,
+            'issue_breakdown' => json_encode([
+                'wcag22aa' => 4,
+                'wcag22a' => 2
+            ]),
+            'unique_breakdown' => json_encode([
+                'wcag22aa' => 1,
+                'wcag22a' => 1
+            ])
+        ];
+
+        // Current score has penalties for both wcag22aa and wcag22a
+        $current = $this->service->calculateScore($snapshot, '2.2', 'AA');
+        
+        // Calculate impact of fixing wcag22aa (all 4 instances, 1 unique type)
+        $impact = $this->service->calculateIssueImpact($snapshot, ['wcag22aa' => 4], ['wcag22aa' => 1], '2.2', 'AA');
+
+        $this->assertGreaterThan(0, $impact);
+        
+        // Simulating the fix manually should yield the same score delta
+        $fixedSnapshot = $snapshot;
+        $fixedSnapshot['issue_breakdown'] = json_encode(['wcag22a' => 2]);
+        $fixedSnapshot['unique_breakdown'] = json_encode(['wcag22a' => 1]);
+        $fixedResult = $this->service->calculateScore($fixedSnapshot, '2.2', 'AA');
+
+        $expectedDelta = round($fixedResult['score'] - $current['score'], 1);
+        $this->assertEquals($expectedDelta, $impact);
+    }
+
+    public function testCalculateRemediationLift() {
+        $activeSnapshot = [
+            'total_pages' => 1,
+            'issue_breakdown' => json_encode([
+                'wcag22a' => 2
+            ]),
+            'unique_breakdown' => json_encode([
+                'wcag22a' => 1
+            ])
+        ];
+
+        $remediatedTags = ['wcag22aa' => 5];
+        $remediatedUniqueTags = ['wcag22aa' => 1];
+
+        $lift = $this->service->calculateRemediationLift($activeSnapshot, $remediatedTags, $remediatedUniqueTags, '2.2', 'AA');
+
+        $this->assertArrayHasKey('current_score', $lift);
+        $this->assertArrayHasKey('baseline_score', $lift);
+        $this->assertArrayHasKey('points_saved', $lift);
+
+        $this->assertGreaterThan($lift['baseline_score'], $lift['current_score']);
+        $this->assertEquals(round($lift['current_score'] - $lift['baseline_score'], 1), $lift['points_saved']);
+    }
 }

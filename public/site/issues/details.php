@@ -194,7 +194,26 @@ require __DIR__ . '/../../views/section_header.php';
         <div class="card-body d-flex justify-content-between align-items-center">
             <div>
                 <h6 class="mb-0 fw-bold">Remediation Status</h6>
-                <p class="text-muted small mb-0">Is this issue a false positive or part of a shared template?</p>
+                <p class="text-muted small mb-0">Is this issue a false positive or part of a shared template? Remediating will discount it from active scoring.</p>
+                <?php
+                $totalGains = 0;
+                $affectedCount = 0;
+                foreach ($pages as $p) {
+                    $gain = $violationRepo->calculatePageIssueImpact((int)$p['id'], $code);
+                    if ($gain > 0) {
+                        $totalGains += $gain;
+                        $affectedCount++;
+                    }
+                }
+                $avgGain = $affectedCount > 0 ? round($totalGains / $affectedCount, 1) : 0;
+                ?>
+                <?php if ($avgGain > 0): ?>
+                    <div class="mt-1">
+                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                            <i class="bi bi-arrow-up-circle me-1"></i>Avg +<?= $avgGain ?> pts score lift per page
+                        </span>
+                    </div>
+                <?php endif; ?>
             </div>
             <div>
                 <button type="button" class="btn btn-outline-primary" 

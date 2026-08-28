@@ -163,13 +163,27 @@ $references = $remData['references'] ?? [];
         </div>
     </div>
 
-    <!-- 4. ISSUE CODE -->
+    <!-- 4. ISSUE CODE & PAGE IMPACT -->
     <div class="col-md-3">
         <div class="card h-100 shadow-sm border-0">
             <div class="card-body text-center d-flex flex-column justify-content-center">
                 <h2 class="card-title text-muted text-uppercase small">Issue Code</h2>
                 <div class="fs-5 fw-bold text-dark my-2 font-monospace text-truncate px-2" title="<?= htmlspecialchars($code) ?>"><?= htmlspecialchars($code) ?></div>
-                <small class="text-muted">Engine Identifier</small>
+                <?php
+                    $pageTotalIssueImpact = 0;
+                    if (!empty($page['id'])) {
+                        $pageTotalIssueImpact = $repo->calculatePageIssueImpact((int)$page['id'], (string)$code);
+                    }
+                ?>
+                <?php if ($pageTotalIssueImpact > 0): ?>
+                    <div>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size: 0.75rem;">
+                            <i class="bi bi-arrow-up-circle me-1"></i>+<?= $pageTotalIssueImpact ?> pts Page Lift
+                        </span>
+                    </div>
+                <?php else: ?>
+                    <small class="text-muted">Engine Identifier</small>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -228,6 +242,12 @@ $references = $remData['references'] ?? [];
                     }
                     ?>
                     <?php if (($view ?? '') !== 'values' || ($issue['type'] ?? '') === 'recommendation'): ?>
+                    <?php
+                    $instanceImpact = 0;
+                    if (!empty($page['id']) && !empty($issue['id'])) {
+                        $instanceImpact = $repo->calculatePageIssueImpact((int)$page['id'], (string)$code, (int)$issue['id']);
+                    }
+                    ?>
                     <button type="button" class="btn btn-sm btn-link text-decoration-none ms-2" 
                             data-remediate-btn="1"
                             data-site-id="<?= htmlspecialchars((string)($page['site_id'] ?? '')) ?>"
@@ -237,8 +257,12 @@ $references = $remData['references'] ?? [];
                             data-url="<?= htmlspecialchars((string)($page['url'] ?? '')) ?>"
                             data-scope="instance"
                             data-index="<?= (int)$index ?>"
+                            data-impact="<?= $instanceImpact ?>"
                             data-selector="<?= htmlspecialchars((string)($issue['selector'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                         <i class="bi bi-shield-check"></i> Remediate
+                        <?php if ($instanceImpact > 0): ?>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle ms-1" style="font-size: 0.75em;">+<?= $instanceImpact ?> pts</span>
+                        <?php endif; ?>
                     </button>
                     <?php endif; ?>
                     <?php

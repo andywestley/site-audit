@@ -1071,4 +1071,86 @@ class ViolationRepository {
 
         return $counts;
     }
+
+    /**
+     * Calculate score for a single page with optional exclusions for simulation.
+     */
+    public function calculatePageScore(int $pageId, ?string $excludeCode = null, ?int $excludeIssueId = null, bool $includeRemediated = false): array {
+        $statusClause = $includeRemediated ? "" : "AND status IN ('active', 'needs_review')";
+        $sql = "SELECT id, code, wcag_criteria FROM issues WHERE page_id = ? $statusClause AND code NOT LIKE 'METRIC_%'";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([$pageId]);
+        $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $tagCounts = [];
+        $uniqueTagCounts = [];
+        $seenCodesPerTag = [];
+
+        foreach ($issues as $issue) {
+            if ($excludeIssueId !== null && (int)$issue['id'] === $excludeIssueId) {
+                continue;
+            }
+            if ($excludeCode !== null && $issue['code'] === $excludeCode && $excludeIssueId === null) {
+                continue;
+            }
+
+            $criteria = $issue['wcag_criteria'];
+            if ($issue['code'] === 'focus-occlusion' && empty($criteria)) {
+                $criteria = 'wcag2411,wcag2aa';
+            }
+
+            foreach (explode(',', $criteria ?? '') as $t) {
+                $t = trim($t);
+                if ($t) {
+                    $tagCounts[$t] = ($tagCounts[$t] ?? 0) + 1;
+                    if (!isset($seenCodesPerTag[$t][$issue['code']])) {
+                        $seenCodesPerTag[$t][$issue['code']] = true;
+                        $uniqueTagCounts[$t] = ($uniqueTagCounts[$t] ?? 0) + 1;
+                    }
+                }
+            }
+        }
+
+        return $this->scoringService->calculateScore([
+            'total_pages' => 1,
+            'issue_breakdown' => json_encode($tagCounts),
+            'unique_breakdown' => json_encode($uniqueTagCounts),
+            'site_wide_issues' => 0
+        ]);
+    }
+
+    /**
+     * Calculate the point impact (gain) of resolving an issue or specific instance on a page.
+     */
+    public function calculatePageIssueImpact(int $pageId, string $code, ?int $issueId = null): float {
+        $current = $this->calculatePageScore($pageId);
+        $simulated = $this->calculatePageScore($pageId, $code, $issueId);
+        return round(max(0, $simulated['score'] - $current['score']), 1);
+    }
+
+    /**
+     * Calculate page-level remediation lift and potential gains.
+     */
+    public function calculatePageRemediationMetrics(int $pageId): array {
+        $current = $this->calculatePageScore($pageId, null, null, false);
+        $baseline = $this->calculatePageScore($pageId, null, null, true);
+
+        $currentScore = $current['score'];
+        $baselineScore = $baseline['score'];
+        $pointsSaved = round(max(0, $currentScore - $baselineScore), 1);
+        $pointsToGain = max(0, 100 - $currentScore);
+
+        $stmtRem = $this->pdo->prepare("SELECT COUNT(*) FROM issues WHERE page_id = ? AND status NOT IN ('active', 'needs_review') AND code NOT LIKE 'METRIC_%'");
+        $stmtRem->execute([$pageId]);
+        $remediatedCount = (int)$stmtRem->fetchColumn();
+
+        return [
+            'current_score' => $currentScore,
+            'baseline_score' => $baselineScore,
+            'points_saved' => $pointsSaved,
+            'points_to_gain' => $pointsToGain,
+            'potential_score' => 100,
+            'remediated_count' => $remediatedCount
+        ];
+    }
 }
