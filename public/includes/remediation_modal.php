@@ -335,6 +335,28 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // Global event delegation for remediation buttons
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('[data-remediate-btn]');
+        if (btn) {
+            e.preventDefault();
+            const d = btn.dataset;
+            if (typeof window.Logger !== 'undefined') {
+                window.Logger.info('Opening remediation modal', { hash: d.hash, code: d.code });
+            }
+            openRemediationModal(
+                d.siteId || '',
+                d.pageId || null,
+                d.code || '',
+                d.hash || '',
+                d.url || '',
+                d.scope || 'instance',
+                (d.index !== undefined && d.index !== '') ? parseInt(d.index, 10) : null,
+                d.selector || null
+            );
+        }
+    });
+
     // Expose the update function globally so it can be called on modal open
     window.updateRemediationPreview = updateRemediationPreview;
 });

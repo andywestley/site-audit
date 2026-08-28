@@ -229,8 +229,15 @@ $references = $remData['references'] ?? [];
                     ?>
                     <?php if (($view ?? '') !== 'values' || ($issue['type'] ?? '') === 'recommendation'): ?>
                     <button type="button" class="btn btn-sm btn-link text-decoration-none ms-2" 
-                            data-hash="<?= htmlspecialchars($mHash) ?>"
-                            onclick="if (typeof window.Logger !== 'undefined') window.Logger.info('Remediating instance with hash', { hash: this.dataset.hash }); openRemediationModal('<?= $page['site_id'] ?>', '<?= $page['id'] ?>', '<?= addslashes($code) ?>', '<?= addslashes($mHash) ?>', '<?= addslashes($page['url']) ?>', 'instance', '<?= $index ?>', '<?= addslashes($issue['selector'] ?? '') ?>')">
+                            data-remediate-btn="1"
+                            data-site-id="<?= htmlspecialchars((string)($page['site_id'] ?? '')) ?>"
+                            data-page-id="<?= htmlspecialchars((string)($page['id'] ?? '')) ?>"
+                            data-code="<?= htmlspecialchars((string)$code) ?>"
+                            data-hash="<?= htmlspecialchars((string)$mHash) ?>"
+                            data-url="<?= htmlspecialchars((string)($page['url'] ?? '')) ?>"
+                            data-scope="instance"
+                            data-index="<?= (int)$index ?>"
+                            data-selector="<?= htmlspecialchars((string)($issue['selector'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
                         <i class="bi bi-shield-check"></i> Remediate
                     </button>
                     <?php endif; ?>

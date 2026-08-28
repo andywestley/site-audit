@@ -198,7 +198,12 @@ require __DIR__ . '/../../views/section_header.php';
             </div>
             <div>
                 <button type="button" class="btn btn-outline-primary" 
-                        onclick="if (typeof window.Logger !== 'undefined') window.Logger.info('Site-wide remediation for code', { code: '<?= addslashes($code) ?>' }); openRemediationModal('<?= $site['id'] ?>', null, '<?= addslashes($code) ?>', '<?= addslashes($meta['match_hash'] ?? '') ?>', '', 'site')">
+                        data-remediate-btn="1"
+                        data-site-id="<?= htmlspecialchars((string)$site['id']) ?>"
+                        data-code="<?= htmlspecialchars((string)$code) ?>"
+                        data-hash="<?= htmlspecialchars((string)($meta['match_hash'] ?? '')) ?>"
+                        data-url=""
+                        data-scope="site">
                     <i class="bi bi-shield-check me-1"></i> Remediate Site-wide
                 </button>
             </div>
