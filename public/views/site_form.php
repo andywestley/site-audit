@@ -474,32 +474,74 @@
                                             <div class="mb-3">
                                                  <label class="form-label fw-bold">Allowed Terms (Allowlist)</label>
                                                  <div class="input-group mb-2">
-                                                     <input type="text" id="whitelist_input" class="form-control" placeholder="Type a word or phrase (e.g. Christian, church, St. Luke's)...">
+                                                     <input type="text" id="whitelist_input" class="form-control" placeholder="Type a word or phrase (e.g. poster, stock, Christian)...">
+                                                     <select id="whitelist_scope_select" class="form-select" style="max-width: 230px;">
+                                                         <option value="all">All Rules (Global)</option>
+                                                         <option value="overuse">Word Overuse</option>
+                                                         <option value="equality">Inclusive Language</option>
+                                                         <option value="profane">Profanities</option>
+                                                         <option value="simplify">Plain Language / Jargon</option>
+                                                         <option value="cliches">Clichés</option>
+                                                         <option value="intensify">Filler Words</option>
+                                                     </select>
                                                      <button type="button" class="btn btn-primary px-3" id="btn_add_whitelist">
                                                          <i class="bi bi-plus-lg me-1"></i> Add Term
                                                      </button>
                                                  </div>
                                                  <?php
                                                  $rawWhitelist = $site['content_whitelist'] ?? '';
-                                                 $initialTerms = [];
+                                                 $initialMatrix = [];
                                                  if (!empty($rawWhitelist)) {
-                                                     $initialTerms = array_filter(array_map('trim', preg_split('/[,\r\n]+/', $rawWhitelist)));
+                                                     $decoded = json_decode($rawWhitelist, true);
+                                                     if (is_array($decoded)) {
+                                                         foreach ($decoded as $item) {
+                                                             if (is_string($item) && trim($item) !== '') {
+                                                                 $initialMatrix[] = ['word' => trim($item), 'scopes' => ['all']];
+                                                             } elseif (is_array($item) && !empty($item['word'])) {
+                                                                 $initialMatrix[] = [
+                                                                     'word' => trim($item['word']),
+                                                                     'scopes' => !empty($item['scopes']) && is_array($item['scopes']) ? $item['scopes'] : ['all']
+                                                                 ];
+                                                             }
+                                                         }
+                                                     } else {
+                                                         $words = array_filter(array_map('trim', preg_split('/[,\r\n]+/', $rawWhitelist)));
+                                                         foreach ($words as $w) {
+                                                             $initialMatrix[] = ['word' => $w, 'scopes' => ['all']];
+                                                         }
+                                                     }
                                                  }
                                                  ?>
                                                  <div id="whitelist_tags_container" class="d-flex flex-wrap gap-2 p-3 bg-light rounded border align-items-center" style="min-height: 58px;">
-                                                     <?php if (empty($initialTerms)): ?>
-                                                         <div class="text-muted small fst-italic"><i class="bi bi-info-circle me-1"></i>No custom allowed terms configured. Type a word above and click "Add Term".</div>
+                                                     <?php if (empty($initialMatrix)): ?>
+                                                         <div class="text-muted small fst-italic"><i class="bi bi-info-circle me-1"></i>No custom allowed terms configured. Type a word above, pick a rule scope, and click "Add Term".</div>
                                                      <?php else: ?>
-                                                         <?php foreach (array_values($initialTerms) as $idx => $term): ?>
+                                                         <?php foreach (array_values($initialMatrix) as $idx => $entry): 
+                                                             $w = $entry['word'];
+                                                             $scopes = $entry['scopes'] ?? ['all'];
+                                                         ?>
                                                              <span class="badge bg-white text-dark border shadow-sm px-3 py-2 d-inline-flex align-items-center gap-2 fs-6">
-                                                                 <span class="font-monospace"><?= htmlspecialchars($term) ?></span>
-                                                                 <button type="button" class="btn-close js-remove-whitelist" data-index="<?= $idx ?>" aria-label="Remove '<?= htmlspecialchars($term) ?>'" style="font-size: 0.65rem;"></button>
+                                                                 <span class="font-monospace fw-bold"><?= htmlspecialchars($w) ?></span>
+                                                                 <span class="d-inline-flex gap-1">
+                                                                     <?php foreach ($scopes as $sc): 
+                                                                         $badgeClass = 'bg-secondary-subtle text-secondary border border-secondary-subtle';
+                                                                         $scLabel = ucfirst($sc);
+                                                                         if ($sc === 'all') { $badgeClass = 'bg-primary-subtle text-primary border border-primary-subtle'; $scLabel = 'Global'; }
+                                                                         elseif ($sc === 'overuse') { $badgeClass = 'bg-info-subtle text-info-emphasis border border-info-subtle'; $scLabel = 'Overuse'; }
+                                                                         elseif ($sc === 'equality') { $badgeClass = 'bg-warning-subtle text-warning-emphasis border border-warning-subtle'; $scLabel = 'Inclusive'; }
+                                                                         elseif ($sc === 'profane') { $badgeClass = 'bg-danger-subtle text-danger-emphasis border border-danger-subtle'; $scLabel = 'Profanity'; }
+                                                                         elseif ($sc === 'simplify') { $badgeClass = 'bg-success-subtle text-success-emphasis border border-success-subtle'; $scLabel = 'Jargon'; }
+                                                                     ?>
+                                                                         <span class="badge <?= $badgeClass ?> fw-normal" style="font-size: 0.7rem;"><?= htmlspecialchars($scLabel) ?></span>
+                                                                     <?php endforeach; ?>
+                                                                 </span>
+                                                                 <button type="button" class="btn-close js-remove-whitelist" data-index="<?= $idx ?>" aria-label="Remove '<?= htmlspecialchars($w) ?>'" style="font-size: 0.65rem;"></button>
                                                              </span>
                                                          <?php endforeach; ?>
                                                      <?php endif; ?>
                                                  </div>
                                                  <input type="hidden" name="content_whitelist" id="content_whitelist_hidden" value="<?= htmlspecialchars($site['content_whitelist'] ?? '') ?>">
-                                                 <div class="form-text text-muted">Words and phrases configured here will be completely excluded from profanity, equality, and insensitive language checks across the entire site.</div>
+                                                 <div class="form-text text-muted">Words and phrases configured here can be approved globally or scoped to specific rules (e.g. Word Overuse, Inclusive Language, or Plain Language).</div>
                                              </div>
                                             <div class="mb-3">
                                                 <label class="form-label fw-bold">Rule Prioritization & Toggles</label>

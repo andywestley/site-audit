@@ -113,9 +113,11 @@ function allowWord(btn) {
     if (!btn) return;
     const siteId = btn.dataset.siteId;
     const word = btn.dataset.word;
+    const scope = btn.dataset.scope || 'all';
     if (!siteId || !word) return;
 
-    if (!confirm(`Add "${word}" to this site's allowed terms?\n\nAll existing violations matching this term will be automatically removed across the entire site.`)) {
+    const scopeLabel = scope === 'all' ? 'site-wide' : `for ${scope}`;
+    if (!confirm(`Add "${word}" to this site's allowed terms (${scopeLabel})?\n\nMatching violations will be automatically removed across the entire site.`)) {
         return;
     }
 
@@ -126,6 +128,7 @@ function allowWord(btn) {
     const params = new URLSearchParams();
     params.append('site_id', siteId);
     params.append('word', word);
+    params.append('scope', scope);
 
     fetch('/api/allowlist_word.php', {
         method: 'POST',

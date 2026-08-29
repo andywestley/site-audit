@@ -637,41 +637,82 @@ const freqSelect = document.getElementById('freqSelect');
 
     const whitelistHidden = document.getElementById('content_whitelist_hidden');
     const whitelistInput = document.getElementById('whitelist_input');
+    const whitelistScopeSelect = document.getElementById('whitelist_scope_select');
     const btnAddWhitelist = document.getElementById('btn_add_whitelist');
     const whitelistContainer = document.getElementById('whitelist_tags_container');
 
     let whitelistTerms = [];
     if (whitelistHidden && whitelistHidden.value) {
-        whitelistTerms = whitelistHidden.value
-            .split(/[,\r\n]+/)
-            .map(w => w.trim())
-            .filter(w => w.length > 0);
-        // De-duplicate case-insensitively
-        const seen = new Set();
-        whitelistTerms = whitelistTerms.filter(w => {
-            const lower = w.toLowerCase();
-            if (seen.has(lower)) return false;
-            seen.add(lower);
-            return true;
+        const raw = whitelistHidden.value.trim();
+        if (raw.startsWith('[') || raw.startsWith('{')) {
+            try {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    whitelistTerms = parsed.map(item => {
+                        if (typeof item === 'string') return { word: item.trim(), scopes: ['all'] };
+                        return { word: (item.word || '').trim(), scopes: Array.isArray(item.scopes) ? item.scopes : ['all'] };
+                    }).filter(t => t.word.length > 0);
+                }
+            } catch (e) {
+                whitelistTerms = [];
+            }
+        }
+        if (whitelistTerms.length === 0 && raw) {
+            whitelistTerms = raw
+                .split(/[,\r\n]+/)
+                .map(w => ({ word: w.trim(), scopes: ['all'] }))
+                .filter(t => t.word.length > 0);
+        }
+
+        // De-duplicate case-insensitively while merging scopes
+        const map = new Map();
+        whitelistTerms.forEach(t => {
+            const lower = t.word.toLowerCase();
+            if (!map.has(lower)) {
+                map.set(lower, { word: t.word, scopes: [...t.scopes] });
+            } else {
+                const existing = map.get(lower);
+                t.scopes.forEach(sc => {
+                    if (!existing.scopes.includes(sc)) existing.scopes.push(sc);
+                });
+            }
         });
+        whitelistTerms = Array.from(map.values());
     }
+
+    const scopeLabels = {
+        'all': { label: 'Global', class: 'bg-primary-subtle text-primary border border-primary-subtle' },
+        'overuse': { label: 'Overuse', class: 'bg-info-subtle text-info-emphasis border border-info-subtle' },
+        'equality': { label: 'Inclusive', class: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' },
+        'profane': { label: 'Profanity', class: 'bg-danger-subtle text-danger-emphasis border border-danger-subtle' },
+        'simplify': { label: 'Jargon', class: 'bg-success-subtle text-success-emphasis border border-success-subtle' },
+        'cliches': { label: 'Clichés', class: 'bg-secondary-subtle text-secondary border border-secondary-subtle' },
+        'intensify': { label: 'Filler', class: 'bg-dark-subtle text-dark border border-dark-subtle' }
+    };
 
     function renderWhitelistTags() {
         if (!whitelistContainer) return;
         whitelistContainer.innerHTML = '';
 
         if (whitelistTerms.length === 0) {
-            whitelistContainer.innerHTML = '<div class="text-muted small fst-italic"><i class="bi bi-info-circle me-1"></i>No custom allowed terms configured. Type a word above and click "Add Term".</div>';
+            whitelistContainer.innerHTML = '<div class="text-muted small fst-italic"><i class="bi bi-info-circle me-1"></i>No custom allowed terms configured. Type a word above, pick a rule scope, and click "Add Term".</div>';
             syncWhitelistHidden();
             return;
         }
 
-        whitelistTerms.forEach((term, index) => {
+        whitelistTerms.forEach((entry, index) => {
             const tag = document.createElement('span');
             tag.className = 'badge bg-white text-dark border shadow-sm px-3 py-2 d-inline-flex align-items-center gap-2 fs-6';
+            
+            const scopesHtml = (entry.scopes || ['all']).map(sc => {
+                const conf = scopeLabels[sc] || { label: sc, class: 'bg-light text-dark border' };
+                return `<span class="badge ${conf.class} fw-normal" style="font-size: 0.7rem;">${escapeHtml(conf.label)}</span>`;
+            }).join(' ');
+
             tag.innerHTML = `
-                <span class="font-monospace">${escapeHtml(term)}</span>
-                <button type="button" class="btn-close js-remove-whitelist" data-index="${index}" aria-label="Remove '${escapeHtml(term)}'" style="font-size: 0.65rem;"></button>
+                <span class="font-monospace fw-bold">${escapeHtml(entry.word)}</span>
+                <span class="d-inline-flex gap-1">${scopesHtml}</span>
+                <button type="button" class="btn-close js-remove-whitelist" data-index="${index}" aria-label="Remove '${escapeHtml(entry.word)}'" style="font-size: 0.65rem;"></button>
             `;
             whitelistContainer.appendChild(tag);
         });
@@ -692,13 +733,23 @@ const freqSelect = document.getElementById('freqSelect');
         if (!whitelistInput) return;
         const val = whitelistInput.value.trim();
         if (!val) return;
+        const chosenScope = (whitelistScopeSelect && whitelistScopeSelect.value) ? whitelistScopeSelect.value : 'all';
 
         // Support comma or newline separated pasting
         const parts = val.split(/[,\r\n]+/).map(p => p.trim()).filter(p => p.length > 0);
         parts.forEach(term => {
-            const exists = whitelistTerms.some(t => t.toLowerCase() === term.toLowerCase());
-            if (!exists) {
-                whitelistTerms.push(term);
+            const existing = whitelistTerms.find(t => t.word.toLowerCase() === term.toLowerCase());
+            if (existing) {
+                if (chosenScope === 'all') {
+                    existing.scopes = ['all'];
+                } else if (!existing.scopes.includes('all') && !existing.scopes.includes(chosenScope)) {
+                    existing.scopes.push(chosenScope);
+                }
+            } else {
+                whitelistTerms.push({
+                    word: term,
+                    scopes: [chosenScope]
+                });
             }
         });
 
@@ -709,7 +760,7 @@ const freqSelect = document.getElementById('freqSelect');
 
     function syncWhitelistHidden() {
         if (whitelistHidden) {
-            whitelistHidden.value = whitelistTerms.join(', ');
+            whitelistHidden.value = JSON.stringify(whitelistTerms);
         }
     }
 

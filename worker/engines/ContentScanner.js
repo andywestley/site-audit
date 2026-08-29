@@ -217,21 +217,50 @@ class ContentScanner {
             }
 
             // 4. Retext NLP Analysis (Jargon, Complexity, Insensitive Language, Sentiment, Keywords, Overuse)
-            const rawWhitelist = options.contentWhitelist || '';
-            const customIgnore = rawWhitelist
-                .split(/[,\r\n]+/)
-                .map(w => w.trim().toLowerCase())
-                .filter(w => w.length > 0);
-            const defaultIgnore = ['christian', 'church'];
-            const fullIgnoreList = Array.from(new Set([...defaultIgnore, ...customIgnore]));
+            let allowedMatrix = [];
+            const rawWhitelist = (options.contentWhitelist || '').trim();
+            if (rawWhitelist.startsWith('[') || rawWhitelist.startsWith('{')) {
+                try {
+                    const parsed = JSON.parse(rawWhitelist);
+                    if (Array.isArray(parsed)) {
+                        allowedMatrix = parsed.map(item => {
+                            if (typeof item === 'string') return { word: item.trim().toLowerCase(), scopes: ['all'] };
+                            return { word: (item.word || '').trim().toLowerCase(), scopes: Array.isArray(item.scopes) ? item.scopes : ['all'] };
+                        }).filter(t => t.word.length > 0);
+                    }
+                } catch (e) {
+                    allowedMatrix = [];
+                }
+            }
+            if (allowedMatrix.length === 0 && rawWhitelist) {
+                allowedMatrix = rawWhitelist
+                    .split(/[,\r\n]+/)
+                    .map(w => ({ word: w.trim().toLowerCase(), scopes: ['all'] }))
+                    .filter(t => t.word.length > 0);
+            }
+
+            const getIgnoreList = (scopeName) => {
+                return allowedMatrix
+                    .filter(t => t.scopes.includes('all') || t.scopes.includes(scopeName))
+                    .map(t => t.word);
+            };
+
+            const defaultEqualityIgnore = ['christian', 'church', 'he', 'she', 'his', 'her', 'him', 'hers', 'himself', 'herself'];
+            const equalityIgnore = Array.from(new Set([...defaultEqualityIgnore, ...getIgnoreList('equality')]));
+            const profanityIgnore = getIgnoreList('profane');
+            const overuseIgnore = Array.from(new Set([...Array.from(stopWords), ...getIgnoreList('overuse')]));
+            const simplifyIgnore = getIgnoreList('simplify');
+            const clichesIgnore = getIgnoreList('cliches');
+            const intensifyIgnore = getIgnoreList('intensify');
+            const universalIgnore = getIgnoreList('all');
 
             const processor = retext()
                 .use(retextEnglish)
                 .use(retextReadability)
                 .use(retextSimplify)
                 .use(retextPassive)
-                .use(retextEquality, { ignore: fullIgnoreList })
-                .use(retextProfanities, { ignore: fullIgnoreList })
+                .use(retextEquality, { ignore: equalityIgnore })
+                .use(retextProfanities, { ignore: profanityIgnore })
                 .use(retextPos)
                 .use(retextKeywords)
                 .use(retextIntensify)
@@ -239,6 +268,7 @@ class ContentScanner {
                     const rawText = file.toString();
                     const matches = clichesMatcher(rawText);
                     matches.forEach(match => {
+                        if (clichesIgnore.includes(match.match.toLowerCase())) return;
                         const message = file.message('Avoid clichés like “' + match.match + '”.', {
                             start: { offset: match.index },
                             end: { offset: match.index + match.match.length }
@@ -253,7 +283,7 @@ class ContentScanner {
                     // Shim for older plugins like retext-overuse that use file.warn instead of file.message
                     if (typeof file.warn !== 'function') file.warn = file.message.bind(file);
                 })
-                .use(retextOveruse)
+                .use(retextOveruse, { ignore: overuseIgnore, limit: 6 })
                 .use(() => (tree, file) => {
                     file.data.sentences = [];
                     visit(tree, 'SentenceNode', (node) => {
@@ -459,10 +489,18 @@ class ContentScanner {
                     message = 'Avoid clichés to improve clarity';
                 }
 
-                // Discard issue if flagged term matches whitelist or default ignore list
+                // Discard issue if flagged term matches scoped ignore list or default ignore list
                 const flaggedTerm = (msg.actual || '').toLowerCase().trim();
-                if (flaggedTerm && fullIgnoreList.some(w => flaggedTerm === w || flaggedTerm === w + 's' || (w.length > 3 && flaggedTerm.includes(w)))) {
-                    return;
+                if (flaggedTerm) {
+                    if (universalIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's' || (w.length > 3 && flaggedTerm.includes(w)))) {
+                        return;
+                    }
+                    if (code === 'coga-overuse' && overuseIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's')) return;
+                    if (code === 'coga-equality' && equalityIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's')) return;
+                    if (code === 'coga-profane' && profanityIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's')) return;
+                    if (code === 'coga-simplify' && simplifyIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's')) return;
+                    if (code === 'coga-cliches' && clichesIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's')) return;
+                    if (code === 'coga-intensify' && intensifyIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's')) return;
                 }
 
                 // Standard format: Snippet ||| Explanation ||| MetaJSON

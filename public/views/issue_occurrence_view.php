@@ -308,14 +308,24 @@ $references = $remData['references'] ?? [];
                             </li>
                             <?php endif; ?>
 
-                            <?php if ($flaggedWord && in_array($code, ['coga-profane', 'coga-equality', 'coga-simplify', 'coga-cliches', 'coga-overuse', 'coga-intensify'])): ?>
+                            <?php if ($flaggedWord && in_array($code, ['coga-profane', 'coga-equality', 'coga-simplify', 'coga-cliches', 'coga-overuse', 'coga-intensify'])): 
+                                $ruleScope = 'all';
+                                $scopeLabel = 'Site-wide';
+                                if ($code === 'coga-overuse') { $ruleScope = 'overuse'; $scopeLabel = 'Overuse'; }
+                                elseif ($code === 'coga-equality') { $ruleScope = 'equality'; $scopeLabel = 'Inclusive'; }
+                                elseif ($code === 'coga-profane') { $ruleScope = 'profane'; $scopeLabel = 'Profanity'; }
+                                elseif ($code === 'coga-simplify') { $ruleScope = 'simplify'; $scopeLabel = 'Plain Language'; }
+                                elseif ($code === 'coga-cliches') { $ruleScope = 'cliches'; $scopeLabel = 'Clichés'; }
+                                elseif ($code === 'coga-intensify') { $ruleScope = 'intensify'; $scopeLabel = 'Filler Words'; }
+                            ?>
                             <li>
                                 <button type="button" class="dropdown-item text-warning-emphasis"
                                         data-allowlist-btn="1"
                                         data-site-id="<?= htmlspecialchars((string)($page['site_id'] ?? '')) ?>"
                                         data-word="<?= htmlspecialchars($flaggedWord, ENT_QUOTES, 'UTF-8') ?>"
-                                        title="Add '<?= htmlspecialchars($flaggedWord) ?>' to allowed terms and remove all matching issues site-wide">
-                                    <i class="bi bi-patch-check text-warning me-2"></i> Allow "<?= htmlspecialchars($flaggedWord) ?>" Site-wide
+                                        data-scope="<?= htmlspecialchars($ruleScope) ?>"
+                                        title="Allow '<?= htmlspecialchars($flaggedWord) ?>' for <?= htmlspecialchars($scopeLabel) ?> and remove matching issues site-wide">
+                                    <i class="bi bi-patch-check text-warning me-2"></i> Allow "<?= htmlspecialchars($flaggedWord) ?>" (<?= $scopeLabel ?>)
                                 </button>
                             </li>
                             <?php endif; ?>
