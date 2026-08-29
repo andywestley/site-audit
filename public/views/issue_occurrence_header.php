@@ -35,8 +35,8 @@ $cmsEdit = !empty($page) ? getCmsEditInfo($page) : null;
                     </div>
                     <?php if ($cmsEdit): ?>
                         <div>
-                            <a href="<?= htmlspecialchars($cmsEdit['admin_url']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success shadow-sm">
-                                <i class="bi <?= htmlspecialchars($cmsEdit['icon']) ?> me-1"></i> <?= htmlspecialchars($cmsEdit['label']) ?> <i class="bi bi-box-arrow-up-right small ms-1" style="font-size: 0.75rem;"></i>
+                            <a href="<?= htmlspecialchars($cmsEdit['admin_url']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-light border text-dark fw-semibold shadow-sm">
+                                <i class="bi <?= htmlspecialchars($cmsEdit['icon']) ?> text-success me-1"></i> <?= htmlspecialchars($cmsEdit['label']) ?> <i class="bi bi-box-arrow-up-right small ms-1" style="font-size: 0.75rem;"></i>
                             </a>
                         </div>
                     <?php endif; ?>
