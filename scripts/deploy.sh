@@ -98,7 +98,15 @@ if [ -f "db/database.sqlite" ]; then
     chmod 664 db/database.sqlite
 fi
 
-# 5. Gracefully recycle Node.js background workers
+# 3. Execute pending database migrations
+echo "🗄️ Running database migrations..."
+if [ -f "scripts/migrate_cli.php" ]; then
+    php scripts/migrate_cli.php || {
+        echo "⚠️ Database migration warning: inspect output above."
+    }
+fi
+
+# 4. Gracefully recycle Node.js background workers
 # Since the workers run as recurrent cron tasks, we kill the existing running instances
 # so that the next cron execution starts them up with the newly deployed codebase.
 echo "🔄 Recycling active background worker processes..."
