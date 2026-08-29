@@ -1023,7 +1023,7 @@ class ViolationRepository {
 
     public function getPageSharedVsUniqueCounts(int $siteId, string $code): array {
         $stmt = $this->pdo->prepare("
-            SELECT i.id as issue_id, i.context, p.id as page_id
+            SELECT i.id as issue_id, i.context, i.match_hash, p.id as page_id
             FROM issues i
             JOIN pages p ON i.page_id = p.id
             WHERE p.site_id = ? 
@@ -1037,20 +1037,34 @@ class ViolationRepository {
         $issueSnippet = [];
         foreach ($rows as $row) {
             $parts = explode('|||', $row['context'] ?? '');
-            $snippet = trim($parts[0]);
-            $normalized = strtolower(preg_replace('/\s+/', ' ', $snippet));
             
-            $issueSnippet[$row['issue_id']] = $normalized;
-            if (!isset($snippetPages[$normalized])) {
-                $snippetPages[$normalized] = [];
+            // Prefer match_hash if available as it uniquely fingerprints code + selector + exact context
+            $signature = !empty($row['match_hash']) ? trim($row['match_hash']) : '';
+            
+            // If match_hash is missing, derive signature from metadata HTML or snippet
+            if (empty($signature)) {
+                $metaHtml = null;
+                if (!empty($parts[2])) {
+                    $meta = json_decode($parts[2], true);
+                    if (!empty($meta['html'])) {
+                        $metaHtml = trim($meta['html']);
+                    }
+                }
+                $rawSignature = $metaHtml ?: trim($parts[0] ?? '');
+                $signature = strtolower(preg_replace('/\s+/', ' ', $rawSignature));
             }
-            $snippetPages[$normalized][] = $row['page_id'];
+            
+            $issueSnippet[$row['issue_id']] = $signature;
+            if (!isset($snippetPages[$signature])) {
+                $snippetPages[$signature] = [];
+            }
+            $snippetPages[$signature][] = $row['page_id'];
         }
 
         $sharedSnippets = [];
-        foreach ($snippetPages as $normalized => $pIds) {
+        foreach ($snippetPages as $sig => $pIds) {
             if (count(array_unique($pIds)) >= 2) {
-                $sharedSnippets[$normalized] = true;
+                $sharedSnippets[$sig] = true;
             }
         }
 
@@ -1064,8 +1078,8 @@ class ViolationRepository {
                     'total' => 0
                 ];
             }
-            $normalized = $issueSnippet[$row['issue_id']];
-            if (isset($sharedSnippets[$normalized])) {
+            $sig = $issueSnippet[$row['issue_id']];
+            if (isset($sharedSnippets[$sig])) {
                 $counts[$pId]['template']++;
             } else {
                 $counts[$pId]['unique']++;

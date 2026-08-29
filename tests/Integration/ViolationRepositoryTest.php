@@ -185,4 +185,32 @@ class ViolationRepositoryTest extends DatabaseTestCase {
           $this->assertEquals(['template' => 1, 'unique' => 0, 'total' => 1], $counts[2]);
           $this->assertEquals(['template' => 0, 'unique' => 1, 'total' => 1], $counts[3]);
       }
+
+      public function testGetPageSharedVsUniqueCountsHeuristicWithSameSelectorDifferentContent() {
+          $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/blog1', 'scanned')");
+          $p4 = (int)$this->pdo->lastInsertId();
+          $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/blog2', 'scanned')");
+          $p5 = (int)$this->pdo->lastInsertId();
+          $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/blog3', 'scanned')");
+          $p6 = (int)$this->pdo->lastInsertId();
+
+          // Blog 1 & Blog 2 have same selector 'main > article > p' but unique paragraph content and match_hashes
+          $this->pdo->exec("INSERT INTO issues (page_id, code, context, match_hash, status) VALUES ($p4, 'COG.WALL_OF_TEXT', 'main > article > p|||Wall of text (180 words)|||{\"html\":\"<p>Content A</p>\"}', 'hash_unique_a', 'active')");
+          $this->pdo->exec("INSERT INTO issues (page_id, code, context, match_hash, status) VALUES ($p5, 'COG.WALL_OF_TEXT', 'main > article > p|||Wall of text (200 words)|||{\"html\":\"<p>Content B</p>\"}', 'hash_unique_b', 'active')");
+          
+          // Blog 2 & Blog 3 both share an identical footer disclaimer wall of text
+          $this->pdo->exec("INSERT INTO issues (page_id, code, context, match_hash, status) VALUES ($p5, 'COG.WALL_OF_TEXT', 'footer > div.legal > p|||Wall of text (160 words)|||{\"html\":\"<p>Terms Disclaimer</p>\"}', 'hash_shared_footer', 'active')");
+          $this->pdo->exec("INSERT INTO issues (page_id, code, context, match_hash, status) VALUES ($p6, 'COG.WALL_OF_TEXT', 'footer > div.legal > p|||Wall of text (160 words)|||{\"html\":\"<p>Terms Disclaimer</p>\"}', 'hash_shared_footer', 'active')");
+
+          $counts = $this->repository->getPageSharedVsUniqueCounts(1, 'COG.WALL_OF_TEXT');
+
+          // Blog 1 should have 1 unique, 0 template
+          $this->assertEquals(['template' => 0, 'unique' => 1, 'total' => 1], $counts[$p4]);
+
+          // Blog 2 should have 1 unique (blog post) + 1 template (footer disclaimer) = 2 total
+          $this->assertEquals(['template' => 1, 'unique' => 1, 'total' => 2], $counts[$p5]);
+
+          // Blog 3 should have 0 unique + 1 template (footer disclaimer) = 1 total
+          $this->assertEquals(['template' => 1, 'unique' => 0, 'total' => 1], $counts[$p6]);
+      }
 }
