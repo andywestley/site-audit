@@ -12,7 +12,6 @@
  * @var string      $matchIconClass       e.g. 'bi-exclamation-triangle-fill', 'bi-heart-fill'
  * @var string      $matchHtml            HTML for the match section
  */
-<?php
 $cmsEdit = !empty($page) ? getCmsEditInfo($page) : null;
 ?>
 <div class="card shadow-sm border-0 mb-4 overflow-hidden">
