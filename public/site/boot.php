@@ -103,3 +103,6 @@ $cogaStats = array_merge($defaultStats, is_array($cogaRaw) ? $cogaRaw : []);
 $unifiedResults = $repo->calculateUnifiedScore($staticStats, $heuristicStats, $journeyStats, $metadataStats, $contentStats, $insightStats, $valuesStats, $neurodivergenceStats, $cogaStats);
 $dashUnified = $unifiedResults['score'];
 $dashLabel = $unifiedResults['label'];
+
+$activeScanProgress = $repo->getActiveScanProgress((int)$site_id);
+

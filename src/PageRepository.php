@@ -603,4 +603,39 @@ class PageRepository {
         }
         return null;
     }
+
+    /**
+     * Fetch active scan progress if a scan is currently running.
+     *
+     * @param int $siteId
+     * @return array|null ['total' => int, 'scanned' => int, 'in_progress' => int, 'processing' => int, 'errors' => int, 'percent' => int]
+     */
+    public function getActiveScanProgress(int $siteId): ?array {
+        $stmt = $this->pdo->prepare("
+            SELECT 
+                COUNT(*) as total,
+                SUM(CASE WHEN status = 'scanned' THEN 1 ELSE 0 END) as scanned,
+                SUM(CASE WHEN status IN ('queued', 'processing') THEN 1 ELSE 0 END) as in_progress,
+                SUM(CASE WHEN status = 'processing' THEN 1 ELSE 0 END) as processing,
+                SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END) as errors
+            FROM pages
+            WHERE site_id = ? AND status != 'excluded'
+        ");
+        $stmt->execute([$siteId]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row && (int)$row['in_progress'] > 0) {
+            $total = (int)$row['total'];
+            $scanned = (int)$row['scanned'];
+            $percent = $total > 0 ? round(($scanned / $total) * 100) : 0;
+            return [
+                'total' => $total,
+                'scanned' => $scanned,
+                'in_progress' => (int)$row['in_progress'],
+                'processing' => (int)$row['processing'],
+                'errors' => (int)$row['errors'],
+                'percent' => $percent
+            ];
+        }
+        return null;
+    }
 }

@@ -13,6 +13,24 @@
     <h5 class="mb-0">Site health overview</h5>
 </div>
 <div class="card-body p-4">
+    <?php if (!empty($activeScanProgress)): ?>
+        <div class="alert alert-info border-0 shadow-sm d-flex align-items-center justify-content-between mb-4">
+            <div class="d-flex align-items-center">
+                <div class="spinner-border spinner-border-sm text-info me-3" role="status"></div>
+                <div>
+                    <strong>Site Scan in Progress:</strong>
+                    <span><?= number_format($activeScanProgress['scanned']) ?> of <?= number_format($activeScanProgress['total']) ?> pages completed (<?= $activeScanProgress['percent'] ?>%).</span>
+                    <span class="text-muted small ms-2 d-none d-lg-inline">Live metrics update seamlessly as pages complete.</span>
+                </div>
+            </div>
+            <div style="min-width: 140px;" class="ms-3 d-none d-md-block">
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-info" style="width: <?= $activeScanProgress['percent'] ?>%"></div>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
+
     <!-- ROW 1: ENGINE BREAKDOWN SUMMARY -->
     <div class="row g-4 mb-5">
         <div class="col-12">

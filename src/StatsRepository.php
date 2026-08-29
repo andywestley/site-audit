@@ -176,12 +176,15 @@ class StatsRepository {
             default: $engineSql = "1=1";
         }
 
+        $pageScannedCond = "(p.status = 'scanned' OR (p.status IN ('queued', 'processing') AND p.last_checked IS NOT NULL))";
+        $pageDirectScannedCond = "(status = 'scanned' OR (status IN ('queued', 'processing') AND last_checked IS NOT NULL))";
+
         $stmtIssue = $this->pdo->prepare("
             SELECT COUNT(i.id) 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
             JOIN sites s ON p.site_id = s.id
-            WHERE p.site_id = ? AND p.status = 'scanned' AND $urlFilter AND $engineSql
+            WHERE p.site_id = ? AND $pageScannedCond AND $urlFilter AND $engineSql
             AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
         ");
         $stmtIssue->execute([$siteId]);
@@ -192,9 +195,9 @@ class StatsRepository {
             // Reverted: The "Trinity" model implies ALL pages should be subject to heuristic scanning.
             // The previous "dilution" was due to JSDOM fallbacks (missing data), not an algorithmic flaw.
             // Once re-scanned with fixed Puppeteer, static pages will contribute heuristic issues.
-            $stmtPage = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND status = 'scanned'");
+            $stmtPage = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND $pageDirectScannedCond");
         } else {
-            $stmtPage = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND status = 'scanned' AND url NOT LIKE 'JOURNEY:%'");
+            $stmtPage = $this->pdo->prepare("SELECT COUNT(*) FROM pages WHERE site_id = ? AND $pageDirectScannedCond AND url NOT LIKE 'JOURNEY:%'");
         }
         $stmtPage->execute([$siteId]);
         $total_pages = (int)$stmtPage->fetchColumn();
@@ -226,7 +229,7 @@ class StatsRepository {
              FROM issues i 
              JOIN pages p ON i.page_id = p.id 
              JOIN sites s ON p.site_id = s.id
-             WHERE p.site_id = ? AND p.status = 'scanned' AND $urlFilter AND $engineSql
+             WHERE p.site_id = ? AND $pageScannedCond AND $urlFilter AND $engineSql
              AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
         ");
         $stmtAll->execute([$siteId]);
@@ -290,8 +293,9 @@ class StatsRepository {
     }
 
     public function getLiveMetadataSnapshot(int $siteId): array {
+        $pageDirectScannedCond = "(status = 'scanned' OR (status IN ('queued', 'processing') AND last_checked IS NOT NULL))";
         // 1. Calculate Average Score from og_score column
-        $stmtScore = $this->pdo->prepare("SELECT AVG(og_score) FROM pages WHERE site_id = ? AND status = 'scanned' AND og_score IS NOT NULL");
+        $stmtScore = $this->pdo->prepare("SELECT AVG(og_score) FROM pages WHERE site_id = ? AND $pageDirectScannedCond AND og_score IS NOT NULL");
         $stmtScore->execute([$siteId]);
         $avgScore = (float)$stmtScore->fetchColumn();
 
@@ -303,6 +307,7 @@ class StatsRepository {
     }
 
     public function getLiveContentSnapshot(int $siteId): array {
+        $pageDirectScannedCond = "(status = 'scanned' OR (status IN ('queued', 'processing') AND last_checked IS NOT NULL))";
         // 1. Calculate Aggregate NLP Metrics
         $stmtNLP = $this->pdo->prepare("
             SELECT 
@@ -311,7 +316,7 @@ class StatsRepository {
                 AVG(content_flesch_kincaid) as avg_fk,
                 AVG(content_sentiment) as avg_sentiment
             FROM pages 
-            WHERE site_id = ? AND status = 'scanned' AND content_word_count IS NOT NULL
+            WHERE site_id = ? AND $pageDirectScannedCond AND content_word_count IS NOT NULL
         ");
         $stmtNLP->execute([$siteId]);
         $nlp = $stmtNLP->fetch(PDO::FETCH_ASSOC);
@@ -331,9 +336,12 @@ class StatsRepository {
     }
     
     public function getLiveJourneySnapshot(int $siteId): array {
+        $pageScannedCond = "(p.status = 'scanned' OR (p.status IN ('queued', 'processing') AND p.last_checked IS NOT NULL))";
+        $pageDirectScannedCond = "(status = 'scanned' OR (status IN ('queued', 'processing') AND last_checked IS NOT NULL))";
+
         // 1. Calculate Totals
         // Get Total Scanned Journeys
-        $stmtPage = $this->pdo->prepare("SELECT COUNT(DISTINCT id) FROM pages WHERE site_id = ? AND status = 'scanned' AND url LIKE 'JOURNEY:%'");
+        $stmtPage = $this->pdo->prepare("SELECT COUNT(DISTINCT id) FROM pages WHERE site_id = ? AND $pageDirectScannedCond AND url LIKE 'JOURNEY:%'");
         $stmtPage->execute([$siteId]);
         $total_pages = (int)$stmtPage->fetchColumn(); 
 
@@ -342,7 +350,7 @@ class StatsRepository {
             SELECT i.wcag_criteria, i.code, i.message
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? AND p.status = 'scanned' AND p.url LIKE 'JOURNEY:%'
+            WHERE p.site_id = ? AND $pageScannedCond AND p.url LIKE 'JOURNEY:%'
         ");
         $stmtIssue->execute([$siteId]);
         $allIssues = $stmtIssue->fetchAll(PDO::FETCH_ASSOC);
@@ -390,7 +398,8 @@ class StatsRepository {
     }
 
     public function getLiveValuesSnapshot(int $siteId): array {
-        $stmt = $this->pdo->prepare("SELECT values_metrics FROM pages WHERE site_id = ? AND values_metrics IS NOT NULL");
+        $pageDirectScannedCond = "(status = 'scanned' OR (status IN ('queued', 'processing') AND last_checked IS NOT NULL))";
+        $stmt = $this->pdo->prepare("SELECT values_metrics FROM pages WHERE site_id = ? AND values_metrics IS NOT NULL AND $pageDirectScannedCond");
         $stmt->execute([$siteId]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 

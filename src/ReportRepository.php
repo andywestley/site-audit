@@ -450,4 +450,11 @@ class ReportRepository {
     public function getRemediationData(string $engine, string $code): ?array {
         return $this->remediationService->getRemediation($engine, $code);
     }
+
+    /**
+     * Get active scan progress if running.
+     */
+    public function getActiveScanProgress(int $siteId): ?array {
+        return $this->pageRepo->getActiveScanProgress($siteId);
+    }
 }
