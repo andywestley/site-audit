@@ -298,11 +298,17 @@ $breadcrumbs = [
 $view = 'pages';
 $title = htmlspecialchars($page['site_name']);
 $subtitle = "Page: " . htmlspecialchars(formatUrlPath($page['url'], $page['base_url']));
+$cmsEdit = getCmsEditInfo($page);
 
 ob_start();
 ?>
-<div class="d-flex gap-2">
+<div class="d-flex gap-2 align-items-center">
     <a href="/site/<?= $page['site_id'] ?>/pages/" class="btn btn-secondary">Back to Pages</a>
+    <?php if ($cmsEdit): ?>
+        <a href="<?= htmlspecialchars($cmsEdit['admin_url']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-outline-success shadow-sm">
+            <i class="bi <?= htmlspecialchars($cmsEdit['icon']) ?> me-1"></i> <?= htmlspecialchars($cmsEdit['label']) ?> <i class="bi bi-box-arrow-up-right small ms-1" style="font-size: 0.75rem;"></i>
+        </a>
+    <?php endif; ?>
     <div class="btn-group">
         <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
            Actions
@@ -313,6 +319,9 @@ ob_start();
             <li><hr class="dropdown-divider"></li>
             <li><h6 class="dropdown-header">External Tools</h6></li>
             <li><a href="<?= htmlspecialchars($page['url']) ?>" target="_blank" class="dropdown-item"><i class="bi bi-box-arrow-up-right me-2"></i>Open Live Page</a></li>
+            <?php if ($cmsEdit): ?>
+                <li><a href="<?= htmlspecialchars($cmsEdit['admin_url']) ?>" target="_blank" rel="noopener noreferrer" class="dropdown-item text-success fw-medium"><i class="bi <?= htmlspecialchars($cmsEdit['icon']) ?> text-success me-2"></i><?= htmlspecialchars($cmsEdit['label']) ?></a></li>
+            <?php endif; ?>
         </ul>
     </div>
 </div>

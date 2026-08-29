@@ -349,6 +349,18 @@ $references = $remData['references'] ?? [];
                                 </button>
                             </li>
                             <?php endif; ?>
+
+                            <?php 
+                            $cardCmsEdit = !empty($page) ? getCmsEditInfo($page) : null;
+                            if ($cardCmsEdit): 
+                            ?>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item text-success fw-medium" href="<?= htmlspecialchars($cardCmsEdit['admin_url']) ?>" target="_blank" rel="noopener noreferrer">
+                                    <i class="bi <?= htmlspecialchars($cardCmsEdit['icon']) ?> text-success me-2"></i> <?= htmlspecialchars($cardCmsEdit['label']) ?>
+                                </a>
+                            </li>
+                            <?php endif; ?>
                         </ul>
                     </div>
                 </div>

@@ -12,6 +12,8 @@
  * @var string      $matchIconClass       e.g. 'bi-exclamation-triangle-fill', 'bi-heart-fill'
  * @var string      $matchHtml            HTML for the match section
  */
+<?php
+$cmsEdit = !empty($page) ? getCmsEditInfo($page) : null;
 ?>
 <div class="card shadow-sm border-0 mb-4 overflow-hidden">
     <div class="card-header bg-white py-3">
@@ -27,8 +29,17 @@
             </div>
             <div class="col-md-11">
                 <div class="text-muted small text-uppercase fw-bold mb-1"><?= htmlspecialchars($targetLabel) ?></div>
-                <div class="h6 mb-3 text-break">
-                    <?= $targetHtml ?>
+                <div class="h6 mb-3 text-break d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <?= $targetHtml ?>
+                    </div>
+                    <?php if ($cmsEdit): ?>
+                        <div>
+                            <a href="<?= htmlspecialchars($cmsEdit['admin_url']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success shadow-sm">
+                                <i class="bi <?= htmlspecialchars($cmsEdit['icon']) ?> me-1"></i> <?= htmlspecialchars($cmsEdit['label']) ?> <i class="bi bi-box-arrow-up-right small ms-1" style="font-size: 0.75rem;"></i>
+                            </a>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 
                 <div class="text-muted small text-uppercase fw-bold mb-1"><?= htmlspecialchars($matchLabel) ?></div>

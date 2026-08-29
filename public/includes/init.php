@@ -74,6 +74,12 @@ if (!function_exists('formatUrlPath')) {
     }
 }
 
+if (!function_exists('getCmsEditInfo')) {
+    function getCmsEditInfo(array $page): ?array {
+        return \App\PageRepository::getCmsEditInfo($page);
+    }
+}
+
 // 4. Global Error Handling
 set_exception_handler(function ($e) {
     error_log("Uncaught Exception: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine());

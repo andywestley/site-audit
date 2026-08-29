@@ -580,4 +580,27 @@ class PageRepository {
         $stmt->execute($params);
         return (int)$stmt->fetchColumn();
     }
+
+    /**
+     * Resolve CMS deep-link edit information from page metadata.
+     *
+     * @param array $page
+     * @return array|null ['admin_url' => string, 'label' => string, 'icon' => string, 'platform' => string, 'type' => string]
+     */
+    public static function getCmsEditInfo(array $page): ?array {
+        if (empty($page['og_details'])) {
+            return null;
+        }
+        $og = is_array($page['og_details']) ? $page['og_details'] : json_decode((string)$page['og_details'], true);
+        if (!empty($og['cms']['admin_url'])) {
+            return [
+                'admin_url' => $og['cms']['admin_url'],
+                'label'     => $og['cms']['label'] ?? 'Edit in CMS',
+                'icon'      => $og['cms']['icon'] ?? 'bi-pencil-square',
+                'platform'  => $og['cms']['platform'] ?? 'generic',
+                'type'      => $og['cms']['type'] ?? 'page'
+            ];
+        }
+        return null;
+    }
 }

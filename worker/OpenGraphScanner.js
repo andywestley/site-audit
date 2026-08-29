@@ -60,7 +60,62 @@ class OpenGraphScanner {
 
                     // Structured Data Detection
                     has_json_ld: !!document.querySelector('script[type="application/ld+json" i]'),
-                    has_schema_org: !!document.querySelector('[itemscope], [itemtype], [itemprop]')
+                    has_schema_org: !!document.querySelector('[itemscope], [itemtype], [itemprop]'),
+
+                    // --- Extensible CMS Detection & Deep-Linking ---
+                    cms: (() => {
+                        // 1. Shopify Deep-Linking
+                        try {
+                            const shopDomain = window.Shopify?.shop || null;
+                            const pageMeta = window.ShopifyAnalytics?.meta?.page || window.meta?.page || null;
+                            const storeHandle = shopDomain ? shopDomain.replace(/\.myshopify\.com$/i, '') : null;
+                            
+                            if (storeHandle && pageMeta && pageMeta.resourceId && pageMeta.pageType) {
+                                let adminPath = null;
+                                const pageType = String(pageMeta.pageType).toLowerCase();
+                                if (pageType === 'product') {
+                                    adminPath = `products/${pageMeta.resourceId}`;
+                                } else if (pageType === 'page') {
+                                    adminPath = `pages/${pageMeta.resourceId}`;
+                                } else if (pageType === 'article') {
+                                    adminPath = `articles/${pageMeta.resourceId}`;
+                                } else if (pageType === 'collection') {
+                                    adminPath = `collections/${pageMeta.resourceId}`;
+                                }
+
+                                if (adminPath) {
+                                    return {
+                                        platform: 'shopify',
+                                        label: 'Edit in Shopify',
+                                        icon: 'bi-shop',
+                                        type: pageType,
+                                        store: storeHandle,
+                                        resource_id: pageMeta.resourceId,
+                                        admin_url: `https://admin.shopify.com/store/${storeHandle}/${adminPath}`
+                                    };
+                                }
+                            }
+                        } catch (e) {}
+
+                        // 2. WordPress Deep-Linking
+                        try {
+                            const shortlink = document.querySelector('link[rel="shortlink"]')?.getAttribute('href') || '';
+                            const match = shortlink.match(/[?&]p=([0-9]+)/);
+                            if (match && match[1]) {
+                                const origin = window.location.origin;
+                                return {
+                                    platform: 'wordpress',
+                                    label: 'Edit in WordPress',
+                                    icon: 'bi-wordpress',
+                                    type: 'post',
+                                    resource_id: parseInt(match[1]),
+                                    admin_url: `${origin}/wp-admin/post.php?post=${match[1]}&action=edit`
+                                };
+                            }
+                        } catch (e) {}
+
+                        return null;
+                    })()
                 };
             });
 
