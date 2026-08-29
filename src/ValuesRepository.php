@@ -17,11 +17,11 @@ class ValuesRepository {
         $dirSql = strtoupper($dir) === 'ASC' ? 'ASC' : 'DESC';
 
         $stmt = $this->pdo->prepare("
-            SELECT i.code, i.message, i.wcag_criteria, COUNT(i.id) as total_count, COUNT(DISTINCT p.id) as page_count
+            SELECT i.code, MIN(i.message) as message, i.wcag_criteria, COUNT(i.id) as total_count, COUNT(DISTINCT p.id) as page_count
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
             WHERE p.site_id = ? AND i.source_type = 'values' AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
-            GROUP BY i.code, i.message, i.wcag_criteria 
+            GROUP BY i.code, i.wcag_criteria 
             ORDER BY $orderSql $dirSql
         ");
         $stmt->execute([$siteId]);

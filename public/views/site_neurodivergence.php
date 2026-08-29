@@ -9,10 +9,16 @@
 
 $neurodivergenceMaster = require __DIR__ . '/../includes/neurodivergence_config.php';
 
-// Index site issues by code for quick lookup
+// Index site issues by code for quick lookup, accumulating counts
 $issuesByCode = [];
 foreach ($siteIssues as $issue) {
-    $issuesByCode[$issue['code']] = $issue;
+    $c = $issue['code'];
+    if (!isset($issuesByCode[$c])) {
+        $issuesByCode[$c] = $issue;
+    } else {
+        $issuesByCode[$c]['total_count'] += (int)($issue['total_count'] ?? 0);
+        $issuesByCode[$c]['page_count'] = max((int)$issuesByCode[$c]['page_count'], (int)($issue['page_count'] ?? 0));
+    }
 }
 ?>
 

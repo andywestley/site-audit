@@ -296,12 +296,12 @@ class ViolationRepository {
         $dir = strtoupper($dir) === 'ASC' ? 'ASC' : 'DESC';
 
         $sql = "
-            SELECT i.code, i.message, i.type, i.wcag_criteria, '$engine' as source_engine, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
+            SELECT i.code, MIN(i.message) as message, i.type, i.wcag_criteria, '$engine' as source_engine, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
             WHERE p.site_id = ? AND $engineSql AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
             $filterClause
-            GROUP BY i.code, i.message, i.type, i.wcag_criteria
+            GROUP BY i.code, i.type, i.wcag_criteria
             ORDER BY $sort $dir
         ";
 
@@ -352,7 +352,7 @@ class ViolationRepository {
         $dir = strtoupper($dir) === 'ASC' ? 'ASC' : 'DESC';
         
         $sql = "
-            SELECT code, message, type, wcag_criteria, GROUP_CONCAT(DISTINCT source_engine) as source_engines, COUNT(*) as total_count, COUNT(DISTINCT page_id) as page_count 
+            SELECT code, MIN(message) as message, type, wcag_criteria, GROUP_CONCAT(DISTINCT source_engine) as source_engines, COUNT(*) as total_count, COUNT(DISTINCT page_id) as page_count 
             FROM (
                 -- Engine 1: Static
                 SELECT i.code, i.message, i.type, i.wcag_criteria, 'static' as source_engine, i.page_id
@@ -414,7 +414,7 @@ class ViolationRepository {
                 WHERE p.site_id = ? AND i.source_type = 'neurodivergence' AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
             ) as combined
             WHERE 1=1 $filterClause
-            GROUP BY code, message, type, wcag_criteria
+            GROUP BY code, type, wcag_criteria
             ORDER BY $sort $dir
         ";
 
@@ -432,7 +432,7 @@ class ViolationRepository {
     private function getViolations(int $siteId, $wcagFilter, bool $isJourney): array {
         $engineSql = $isJourney ? "(i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%')" : "(i.source_type != 'journey' AND p.url NOT LIKE 'JOURNEY:%')";
         $sql = "
-            SELECT i.code, i.message, i.wcag_criteria, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
+            SELECT i.code, MIN(i.message) as message, i.wcag_criteria, COUNT(*) as total_count, COUNT(DISTINCT i.page_id) as page_count 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
             WHERE p.site_id = ? AND $engineSql AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
@@ -457,7 +457,7 @@ class ViolationRepository {
             }
         }
 
-        $sql .= " GROUP BY i.code, i.message ORDER BY total_count DESC ";
+        $sql .= " GROUP BY i.code, i.wcag_criteria ORDER BY total_count DESC ";
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
