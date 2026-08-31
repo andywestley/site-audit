@@ -124,7 +124,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     <span class="badge bg-secondary rounded-pill ms-1"><?= $totalInstancesCount ?></span>
                 </th>
                 <th class="text-center" style="width: 10%">
-                    Potential Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated score gain for this engine if all instances of this issue across all scanned pages are resolved."></i>
+                    Site Score Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated increase in overall site score across all scanned pages if this issue is resolved everywhere."></i>
                 </th>
             </tr>
         </thead>

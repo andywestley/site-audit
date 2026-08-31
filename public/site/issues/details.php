@@ -67,6 +67,15 @@ foreach ($pages as $p) {
     }
 }
 $avgGain = $affectedCount > 0 ? round($totalGains / $affectedCount, 1) : 0;
+$siteTotalLift = $violationRepo->calculateSiteIssueImpact((int)$id, $code, $targetV, $targetL, $engine);
+
+$pageSiteContribs = [];
+foreach ($pages as $p) {
+    $pLift = $pageLifts[$p['id']] ?? 0;
+    $pageSiteContribs[$p['id']] = ($totalGains > 0 && $siteTotalLift > 0) 
+        ? round(($pLift / $totalGains) * $siteTotalLift, 2) 
+        : 0;
+}
 
 // Issue History
 $historyData = $repo->getIssueHistory((int)$id, $code);
@@ -213,10 +222,10 @@ require __DIR__ . '/../../views/section_header.php';
             <div>
                 <h6 class="mb-0 fw-bold">Remediation Status</h6>
                 <p class="text-muted small mb-0">Is this issue a false positive or part of a shared template? Remediating will discount it from active scoring.</p>
-                <?php if ($avgGain > 0): ?>
+                <?php if ($avgGain > 0 || $siteTotalLift > 0): ?>
                     <div class="mt-1">
                         <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
-                            <i class="bi bi-arrow-up-circle me-1"></i>Avg +<?= $avgGain ?> pts score lift per page (<?= $totalGains ?> pts total gain across listed pages)
+                            <i class="bi bi-arrow-up-circle me-1"></i>Site Score Lift: +<?= $siteTotalLift ?> pts (Avg +<?= $avgGain ?> pts page lift across <?= count($pages) ?> affected URLs)
                         </span>
                     </div>
                 <?php endif; ?>
@@ -247,7 +256,10 @@ require __DIR__ . '/../../views/section_header.php';
                         <th class="text-center" data-type="numeric">Unique Instances</th>
                         <th class="text-center" data-type="numeric">Total Instances</th>
                         <th class="text-center" data-type="numeric">
-                            Potential Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated score improvement for this individual page if all instances of this issue on the page are resolved or remediated."></i>
+                            Page Score Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated score improvement for this individual page if all instances of this issue on this page are resolved or remediated."></i>
+                        </th>
+                        <th class="text-center" data-type="numeric">
+                            Site Contribution <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="This page's contribution towards the overall site score lift of +<?= $siteTotalLift ?> pts."></i>
                         </th>
                     </tr>
                 </thead>
@@ -255,6 +267,7 @@ require __DIR__ . '/../../views/section_header.php';
                     <?php foreach ($pages as $p): 
                         $breakdown = $pageBreakdowns[$p['id']] ?? ['template' => 0, 'unique' => 0];
                         $lift = $pageLifts[$p['id']] ?? 0;
+                        $contrib = $pageSiteContribs[$p['id']] ?? 0;
                     ?>
                     <tr>
                         <td>
@@ -277,6 +290,13 @@ require __DIR__ . '/../../views/section_header.php';
                         <td class="text-center">
                             <?php if ($lift > 0): ?>
                                 <span class="text-success fw-bold">+<?= $lift ?></span> <span class="small text-muted">pts</span>
+                            <?php else: ?>
+                                <span class="text-muted small">-</span>
+                            <?php endif; ?>
+                        </td>
+                        <td class="text-center">
+                            <?php if ($contrib > 0): ?>
+                                <span class="text-primary fw-bold">+<?= number_format($contrib, 2) ?></span> <span class="small text-muted">pts</span>
                             <?php else: ?>
                                 <span class="text-muted small">-</span>
                             <?php endif; ?>

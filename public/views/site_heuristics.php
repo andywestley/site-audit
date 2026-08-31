@@ -49,8 +49,8 @@ $siteLifts = $repo->calculateSiteIssuesImpacts((int)$site_id, array_keys($issues
                     <th width="80" class="text-center">Status</th>
                     <th class="text-center" width="150">Pages/Journeys Affected</th>
                     <th class="text-center" width="130">Total Instances</th>
-                    <th class="text-center" width="130">
-                        Potential Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated score gain for the Heuristic engine if all instances of this issue across all scanned pages/journeys are resolved."></i>
+                    <th class="text-center" width="140">
+                        Site Score Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated increase in overall site score across all scanned pages/journeys if this issue is resolved everywhere."></i>
                     </th>
                 </tr>
             </thead>
