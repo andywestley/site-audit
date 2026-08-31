@@ -94,6 +94,7 @@ if ($view === 'pages') {
                     <?php else: ?>
                         <li>
                             <<?= isset($item['href']) ? 'a' : 'button' ?> 
+                                <?= !isset($item['href']) ? 'type="button"' : '' ?>
                                 class="dropdown-item <?= $item['class'] ?? '' ?>" 
                                 <?= isset($item['href']) ? 'href="' . $item['href'] . '"' : '' ?>
                                 <?= isset($item['id']) ? 'id="' . $item['id'] . '"' : '' ?>
