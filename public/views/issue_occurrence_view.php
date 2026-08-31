@@ -276,17 +276,17 @@ $references = $remData['references'] ?? [];
                     ];
                     $promptJson = htmlspecialchars(json_encode($promptData), ENT_QUOTES, 'UTF-8');
                     ?>
-                    <!-- Primary Inspect Button -->
-                    <a href="<?= htmlspecialchars($inspectInContextUrl) ?>" target="_blank" class="btn btn-sm btn-primary" title="Open Interactive Live Inspector with toolbar in a new tab">
-                        <i class="bi bi-display me-1"></i> Inspect in Context
-                    </a>
-
                     <!-- Actions Dropdown -->
                     <div class="dropdown d-inline-block">
                         <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-gear me-1"></i> Actions
                         </button>
                         <ul class="dropdown-menu shadow border-0">
+                            <li>
+                                <a class="dropdown-item" href="<?= htmlspecialchars($inspectInContextUrl) ?>" target="_blank" title="Open Interactive Live Inspector with toolbar in a new tab">
+                                    <i class="bi bi-display text-primary me-2"></i> Inspect in Context
+                                </a>
+                            </li>
                             <?php if (($view ?? '') !== 'values' || ($issue['type'] ?? '') === 'recommendation'): ?>
                             <li>
                                 <button type="button" class="dropdown-item d-flex align-items-center justify-content-between"
