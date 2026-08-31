@@ -29,6 +29,33 @@ class ScreenshotManager {
 
             const originalViewport = page.viewport();
 
+            // Ensure animation overrides and full visibility are applied
+            await page.evaluate(() => {
+                if (!document.getElementById('scanner-animation-override')) {
+                    const style = document.createElement('style');
+                    style.id = 'scanner-animation-override';
+                    style.innerHTML = `
+                        .scroll-trigger,
+                        .scroll-trigger--offscreen,
+                        .animate--slide-in,
+                        .animate--fade-in,
+                        [data-cascade],
+                        .scroll-trigger:not(.scroll-trigger--cancel) {
+                            opacity: 1 !important;
+                            transform: none !important;
+                            visibility: visible !important;
+                            transition: none !important;
+                            animation: none !important;
+                        }
+                    `;
+                    document.head.appendChild(style);
+                }
+                document.querySelectorAll('.scroll-trigger--offscreen').forEach(el => {
+                    el.classList.remove('scroll-trigger--offscreen');
+                    el.classList.add('scroll-trigger--active');
+                });
+            });
+
             // 1. Desktop Screenshot
             await page.setViewport({ width: 1280, height: 1024 });
             await page.screenshot({ path: path.join(dir, 'desktop.webp'), type: 'webp', quality: 60, fullPage: true });

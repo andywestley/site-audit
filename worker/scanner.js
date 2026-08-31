@@ -287,6 +287,57 @@ class Scanner {
                     }
                 }
 
+                // --- DOM & ANIMATION NORMALIZATION ---
+                // Reveal scroll-triggered sections, load lazy images, and ensure accurate contrast & screenshots
+                try {
+                    await page.evaluate(async () => {
+                        if (!document.getElementById('scanner-animation-override')) {
+                            const style = document.createElement('style');
+                            style.id = 'scanner-animation-override';
+                            style.innerHTML = `
+                                .scroll-trigger,
+                                .scroll-trigger--offscreen,
+                                .animate--slide-in,
+                                .animate--fade-in,
+                                [data-cascade],
+                                .scroll-trigger:not(.scroll-trigger--cancel) {
+                                    opacity: 1 !important;
+                                    transform: none !important;
+                                    visibility: visible !important;
+                                    transition: none !important;
+                                    animation: none !important;
+                                }
+                            `;
+                            document.head.appendChild(style);
+                        }
+
+                        document.querySelectorAll('.scroll-trigger--offscreen').forEach(el => {
+                            el.classList.remove('scroll-trigger--offscreen');
+                            el.classList.add('scroll-trigger--active');
+                        });
+
+                        // Fast scroll pass to trigger IntersectionObservers and lazy-loaded elements
+                        await new Promise((resolve) => {
+                            let totalHeight = 0;
+                            const distance = 500;
+                            const timer = setInterval(() => {
+                                const scrollHeight = document.body ? document.body.scrollHeight : 0;
+                                window.scrollBy(0, distance);
+                                totalHeight += distance;
+
+                                if (totalHeight >= scrollHeight || totalHeight > 15000) {
+                                    clearInterval(timer);
+                                    window.scrollTo(0, 0);
+                                    resolve();
+                                }
+                            }, 25);
+                        });
+                    });
+                    await new Promise(r => setTimeout(r, 150));
+                } catch (normErr) {
+                    logger.warn(`DOM normalization failed: ${normErr.message}`);
+                }
+
                 // --- AXE SCAN (Static) ---
                 options._currentEngine = 'Static Engine';
                 let axeIssues = [];

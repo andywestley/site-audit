@@ -41,6 +41,32 @@ class StaticScanner {
         }
 
         const results = await page.evaluate(async (config, context) => {
+            // 1. Force reveal scroll-trigger / slide-in animation elements so contrast is measured accurately
+            if (!document.getElementById('scanner-axe-animation-override')) {
+                const style = document.createElement('style');
+                style.id = 'scanner-axe-animation-override';
+                style.innerHTML = `
+                    .scroll-trigger,
+                    .scroll-trigger--offscreen,
+                    .animate--slide-in,
+                    .animate--fade-in,
+                    [data-cascade],
+                    .scroll-trigger:not(.scroll-trigger--cancel) {
+                        opacity: 1 !important;
+                        transform: none !important;
+                        visibility: visible !important;
+                        transition: none !important;
+                        animation: none !important;
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+
+            document.querySelectorAll('.scroll-trigger--offscreen').forEach(el => {
+                el.classList.remove('scroll-trigger--offscreen');
+                el.classList.add('scroll-trigger--active');
+            });
+
             // Filter out unknown rules to avoid crashes (e.g. if axe version is older than config)
             const availableRules = axe.getRules().map(r => r.ruleId);
             const verifiedRules = {};
