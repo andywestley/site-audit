@@ -74,11 +74,40 @@ if (str_contains($code, 'color-contrast')) {
     if (preg_match('/foreground color: (#[0-9a-fA-F]{3,6}|rgba?\([^)]+\))/i', $searchString, $match)) $fgColor = $match[1];
     if (preg_match('/background color: (#[0-9a-fA-F]{3,6}|rgba?\([^)]+\))/i', $searchString, $match)) $bgColor = $match[1];
     
-    // Robust parsing for Ratios
-    if (preg_match('/contrast ratio of ([\d\.]+)/i', $searchString, $match)) $ratio = $match[1];
-    elseif (preg_match('/contrast of ([\d\.]+)/i', $searchString, $match)) $ratio = $match[1];
+    // Expected Target Ratio (e.g. "Expected contrast ratio of 4.5:1")
+    if (preg_match('/expected (?:contrast ratio of |contrast of )?([\d\.]+)/i', $searchString, $match)) {
+        $expected = (float)$match[1];
+    }
     
-    if (preg_match('/expected (?:contrast ratio of )?([\d\.]+)/i', $searchString, $match)) $expected = $match[1];
+    // Actual Measured Ratio (avoiding matching "expected contrast ratio of...")
+    if (preg_match('/(?:insufficient|has|actual|measured)?\s*color contrast of\s*([\d\.]+)/i', $searchString, $match)) {
+        $ratio = (float)$match[1];
+    } elseif (preg_match('/(?<!expected )contrast of\s*([\d\.]+)/i', $searchString, $match)) {
+        $ratio = (float)$match[1];
+    } elseif (preg_match('/(?<!expected )contrast ratio of\s*([\d\.]+)/i', $searchString, $match)) {
+        $ratio = (float)$match[1];
+    }
+
+    // Mathematical calculation fallback when colors are hex
+    if ($fgColor && $bgColor && str_starts_with($fgColor, '#') && str_starts_with($bgColor, '#')) {
+        $hexToRgb = function($hex) {
+            $hex = ltrim($hex, '#');
+            if (strlen($hex) === 3) $hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
+            return [hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2))];
+        };
+        $getLum = function($rgb) {
+            $a = array_map(function($v) {
+                $v = $v / 255;
+                return $v <= 0.03928 ? $v / 12.92 : pow(($v + 0.055) / 1.055, 2.4);
+            }, $rgb);
+            return $a[0] * 0.2126 + $a[1] * 0.7152 + $a[2] * 0.0722;
+        };
+        $calculatedRatio = round((max($getLum($hexToRgb($fgColor)), $getLum($hexToRgb($bgColor))) + 0.05) / (min($getLum($hexToRgb($fgColor)), $getLum($hexToRgb($bgColor))) + 0.05), 2);
+        
+        if (!$ratio || ($expected && $ratio == $expected && $calculatedRatio != $expected)) {
+            $ratio = $calculatedRatio;
+        }
+    }
 }
 
 // ARIA Integrity Details
@@ -441,21 +470,26 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
     <div class="card-body p-3">
         <h6 class="text-muted small fw-bold text-uppercase mb-2">Contrast Analysis</h6>
         
-        <?php if ($fgColor && $bgColor): ?>
+        <?php if ($fgColor && $bgColor): 
+            $isFailing = ($expected && $ratio !== null && $ratio < $expected);
+        ?>
         <div class="row align-items-center">
             <div class="col-md-5">
-                <div class="p-3 border rounded d-flex align-items-center justify-content-center" style="background-color: <?= $bgColor ?>; color: <?= $fgColor ?>; min-height: 80px;">
-                    <span class="fs-5 fw-bold">Sample Text</span>
+                <div class="p-3 border rounded d-flex align-items-center justify-content-center shadow-sm" style="background-color: <?= $bgColor ?>; color: <?= $fgColor ?>; min-height: 80px;">
+                    <span class="fs-5 fw-bold"><?= htmlspecialchars(mb_substr(strip_tags($htmlSnippet), 0, 40) ?: 'Sample Text') ?></span>
                 </div>
             </div>
             <div class="col-md-7 mt-2 mt-md-0">
                 <div class="d-flex align-items-baseline mb-1">
-                    <span class="h4 fw-bold mb-0 <?= ($ratio < $expected) ? 'text-danger' : 'text-success' ?>">
-                        <?= $ratio ? $ratio . ':1' : '?' ?>
+                    <span class="display-6 fw-bold mb-0 <?= $isFailing ? 'text-danger' : 'text-success' ?>">
+                        <?= $ratio !== null ? $ratio . ':1' : '?' ?>
                     </span>
                     <?php if ($expected): ?>
-                        <span class="text-muted ms-2 small">(Target: <?= $expected ?>:1)</span>
+                        <span class="text-muted ms-2 small fw-semibold">(Target: <?= $expected ?>:1)</span>
                     <?php endif; ?>
+                </div>
+                <div class="small <?= $isFailing ? 'text-danger' : 'text-success' ?> fw-semibold mb-1">
+                    <?= $isFailing ? '<i class="bi bi-x-circle-fill me-1"></i> Fails Minimum Contrast' : '<i class="bi bi-check-circle-fill me-1"></i> Meets Target Contrast' ?>
                 </div>
                 <div class="font-monospace small text-muted">FG: <?= $fgColor ?> | BG: <?= $bgColor ?></div>
             </div>
