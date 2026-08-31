@@ -1093,9 +1093,34 @@ class ViolationRepository {
     /**
      * Calculate score for a single page with optional exclusions for simulation.
      */
-    public function calculatePageScore(int $pageId, ?string $excludeCode = null, ?int $excludeIssueId = null, bool $includeRemediated = false): array {
+    public function calculatePageScore(
+        int $pageId, 
+        ?string $excludeCode = null, 
+        ?int $excludeIssueId = null, 
+        bool $includeRemediated = false,
+        string $targetVersion = '2.2',
+        string $targetLevel = 'AA',
+        ?string $engine = null
+    ): array {
         $statusClause = $includeRemediated ? "" : "AND status IN ('active', 'needs_review')";
-        $sql = "SELECT id, code, wcag_criteria FROM issues WHERE page_id = ? $statusClause AND code NOT LIKE 'METRIC_%'";
+        $engineClause = "";
+        if ($engine && !in_array($engine, ['issues', 'overview'])) {
+            $eMap = [
+                'static' => 'static',
+                'neurodivergence' => 'neurodivergence',
+                'coga' => 'coga',
+                'content' => 'content',
+                'metadata' => 'metadata',
+                'heuristics' => 'heuristic',
+                'heuristic' => 'heuristic',
+                'insights' => 'insights'
+            ];
+            if (isset($eMap[$engine])) {
+                $engineClause = "AND source_type = " . $this->pdo->quote($eMap[$engine]);
+            }
+        }
+
+        $sql = "SELECT id, code, wcag_criteria, source_type FROM issues WHERE page_id = ? $statusClause $engineClause AND code NOT LIKE 'METRIC_%'";
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([$pageId]);
         $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -1116,6 +1141,9 @@ class ViolationRepository {
             if ($issue['code'] === 'focus-occlusion' && empty($criteria)) {
                 $criteria = 'wcag2411,wcag2aa';
             }
+            if (empty($criteria)) {
+                $criteria = 'cat.' . ($issue['source_type'] ?? 'general');
+            }
 
             foreach (explode(',', $criteria ?? '') as $t) {
                 $t = trim($t);
@@ -1134,16 +1162,25 @@ class ViolationRepository {
             'issue_breakdown' => json_encode($tagCounts),
             'unique_breakdown' => json_encode($uniqueTagCounts),
             'site_wide_issues' => 0
-        ]);
+        ], $targetVersion, $targetLevel, $engine);
     }
 
     /**
      * Calculate the point impact (gain) of resolving an issue or specific instance on a page.
      */
-    public function calculatePageIssueImpact(int $pageId, string $code, ?int $issueId = null): float {
-        $current = $this->calculatePageScore($pageId);
-        $simulated = $this->calculatePageScore($pageId, $code, $issueId);
-        return round(max(0, $simulated['score'] - $current['score']), 1);
+    public function calculatePageIssueImpact(
+        int $pageId, 
+        string $code, 
+        ?int $issueId = null,
+        string $targetVersion = '2.2',
+        string $targetLevel = 'AA',
+        ?string $engine = null
+    ): float {
+        $current = $this->calculatePageScore($pageId, null, null, false, $targetVersion, $targetLevel, $engine);
+        $simulated = $this->calculatePageScore($pageId, $code, $issueId, false, $targetVersion, $targetLevel, $engine);
+        $curScore = $current['score_raw'] ?? $current['score'];
+        $simScore = $simulated['score_raw'] ?? $simulated['score'];
+        return round(max(0, $simScore - $curScore), 1);
     }
 
     /**

@@ -51,12 +51,15 @@ $meta = $violationRepo->getIssueMeta($code, (int)$id);
 
 $totalSiteInstances = array_sum(array_column($pages, 'instance_count'));
 
+$targetV = $site['target_version'] ?? '2.2';
+$targetL = $site['target_level'] ?? 'AA';
+
 // Calculate Score Lift Impact for each page
 $pageLifts = [];
 $totalGains = 0;
 $affectedCount = 0;
 foreach ($pages as $p) {
-    $gain = $violationRepo->calculatePageIssueImpact((int)$p['id'], $code);
+    $gain = $violationRepo->calculatePageIssueImpact((int)$p['id'], $code, null, $targetV, $targetL, $engine);
     $pageLifts[$p['id']] = $gain;
     if ($gain > 0) {
         $totalGains += $gain;

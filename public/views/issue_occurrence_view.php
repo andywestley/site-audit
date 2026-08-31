@@ -171,7 +171,7 @@ $references = $remData['references'] ?? [];
                 <?php
                     $pageTotalIssueImpact = 0;
                     if (!empty($page['id'])) {
-                        $pageTotalIssueImpact = $repo->calculatePageIssueImpact((int)$page['id'], (string)$code);
+                        $pageTotalIssueImpact = $repo->calculatePageIssueImpact((int)$page['id'], (string)$code, null, $site['target_version'] ?? '2.2', $site['target_level'] ?? 'AA', $view ?? null);
                     }
                 ?>
                 <?php if ($pageTotalIssueImpact > 0): ?>
@@ -256,7 +256,7 @@ $references = $remData['references'] ?? [];
                     }
                     $instanceImpact = 0;
                     if (!empty($page['id']) && !empty($issue['id'])) {
-                        $instanceImpact = $repo->calculatePageIssueImpact((int)$page['id'], (string)$code, (int)$issue['id']);
+                        $instanceImpact = $repo->calculatePageIssueImpact((int)$page['id'], (string)$code, (int)$issue['id'], $site['target_version'] ?? '2.2', $site['target_level'] ?? 'AA', $view ?? null);
                     }
                     $inspectInContextUrl = '/inspect_in_context.php?' . http_build_query([
                         'url' => $page['url'],

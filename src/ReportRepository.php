@@ -277,12 +277,12 @@ class ReportRepository {
         return $this->violationRepo->getIssueMessage($code);
     }
 
-    public function calculatePageScore(int $pageId, ?string $excludeCode = null, ?int $excludeIssueId = null, bool $includeRemediated = false): array {
-        return $this->violationRepo->calculatePageScore($pageId, $excludeCode, $excludeIssueId, $includeRemediated);
+    public function calculatePageScore(int $pageId, ?string $excludeCode = null, ?int $excludeIssueId = null, bool $includeRemediated = false, string $targetVersion = '2.2', string $targetLevel = 'AA', ?string $engine = null): array {
+        return $this->violationRepo->calculatePageScore($pageId, $excludeCode, $excludeIssueId, $includeRemediated, $targetVersion, $targetLevel, $engine);
     }
 
-    public function calculatePageIssueImpact(int $pageId, string $code, ?int $issueId = null): float {
-        return $this->violationRepo->calculatePageIssueImpact($pageId, $code, $issueId);
+    public function calculatePageIssueImpact(int $pageId, string $code, ?int $issueId = null, string $targetVersion = '2.2', string $targetLevel = 'AA', ?string $engine = null): float {
+        return $this->violationRepo->calculatePageIssueImpact($pageId, $code, $issueId, $targetVersion, $targetLevel, $engine);
     }
 
     public function calculatePageRemediationMetrics(int $pageId): array {

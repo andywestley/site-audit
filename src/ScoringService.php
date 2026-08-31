@@ -223,7 +223,7 @@ class ScoringService {
                 $uniqueReview += $uniqueCount;
             }
 
-            $isInScopeEngine = in_array($engine, ['metadata', 'content', 'insights', 'heuristic', 'values', 'coga']);
+            $isInScopeEngine = in_array($engine, ['metadata', 'content', 'insights', 'heuristic', 'heuristics', 'values', 'coga', 'neurodivergence']);
             
             if ($classification === 'IN_SCOPE' || $isInScopeEngine) {
                 $weight = $this->getTagWeight($tag);
@@ -258,11 +258,12 @@ class ScoringService {
         $excScore = $excDensity > 0 ? (100 / (1 + ($excDensity / $kExc))) : 100;
 
         // FINAL WEIGHTS
-        $finalScore = ($densityScore * 0.60) + ($breadthScore * 0.20) + ($excScore * 0.20);
-        $finalScore = round($finalScore);
+        $finalScoreRaw = ($densityScore * 0.60) + ($breadthScore * 0.20) + ($excScore * 0.20);
+        $finalScore = round($finalScoreRaw);
 
         return [
-            'score' => $finalScore,
+            'score' => (int)$finalScore,
+            'score_raw' => $finalScoreRaw,
             'target' => "WCAG $targetVersion $targetLevel",
             'breakdown' => [
                 'compliance' => round($densityScore),
