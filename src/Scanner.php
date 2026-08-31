@@ -336,6 +336,7 @@ class Scanner {
 
             // Axe-core style codes (as seen in user diagnostics)
             'color-contrast' => 'wcag2aa,wcag143',
+            'color-contrast-image-overlay' => 'wcag2aa,wcag143',
             'region' => 'wcag2a,wcag131',
             'color-contrast-enhanced' => 'wcag2aaa,wcag146',
             'landmark-one-main' => 'wcag2a,wcag131',

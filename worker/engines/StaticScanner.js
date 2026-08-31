@@ -78,10 +78,13 @@ class StaticScanner {
                 return false;
             };
 
+            const overlayViolations = [];
+
             for (let vIdx = axeResults.violations.length - 1; vIdx >= 0; vIdx--) {
                 const violation = axeResults.violations[vIdx];
                 
                 if (violation.id === 'color-contrast') {
+                    const overlayNodes = [];
                     violation.nodes = violation.nodes.filter(node => {
                         const el = document.querySelector(node.target.join(', '));
                         if (!el) return true;
@@ -100,6 +103,8 @@ class StaticScanner {
                         while (cur && cur !== document.body && cur !== document.documentElement) {
                             const cs = window.getComputedStyle(cur);
                             if (cs.backgroundImage && cs.backgroundImage !== 'none' && !cs.backgroundImage.includes('initial')) {
+                                node.failureSummary = "Text is rendered over a background image or visual media. Automated tools cannot measure photographic pixel contrast; manual verification is required.";
+                                overlayNodes.push(node);
                                 return false; // Text sits over CSS background-image
                             }
                             if (!isTransparentBg(cs.backgroundColor)) {
@@ -133,6 +138,8 @@ class StaticScanner {
                                     const isMediaTag = ['img', 'picture', 'video', 'canvas', 'svg'].includes(tag) || underlying.querySelector('img, picture, video, canvas, svg');
 
                                     if (hasBgImg || isMediaTag) {
+                                        node.failureSummary = "Text is rendered over a background image or visual media. Automated tools cannot measure photographic pixel contrast; manual verification is required.";
+                                        overlayNodes.push(node);
                                         return false; // Text physically overlays an image/media layer
                                     }
 
@@ -147,12 +154,29 @@ class StaticScanner {
                         return true;
                     });
 
+                    if (overlayNodes.length > 0) {
+                        overlayViolations.push({
+                            id: 'color-contrast-image-overlay',
+                            help: 'Text over background image or visual media requires manual contrast verification',
+                            helpUrl: 'https://dequeuniversity.com/rules/axe/4.11/color-contrast',
+                            tags: ['wcag2aa', 'wcag143'],
+                            nodes: overlayNodes
+                        });
+                    }
+
                     if (violation.nodes.length === 0) {
                         axeResults.violations.splice(vIdx, 1);
                         continue;
                     }
                 }
+            }
 
+            if (overlayViolations.length > 0) {
+                axeResults.violations.push(...overlayViolations);
+            }
+
+            // Post-process to get bounding boxes for all remaining & overlay violations
+            for (const violation of axeResults.violations) {
                 for (const node of violation.nodes) {
                     const el = document.querySelector(node.target.join(', '));
                     if (el) {
@@ -185,9 +209,10 @@ class StaticScanner {
         const issues = [];
         if (axeResults && axeResults.violations) {
             axeResults.violations.forEach(v => {
+                const isOverlayWarning = (v.id === 'color-contrast-image-overlay');
                 v.nodes.forEach(node => {
                     // Standard format: Snippet ||| Explanation ||| MetaJSON
-                    let context = node.html + "|||" + node.failureSummary;
+                    let context = node.html + "|||" + (node.failureSummary || v.help);
                     if (node.boundingBox) {
                         context += "|||" + JSON.stringify(node.boundingBox);
                     }
@@ -206,8 +231,10 @@ class StaticScanner {
 
                     issues.push({
                         code: v.id,
-                        type: 'error',
-                        message: v.help + " (" + v.helpUrl + ")",
+                        type: isOverlayWarning ? 'warning' : 'error',
+                        message: isOverlayWarning 
+                            ? 'Text is rendered over a background image or visual media. Automated tools cannot measure photographic pixel contrast; manual verification is required.'
+                            : v.help + " (" + v.helpUrl + ")",
                         context: context,
                         selector: node.target.join(', '),
                         wcag: filteredTags.join(','),

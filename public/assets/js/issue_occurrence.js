@@ -214,6 +214,228 @@ document.addEventListener('click', function(e) {
     }
 });
 
+// --- MANUAL CONTRAST VERIFICATION TOOL LOGIC ---
+function hexToRgb(hex) {
+    hex = hex.replace(/^#/, '');
+    if (hex.length === 3) {
+        hex = hex.split('').map(c => c + c).join('');
+    }
+    const num = parseInt(hex, 16);
+    return {
+        r: (num >> 16) & 255,
+        g: (num >> 8) & 255,
+        b: num & 255
+    };
+}
+
+function getRelativeLuminance(rgb) {
+    const a = [rgb.r, rgb.g, rgb.b].map(v => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return a[0] * 0.2126 + a[1] * 0.7152 + a[2] * 0.0722;
+}
+
+function calculateContrastRatio(fgHex, bgHex) {
+    try {
+        const lum1 = getRelativeLuminance(hexToRgb(fgHex));
+        const lum2 = getRelativeLuminance(hexToRgb(bgHex));
+        const brightest = Math.max(lum1, lum2);
+        const darkest = Math.min(lum1, lum2);
+        return (brightest + 0.05) / (darkest + 0.05);
+    } catch (e) {
+        return 1.0;
+    }
+}
+
+function normalizeHex(val) {
+    val = val.trim();
+    if (!val.startsWith('#')) val = '#' + val;
+    return /^#[0-9a-fA-F]{3,6}$/.test(val) ? val : null;
+}
+
+function initImageContrastTools() {
+    document.querySelectorAll('.js-image-contrast-card').forEach(card => {
+        const fgPicker = card.querySelector('.js-contrast-fg-picker');
+        const fgText = card.querySelector('.js-contrast-fg-text');
+        const bgPicker = card.querySelector('.js-contrast-bg-picker');
+        const bgText = card.querySelector('.js-contrast-bg-text');
+        const ratioDisplay = card.querySelector('.js-contrast-ratio-display');
+        const badgeNormal = card.querySelector('.js-badge-normal');
+        const badgeLarge = card.querySelector('.js-badge-large');
+        const previewBox = card.querySelector('.js-contrast-preview-box');
+        const eyedropperBtn = card.querySelector('.js-contrast-eyedropper');
+        const btnPass = card.querySelector('.js-btn-contrast-pass');
+        const btnFail = card.querySelector('.js-btn-contrast-fail');
+
+        if (window.EyeDropper && eyedropperBtn) {
+            eyedropperBtn.style.display = '';
+            eyedropperBtn.onclick = async () => {
+                try {
+                    const eyeDropper = new EyeDropper();
+                    const result = await eyeDropper.open();
+                    if (result && result.sRGBHex) {
+                        bgPicker.value = result.sRGBHex;
+                        bgText.value = result.sRGBHex;
+                        updateContrast();
+                    }
+                } catch (e) { /* User canceled eyedropper */ }
+            };
+        }
+
+        const updateContrast = () => {
+            let fg = normalizeHex(fgText.value) || '#ffffff';
+            let bg = normalizeHex(bgText.value) || '#121212';
+
+            const ratio = calculateContrastRatio(fg, bg);
+            const ratioFormatted = ratio.toFixed(2) + ':1';
+
+            if (ratioDisplay) {
+                ratioDisplay.textContent = ratioFormatted;
+                ratioDisplay.className = 'fs-4 fw-bold js-contrast-ratio-display ' + (ratio >= 4.5 ? 'text-success' : (ratio >= 3.0 ? 'text-warning' : 'text-danger'));
+            }
+
+            if (badgeNormal) {
+                if (ratio >= 4.5) {
+                    badgeNormal.className = 'badge bg-success-subtle text-success border border-success-subtle js-badge-normal';
+                    badgeNormal.textContent = 'Normal Text (4.5:1): PASS';
+                } else {
+                    badgeNormal.className = 'badge bg-danger-subtle text-danger border border-danger-subtle js-badge-normal';
+                    badgeNormal.textContent = 'Normal Text (4.5:1): FAIL';
+                }
+            }
+
+            if (badgeLarge) {
+                if (ratio >= 3.0) {
+                    badgeLarge.className = 'badge bg-success-subtle text-success border border-success-subtle js-badge-large';
+                    badgeLarge.textContent = 'Large Text (3.0:1): PASS';
+                } else {
+                    badgeLarge.className = 'badge bg-danger-subtle text-danger border border-danger-subtle js-badge-large';
+                    badgeLarge.textContent = 'Large Text (3.0:1): FAIL';
+                }
+            }
+
+            if (previewBox) {
+                previewBox.style.backgroundColor = bg;
+                previewBox.style.color = fg;
+            }
+        };
+
+        // Sync pickers and inputs
+        if (fgPicker && fgText) {
+            fgPicker.addEventListener('input', () => { fgText.value = fgPicker.value; updateContrast(); });
+            fgText.addEventListener('input', () => {
+                const norm = normalizeHex(fgText.value);
+                if (norm && norm.length === 7) fgPicker.value = norm;
+                updateContrast();
+            });
+        }
+
+        if (bgPicker && bgText) {
+            bgPicker.addEventListener('input', () => { bgText.value = bgPicker.value; updateContrast(); });
+            bgText.addEventListener('input', () => {
+                const norm = normalizeHex(bgText.value);
+                if (norm && norm.length === 7) bgPicker.value = norm;
+                updateContrast();
+            });
+        }
+
+        updateContrast();
+
+        // 1-Click Verify & Whitelist
+        if (btnPass) {
+            btnPass.onclick = () => {
+                const fg = normalizeHex(fgText.value) || '#ffffff';
+                const bg = normalizeHex(bgText.value) || '#121212';
+                const ratio = calculateContrastRatio(fg, bg).toFixed(2);
+
+                const siteId = card.dataset.siteId;
+                const pageId = card.dataset.pageId;
+                const hash = card.dataset.hash;
+                const code = card.dataset.code;
+                const url = card.dataset.url;
+                const selector = card.dataset.selector || '';
+
+                const justification = `Manual contrast verified over image: Foreground ${fg} on Background ${bg} provides a ${ratio}:1 contrast ratio meeting WCAG 1.4.3.`;
+
+                const origHtml = btnPass.innerHTML;
+                btnPass.disabled = true;
+                btnPass.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Verifying...';
+
+                const params = new URLSearchParams();
+                params.append('action', 'add');
+                params.append('site_id', siteId);
+                params.append('page_id', pageId);
+                params.append('hash', hash);
+                params.append('scope', 'instance');
+                params.append('issue_code', code);
+                params.append('page_url', url);
+                params.append('status', 'whitelisted');
+                params.append('justification', justification);
+                if (selector) params.append('css_selector', selector);
+
+                fetch('/api/remediate.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params.toString()
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        const instanceCard = card.closest('.js-instance-card');
+                        if (instanceCard) {
+                            instanceCard.style.transition = 'all 0.4s ease';
+                            instanceCard.style.opacity = '0';
+                            instanceCard.style.transform = 'translateY(-15px)';
+                            setTimeout(() => {
+                                instanceCard.remove();
+                                updateCountersAndState();
+                            }, 400);
+                        }
+                        showFloatingToast(`✨ Contrast verified (${ratio}:1). Issue whitelisted as compliant.`);
+                    } else {
+                        alert('Error: ' + (data.error || 'Could not verify contrast.'));
+                        btnPass.disabled = false;
+                        btnPass.innerHTML = origHtml;
+                    }
+                })
+                .catch(() => {
+                    alert('Network error while verifying contrast.');
+                    btnPass.disabled = false;
+                    btnPass.innerHTML = origHtml;
+                });
+            };
+        }
+
+        // Confirm Insufficient Contrast
+        if (btnFail) {
+            btnFail.onclick = () => {
+                const fg = normalizeHex(fgText.value) || '#ffffff';
+                const bg = normalizeHex(bgText.value) || '#121212';
+                const ratio = calculateContrastRatio(fg, bg).toFixed(2);
+
+                const siteId = card.dataset.siteId;
+                const pageId = card.dataset.pageId;
+                const hash = card.dataset.hash;
+                const code = card.dataset.code;
+                const url = card.dataset.url;
+                const selector = card.dataset.selector || '';
+
+                if (typeof openRemediationModal === 'function') {
+                    openRemediationModal(siteId, pageId, code, hash, url, 'instance', null, selector);
+                } else {
+                    alert(`Contrast verified as insufficient (${ratio}:1). Please add a background overlay or change text color.`);
+                }
+            };
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', initImageContrastTools);
+if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    initImageContrastTools();
+}
+
 function updateCountersAndState() {
     const remainingCards = document.querySelectorAll('.js-instance-card');
     const remainingCount = remainingCards.length;
@@ -247,3 +469,4 @@ function showFloatingToast(msg) {
         setTimeout(() => toast.remove(), 500);
     }, 4000);
 }
+

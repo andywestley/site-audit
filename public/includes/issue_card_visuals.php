@@ -348,8 +348,95 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 </div>
 <?php endif; ?>
 
-<!-- Contrast Preview -->
-<?php if (($fgColor && $bgColor) || str_contains($code, 'color-contrast')): ?>
+<!-- Contrast Preview & Verification Tool -->
+<?php if ($code === 'color-contrast-image-overlay'): 
+    $initialFg = $fgColor ?: '#ffffff';
+    $initialBg = '#121212';
+?>
+<div class="card mb-3 border-start border-4 border-info shadow-sm js-image-contrast-card" 
+     id="contrast-tool-<?= $uniqueId ?>"
+     data-site-id="<?= htmlspecialchars((string)($page['site_id'] ?? '')) ?>"
+     data-page-id="<?= htmlspecialchars((string)($page['id'] ?? '')) ?>"
+     data-code="<?= htmlspecialchars((string)$code) ?>"
+     data-hash="<?= htmlspecialchars((string)($mHash ?? '')) ?>"
+     data-url="<?= htmlspecialchars((string)($page['url'] ?? '')) ?>"
+     data-index="<?= (int)$uniqueId ?>"
+     data-selector="<?= htmlspecialchars((string)($issue['selector'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+    <div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="text-info fw-bold small text-uppercase mb-0">
+                <i class="bi bi-sliders me-1"></i> Manual Contrast Verification (Text over Image)
+            </h6>
+            <span class="badge bg-info-subtle text-info border border-info-subtle">Advisory Warning</span>
+        </div>
+        <p class="small text-muted mb-3">
+            This text is rendered over a background image or photo. Automated engines cannot sample photographic pixels. Enter or pick the background colour of the image behind the text to verify contrast against WCAG 1.4.3.
+        </p>
+
+        <div class="row g-3 align-items-center mb-3">
+            <!-- Foreground Input -->
+            <div class="col-sm-6 col-md-3">
+                <label class="form-label small fw-bold text-muted mb-1">Foreground (Text)</label>
+                <div class="input-group input-group-sm">
+                    <input type="color" class="form-control form-control-color js-contrast-fg-picker" value="<?= htmlspecialchars($initialFg) ?>" title="Choose text color">
+                    <input type="text" class="form-control font-monospace js-contrast-fg-text" value="<?= htmlspecialchars($initialFg) ?>" placeholder="#ffffff">
+                </div>
+            </div>
+
+            <!-- Background Input -->
+            <div class="col-sm-6 col-md-3">
+                <label class="form-label small fw-bold text-muted mb-1">Background (Image Area)</label>
+                <div class="input-group input-group-sm">
+                    <input type="color" class="form-control form-control-color js-contrast-bg-picker" value="<?= htmlspecialchars($initialBg) ?>" title="Choose background color">
+                    <input type="text" class="form-control font-monospace js-contrast-bg-text" value="<?= htmlspecialchars($initialBg) ?>" placeholder="#121212">
+                    <button type="button" class="btn btn-outline-secondary js-contrast-eyedropper" title="Pick color from screen" style="display: none;">
+                        <i class="bi bi-eyedropper"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Calculated Ratio & Compliance Badges -->
+            <div class="col-md-6">
+                <div class="d-flex align-items-center gap-3">
+                    <div>
+                        <div class="small text-muted text-uppercase fw-bold">Contrast Ratio</div>
+                        <div class="fs-4 fw-bold js-contrast-ratio-display text-success">--:1</div>
+                    </div>
+                    <div class="d-flex flex-column gap-1">
+                        <div>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle js-badge-normal">Normal Text (4.5:1): PASS</span>
+                        </div>
+                        <div>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle js-badge-large">Large Text (3.0:1): PASS</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Sample Preview -->
+        <div class="p-3 rounded border text-center mb-3 js-contrast-preview-box" style="background-color: <?= $initialBg ?>; color: <?= $initialFg ?>; transition: all 0.2s ease;">
+            <div class="fs-5 fw-bold mb-1"><?= htmlspecialchars(mb_substr(strip_tags($htmlSnippet), 0, 80) ?: 'Sample Text') ?></div>
+            <div class="small opacity-75">Previewing foreground text directly against the sampled image background.</div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-2 border-top">
+            <div class="text-muted small">
+                <i class="bi bi-info-circle me-1"></i> Confirming compliance will whitelist this warning with the verified contrast record.
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-danger js-btn-contrast-fail" title="Confirm that this text does not have enough contrast on the photo">
+                    <i class="bi bi-x-circle me-1"></i> Confirm Insufficient Contrast
+                </button>
+                <button type="button" class="btn btn-sm btn-success js-btn-contrast-pass" title="Confirm that contrast passes and whitelist this false positive">
+                    <i class="bi bi-check2-circle me-1"></i> Verify & Whitelist (Passes 1.4.3)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<?php elseif (($fgColor && $bgColor) || str_contains($code, 'color-contrast')): ?>
 <div class="card mb-3 border-start border-4 border-warning shadow-sm">
     <div class="card-body p-3">
         <h6 class="text-muted small fw-bold text-uppercase mb-2">Contrast Analysis</h6>

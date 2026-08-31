@@ -18,6 +18,7 @@ class ScoringService {
     // WCAG 3.0 draft mapping: success criterion ID -> [WCAG 3 Category, Outcome Name]
     private static array $WCAG3_MAPPING = [
         'color-contrast' => ['Visual', 'Text Contrast'],
+        'color-contrast-image-overlay' => ['Visual', 'Text Contrast'],
         'html-has-lang' => ['Language', 'Primary Language'],
         'image-alt' => ['Vision', 'Text Alternatives'],
         'label' => ['Cognitive', 'Form Labels'],
