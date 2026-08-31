@@ -423,14 +423,14 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
         <!-- Action Buttons -->
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-2 border-top">
             <div class="text-muted small">
-                <i class="bi bi-info-circle me-1"></i> Confirming compliance will whitelist this warning with the verified contrast record.
+                <i class="bi bi-info-circle me-1"></i> Confirming compliance will approve this occurrence with the verified contrast record.
             </div>
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-sm btn-outline-danger js-btn-contrast-fail" title="Confirm that this text does not have enough contrast on the photo">
                     <i class="bi bi-x-circle me-1"></i> Confirm Insufficient Contrast
                 </button>
-                <button type="button" class="btn btn-sm btn-success js-btn-contrast-pass" title="Confirm that contrast passes and whitelist this false positive">
-                    <i class="bi bi-check2-circle me-1"></i> Verify & Whitelist (Passes 1.4.3)
+                <button type="button" class="btn btn-sm btn-success js-btn-contrast-pass" title="Confirm that contrast passes and approve this occurrence">
+                    <i class="bi bi-check2-circle me-1"></i> Verify & Approve (Passes 1.4.3)
                 </button>
             </div>
         </div>

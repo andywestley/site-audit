@@ -424,7 +424,7 @@ $references = $remData['references'] ?? [];
         <div id="js-all-resolved-container" class="card shadow-sm border-0 p-5 text-center d-none">
             <i class="bi bi-patch-check-fill display-1 text-success mb-3"></i>
             <h3 class="h4 fw-bold">All Issues Resolved!</h3>
-            <p class="text-muted mb-4">All occurrences of this issue have been remediated or whitelisted for this page.</p>
+            <p class="text-muted mb-4">All occurrences of this issue have been remediated or approved for this page.</p>
             <div>
                 <a href="<?= $backUrl ?>" class="btn btn-primary px-4">Back to <?= $lensLabel ?></a>
             </div>

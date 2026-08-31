@@ -392,7 +392,7 @@ function initImageContrastTools() {
                                 updateCountersAndState();
                             }, 400);
                         }
-                        showFloatingToast(`✨ Contrast verified (${ratio}:1). Issue whitelisted as compliant.`);
+                        showFloatingToast(`✨ Contrast verified (${ratio}:1). Occurrence approved as compliant.`);
                     } else {
                         alert('Error: ' + (data.error || 'Could not verify contrast.'));
                         btnPass.disabled = false;
