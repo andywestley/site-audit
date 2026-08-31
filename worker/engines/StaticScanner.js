@@ -41,31 +41,20 @@ class StaticScanner {
         }
 
         const results = await page.evaluate(async (config, context) => {
-            // 1. Force reveal scroll-trigger / slide-in animation elements so contrast is measured accurately
-            if (!document.getElementById('scanner-axe-animation-override')) {
+            // 1. Universal Web Standard: accelerate animations & transitions so all final states are reached
+            if (!document.getElementById('scanner-universal-motion-reset')) {
                 const style = document.createElement('style');
-                style.id = 'scanner-axe-animation-override';
+                style.id = 'scanner-universal-motion-reset';
                 style.innerHTML = `
-                    .scroll-trigger,
-                    .scroll-trigger--offscreen,
-                    .animate--slide-in,
-                    .animate--fade-in,
-                    [data-cascade],
-                    .scroll-trigger:not(.scroll-trigger--cancel) {
-                        opacity: 1 !important;
-                        transform: none !important;
-                        visibility: visible !important;
-                        transition: none !important;
-                        animation: none !important;
+                    *, *::before, *::after {
+                        animation-duration: 0.001s !important;
+                        animation-delay: 0s !important;
+                        transition-duration: 0.001s !important;
+                        transition-delay: 0s !important;
                     }
                 `;
                 document.head.appendChild(style);
             }
-
-            document.querySelectorAll('.scroll-trigger--offscreen').forEach(el => {
-                el.classList.remove('scroll-trigger--offscreen');
-                el.classList.add('scroll-trigger--active');
-            });
 
             // Filter out unknown rules to avoid crashes (e.g. if axe version is older than config)
             const availableRules = axe.getRules().map(r => r.ruleId);
@@ -81,7 +70,14 @@ class StaticScanner {
 
             const axeResults = await axe.run(context || document, config);
             
-            // Post-process to filter false-positive contrast errors on image overlays and get bounding boxes
+            // Post-process to filter false-positive contrast errors on image overlays using browser rendering geometry
+            const isTransparentBg = (colorStr) => {
+                if (!colorStr || colorStr === 'transparent') return true;
+                const match = colorStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d\.]+))?\)/);
+                if (match && match[4] !== undefined && parseFloat(match[4]) === 0) return true;
+                return false;
+            };
+
             for (let vIdx = axeResults.violations.length - 1; vIdx >= 0; vIdx--) {
                 const violation = axeResults.violations[vIdx];
                 
@@ -91,34 +87,58 @@ class StaticScanner {
                         if (!el) return true;
 
                         const rect = el.getBoundingClientRect();
+                        if (rect.width <= 0 || rect.height <= 0) return true;
                         
-                        // 1. Check if the element itself or any ancestor has a CSS background-image
+                        // Check if text element itself has a transparent background
+                        let elBg = window.getComputedStyle(el).backgroundColor;
+                        if (!isTransparentBg(elBg)) {
+                            return true; // Has explicit solid background color on itself
+                        }
+
+                        // 1. Traverse ancestor chain for CSS background-image
                         let cur = el;
                         while (cur && cur !== document.body && cur !== document.documentElement) {
-                            const style = window.getComputedStyle(cur);
-                            if (style.backgroundImage && style.backgroundImage !== 'none' && !style.backgroundImage.includes('initial')) {
-                                return false; // Skip false positive: text over CSS background image
+                            const cs = window.getComputedStyle(cur);
+                            if (cs.backgroundImage && cs.backgroundImage !== 'none' && !cs.backgroundImage.includes('initial')) {
+                                return false; // Text sits over CSS background-image
+                            }
+                            if (!isTransparentBg(cs.backgroundColor)) {
+                                break; // Reached an ancestor with an explicit solid background
                             }
                             cur = cur.parentElement;
                         }
 
-                        // 2. Check if element sits within a banner/hero/media container that contains an overlapping <img> or <picture>
-                        const container = el.closest('.banner, .hero, .image-with-text, .media, [class*="banner"], [class*="hero"], [class*="media"], [class*="card"], [class*="slider"], [class*="slideshow"]') || el.parentElement;
-                        if (container) {
-                            const images = Array.from(container.querySelectorAll('img, picture, video, svg'));
-                            for (const img of images) {
-                                const imgRect = img.getBoundingClientRect();
-                                if (imgRect.width > 20 && imgRect.height > 20) {
-                                    const overlapsX = (rect.left < imgRect.right && rect.right > imgRect.left);
-                                    const overlapsY = (rect.top < imgRect.bottom && rect.bottom > imgRect.top);
-                                    if (overlapsX && overlapsY) {
-                                        const elBg = window.getComputedStyle(el).backgroundColor;
-                                        const parentBg = el.parentElement ? window.getComputedStyle(el.parentElement).backgroundColor : 'rgba(0, 0, 0, 0)';
-                                        const isTransparent = (bg) => !bg || bg === 'transparent' || bg.includes('rgba(0, 0, 0, 0)') || bg.includes('rgba(255, 255, 255, 0)');
-                                        
-                                        if (isTransparent(elBg) || isTransparent(parentBg)) {
-                                            return false; // Skip false positive: text over photographic <img> overlay
-                                        }
+                        // 2. Universal Stacking Order Detection (W3C elementsFromPoint)
+                        // Samples points across the element to check what visual media lies directly underneath
+                        const samplePoints = [
+                            [rect.left + rect.width / 2, rect.top + rect.height / 2],
+                            [rect.left + Math.min(10, rect.width / 4), rect.top + Math.min(10, rect.height / 4)],
+                            [rect.right - Math.min(10, rect.width / 4), rect.bottom - Math.min(10, rect.height / 4)]
+                        ];
+
+                        for (const [x, y] of samplePoints) {
+                            if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) continue;
+                            const stack = document.elementsFromPoint(x, y) || [];
+                            const elIndex = stack.indexOf(el);
+                            
+                            if (elIndex !== -1) {
+                                // Inspect elements stacked behind 'el'
+                                for (let i = elIndex + 1; i < stack.length; i++) {
+                                    const underlying = stack[i];
+                                    if (!underlying || underlying === document.body || underlying === document.documentElement) break;
+
+                                    const tag = underlying.tagName.toLowerCase();
+                                    const uStyle = window.getComputedStyle(underlying);
+                                    const hasBgImg = uStyle.backgroundImage && uStyle.backgroundImage !== 'none';
+                                    const isMediaTag = ['img', 'picture', 'video', 'canvas', 'svg'].includes(tag) || underlying.querySelector('img, picture, video, canvas, svg');
+
+                                    if (hasBgImg || isMediaTag) {
+                                        return false; // Text physically overlays an image/media layer
+                                    }
+
+                                    // If an intermediate opaque layer exists, stop looking deeper
+                                    if (!isTransparentBg(uStyle.backgroundColor)) {
+                                        break;
                                     }
                                 }
                             }

@@ -29,31 +29,21 @@ class ScreenshotManager {
 
             const originalViewport = page.viewport();
 
-            // Ensure animation overrides and full visibility are applied
+            // Ensure universal animation acceleration is applied
             await page.evaluate(() => {
-                if (!document.getElementById('scanner-animation-override')) {
+                if (!document.getElementById('scanner-universal-motion-reset')) {
                     const style = document.createElement('style');
-                    style.id = 'scanner-animation-override';
+                    style.id = 'scanner-universal-motion-reset';
                     style.innerHTML = `
-                        .scroll-trigger,
-                        .scroll-trigger--offscreen,
-                        .animate--slide-in,
-                        .animate--fade-in,
-                        [data-cascade],
-                        .scroll-trigger:not(.scroll-trigger--cancel) {
-                            opacity: 1 !important;
-                            transform: none !important;
-                            visibility: visible !important;
-                            transition: none !important;
-                            animation: none !important;
+                        *, *::before, *::after {
+                            animation-duration: 0.001s !important;
+                            animation-delay: 0s !important;
+                            transition-duration: 0.001s !important;
+                            transition-delay: 0s !important;
                         }
                     `;
                     document.head.appendChild(style);
                 }
-                document.querySelectorAll('.scroll-trigger--offscreen').forEach(el => {
-                    el.classList.remove('scroll-trigger--offscreen');
-                    el.classList.add('scroll-trigger--active');
-                });
             });
 
             // 1. Desktop Screenshot

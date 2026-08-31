@@ -288,35 +288,25 @@ class Scanner {
                 }
 
                 // --- DOM & ANIMATION NORMALIZATION ---
-                // Reveal scroll-triggered sections, load lazy images, and ensure accurate contrast & screenshots
+                // Trigger natural IntersectionObservers, lazy loaders, and complete transitions universally
                 try {
                     await page.evaluate(async () => {
-                        if (!document.getElementById('scanner-animation-override')) {
+                        // 1. Universal CSS: Accelerate animations so scroll-in elements finish immediately
+                        if (!document.getElementById('scanner-universal-motion-reset')) {
                             const style = document.createElement('style');
-                            style.id = 'scanner-animation-override';
+                            style.id = 'scanner-universal-motion-reset';
                             style.innerHTML = `
-                                .scroll-trigger,
-                                .scroll-trigger--offscreen,
-                                .animate--slide-in,
-                                .animate--fade-in,
-                                [data-cascade],
-                                .scroll-trigger:not(.scroll-trigger--cancel) {
-                                    opacity: 1 !important;
-                                    transform: none !important;
-                                    visibility: visible !important;
-                                    transition: none !important;
-                                    animation: none !important;
+                                *, *::before, *::after {
+                                    animation-duration: 0.001s !important;
+                                    animation-delay: 0s !important;
+                                    transition-duration: 0.001s !important;
+                                    transition-delay: 0s !important;
                                 }
                             `;
                             document.head.appendChild(style);
                         }
 
-                        document.querySelectorAll('.scroll-trigger--offscreen').forEach(el => {
-                            el.classList.remove('scroll-trigger--offscreen');
-                            el.classList.add('scroll-trigger--active');
-                        });
-
-                        // Fast scroll pass to trigger IntersectionObservers and lazy-loaded elements
+                        // 2. Universal Scroll Pass: triggers native IntersectionObserver and lazy-loading across all frameworks
                         await new Promise((resolve) => {
                             let totalHeight = 0;
                             const distance = 500;
