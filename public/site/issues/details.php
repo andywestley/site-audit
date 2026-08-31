@@ -51,6 +51,20 @@ $meta = $violationRepo->getIssueMeta($code, (int)$id);
 
 $totalSiteInstances = array_sum(array_column($pages, 'instance_count'));
 
+// Calculate Score Lift Impact for each page
+$pageLifts = [];
+$totalGains = 0;
+$affectedCount = 0;
+foreach ($pages as $p) {
+    $gain = $violationRepo->calculatePageIssueImpact((int)$p['id'], $code);
+    $pageLifts[$p['id']] = $gain;
+    if ($gain > 0) {
+        $totalGains += $gain;
+        $affectedCount++;
+    }
+}
+$avgGain = $affectedCount > 0 ? round($totalGains / $affectedCount, 1) : 0;
+
 // Issue History
 $historyData = $repo->getIssueHistory((int)$id, $code);
 $chartLabels = [];
@@ -196,22 +210,10 @@ require __DIR__ . '/../../views/section_header.php';
             <div>
                 <h6 class="mb-0 fw-bold">Remediation Status</h6>
                 <p class="text-muted small mb-0">Is this issue a false positive or part of a shared template? Remediating will discount it from active scoring.</p>
-                <?php
-                $totalGains = 0;
-                $affectedCount = 0;
-                foreach ($pages as $p) {
-                    $gain = $violationRepo->calculatePageIssueImpact((int)$p['id'], $code);
-                    if ($gain > 0) {
-                        $totalGains += $gain;
-                        $affectedCount++;
-                    }
-                }
-                $avgGain = $affectedCount > 0 ? round($totalGains / $affectedCount, 1) : 0;
-                ?>
                 <?php if ($avgGain > 0): ?>
                     <div class="mt-1">
                         <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
-                            <i class="bi bi-arrow-up-circle me-1"></i>Avg +<?= $avgGain ?> pts score lift per page
+                            <i class="bi bi-arrow-up-circle me-1"></i>Avg +<?= $avgGain ?> pts score lift per page (<?= $totalGains ?> pts total gain across listed pages)
                         </span>
                     </div>
                 <?php endif; ?>
@@ -241,11 +243,13 @@ require __DIR__ . '/../../views/section_header.php';
                         <th class="text-center" data-type="numeric">Template Instances</th>
                         <th class="text-center" data-type="numeric">Unique Instances</th>
                         <th class="text-center" data-type="numeric">Total Instances</th>
+                        <th class="text-center" data-type="numeric">Potential Lift</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php foreach ($pages as $p): 
                         $breakdown = $pageBreakdowns[$p['id']] ?? ['template' => 0, 'unique' => 0];
+                        $lift = $pageLifts[$p['id']] ?? 0;
                     ?>
                     <tr>
                         <td>
@@ -264,6 +268,15 @@ require __DIR__ . '/../../views/section_header.php';
                         </td>
                         <td class="text-center fw-bold">
                             <?= $p['instance_count'] ?>
+                        </td>
+                        <td class="text-center">
+                            <?php if ($lift > 0): ?>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size: 0.85rem;">
+                                    <i class="bi bi-arrow-up-circle me-1"></i>+<?= $lift ?> pts
+                                </span>
+                            <?php else: ?>
+                                <span class="text-muted small">-</span>
+                            <?php endif; ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>

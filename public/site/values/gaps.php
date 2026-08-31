@@ -160,7 +160,8 @@ require __DIR__ . '/../../includes/site_header.php';
                         <tr>
                             <th class="ps-4">Page Path</th>
                             <th class="text-center">Total Values Matched</th>
-                            <th class="text-center">Resonance Score</th>
+                            <th class="text-center">Current Resonance</th>
+                            <th class="text-center">Potential Lift</th>
                             <th class="text-end pe-4">Action</th>
                         </tr>
                     </thead>
@@ -180,6 +181,11 @@ require __DIR__ . '/../../includes/site_header.php';
                             </td>
                             <td class="text-center">
                                 <span class="badge bg-danger text-white">0%</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                                    <i class="bi bi-arrow-up-circle me-1"></i>+100% Opportunity
+                                </span>
                             </td>
                             <td class="text-end pe-4">
                                 <a href="<?= htmlspecialchars($ps['url']) ?>" target="_blank" class="btn btn-sm btn-outline-secondary">

@@ -83,7 +83,8 @@ foreach ($pages as $p) {
         'occurrences_core' => $occurrencesCore,
         'occurrences_expanded' => $occurrencesExpanded,
         'occurrences' => $occurrences,
-        'coverage_pct' => $coveragePct
+        'coverage_pct' => $coveragePct,
+        'potential_lift' => max(0, 100 - (int)$score)
     ];
 
     if ($score == 0) {
@@ -290,6 +291,7 @@ require __DIR__ . '/../../includes/site_header.php';
                             <th class="text-center" id="th-coverage" onclick="sortBy('coverage')" style="cursor: pointer;">Coverage <i class="bi bi-info-circle small ms-1"></i> <i class="bi bi-arrow-down-up text-muted opacity-50 small align-middle"></i></th>
                             <th class="text-center" id="th-total" onclick="sortBy('occurrences')" style="cursor: pointer;">Total Occurrences <i class="bi bi-arrow-down-up text-muted opacity-50 small align-middle"></i></th>
                             <th class="text-center" id="th-score" onclick="sortBy('score')" style="cursor: pointer;">Resonance Score <i class="bi bi-info-circle small ms-1"></i> <i class="bi bi-arrow-down-up text-muted opacity-50 small align-middle"></i></th>
+                            <th class="text-center" id="th-lift" onclick="sortBy('potential_lift')" style="cursor: pointer;">Potential Lift <i class="bi bi-arrow-down-up text-muted opacity-50 small align-middle"></i></th>
                         </tr>
                     </thead>
                     <tbody id="js-table-body">
@@ -390,13 +392,16 @@ require __DIR__ . '/../../includes/site_header.php';
                                 </span>
                             </td>
                             <td class="text-center">${ps.occurrences.toLocaleString()}</td>
-                            <td class="text-center" style="width: 200px;">
+                            <td class="text-center" style="width: 180px;">
                                 <div class="d-flex align-items-center justify-content-center">
                                     <span class="fw-bold ${vClass} me-2" style="min-width: 45px;">${vScore}%</span>
                                     <div class="progress flex-grow-1" style="height: 6px;">
                                         <div class="progress-bar ${vBg}" style="width: ${Math.min(vScore, 100)}%"></div>
                                     </div>
                                 </div>
+                            </td>
+                            <td class="text-center">
+                                ${ps.potential_lift > 0 ? `<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1"><i class="bi bi-arrow-up-circle me-1"></i>+${ps.potential_lift}%</span>` : '<span class="badge bg-success text-white">Max</span>'}
                             </td>
                         `;
                         tbody.appendChild(tr);
