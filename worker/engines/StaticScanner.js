@@ -81,8 +81,58 @@ class StaticScanner {
 
             const axeResults = await axe.run(context || document, config);
             
-            // Post-process to get bounding boxes
-            for (const violation of axeResults.violations) {
+            // Post-process to filter false-positive contrast errors on image overlays and get bounding boxes
+            for (let vIdx = axeResults.violations.length - 1; vIdx >= 0; vIdx--) {
+                const violation = axeResults.violations[vIdx];
+                
+                if (violation.id === 'color-contrast') {
+                    violation.nodes = violation.nodes.filter(node => {
+                        const el = document.querySelector(node.target.join(', '));
+                        if (!el) return true;
+
+                        const rect = el.getBoundingClientRect();
+                        
+                        // 1. Check if the element itself or any ancestor has a CSS background-image
+                        let cur = el;
+                        while (cur && cur !== document.body && cur !== document.documentElement) {
+                            const style = window.getComputedStyle(cur);
+                            if (style.backgroundImage && style.backgroundImage !== 'none' && !style.backgroundImage.includes('initial')) {
+                                return false; // Skip false positive: text over CSS background image
+                            }
+                            cur = cur.parentElement;
+                        }
+
+                        // 2. Check if element sits within a banner/hero/media container that contains an overlapping <img> or <picture>
+                        const container = el.closest('.banner, .hero, .image-with-text, .media, [class*="banner"], [class*="hero"], [class*="media"], [class*="card"], [class*="slider"], [class*="slideshow"]') || el.parentElement;
+                        if (container) {
+                            const images = Array.from(container.querySelectorAll('img, picture, video, svg'));
+                            for (const img of images) {
+                                const imgRect = img.getBoundingClientRect();
+                                if (imgRect.width > 20 && imgRect.height > 20) {
+                                    const overlapsX = (rect.left < imgRect.right && rect.right > imgRect.left);
+                                    const overlapsY = (rect.top < imgRect.bottom && rect.bottom > imgRect.top);
+                                    if (overlapsX && overlapsY) {
+                                        const elBg = window.getComputedStyle(el).backgroundColor;
+                                        const parentBg = el.parentElement ? window.getComputedStyle(el.parentElement).backgroundColor : 'rgba(0, 0, 0, 0)';
+                                        const isTransparent = (bg) => !bg || bg === 'transparent' || bg.includes('rgba(0, 0, 0, 0)') || bg.includes('rgba(255, 255, 255, 0)');
+                                        
+                                        if (isTransparent(elBg) || isTransparent(parentBg)) {
+                                            return false; // Skip false positive: text over photographic <img> overlay
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        return true;
+                    });
+
+                    if (violation.nodes.length === 0) {
+                        axeResults.violations.splice(vIdx, 1);
+                        continue;
+                    }
+                }
+
                 for (const node of violation.nodes) {
                     const el = document.querySelector(node.target.join(', '));
                     if (el) {
