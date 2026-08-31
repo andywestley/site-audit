@@ -101,4 +101,54 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     });
+
+    const rescanPagesBtns = document.querySelectorAll('.rescan-pages-btn');
+    rescanPagesBtns.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const rawPageIds = this.getAttribute('data-page-ids');
+            const siteId = this.getAttribute('data-site-id');
+            if (!rawPageIds) {
+                if (typeof window.Logger !== 'undefined') window.Logger.error('Site Audit: No page_ids found on rescan-pages button.');
+                return;
+            }
+
+            const pageIds = rawPageIds.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id) && id > 0);
+            if (pageIds.length === 0) return;
+
+            if (!confirm(`Queue ${pageIds.length} listed page(s) for re-scan?`)) {
+                return;
+            }
+
+            this.disabled = true;
+            const originalText = this.innerHTML;
+            this.textContent = 'Queuing...';
+
+            fetch('/api/queue_scan.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ site_id: siteId ? parseInt(siteId) : null, page_ids: pageIds })
+            })
+            .then(async response => {
+                const isJson = response.headers.get('content-type')?.includes('application/json');
+                const data = isJson ? await response.json() : null;
+                
+                if (!response.ok) throw new Error(`API Error (${response.status})`);
+                
+                if (data && data.success) {
+                    if (typeof window.showToast !== 'undefined') window.showToast(`${pageIds.length} page(s) queued for re-scan!`, 'success');
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    throw new Error(data.error || 'Unknown server error');
+                }
+            })
+            .catch(error => {
+                if (typeof window.showToast !== 'undefined') window.showToast('Error queuing pages: ' + error.message, 'danger');
+                this.disabled = false;
+                this.innerHTML = originalText;
+            });
+        });
+    });
 });
+

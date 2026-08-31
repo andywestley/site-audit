@@ -92,6 +92,7 @@ require_once __DIR__ . '/../../includes/header.php';
 $view = $engine;
 $title = $issueName;
 $subtitle = "Issue Code: " . htmlspecialchars($code);
+$rescan_page_ids = !empty($pages) ? array_column($pages, 'id') : [];
 require __DIR__ . '/../../views/section_header.php'; 
 ?>
 

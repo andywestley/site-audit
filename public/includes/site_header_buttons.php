@@ -32,6 +32,18 @@ if (isset($page_id) && (!isset($isJourney) || !$isJourney)) {
     ];
 }
 
+if (!empty($rescan_page_ids) && is_array($rescan_page_ids)) {
+    $count = count($rescan_page_ids);
+    $actions[] = ['divider' => true];
+    $actions[] = [
+        'label' => "Rescan listed pages ($count)",
+        'icon' => 'bi-arrow-repeat',
+        'class' => 'text-primary rescan-pages-btn',
+        'data-page-ids' => implode(',', array_map('intval', $rescan_page_ids)),
+        'data-site-id' => $site_id
+    ];
+}
+
 // Default Export Items
 $exports = [
     ['header' => 'Reports'],
@@ -88,6 +100,7 @@ if ($view === 'pages') {
                                 <?= isset($item['target']) ? 'target="' . $item['target'] . '"' : '' ?>
                                 <?= isset($item['data-site-id']) ? 'data-site-id="' . $item['data-site-id'] . '"' : '' ?>
                                 <?= isset($item['data-page-id']) ? 'data-page-id="' . $item['data-page-id'] . '"' : '' ?>
+                                <?= isset($item['data-page-ids']) ? 'data-page-ids="' . $item['data-page-ids'] . '"' : '' ?>
                             >
                                 <?php if (isset($item['icon'])): ?><i class="bi <?= $item['icon'] ?> me-2"></i><?php endif; ?>
                                 <?= $item['label'] ?>

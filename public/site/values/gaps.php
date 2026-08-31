@@ -52,6 +52,7 @@ $breadcrumbs[] = ['label' => 'Brand Values', 'url' => "/site/$site_id/values/"];
 $breadcrumbs[] = ['label' => 'Site-Wide Gap Analysis'];
 
 require_once __DIR__ . '/../../includes/header.php';
+$rescan_page_ids = !empty($gapPages) ? array_column($gapPages, 'id') : [];
 require __DIR__ . '/../../views/section_header.php'; 
 require __DIR__ . '/../../includes/site_header.php'; 
 ?>

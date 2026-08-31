@@ -57,6 +57,25 @@ class PageRepository {
         $stmt->execute([$forcePassive, $priority, $pageId]);
     }
 
+    /**
+     * Batch queue multiple pages for re-scanning.
+     *
+     * @param array $pageIds Array of page IDs
+     * @param int $forcePassive
+     * @param int $priority
+     * @return int Number of pages updated
+     */
+    public function queuePages(array $pageIds, int $forcePassive = 0, int $priority = 10): int {
+        if (empty($pageIds)) return 0;
+        $pageIds = array_values(array_filter(array_map('intval', $pageIds), fn($id) => $id > 0));
+        if (empty($pageIds)) return 0;
+
+        $placeholders = str_repeat('?,', count($pageIds) - 1) . '?';
+        $stmt = $this->pdo->prepare("UPDATE pages SET status = 'queued', force_passive = ?, priority = ? WHERE id IN ($placeholders)");
+        $stmt->execute(array_merge([$forcePassive, $priority], $pageIds));
+        return $stmt->rowCount();
+    }
+
 
 
     public function createJourneyPage(int $siteId, string $pseudoUrl, int $priority = 10): void {

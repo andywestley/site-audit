@@ -40,11 +40,12 @@ $journeyRepo = new JourneyRepository($pdo);
 $data = json_decode(file_get_contents('php://input'), true);
 $site_id = $data['site_id'] ?? null;
 $page_id = $data['page_id'] ?? null;
+$page_ids = $data['page_ids'] ?? null;
 $journey_id = $data['journey_id'] ?? null;
 
-if (!$site_id && !$page_id && !$journey_id) {
+if (!$site_id && !$page_id && !$journey_id && empty($page_ids)) {
     http_response_code(400);
-    echo json_encode(['error' => 'Target ID required (site_id, page_id, or journey_id)']);
+    echo json_encode(['error' => 'Target ID required (site_id, page_id, page_ids, or journey_id)']);
     exit;
 }
 
@@ -52,6 +53,8 @@ try {
     // 1. Resolve Site ID and validate
     if ($page_id) {
         $site_id = $pageRepo->getPageSiteId((int)$page_id);
+    } elseif (!empty($page_ids) && is_array($page_ids) && !$site_id) {
+        $site_id = $pageRepo->getPageSiteId((int)$page_ids[0]);
     } elseif ($journey_id) {
         $site_id = $journeyRepo->getJourneySiteId((int)$journey_id);
     }
@@ -66,7 +69,13 @@ try {
     $message = "";
 
     // 2. Granular Logic
-    if ($page_id) {
+    if (!empty($page_ids) && is_array($page_ids)) {
+        // Multiple Specific Pages Scan
+        $forcePassive = isset($data['force_passive']) ? (int)$data['force_passive'] : 0;
+        $priority = (isset($data['priority']) && $data['priority'] === 'normal') ? 0 : 10;
+        $queuedCount = $pageRepo->queuePages($page_ids, $forcePassive, $priority);
+        $message = "Queued {$queuedCount} page(s) for re-scan.";
+    } elseif ($page_id) {
         // Single Page Scan
         $forcePassive = isset($data['force_passive']) ? (int)$data['force_passive'] : 0;
         $priority = (isset($data['priority']) && $data['priority'] === 'normal') ? 0 : 10;

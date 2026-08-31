@@ -150,4 +150,43 @@ class PageRepositoryTest extends DatabaseTestCase {
         $stmt->execute([$siteId]);
         $this->assertEquals(2, (int)$stmt->fetchColumn());
     }
+
+    public function testQueuePagesBatch() {
+        $siteId = 1;
+        $this->pdo->prepare("INSERT INTO pages (site_id, url, status, priority) VALUES (?, ?, 'scanned', 0)")
+            ->execute([$siteId, 'https://example.com/page-1']);
+        $id1 = (int)$this->pdo->lastInsertId();
+
+        $this->pdo->prepare("INSERT INTO pages (site_id, url, status, priority) VALUES (?, ?, 'scanned', 0)")
+            ->execute([$siteId, 'https://example.com/page-2']);
+        $id2 = (int)$this->pdo->lastInsertId();
+
+        $this->pdo->prepare("INSERT INTO pages (site_id, url, status, priority) VALUES (?, ?, 'scanned', 0)")
+            ->execute([$siteId, 'https://example.com/page-3']);
+        $id3 = (int)$this->pdo->lastInsertId();
+
+        $updated = $this->repository->queuePages([$id1, $id2], 1, 15);
+        $this->assertEquals(2, $updated);
+
+        $stmt = $this->pdo->prepare("SELECT id, status, force_passive, priority FROM pages WHERE id IN (?, ?) ORDER BY id ASC");
+        $stmt->execute([$id1, $id2]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $this->assertCount(2, $rows);
+        $this->assertEquals('queued', $rows[0]['status']);
+        $this->assertEquals(1, $rows[0]['force_passive']);
+        $this->assertEquals(15, $rows[0]['priority']);
+        $this->assertEquals('queued', $rows[1]['status']);
+
+        // Check 3rd page remained unchanged
+        $stmt3 = $this->pdo->prepare("SELECT status FROM pages WHERE id = ?");
+        $stmt3->execute([$id3]);
+        $this->assertEquals('scanned', $stmt3->fetchColumn());
+    }
+
+    public function testQueuePagesHandlesEmptyAndInvalidIds() {
+        $this->assertEquals(0, $this->repository->queuePages([]));
+        $this->assertEquals(0, $this->repository->queuePages([-1, 0]));
+    }
 }
+
