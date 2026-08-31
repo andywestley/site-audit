@@ -20,6 +20,11 @@ foreach ($siteIssues as $issue) {
         $issuesByCode[$c]['page_count'] = max((int)$issuesByCode[$c]['page_count'], (int)($issue['page_count'] ?? 0));
     }
 }
+
+// Calculate site-wide score impact for active issues
+$targetV = $site['target_version'] ?? '2.2';
+$targetL = $site['target_level'] ?? 'AA';
+$siteLifts = $repo->calculateSiteIssuesImpacts((int)$site_id, array_keys($issuesByCode), $targetV, $targetL, 'neurodivergence');
 ?>
 
 <!-- VIEW HEADER -->
@@ -39,8 +44,11 @@ foreach ($siteIssues as $issue) {
                     <th>Heuristic Definition</th>
                     <th width="200">Impairment Area / Category</th>
                     <th width="80" class="text-center">Status</th>
-                    <th class="text-center" width="160">Pages Affected</th>
-                    <th class="text-center" width="140">Total Instances</th>
+                    <th class="text-center" width="140">Pages Affected</th>
+                    <th class="text-center" width="130">Total Instances</th>
+                    <th class="text-center" width="130">
+                        Potential Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated score gain for the Neurodivergence engine if all instances of this issue across all scanned pages are resolved."></i>
+                    </th>
                 </tr>
             </thead>
             <tbody>
@@ -49,6 +57,7 @@ foreach ($siteIssues as $issue) {
                         <?php 
                         $issue = $issuesByCode[$code] ?? null; 
                         $isFail = ($issue !== null);
+                        $lift = $siteLifts[$code] ?? 0;
                         ?>
                         <tr class="align-middle">
                             <td>
@@ -81,6 +90,13 @@ foreach ($siteIssues as $issue) {
                                     <span class="text-muted">-</span>
                                 <?php endif; ?>
                             </td>
+                            <td class="text-center">
+                                <?php if ($isFail && $lift > 0): ?>
+                                    <span class="text-success fw-bold">+<?= $lift ?></span> <span class="small text-muted">pts</span>
+                                <?php else: ?>
+                                    <span class="text-muted small">-</span>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 <?php endforeach; ?>
@@ -96,6 +112,7 @@ foreach ($siteIssues as $issue) {
                     <?php 
                     $issue = $issuesByCode[$code] ?? null; 
                     $isFail = ($issue !== null);
+                    $lift = $siteLifts[$code] ?? 0;
                     ?>
                     <div class="list-group-item p-3">
                         <div class="mb-2">
@@ -122,6 +139,11 @@ foreach ($siteIssues as $issue) {
                                 <div>
                                     <span class="badge bg-danger rounded-pill px-2 py-1" style="font-size: 0.8rem;"><?= number_format($issue['total_count']) ?> instances</span>
                                 </div>
+                                <?php if ($lift > 0): ?>
+                                    <div>
+                                        <span class="text-success fw-bold">+<?= $lift ?> pts lift</span>
+                                    </div>
+                                <?php endif; ?>
                             </div>
                         <?php endif; ?>
                     </div>

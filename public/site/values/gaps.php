@@ -161,7 +161,9 @@ require __DIR__ . '/../../includes/site_header.php';
                             <th class="ps-4">Page Path</th>
                             <th class="text-center">Total Values Matched</th>
                             <th class="text-center">Current Resonance</th>
-                            <th class="text-center">Potential Lift</th>
+                            <th class="text-center">
+                                Potential Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Maximum resonance score improvement available for this zero-resonance page by aligning with target keywords."></i>
+                            </th>
                             <th class="text-end pe-4">Action</th>
                         </tr>
                     </thead>
@@ -183,9 +185,7 @@ require __DIR__ . '/../../includes/site_header.php';
                                 <span class="badge bg-danger text-white">0%</span>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
-                                    <i class="bi bi-arrow-up-circle me-1"></i>+100% Opportunity
-                                </span>
+                                <span class="text-success fw-bold">+100%</span>
                             </td>
                             <td class="text-end pe-4">
                                 <a href="<?= htmlspecialchars($ps['url']) ?>" target="_blank" class="btn btn-sm btn-outline-secondary">

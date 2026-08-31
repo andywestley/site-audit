@@ -291,7 +291,7 @@ require __DIR__ . '/../../includes/site_header.php';
                             <th class="text-center" id="th-coverage" onclick="sortBy('coverage')" style="cursor: pointer;">Coverage <i class="bi bi-info-circle small ms-1"></i> <i class="bi bi-arrow-down-up text-muted opacity-50 small align-middle"></i></th>
                             <th class="text-center" id="th-total" onclick="sortBy('occurrences')" style="cursor: pointer;">Total Occurrences <i class="bi bi-arrow-down-up text-muted opacity-50 small align-middle"></i></th>
                             <th class="text-center" id="th-score" onclick="sortBy('score')" style="cursor: pointer;">Resonance Score <i class="bi bi-info-circle small ms-1"></i> <i class="bi bi-arrow-down-up text-muted opacity-50 small align-middle"></i></th>
-                            <th class="text-center" id="th-lift" onclick="sortBy('potential_lift')" style="cursor: pointer;">Potential Lift <i class="bi bi-arrow-down-up text-muted opacity-50 small align-middle"></i></th>
+                            <th class="text-center" id="th-lift" onclick="sortBy('potential_lift')" style="cursor: pointer;">Potential Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Maximum resonance score improvement available for this page by aligning with all core and expanded target keywords."></i> <i class="bi bi-arrow-down-up text-muted opacity-50 small align-middle"></i></th>
                         </tr>
                     </thead>
                     <tbody id="js-table-body">
@@ -401,7 +401,7 @@ require __DIR__ . '/../../includes/site_header.php';
                                 </div>
                             </td>
                             <td class="text-center">
-                                ${ps.potential_lift > 0 ? `<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1"><i class="bi bi-arrow-up-circle me-1"></i>+${ps.potential_lift}%</span>` : '<span class="badge bg-success text-white">Max</span>'}
+                                ${ps.potential_lift > 0 ? `<span class="text-success fw-bold">+${ps.potential_lift}%</span>` : '<span class="text-muted small">-</span>'}
                             </td>
                         `;
                         tbody.appendChild(tr);

@@ -213,4 +213,29 @@ class ViolationRepositoryTest extends DatabaseTestCase {
           // Blog 3 should have 0 unique + 1 template (footer disclaimer) = 1 total
           $this->assertEquals(['template' => 1, 'unique' => 0, 'total' => 1], $counts[$p6]);
       }
+
+      public function testCalculateSiteIssuesImpacts() {
+          $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/p2', 'scanned')");
+          
+          // Seed static issues on p1 and p2
+          $this->pdo->exec("INSERT INTO issues (page_id, code, message, wcag_criteria, status, source_type) 
+                            VALUES (1, 'color-contrast', 'Contrast error', 'wcag143aa', 'active', 'static')");
+          $this->pdo->exec("INSERT INTO issues (page_id, code, message, wcag_criteria, status, source_type) 
+                            VALUES (1, 'image-alt', 'Missing alt', 'wcag111a', 'active', 'static')");
+          $this->pdo->exec("INSERT INTO issues (page_id, code, message, wcag_criteria, status, source_type) 
+                            VALUES (2, 'color-contrast', 'Contrast error', 'wcag143aa', 'active', 'static')");
+
+          $impacts = $this->repository->calculateSiteIssuesImpacts(1, ['color-contrast', 'image-alt', 'non-existent'], '2.2', 'AA', 'static');
+
+          $this->assertArrayHasKey('color-contrast', $impacts);
+          $this->assertArrayHasKey('image-alt', $impacts);
+          $this->assertArrayHasKey('non-existent', $impacts);
+
+          $this->assertGreaterThan(0, $impacts['color-contrast']);
+          $this->assertGreaterThan(0, $impacts['image-alt']);
+          $this->assertEquals(0.0, $impacts['non-existent']);
+
+          $singleImpact = $this->repository->calculateSiteIssueImpact(1, 'color-contrast', '2.2', 'AA', 'static');
+          $this->assertEquals($impacts['color-contrast'], $singleImpact);
+      }
 }

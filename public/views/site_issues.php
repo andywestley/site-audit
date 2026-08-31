@@ -85,6 +85,11 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
     // Calculate Header Counts
     $uniqueIssuesCount = count($siteIssues);
     $totalInstancesCount = array_sum(array_column($siteIssues, 'total_count'));
+
+    // Calculate site-wide score impact for active issues
+    $targetV = $site['target_version'] ?? '2.2';
+    $targetL = $site['target_level'] ?? 'AA';
+    $siteLifts = $repo->calculateSiteIssuesImpacts((int)$site['id'], array_column($siteIssues, 'code'), $targetV, $targetL, $view ?? 'issues');
     ?>
     <!-- Desktop Table View -->
     <table class="table table-hover mb-0 d-none d-md-table">
@@ -118,7 +123,9 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     </a>
                     <span class="badge bg-secondary rounded-pill ms-1"><?= $totalInstancesCount ?></span>
                 </th>
-
+                <th class="text-center" style="width: 10%">
+                    Potential Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated score gain for this engine if all instances of this issue across all scanned pages are resolved."></i>
+                </th>
             </tr>
         </thead>
         <tbody>
@@ -230,11 +237,18 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     <td class="text-center">
                         <div class="fs-5 fw-bold"><?= number_format($issue['total_count']) ?></div>
                     </td>
-
+                    <td class="text-center">
+                        <?php $lift = $siteLifts[$issue['code']] ?? 0; ?>
+                        <?php if ($lift > 0): ?>
+                            <span class="text-success fw-bold">+<?= $lift ?></span> <span class="small text-muted">pts</span>
+                        <?php else: ?>
+                            <span class="text-muted small">-</span>
+                        <?php endif; ?>
+                    </td>
                 </tr>
                 <?php endforeach; ?>
             <?php else: ?>
-                <tr><td colspan="5" class="text-center py-5 text-success">No issues found! Great job.</td></tr>
+                <tr><td colspan="6" class="text-center py-5 text-success">No issues found! Great job.</td></tr>
             <?php endif; ?>
         </tbody>
     </table>
@@ -330,6 +344,12 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                             <div>
                                 <span class="badge bg-danger rounded-pill px-2 py-1" style="font-size: 0.8rem;"><?= number_format($issue['total_count']) ?> instances</span>
                             </div>
+                            <?php $mLift = $siteLifts[$issue['code']] ?? 0; ?>
+                            <?php if ($mLift > 0): ?>
+                                <div>
+                                    <span class="text-success fw-bold">+<?= $mLift ?> pts lift</span>
+                                </div>
+                            <?php endif; ?>
                         </div>
                     </div>
                 <?php endforeach; ?>

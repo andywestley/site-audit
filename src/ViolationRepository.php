@@ -1208,4 +1208,167 @@ class ViolationRepository {
             'remediated_count' => $remediatedCount
         ];
     }
+
+    /**
+     * Calculate site-wide score impacts (lifts) for multiple issue codes in a single query pass.
+     * 
+     * @param int $siteId
+     * @param array $codes List of issue codes.
+     * @param string $targetVersion
+     * @param string $targetLevel
+     * @param string|null $engine
+     * @return array [code => float_lift]
+     */
+    public function calculateSiteIssuesImpacts(
+        int $siteId,
+        array $codes,
+        string $targetVersion = '2.2',
+        string $targetLevel = 'AA',
+        ?string $engine = null
+    ): array {
+        $results = [];
+        foreach ($codes as $code) {
+            $results[$code] = 0.0;
+        }
+        if (empty($codes)) return $results;
+
+        $engineClause = "";
+        $urlFilter = ($engine === 'heuristic' || $engine === 'heuristics' || $engine === 'journey' || $engine === 'neurodivergence') ? "1=1" : "p.url NOT LIKE 'JOURNEY:%'";
+
+        if ($engine && !in_array($engine, ['issues', 'overview'])) {
+            $eMap = [
+                'static' => "i.source_type IN ('static', 'axe')",
+                'neurodivergence' => "i.source_type = 'neurodivergence'",
+                'coga' => "i.source_type = 'coga'",
+                'content' => "i.source_type = 'content'",
+                'metadata' => "i.source_type = 'metadata'",
+                'heuristics' => "i.source_type = 'heuristic'",
+                'heuristic' => "i.source_type = 'heuristic'",
+                'insights' => "(i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse'))"
+            ];
+            if (isset($eMap[$engine])) {
+                $engineClause = "AND " . $eMap[$engine];
+            }
+        }
+
+        $pageScannedCond = "(p.status = 'scanned' OR (p.status IN ('queued', 'processing') AND p.last_checked IS NOT NULL))";
+
+        $stmtPages = $this->pdo->prepare("SELECT COUNT(*) FROM pages p WHERE p.site_id = ? AND $pageScannedCond AND $urlFilter");
+        $stmtPages->execute([$siteId]);
+        $totalPages = (int)$stmtPages->fetchColumn();
+        if ($totalPages <= 0) $totalPages = 1;
+
+        $stmtAll = $this->pdo->prepare("
+            SELECT i.wcag_criteria, i.code, i.message, i.source_type
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ? AND $pageScannedCond AND $urlFilter $engineClause
+            AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
+        ");
+        $stmtAll->execute([$siteId]);
+        $rows = $stmtAll->fetchAll(PDO::FETCH_ASSOC);
+
+        $tagCountsCur = [];
+        $uniqueTagCountsCur = [];
+        $seenCur = [];
+        $codeCounts = [];
+
+        foreach ($rows as $row) {
+            $c = $row['code'];
+            $codeCounts[$c] = ($codeCounts[$c] ?? 0) + 1;
+
+            $criteria = $row['wcag_criteria'];
+            if ($c === 'focus-occlusion' && empty($criteria)) {
+                $criteria = 'wcag2411,wcag2aa';
+            }
+            if (empty($criteria)) {
+                $criteria = 'cat.' . ($row['source_type'] ?? 'general');
+            }
+
+            $tags = explode(',', $criteria ?? '');
+            $sig = $c . '|' . $row['message'];
+
+            foreach ($tags as $t) {
+                $t = trim($t);
+                if (!$t) continue;
+
+                $tagCountsCur[$t] = ($tagCountsCur[$t] ?? 0) + 1;
+                if (!isset($seenCur[$t][$sig])) {
+                    $seenCur[$t][$sig] = true;
+                    $uniqueTagCountsCur[$t] = ($uniqueTagCountsCur[$t] ?? 0) + 1;
+                }
+            }
+        }
+
+        $current = $this->scoringService->calculateScore([
+            'total_pages' => $totalPages,
+            'issue_breakdown' => json_encode($tagCountsCur),
+            'unique_breakdown' => json_encode($uniqueTagCountsCur),
+            'site_wide_issues' => 0
+        ], $targetVersion, $targetLevel, $engine);
+        $curScore = $current['score_raw'] ?? $current['score'];
+
+        foreach ($codes as $code) {
+            if (empty($codeCounts[$code])) {
+                $results[$code] = 0.0;
+                continue;
+            }
+
+            $tagCountsSim = [];
+            $uniqueTagCountsSim = [];
+            $seenSim = [];
+
+            foreach ($rows as $row) {
+                if ($row['code'] === $code) continue;
+
+                $criteria = $row['wcag_criteria'];
+                if ($row['code'] === 'focus-occlusion' && empty($criteria)) {
+                    $criteria = 'wcag2411,wcag2aa';
+                }
+                if (empty($criteria)) {
+                    $criteria = 'cat.' . ($row['source_type'] ?? 'general');
+                }
+
+                $tags = explode(',', $criteria ?? '');
+                $sig = $row['code'] . '|' . $row['message'];
+
+                foreach ($tags as $t) {
+                    $t = trim($t);
+                    if (!$t) continue;
+
+                    $tagCountsSim[$t] = ($tagCountsSim[$t] ?? 0) + 1;
+                    if (!isset($seenSim[$t][$sig])) {
+                        $seenSim[$t][$sig] = true;
+                        $uniqueTagCountsSim[$t] = ($uniqueTagCountsSim[$t] ?? 0) + 1;
+                    }
+                }
+            }
+
+            $simulated = $this->scoringService->calculateScore([
+                'total_pages' => $totalPages,
+                'issue_breakdown' => json_encode($tagCountsSim),
+                'unique_breakdown' => json_encode($uniqueTagCountsSim),
+                'site_wide_issues' => 0
+            ], $targetVersion, $targetLevel, $engine);
+            $simScore = $simulated['score_raw'] ?? $simulated['score'];
+
+            $results[$code] = round(max(0, $simScore - $curScore), 1);
+        }
+
+        return $results;
+    }
+
+    /**
+     * Calculate the site-wide score impact (lift) of resolving a single issue code for a given engine.
+     */
+    public function calculateSiteIssueImpact(
+        int $siteId,
+        string $code,
+        string $targetVersion = '2.2',
+        string $targetLevel = 'AA',
+        ?string $engine = null
+    ): float {
+        $res = $this->calculateSiteIssuesImpacts($siteId, [$code], $targetVersion, $targetLevel, $engine);
+        return $res[$code] ?? 0.0;
+    }
 }

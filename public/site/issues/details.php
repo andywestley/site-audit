@@ -246,7 +246,9 @@ require __DIR__ . '/../../views/section_header.php';
                         <th class="text-center" data-type="numeric">Template Instances</th>
                         <th class="text-center" data-type="numeric">Unique Instances</th>
                         <th class="text-center" data-type="numeric">Total Instances</th>
-                        <th class="text-center" data-type="numeric">Potential Lift</th>
+                        <th class="text-center" data-type="numeric">
+                            Potential Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated score improvement for this individual page if all instances of this issue on the page are resolved or remediated."></i>
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
@@ -274,9 +276,7 @@ require __DIR__ . '/../../views/section_header.php';
                         </td>
                         <td class="text-center">
                             <?php if ($lift > 0): ?>
-                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size: 0.85rem;">
-                                    <i class="bi bi-arrow-up-circle me-1"></i>+<?= $lift ?> pts
-                                </span>
+                                <span class="text-success fw-bold">+<?= $lift ?></span> <span class="small text-muted">pts</span>
                             <?php else: ?>
                                 <span class="text-muted small">-</span>
                             <?php endif; ?>
