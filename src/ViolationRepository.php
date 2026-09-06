@@ -1106,17 +1106,17 @@ class ViolationRepository {
         $engineClause = "";
         if ($engine && !in_array($engine, ['issues', 'overview'])) {
             $eMap = [
-                'static' => 'static',
-                'neurodivergence' => 'neurodivergence',
-                'coga' => 'coga',
-                'content' => 'content',
-                'metadata' => 'metadata',
-                'heuristics' => 'heuristic',
-                'heuristic' => 'heuristic',
-                'insights' => 'insights'
+                'static'          => "source_type IN ('static', 'axe')",
+                'neurodivergence' => "source_type = 'neurodivergence'",
+                'coga'            => "source_type = 'coga'",
+                'content'         => "source_type = 'content'",
+                'metadata'        => "source_type = 'metadata'",
+                'heuristics'      => "source_type = 'heuristic'",
+                'heuristic'       => "source_type = 'heuristic'",
+                'insights'        => "(code LIKE 'BP.%' OR source_type IN ('insight', 'lighthouse'))"
             ];
             if (isset($eMap[$engine])) {
-                $engineClause = "AND source_type = " . $this->pdo->quote($eMap[$engine]);
+                $engineClause = "AND " . $eMap[$engine];
             }
         }
 
