@@ -65,8 +65,35 @@ const stopWords = new Set([
     'is', 'are', 'was', 'were', 'be', 'been', 'being', 'am', 'will', 'would', 'shall', 'should', 'can', 'could', 'may', 'might', 'must', 'has', 'have', 'had', 'do', 'does', 'did'
 ]);
 
+const defaultOveruseIgnore = new Set([
+    'price', 'prices', 'item', 'items', 'order', 'orders', 'cart', 'checkout', 'buy', 'buying',
+    'shipping', 'free', 'delivery', 'returns', 'stock', 'product', 'products',
+    'collection', 'collections', 'category', 'categories', 'review', 'reviews',
+    'rating', 'ratings', 'filter', 'filters', 'sort', 'search', 'page', 'pages',
+    'details', 'detail', 'print', 'prints', 'card', 'cards', 'size', 'sizes',
+    'color', 'colors', 'colour', 'colours', 'pack', 'packs', 'gift', 'gifts',
+    'sale', 'sales', 'shop', 'shopping', 'newsletter', 'account', 'sign', 'view', 'views',
+    'image', 'images', 'photo', 'photos', 'add', 'added', 'select', 'selected', 'option', 'options',
+    'home', 'menu', 'close', 'open', 'more', 'read', 'share', 'email', 'contact', 'help', 'faq',
+    'term', 'terms', 'condition', 'conditions', 'policy', 'privacy', 'rights', 'reserved', 'copyright',
+    'width', 'height', 'cm', 'mm', 'in', 'kg', 'g', 'oz', 'snapshot', 'snapshots', 'post', 'posts'
+]);
 
-
+function isOveruseExempt(term, overuseIgnoreSet, titleWordsSet) {
+    if (!term || typeof term !== 'string') return true;
+    const clean = term.toLowerCase().trim();
+    // Too short (under 4 chars, e.g. art, set, box, top, bag, off, etc.)
+    if (clean.length < 4) return true;
+    // Contains digits (e.g. 28, 28cm, £28, 2024, A4, 100%)
+    if (/\d/.test(clean)) return true;
+    // Pure punctuation / symbols
+    if (/^[^a-z]+$/i.test(clean)) return true;
+    // Match against default e-commerce set, custom ignore list, or title/H1 words
+    if (defaultOveruseIgnore.has(clean) || (clean.endsWith('s') && defaultOveruseIgnore.has(clean.slice(0, -1)))) return true;
+    if (overuseIgnoreSet && (overuseIgnoreSet.has(clean) || (clean.endsWith('s') && overuseIgnoreSet.has(clean.slice(0, -1))))) return true;
+    if (titleWordsSet && (titleWordsSet.has(clean) || (clean.endsWith('s') && titleWordsSet.has(clean.slice(0, -1))))) return true;
+    return false;
+}
 
 class ContentScanner {
     /**
@@ -84,7 +111,12 @@ class ContentScanner {
                 // Only extract text from elements that typically contain prose/long-form content
                 // This avoids extracting UI microcopy (buttons, tooltips, small labels, etc.)
                 const proseSelectors = ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote', 'article', 'section > span'];
-                const excludeSelectors = ['nav', 'footer', 'header', 'pre', 'code', 'script', 'style', 'noscript', 'sup', 'sub', '.cookie-banner', '#cookie-consent'];
+                const excludeSelectors = [
+                    'nav', 'footer', 'header', 'pre', 'code', 'script', 'style', 'noscript', 'sup', 'sub',
+                    '.cookie-banner', '#cookie-consent',
+                    '.product-grid', '.collection-grid', '.pagination', '.breadcrumbs',
+                    '.card__information', '.price', '.product-card'
+                ];
                 
                 const clone = root.cloneNode(true);
                 excludeSelectors.forEach(sel => {
@@ -276,7 +308,14 @@ class ContentScanner {
             const defaultEqualityIgnore = ['christian', 'church', 'he', 'she', 'his', 'her', 'him', 'hers', 'himself', 'herself'];
             const equalityIgnore = Array.from(new Set([...defaultEqualityIgnore, ...getIgnoreList('equality')]));
             const profanityIgnore = getIgnoreList('profane');
-            const overuseIgnore = Array.from(new Set([...Array.from(stopWords), ...getIgnoreList('overuse'), ...Array.from(titleWords)]));
+            const overuseIgnore = Array.from(new Set([
+                ...Array.from(stopWords),
+                ...Array.from(defaultOveruseIgnore),
+                ...getIgnoreList('overuse'),
+                ...Array.from(titleWords)
+            ]));
+            const overuseIgnoreSet = new Set(overuseIgnore);
+            const overuseLimit = Math.max(10, Math.ceil(wordCount * 0.03));
             const simplifyIgnore = getIgnoreList('simplify');
             const clichesIgnore = getIgnoreList('cliches');
             const intensifyIgnore = getIgnoreList('intensify');
@@ -311,7 +350,7 @@ class ContentScanner {
                     // Shim for older plugins like retext-overuse that use file.warn instead of file.message
                     if (typeof file.warn !== 'function') file.warn = file.message.bind(file);
                 })
-                .use(retextOveruse, { ignore: overuseIgnore, limit: 6 })
+                .use(retextOveruse, { ignore: overuseIgnore, limit: overuseLimit })
                 .use(() => (tree, file) => {
                     file.data.sentences = [];
                     visit(tree, 'SentenceNode', (node) => {
@@ -464,6 +503,7 @@ class ContentScanner {
 
             // Map all NLP suggestions to issues first
             const rawIssues = [];
+            const seenOveruseTerms = new Set();
             file.messages.forEach(msg => {
                 let type = 'info';
                 let code = 'coga-' + (msg.ruleId || 'complex-text');
@@ -523,7 +563,11 @@ class ContentScanner {
                     if (universalIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's' || (w.length > 3 && flaggedTerm.includes(w)))) {
                         return;
                     }
-                    if (code === 'coga-overuse' && (overuseIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's') || titleWords.has(flaggedTerm) || (flaggedTerm.endsWith('s') && titleWords.has(flaggedTerm.slice(0, -1))))) return;
+                    if (code === 'coga-overuse') {
+                        if (isOveruseExempt(flaggedTerm, overuseIgnoreSet, titleWords)) return;
+                        if (seenOveruseTerms.has(flaggedTerm)) return;
+                        seenOveruseTerms.add(flaggedTerm);
+                    }
                     if (code === 'coga-equality' && equalityIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's')) return;
                     if (code === 'coga-profane' && profanityIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's')) return;
                     if (code === 'coga-simplify' && simplifyIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's')) return;
