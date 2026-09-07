@@ -477,14 +477,17 @@ async function processNextJob(includeBestPractices, scanDelay) {
             const duration = Date.now() - startTime;
             await db.updatePageStatus(page.id, 'scanned', duration);
 
-            const errorCount = issues.filter(i => i.type === 'error').length;
-            const warningCount = issues.filter(i => i.type === 'warning').length;
-
+            const isFallback = !!scanOptions._isFallbackScan;
             const memoryUsage = Math.round(process.memoryUsage().rss / 1024 / 1024);
+            if (isFallback) {
+                scanLog.push(`[DEGRADED SCAN] Completed via JSDOM fallback (${scanOptions._fallbackReason || 'Puppeteer error/timeout'}). Dynamic heuristics, visual checks & Lighthouse bypassed.`);
+                logger.warn(`Job [${page.id}] Completed via JSDOM Fallback (DEGRADED SCAN). Found ${issues.length} issues (${errorCount} errors, ${warningCount} warnings). Mem: ${memoryUsage}MB`);
+            } else {
+                logger.info(`Job [${page.id}] Completed in ${duration}ms. Found ${issues.length} issues (${errorCount} errors, ${warningCount} warnings). Mem: ${memoryUsage}MB`);
+            }
             scanLog.push(`Done. [Mem: ${memoryUsage} MB]`);
             const statusMsg = scanLog.join('\n');
 
-            logger.info(`Job [${page.id}] Completed in ${duration}ms. Found ${issues.length} issues (${errorCount} errors, ${warningCount} warnings). Mem: ${memoryUsage}MB`);
             await db.logHistory(page.id, 200, true, statusMsg, duration, errorCount, warningCount);
 
             // Automatically clear rate_limited / suspension state since this page scan completed successfully!

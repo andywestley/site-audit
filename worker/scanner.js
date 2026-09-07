@@ -87,6 +87,9 @@ class Scanner {
             // 1. Pass through custom errors immediately (e.g. 404, Blocked, Binary)
             if (error.custom) throw error;
 
+            options._isFallbackScan = true;
+            options._fallbackReason = error.message || 'UnknownError';
+
             // 2. Check for known Puppeteer environment errors safe check
             const msg = error.message || '';
             const isEnvError = msg.includes('while loading shared libraries') ||
@@ -96,7 +99,7 @@ class Scanner {
                 logger.error(`Puppeteer environment error. Falling back to JSDOM. Error: ${msg}`);
                 if (options.scanLog) {
                     const elapsed = ((Date.now() - (options._scanStartTime || Date.now())) / 1000).toFixed(2);
-                    options.scanLog.push(`[${elapsed}s] Puppeteer environment error. Falling back to JSDOM...`);
+                    options.scanLog.push(`[${elapsed}s] [WARNING: DEGRADED SCAN] Puppeteer environment error (${msg}). Retrying with JSDOM...`);
                 }
                 return await JsDomScanner.run(url, options);
             }
@@ -109,7 +112,7 @@ class Scanner {
 
             if (options.scanLog) {
                 const elapsed = ((Date.now() - (options._scanStartTime || Date.now())) / 1000).toFixed(2);
-                options.scanLog.push(`[${elapsed}s] Puppeteer scan failed (${errorType}). Retrying with JSDOM...`);
+                options.scanLog.push(`[${elapsed}s] [WARNING: DEGRADED SCAN] Puppeteer scan failed (${errorType}: ${msg}). Retrying with JSDOM...`);
             }
             return await JsDomScanner.run(url, options);
         }
@@ -138,9 +141,9 @@ class Scanner {
         let timeoutHandle;
 
         try {
-            // Set a hard 120s timeout for this entire block
+            // Set a hard 180s timeout for this entire block (providing headroom for heavy SPA/Lighthouse scans)
             const timeoutPromise = new Promise((_, reject) => {
-                timeoutHandle = setTimeout(() => reject(new Error('Global Scan Timeout (120s)')), 120000);
+                timeoutHandle = setTimeout(() => reject(new Error('Global Scan Timeout (180s)')), 180000);
             });
 
             const workPromise = (async () => {
@@ -206,84 +209,95 @@ class Scanner {
                     }
                     await HeuristicsScanner.setupInteractionObserver(page, interactionLogs);
 
-                    // --- ACTIVE INTERACTIVITY WORKOUT (Exploratory) ---
+                    // --- ACTIVE INTERACTIVITY WORKOUT (Exploratory with 15s hard ceiling) ---
                     if (options.scanLog) {
                         options.scanLog.push(`Performing active interactivity workout (exploratory)...`);
                     }
                     try {
-                        await new Promise(r => setTimeout(r, 1000));
+                        const workoutTimeout = new Promise((resolve) => setTimeout(resolve, 15000));
+                        const workoutWork = (async () => {
+                            await new Promise(r => setTimeout(r, 600));
 
-                        // 1. Tabbing Phase (Keyboard Traps)
-                        for (let i = 0; i < 30; i++) {
-                            await page.keyboard.press('Tab');
-                            await new Promise(r => setTimeout(r, 60)); // Faster tabbing to get deep faster
-                        }
+                            // 1. Tabbing Phase (Keyboard Traps)
+                            for (let i = 0; i < 20; i++) {
+                                if (page.isClosed()) break;
+                                await page.keyboard.press('Tab');
+                                await new Promise(r => setTimeout(r, 50));
+                            }
 
-                        // 2. Smart Interaction Phase (Safe State Mutators)
-                        const interactors = await page.evaluate(() => {
-                            const safeSelectors = [
-                                '[aria-expanded]', '[aria-controls]', '[data-bs-toggle]', '[data-toggle]',
-                                '[role="button"]', '[role="tab"]', '[role="switch"]', '[role="menuitem"]',
-                                '.dropdown-toggle', '.accordion-button', 'summary'
-                            ].join(',');
+                            // 2. Smart Interaction Phase (Safe State Mutators)
+                            const interactors = await page.evaluate(() => {
+                                const nonClickableTags = new Set(['MAIN', 'BODY', 'HEADER', 'FOOTER', 'NAV', 'SECTION', 'ARTICLE', 'ASIDE', 'DIALOG', 'HTML', 'SVG', 'PATH']);
+                                const safeSelectors = [
+                                    '[aria-expanded]', '[aria-controls]', '[data-bs-toggle]', '[data-toggle]',
+                                    '[role="tab"]', '[role="switch"]', '[role="menuitem"]',
+                                    '.dropdown-toggle', '.accordion-button', 'summary'
+                                ].join(',');
 
-                            let safeEls = Array.from(document.querySelectorAll(safeSelectors));
+                                let safeEls = Array.from(document.querySelectorAll(safeSelectors)).filter(el => {
+                                    if (nonClickableTags.has(el.tagName)) return false;
+                                    if (el.getAttribute('tabindex') === '-1') return false;
+                                    return true;
+                                });
 
-                            // Generic buttons/links/interactive but filter out destructives
-                            let genericBtns = Array.from(document.querySelectorAll('button, a.btn, .button, .btn, [onclick], [tabindex]')).filter(el => {
-                                if (el.tagName === 'BUTTON' && el.getAttribute('type') === 'submit') return false;
-                                if (el.tagName === 'A' && el.href && !el.href.startsWith('javascript:') && !el.href.includes('#')) return false; // Avoid navigation
-                                if (el.closest('form')) return false; // Avoid submitting anything
-                                return true;
+                                // Generic buttons/links/interactive but filter out destructives and navigations
+                                let genericBtns = Array.from(document.querySelectorAll('button:not([type="submit"]), [role="button"]')).filter(el => {
+                                    if (nonClickableTags.has(el.tagName)) return false;
+                                    if (el.getAttribute('tabindex') === '-1') return false;
+                                    if (el.closest('form')) return false; // Avoid submitting anything
+                                    // Avoid media/lightbox modal openers that replace history or destroy execution contexts
+                                    if (el.matches('[data-media-modal], [data-modal-opener], modal-opener, .product-media-modal__toggle, [aria-haspopup="dialog"]')) return false;
+                                    return true;
+                                });
+
+                                let mainBtns = genericBtns.filter(el => el.closest('main') || el.closest('#main-content') || el.closest('.container'));
+                                let otherBtns = genericBtns.filter(el => !mainBtns.includes(el));
+
+                                let allBtns = [...new Set([...safeEls, ...mainBtns, ...otherBtns])].slice(0, 15);
+                                let inputs = Array.from(document.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="password"]), select, textarea')).filter(inp => !inp.closest('form')).slice(0, 3);
+
+                                const results = [];
+                                allBtns.forEach((b, i) => {
+                                    b.setAttribute('data-fc-interact', `click-${i}`);
+                                    results.push({ selector: `[data-fc-interact="click-${i}"]`, type: 'click' });
+                                });
+                                inputs.forEach((inp, i) => {
+                                    inp.setAttribute('data-fc-interact', `type-${i}`);
+                                    results.push({ selector: `[data-fc-interact="type-${i}"]`, type: 'type' });
+                                });
+
+                                return results;
                             });
 
-                            // Prioritize elements inside <main> to avoid exhausting quota on side navs
-                            let mainBtns = genericBtns.filter(el => el.closest('main') || el.closest('#main-content') || el.closest('.container'));
-                            let otherBtns = genericBtns.filter(el => !mainBtns.includes(el));
+                            for (const inter of interactors) {
+                                try {
+                                    if (page.isClosed()) break;
+                                    if (inter.type === 'click') {
+                                        await page.$eval(inter.selector, el => el.scrollIntoView({ block: 'center' })).catch(() => {});
+                                        await new Promise(r => setTimeout(r, 60));
+                                        await page.click(inter.selector, { delay: 20 });
+                                        const vIssues = await PageHeuristics.checkVisualHeuristics(page, 0).catch(() => []);
+                                        if (vIssues && vIssues.length > 0) midScanVisualIssues.push(...vIssues);
+                                    } else {
+                                        await page.focus(inter.selector).catch(() => {});
+                                        await page.keyboard.type('Test').catch(() => {});
+                                    }
+                                    await new Promise(r => setTimeout(r, 200));
+                                } catch (e) { /* skip individual failed interactions */ }
+                            }
 
-                            let allBtns = [...new Set([...safeEls, ...mainBtns, ...otherBtns])].slice(0, 25);
-                            let inputs = Array.from(document.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="password"]), select, textarea')).slice(0, 5);
+                            // 3. Settling Phase (Motion, Vanishing Content)
+                            const baseSettling = 3000;
+                            const addedDelay = (options.scanDelay || 0) * 1000;
+                            await new Promise(r => setTimeout(r, baseSettling + addedDelay));
+                        })();
 
-                            const results = [];
-                            allBtns.forEach((b, i) => {
-                                b.setAttribute('data-fc-interact', `click-${i}`);
-                                results.push({ selector: `[data-fc-interact="click-${i}"]`, type: 'click' });
-                            });
-                            inputs.forEach((inp, i) => {
-                                inp.setAttribute('data-fc-interact', `type-${i}`);
-                                results.push({ selector: `[data-fc-interact="type-${i}"]`, type: 'type' });
-                            });
-
-                            return results;
-                        });
-
-                        for (const inter of interactors) {
-                            try {
-                                if (inter.type === 'click') {
-                                    // Make sure it's in view
-                                    await page.$eval(inter.selector, el => el.scrollIntoView({ block: 'center' }));
-                                    await new Promise(r => setTimeout(r, 100));
-                                    await page.click(inter.selector, { delay: 30 }); // Realistic click
-
-                                    // Intermittent visual check to catch overlays that might close later
-                                    const vIssues = await PageHeuristics.checkVisualHeuristics(page, 0);
-                                    if (vIssues && vIssues.length > 0) midScanVisualIssues.push(...vIssues);
-                                } else {
-                                    await page.focus(inter.selector);
-                                    await page.keyboard.type('Test');
-                                }
-                                await new Promise(r => setTimeout(r, 300));
-                            } catch (e) { /* skip individual failed interactions */ }
-                        }
-
-                        // 3. Settling Phase (Motion, Vanishing Content)
-                        // 4.5 seconds to ensure we catch 2.5s motion and 4s vanishing toasts
-                        const baseSettling = 4500;
-                        const addedDelay = (options.scanDelay || 0) * 1000;
-                        await new Promise(r => setTimeout(r, baseSettling + addedDelay));
-
+                        await Promise.race([workoutWork, workoutTimeout]);
                     } catch (workoutErr) {
                         logger.warn(`Interactivity workout failed: ${workoutErr.message}`);
+                    }
+                    if (options.scanLog) {
+                        options.scanLog.push(`Interactivity workout complete.`);
                     }
                 }
 
