@@ -559,11 +559,14 @@ class StatsRepository {
 
     public function getIssueHistory(int $siteId, string $code, int $limit = 30): array {
         $stmt = $this->pdo->prepare("
-            SELECT instance_count, recorded_at 
-            FROM issue_stats_history 
-            WHERE site_id = ? AND issue_code = ? 
-            ORDER BY recorded_at ASC 
-            LIMIT ?
+            SELECT * FROM (
+                SELECT instance_count, recorded_at 
+                FROM issue_stats_history 
+                WHERE site_id = ? AND issue_code = ? 
+                ORDER BY recorded_at DESC 
+                LIMIT ?
+            ) sub
+            ORDER BY recorded_at ASC
         ");
         $stmt->execute([$siteId, $code, $limit]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -571,11 +574,14 @@ class StatsRepository {
 
     public function getPageIssueHistory(int $pageId, string $code, int $limit = 30): array {
         $stmt = $this->pdo->prepare("
-            SELECT instance_count, recorded_at 
-            FROM page_issue_stats_history 
-            WHERE page_id = ? AND issue_code = ? 
-            ORDER BY recorded_at ASC 
-            LIMIT ?
+            SELECT * FROM (
+                SELECT instance_count, recorded_at 
+                FROM page_issue_stats_history 
+                WHERE page_id = ? AND issue_code = ? 
+                ORDER BY recorded_at DESC 
+                LIMIT ?
+            ) sub
+            ORDER BY recorded_at ASC
         ");
         $stmt->execute([$pageId, $code, $limit]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
