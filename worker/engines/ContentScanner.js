@@ -150,8 +150,8 @@ class ContentScanner {
             const main = document.querySelector('main') || document.querySelector('[role="main"]') || document.querySelector('article');
             const contentRoot = main || document.body;
             
-            const h1Elements = Array.from(document.querySelectorAll('h1'));
-            const h1Text = h1Elements.map(h => (h.innerText || h.textContent || '').trim()).join(' ');
+            const headingElements = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6'));
+            const headingsText = headingElements.map(h => (h.innerText || h.textContent || '').trim()).join(' ');
             const pageTitle = document.title || '';
             const ogTitleEl = document.querySelector('meta[property="og:title"], meta[name="og:title"]');
             const ogTitle = ogTitleEl ? ogTitleEl.getAttribute('content') || '' : '';
@@ -162,7 +162,7 @@ class ContentScanner {
                 usedMain: !!main,
                 rootTag: contentRoot.tagName,
                 pageTitle: pageTitle,
-                h1Text: h1Text,
+                headingsText: headingsText,
                 ogTitle: ogTitle
             };
         });
@@ -286,9 +286,9 @@ class ContentScanner {
                     .map(t => t.word);
             };
 
-            // Extract prominent words from page title, H1, and OG title to exempt product/page names from overuse checks
+            // Extract prominent words from page title, H1-H6 headings, and OG title to exempt product/section/topic names from overuse checks
             const titleWords = new Set();
-            const prominentStrings = [extractionResult.pageTitle, extractionResult.h1Text, extractionResult.ogTitle];
+            const prominentStrings = [extractionResult.pageTitle, extractionResult.headingsText, extractionResult.ogTitle];
             prominentStrings.forEach(str => {
                 if (!str || typeof str !== 'string') return;
                 const tokens = str.toLowerCase().split(/[^a-z0-9'-]+/);
