@@ -477,6 +477,8 @@ async function processNextJob(includeBestPractices, scanDelay) {
             await db.saveIssues(page.id, issues);
             const duration = Date.now() - startTime;
             await db.updatePageStatus(page.id, 'scanned', duration);
+            const errorCount = issues.filter(i => i.type === 'error').length;
+            const warningCount = issues.filter(i => i.type === 'warning').length;
 
             const isFallback = !!scanOptions._isFallbackScan;
             const memoryUsage = Math.round(process.memoryUsage().rss / 1024 / 1024);
