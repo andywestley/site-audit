@@ -278,6 +278,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
 
         const includeNeurodivergence = parseInt(await db.getSetting('include_neurodivergence_checks', 1));
         let scanLog = [];
+        let scanOptions = {};
         try {
             let issues = [];
 
@@ -301,7 +302,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
                 let headers = null;
                 try { if (journey.crawler_headers) headers = JSON.parse(journey.crawler_headers); } catch(e){}
 
-                const scanOptions = {
+                scanOptions = {
                     scanLog: scanLog,
                     headers: headers,
                     cookieSelector: journey.cookie_selector,
@@ -357,7 +358,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
                 let headers = null;
                 try { if (page.crawler_headers) headers = JSON.parse(page.crawler_headers); } catch(e){}
 
-                const scanOptions = {
+                scanOptions = {
                     scanLog: scanLog,
                     headers: headers,
                     pageId: page.id,
