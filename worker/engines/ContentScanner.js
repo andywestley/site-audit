@@ -118,11 +118,20 @@ class ContentScanner {
             const main = document.querySelector('main') || document.querySelector('[role="main"]') || document.querySelector('article');
             const contentRoot = main || document.body;
             
+            const h1Elements = Array.from(document.querySelectorAll('h1'));
+            const h1Text = h1Elements.map(h => (h.innerText || h.textContent || '').trim()).join(' ');
+            const pageTitle = document.title || '';
+            const ogTitleEl = document.querySelector('meta[property="og:title"], meta[name="og:title"]');
+            const ogTitle = ogTitleEl ? ogTitleEl.getAttribute('content') || '' : '';
+
             return {
                 text: getCleanText(contentRoot),
                 declaredLang: document.documentElement.getAttribute('lang') || 'en',
                 usedMain: !!main,
-                rootTag: contentRoot.tagName
+                rootTag: contentRoot.tagName,
+                pageTitle: pageTitle,
+                h1Text: h1Text,
+                ogTitle: ogTitle
             };
         });
 
@@ -245,10 +254,29 @@ class ContentScanner {
                     .map(t => t.word);
             };
 
+            // Extract prominent words from page title, H1, and OG title to exempt product/page names from overuse checks
+            const titleWords = new Set();
+            const prominentStrings = [extractionResult.pageTitle, extractionResult.h1Text, extractionResult.ogTitle];
+            prominentStrings.forEach(str => {
+                if (!str || typeof str !== 'string') return;
+                const tokens = str.toLowerCase().split(/[^a-z0-9'-]+/);
+                tokens.forEach(tok => {
+                    const clean = tok.replace(/^['"-]+|['"-]+$/g, '').trim();
+                    if (clean.length >= 2) {
+                        titleWords.add(clean);
+                        if (clean.endsWith('s') && clean.length > 3) {
+                            titleWords.add(clean.slice(0, -1));
+                        } else {
+                            titleWords.add(clean + 's');
+                        }
+                    }
+                });
+            });
+
             const defaultEqualityIgnore = ['christian', 'church', 'he', 'she', 'his', 'her', 'him', 'hers', 'himself', 'herself'];
             const equalityIgnore = Array.from(new Set([...defaultEqualityIgnore, ...getIgnoreList('equality')]));
             const profanityIgnore = getIgnoreList('profane');
-            const overuseIgnore = Array.from(new Set([...Array.from(stopWords), ...getIgnoreList('overuse')]));
+            const overuseIgnore = Array.from(new Set([...Array.from(stopWords), ...getIgnoreList('overuse'), ...Array.from(titleWords)]));
             const simplifyIgnore = getIgnoreList('simplify');
             const clichesIgnore = getIgnoreList('cliches');
             const intensifyIgnore = getIgnoreList('intensify');
@@ -495,7 +523,7 @@ class ContentScanner {
                     if (universalIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's' || (w.length > 3 && flaggedTerm.includes(w)))) {
                         return;
                     }
-                    if (code === 'coga-overuse' && overuseIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's')) return;
+                    if (code === 'coga-overuse' && (overuseIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's') || titleWords.has(flaggedTerm) || (flaggedTerm.endsWith('s') && titleWords.has(flaggedTerm.slice(0, -1))))) return;
                     if (code === 'coga-equality' && equalityIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's')) return;
                     if (code === 'coga-profane' && profanityIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's')) return;
                     if (code === 'coga-simplify' && simplifyIgnore.some(w => flaggedTerm === w || flaggedTerm === w + 's')) return;
