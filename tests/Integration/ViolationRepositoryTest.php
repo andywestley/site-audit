@@ -238,4 +238,46 @@ class ViolationRepositoryTest extends DatabaseTestCase {
           $singleImpact = $this->repository->calculateSiteIssueImpact(1, 'color-contrast', '2.2', 'AA', 'static');
           $this->assertEquals($impacts['color-contrast'], $singleImpact);
       }
+
+      public function testGetSiteTemplateBreakdown() {
+          $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/pageA', 'scanned')");
+          $pA = (int)$this->pdo->lastInsertId();
+          $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/pageB', 'scanned')");
+          $pB = (int)$this->pdo->lastInsertId();
+          $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/pageC', 'scanned')");
+          $pC = (int)$this->pdo->lastInsertId();
+
+          // Shared template header on pageA & pageB
+          $this->pdo->exec("INSERT INTO issues (page_id, code, match_hash, selector, status) VALUES ($pA, 'color-contrast', 'hash_hdr_contrast', 'header > nav > a', 'active')");
+          $this->pdo->exec("INSERT INTO issues (page_id, code, match_hash, selector, status) VALUES ($pB, 'color-contrast', 'hash_hdr_contrast', 'header > nav > a', 'active')");
+
+          // Unique contrast error on pageC
+          $this->pdo->exec("INSERT INTO issues (page_id, code, match_hash, selector, status) VALUES ($pC, 'color-contrast', 'hash_unique_contrast', 'main > div.hero > p', 'active')");
+
+          $breakdown = $this->repository->getSiteTemplateBreakdown(1);
+
+          $this->assertArrayHasKey('color-contrast', $breakdown);
+          $this->assertEquals(2, $breakdown['color-contrast']['template_instances']);
+          $this->assertEquals(1, $breakdown['color-contrast']['unique_instances']);
+          $this->assertEquals(1, $breakdown['color-contrast']['template_fingerprints']);
+          $this->assertEquals(2, $breakdown['color-contrast']['max_shared_pages']);
+      }
+
+      public function testGetIssueInstancesSharedCounts() {
+          $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/home', 'scanned')");
+          $pHome = (int)$this->pdo->lastInsertId();
+          $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/about', 'scanned')");
+          $pAbout = (int)$this->pdo->lastInsertId();
+
+          // Shared template footer nav
+          $this->pdo->exec("INSERT INTO issues (page_id, code, match_hash, selector, status) VALUES ($pHome, 'link-name', 'hash_footer_link', 'footer a.privacy', 'active')");
+          $this->pdo->exec("INSERT INTO issues (page_id, code, match_hash, selector, status) VALUES ($pAbout, 'link-name', 'hash_footer_link', 'footer a.privacy', 'active')");
+
+          $instances = $this->repository->getIssueInstances($pHome, 'link-name');
+
+          $this->assertCount(1, $instances);
+          $this->assertEquals(2, (int)$instances[0]['shared_page_count']);
+          $this->assertEquals(2, (int)$instances[0]['shared_instance_count']);
+      }
 }
+

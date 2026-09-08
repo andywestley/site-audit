@@ -325,8 +325,8 @@ class ViolationRepository {
      * @return array
      */
     public function getAllViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
-        // Union of all seven engines
-        $params = [$siteId, $siteId, $siteId, $siteId, $siteId, $siteId, $siteId];
+        // Union of all nine engines
+        $params = [$siteId, $siteId, $siteId, $siteId, $siteId, $siteId, $siteId, $siteId, $siteId];
         $filterClause = "";
         
         if ($wcagFilter) {
@@ -412,6 +412,24 @@ class ViolationRepository {
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 WHERE p.site_id = ? AND i.source_type = 'neurodivergence' AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
+
+                UNION ALL
+
+                -- Engine 8: Brand Values
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'values' as source_engine, i.page_id
+                FROM issues i 
+                JOIN pages p ON i.page_id = p.id 
+                JOIN sites s ON p.site_id = s.id
+                WHERE p.site_id = ? AND IFNULL(s.values_enabled, 1) = 1 AND i.source_type = 'values' AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
+
+                UNION ALL
+
+                -- Engine 9: COGA
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'coga' as source_engine, i.page_id
+                FROM issues i 
+                JOIN pages p ON i.page_id = p.id 
+                JOIN sites s ON p.site_id = s.id
+                WHERE p.site_id = ? AND IFNULL(s.engines_coga, 1) = 1 AND i.source_type = 'coga' AND i.code NOT LIKE 'METRIC_%' AND i.status IN ('active', 'needs_review')
             ) as combined
             WHERE 1=1 $filterClause
             GROUP BY code, type, wcag_criteria
@@ -504,7 +522,36 @@ class ViolationRepository {
     }
     
     public function getIssueInstances(int $pageId, string $code): array {
-        $stmt = $this->pdo->prepare("SELECT * FROM issues WHERE page_id = ? AND code = ? AND status IN ('active', 'needs_review')");
+        $stmt = $this->pdo->prepare("
+            SELECT i.*,
+                   (
+                       SELECT COUNT(DISTINCT i2.page_id) 
+                       FROM issues i2 
+                       JOIN pages p2 ON i2.page_id = p2.id 
+                       WHERE p2.site_id = p.site_id 
+                         AND i2.code = i.code 
+                         AND i2.status IN ('active', 'needs_review')
+                         AND (
+                             (i.match_hash IS NOT NULL AND i.match_hash != '' AND i2.match_hash = i.match_hash)
+                             OR ((i.match_hash IS NULL OR i.match_hash = '') AND i2.selector = i.selector AND i2.selector != '')
+                         )
+                   ) as shared_page_count,
+                   (
+                       SELECT COUNT(i3.id)
+                       FROM issues i3
+                       JOIN pages p3 ON i3.page_id = p3.id
+                       WHERE p3.site_id = p.site_id 
+                         AND i3.code = i.code 
+                         AND i3.status IN ('active', 'needs_review')
+                         AND (
+                             (i.match_hash IS NOT NULL AND i.match_hash != '' AND i3.match_hash = i.match_hash)
+                             OR ((i.match_hash IS NULL OR i.match_hash = '') AND i3.selector = i.selector AND i3.selector != '')
+                         )
+                   ) as shared_instance_count
+            FROM issues i
+            JOIN pages p ON i.page_id = p.id
+            WHERE i.page_id = ? AND i.code = ? AND i.status IN ('active', 'needs_review')
+        ");
         $stmt->execute([$pageId, $code]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -1088,6 +1135,50 @@ class ViolationRepository {
         }
 
         return $counts;
+    }
+
+    /**
+     * Get breakdown of template (shared across >=2 pages) vs unique instances for all active issues on a site.
+     *
+     * @param int $siteId
+     * @return array Map of code => ['template_instances' => int, 'unique_instances' => int, 'template_fingerprints' => int, 'max_shared_pages' => int]
+     */
+    public function getSiteTemplateBreakdown(int $siteId): array {
+        $stmt = $this->pdo->prepare("
+            SELECT 
+                t.code,
+                SUM(CASE WHEN t.page_count >= 2 THEN t.instance_count ELSE 0 END) AS template_instances,
+                SUM(CASE WHEN t.page_count < 2 THEN t.instance_count ELSE 0 END) AS unique_instances,
+                SUM(CASE WHEN t.page_count >= 2 THEN 1 ELSE 0 END) AS template_fingerprints,
+                MAX(CASE WHEN t.page_count >= 2 THEN t.page_count ELSE 0 END) AS max_shared_pages
+            FROM (
+                SELECT 
+                    i.code, 
+                    COALESCE(NULLIF(i.match_hash, ''), i.selector, i.context) as signature,
+                    COUNT(*) as instance_count, 
+                    COUNT(DISTINCT i.page_id) as page_count
+                FROM issues i
+                JOIN pages p ON i.page_id = p.id
+                WHERE p.site_id = ?
+                  AND i.status IN ('active', 'needs_review')
+                  AND i.code NOT LIKE 'METRIC_%'
+                GROUP BY i.code, COALESCE(NULLIF(i.match_hash, ''), i.selector, i.context)
+            ) t
+            GROUP BY t.code
+        ");
+        $stmt->execute([$siteId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $breakdown = [];
+        foreach ($rows as $row) {
+            $breakdown[$row['code']] = [
+                'template_instances' => (int)($row['template_instances'] ?? 0),
+                'unique_instances' => (int)($row['unique_instances'] ?? 0),
+                'template_fingerprints' => (int)($row['template_fingerprints'] ?? 0),
+                'max_shared_pages' => (int)($row['max_shared_pages'] ?? 0),
+            ];
+        }
+        return $breakdown;
     }
 
     /**

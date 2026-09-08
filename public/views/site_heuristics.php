@@ -28,6 +28,7 @@ foreach ($siteIssues as $issue) {
 $targetV = $site['target_version'] ?? '2.2';
 $targetL = $site['target_level'] ?? 'AA';
 $siteLifts = $repo->calculateSiteIssuesImpacts((int)$site_id, array_keys($issuesByCode), $targetV, $targetL, 'heuristic');
+$siteTemplateBreakdown = $repo->getSiteTemplateBreakdown((int)$site_id);
 ?>
 
 <!-- VIEW HEADER -->
@@ -45,11 +46,12 @@ $siteLifts = $repo->calculateSiteIssuesImpacts((int)$site_id, array_keys($issues
             <thead class="table-light">
                 <tr class="align-middle">
                     <th>Heuristic Definition</th>
-                    <th width="150">Category</th>
+                    <th width="140">Category</th>
                     <th width="80" class="text-center">Status</th>
-                    <th class="text-center" width="150">Pages/Journeys Affected</th>
-                    <th class="text-center" width="130">Total Instances</th>
-                    <th class="text-center" width="140">
+                    <th class="text-center" width="130">Pages/Journeys</th>
+                    <th class="text-center" width="120">Template</th>
+                    <th class="text-center" width="120">Total Instances</th>
+                    <th class="text-center" width="130">
                         Site Score Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated increase in overall site score across all scanned pages/journeys if this issue is resolved everywhere."></i>
                     </th>
                 </tr>
@@ -61,6 +63,8 @@ $siteLifts = $repo->calculateSiteIssuesImpacts((int)$site_id, array_keys($issues
                         $issue = $issuesByCode[$code] ?? null; 
                         $isFail = ($issue !== null);
                         $lift = $siteLifts[$code] ?? 0;
+                        $tplStats = $siteTemplateBreakdown[$code] ?? ['template_instances' => 0, 'unique_instances' => 0, 'max_shared_pages' => 0];
+                        $tplCount = $tplStats['template_instances'];
                         ?>
                         <tr class="align-middle">
                             <td>
@@ -82,6 +86,15 @@ $siteLifts = $repo->calculateSiteIssuesImpacts((int)$site_id, array_keys($issues
                             <td class="text-center">
                                 <?php if ($isFail): ?>
                                     <div class="fs-5 fw-bold"><?= number_format($issue['page_count']) ?></div>
+                                <?php else: ?>
+                                    <span class="text-muted">-</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-center">
+                                <?php if ($isFail && $tplCount > 0): ?>
+                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2.5 py-1" data-bs-toggle="tooltip" data-bs-placement="top" title="<?= number_format($tplCount) ?> instances across <?= $tplStats['max_shared_pages'] ?> pages share this template component.">
+                                        <i class="bi bi-grid-1x2-fill me-1"></i><?= number_format($tplCount) ?>
+                                    </span>
                                 <?php else: ?>
                                     <span class="text-muted">-</span>
                                 <?php endif; ?>

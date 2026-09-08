@@ -205,6 +205,27 @@ $isHtmlSnippet = (str_contains($htmlSnippet, '<') && str_contains($htmlSnippet, 
     <?php endif; ?>
 </div>
 
+<?php 
+$sharedPageCount = (int)($issue['shared_page_count'] ?? 0);
+$sharedInstanceCount = (int)($issue['shared_instance_count'] ?? $sharedPageCount);
+if ($sharedPageCount >= 2): 
+?>
+<div class="alert alert-primary d-flex align-items-center justify-content-between mb-3 border-primary border-opacity-25 bg-primary bg-opacity-10 py-2.5 px-3 rounded shadow-sm">
+    <div class="d-flex align-items-center">
+        <i class="bi bi-grid-1x2-fill text-primary fs-4 me-3"></i>
+        <div>
+            <div class="fw-bold text-primary">Template Element &bull; High Remediation Leverage</div>
+            <div class="small text-muted">
+                This exact element / DOM path appears on <strong><?= $sharedPageCount ?> pages</strong> (<?= $sharedInstanceCount ?> total instances) across this site. Resolving it in the layout template or master component will fix all <?= $sharedPageCount ?> pages at once.
+            </div>
+        </div>
+    </div>
+    <span class="badge bg-primary fs-6 px-2.5 py-1.5 ms-3 d-none d-sm-inline-block text-nowrap">
+        <?= $sharedPageCount ?> Pages Shared
+    </span>
+</div>
+<?php endif; ?>
+
 <!-- 1. Primary Issue Column -->
 <div class="mb-3">
     <h6 class="text-muted small fw-bold text-uppercase mb-2">Issue</h6>

@@ -82,9 +82,24 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
 <!-- ISSUES VIEW -->
 <div class="card-body p-0">
     <?php
-    // Calculate Header Counts
+    // Calculate Header Counts & Template Breakdown
+    $siteTemplateBreakdown = $repo->getSiteTemplateBreakdown((int)$site['id']);
+    
+    // Support sorting by template_instances
+    if ($sort === 'template_instances' || $sort === 'template_count') {
+        usort($siteIssues, function($a, $b) use ($siteTemplateBreakdown, $dir) {
+            $tA = $siteTemplateBreakdown[$a['code']]['template_instances'] ?? 0;
+            $tB = $siteTemplateBreakdown[$b['code']]['template_instances'] ?? 0;
+            return (strtoupper($dir) === 'ASC') ? ($tA <=> $tB) : ($tB <=> $tA);
+        });
+    }
+
     $uniqueIssuesCount = count($siteIssues);
     $totalInstancesCount = array_sum(array_column($siteIssues, 'total_count'));
+    $totalTemplateInstances = 0;
+    foreach ($siteIssues as $iss) {
+        $totalTemplateInstances += ($siteTemplateBreakdown[$iss['code']]['template_instances'] ?? 0);
+    }
 
     // Calculate site-wide score impact for active issues
     $targetV = $site['target_version'] ?? '2.2';
@@ -95,33 +110,39 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
     <table class="table table-hover mb-0 d-none d-md-table">
         <thead class="table-light">
             <tr>
-                <th style="width: 35%">
-                    <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'message', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                <th style="width: 30%">
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'message', $sort, $dir) ?>" class="text-decoration-none text-dark">
                         Issue Description <?= getSortIcon('message', $sort, $dir) ?>
                     </a>
                     <span class="badge bg-secondary rounded-pill ms-1"><?= $uniqueIssuesCount ?></span>
                 </th>
                 <?php if (!($hideCategory ?? false)): ?>
-                <th style="width: 15%">Category</th>
+                <th style="width: 14%">Category</th>
                 <?php endif; ?>
 
                 <?php if (!($hideEngine ?? false)): ?>
                 <th style="width: 10%">
-                    <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'source_engines', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'source_engines', $sort, $dir) ?>" class="text-decoration-none text-dark">
                         Engine <?= getSortIcon('source_engines', $sort, $dir) ?>
                     </a>
                 </th>
                 <?php endif; ?>
-                <th class="text-center" style="width: 10%">
-                    <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'page_count', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                <th class="text-center" style="width: 9%">
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'page_count', $sort, $dir) ?>" class="text-decoration-none text-dark">
                         Pages <?= getSortIcon('page_count', $sort, $dir) ?>
                     </a>
                 </th>
-                <th class="text-center" style="width: 10%">
-                    <a href="<?= getSortUrl($site['id'], 'issues', $wcagFilter, 'total_count', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                <th class="text-center" style="width: 11%">
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'template_instances', $sort, $dir) ?>" class="text-decoration-none text-dark" title="Issues that appear in shared template components across multiple pages">
+                        Template <?= getSortIcon('template_instances', $sort, $dir) ?>
+                    </a>
+                    <span class="badge bg-primary rounded-pill ms-1" title="Total shared template instances"><?= number_format($totalTemplateInstances) ?></span>
+                </th>
+                <th class="text-center" style="width: 11%">
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'total_count', $sort, $dir) ?>" class="text-decoration-none text-dark">
                         Instances <?= getSortIcon('total_count', $sort, $dir) ?>
                     </a>
-                    <span class="badge bg-secondary rounded-pill ms-1"><?= $totalInstancesCount ?></span>
+                    <span class="badge bg-secondary rounded-pill ms-1"><?= number_format($totalInstancesCount) ?></span>
                 </th>
                 <th class="text-center" style="width: 10%">
                     Site Score Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated increase in overall site score across all scanned pages if this issue is resolved everywhere."></i>
@@ -130,7 +151,11 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
         </thead>
         <tbody>
             <?php if (count($siteIssues) > 0): ?>
-                <?php foreach ($siteIssues as $issue): ?>
+                <?php foreach ($siteIssues as $issue): 
+                    $tplStats = $siteTemplateBreakdown[$issue['code']] ?? ['template_instances' => 0, 'unique_instances' => (int)($issue['total_count'] ?? 0), 'template_fingerprints' => 0, 'max_shared_pages' => 0];
+                    $tplCount = $tplStats['template_instances'];
+                    $uniqCount = $tplStats['unique_instances'];
+                ?>
                 <tr>
                     <td>
                         <div class="fw-bold text-dark">
@@ -235,7 +260,23 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         <div class="small text-muted">avg</div>
                     </td>
                     <td class="text-center">
+                        <?php if ($tplCount > 0): ?>
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2.5 py-1" data-bs-toggle="tooltip" data-bs-placement="top" title="<?= number_format($tplCount) ?> instances across <?= $tplStats['max_shared_pages'] ?> pages share this template component. Resolving in the template fixes all <?= number_format($tplCount) ?> instances.">
+                                <i class="bi bi-grid-1x2-fill me-1"></i><?= number_format($tplCount) ?>
+                            </span>
+                        <?php else: ?>
+                            <span class="text-muted small">-</span>
+                        <?php endif; ?>
+                    </td>
+                    <td class="text-center">
                         <div class="fs-5 fw-bold"><?= number_format($issue['total_count']) ?></div>
+                        <?php if ($tplCount > 0 && $uniqCount > 0): ?>
+                            <div class="small text-muted" style="font-size: 0.75rem;" title="<?= number_format($tplCount) ?> template / <?= number_format($uniqCount) ?> unique"><?= number_format($tplCount) ?> tpl &bull; <?= number_format($uniqCount) ?> uniq</div>
+                        <?php elseif ($tplCount > 0): ?>
+                            <div class="small text-primary" style="font-size: 0.75rem;">all template</div>
+                        <?php else: ?>
+                            <div class="small text-muted" style="font-size: 0.75rem;">all unique</div>
+                        <?php endif; ?>
                     </td>
                     <td class="text-center">
                         <?php $lift = $siteLifts[$issue['code']] ?? 0; ?>
@@ -248,7 +289,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                 </tr>
                 <?php endforeach; ?>
             <?php else: ?>
-                <tr><td colspan="6" class="text-center py-5 text-success">No issues found! Great job.</td></tr>
+                <tr><td colspan="7" class="text-center py-5 text-success">No issues found! Great job.</td></tr>
             <?php endif; ?>
         </tbody>
     </table>
@@ -257,7 +298,11 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
     <div class="d-md-none">
         <?php if (count($siteIssues) > 0): ?>
             <div class="list-group list-group-flush">
-                <?php foreach ($siteIssues as $issue): ?>
+                <?php foreach ($siteIssues as $issue): 
+                    $tplStats = $siteTemplateBreakdown[$issue['code']] ?? ['template_instances' => 0, 'unique_instances' => (int)($issue['total_count'] ?? 0), 'template_fingerprints' => 0, 'max_shared_pages' => 0];
+                    $tplCount = $tplStats['template_instances'];
+                    $uniqCount = $tplStats['unique_instances'];
+                ?>
                     <?php 
                         $baseUrl = "/site/{$site['id']}";
                         $detailUrl = "{$baseUrl}/issues/" . urlencode($issue['code']) . "/";
@@ -337,12 +382,17 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                             <?php endif; ?>
                         </div>
 
-                        <div class="d-flex justify-content-between align-items-center small text-muted pt-2 border-top">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted pt-2 border-top">
                             <div>
                                 <span class="fw-bold text-dark" style="font-size: 0.85rem;"><?= number_format($issue['page_count']) ?></span> pages <span class="opacity-75">(avg)</span>
                             </div>
-                            <div>
-                                <span class="badge bg-danger rounded-pill px-2 py-1" style="font-size: 0.8rem;"><?= number_format($issue['total_count']) ?> instances</span>
+                            <div class="d-flex align-items-center gap-1">
+                                <?php if ($tplCount > 0): ?>
+                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-1" style="font-size: 0.8rem;" title="<?= number_format($tplCount) ?> template instances">
+                                        <i class="bi bi-grid-1x2-fill me-1"></i><?= number_format($tplCount) ?> tpl
+                                    </span>
+                                <?php endif; ?>
+                                <span class="badge bg-secondary rounded-pill px-2 py-1" style="font-size: 0.8rem;"><?= number_format($issue['total_count']) ?> instances</span>
                             </div>
                             <?php $mLift = $siteLifts[$issue['code']] ?? 0; ?>
                             <?php if ($mLift > 0): ?>

@@ -246,6 +246,15 @@ $references = $remData['references'] ?? [];
                 <div class="d-flex align-items-center flex-wrap gap-2">
                     <h3 class="mb-0 h5 fw-bold me-1">Instance #<?= $index + 1 ?></h3>
                     <?php 
+                    $sharedPageCount = (int)($issue['shared_page_count'] ?? 0);
+                    $sharedInstanceCount = (int)($issue['shared_instance_count'] ?? $sharedPageCount);
+                    ?>
+                    <?php if ($sharedPageCount >= 2): ?>
+                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 me-1" title="Shared element appearing on <?= $sharedPageCount ?> pages (<?= $sharedInstanceCount ?> total instances).">
+                            <i class="bi bi-grid-1x2-fill me-1"></i>Template Element &bull; <?= $sharedPageCount ?> Pages
+                        </span>
+                    <?php endif; ?>
+                    <?php 
                     $mHash = $issue['match_hash'] ?? '';
                     if (empty($mHash)) {
                         // Fallback hash generation

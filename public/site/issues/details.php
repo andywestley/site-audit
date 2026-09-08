@@ -168,8 +168,16 @@ require __DIR__ . '/../../views/section_header.php';
             <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
                 <div class="card-body text-center d-flex flex-column justify-content-center">
                     <h6 class="card-title text-muted text-uppercase small">Total Instances</h6>
+                    <?php 
+                        $totalTemplateForCode = array_sum(array_column($pageBreakdowns, 'template'));
+                        $totalUniqueForCode = array_sum(array_column($pageBreakdowns, 'unique'));
+                    ?>
                     <div class="display-4 fw-bold text-dark my-2"><?= $totalSiteInstances ?></div>
-                    <small class="text-muted">Domain-wide total</small>
+                    <?php if ($totalTemplateForCode > 0): ?>
+                        <div><span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25" title="<?= $totalTemplateForCode ?> template instances across pages"><i class="bi bi-grid-1x2-fill me-1"></i><?= $totalTemplateForCode ?> Template</span> <small class="text-muted ms-1"><?= $totalUniqueForCode ?> Unique</small></div>
+                    <?php else: ?>
+                        <small class="text-muted">All <?= $totalSiteInstances ?> Unique</small>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
