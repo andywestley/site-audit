@@ -316,19 +316,109 @@ $isHtmlSnippet = (str_contains($htmlSnippet, '<') && str_contains($htmlSnippet, 
         </div>
     <?php endif; ?>
 
-    <?php if ($htmlSnippet && $isHtmlSnippet): ?>
-        <div class="card bg-light border shadow-sm mb-3">
+    <!-- Multi-Item / Aggregate Rule Breakdowns -->
+    <?php if ($code === 'COGA_HEURISTIC_EXCESSIVE_NAV' && !empty($decodedMeta['items'])): ?>
+        <div class="card bg-light border-0 shadow-sm mb-3">
             <div class="card-body p-3">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                    <label class="text-muted small fw-bold text-uppercase mb-0">Flagged Element</label>
-                    <?php if (!empty($issue['selector'])): ?>
-                        <span class="small text-muted font-monospace text-truncate ms-2" style="max-width: 60%;" title="<?= htmlspecialchars($issue['selector']) ?>">
-                            <?= htmlspecialchars($issue['selector']) ?>
-                        </span>
-                    <?php endif; ?>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="text-muted small fw-bold text-uppercase mb-0">Identified Navigation Landmarks (<?= count($decodedMeta['items']) ?>)</label>
+                    <span class="badge bg-secondary">Threshold: Max 3</span>
                 </div>
-                <pre class="bg-white text-dark p-2.5 border rounded mb-0 overflow-auto font-monospace" style="max-height: 160px; font-size: 0.85rem;"><code><?= htmlspecialchars($htmlSnippet) ?></code></pre>
+                <div class="list-group list-group-flush rounded border bg-white small mb-0">
+                    <?php foreach ($decodedMeta['items'] as $idx => $item): ?>
+                        <div class="list-group-item d-flex align-items-center justify-content-between p-2 flex-wrap gap-1">
+                            <div>
+                                <span class="badge bg-dark me-1">&lt;<?= htmlspecialchars($item['tag'] ?? 'nav') ?>&gt;</span>
+                                <span class="fw-semibold text-dark"><?= htmlspecialchars($item['label'] ?: 'Navigation') ?></span>
+                            </div>
+                            <code class="text-muted small text-truncate" style="max-width: 55%;" title="<?= htmlspecialchars($item['selector'] ?? '') ?>">
+                                <?= htmlspecialchars($item['selector'] ?? '') ?>
+                            </code>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
             </div>
+        </div>
+    <?php elseif ($code === 'COGA_G2_MULTIPLE_H1' && !empty($decodedMeta['items'])): ?>
+        <div class="card bg-light border-0 shadow-sm mb-3">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="text-muted small fw-bold text-uppercase mb-0">Identified &lt;h1&gt; Headings (<?= count($decodedMeta['items']) ?>)</label>
+                    <span class="badge bg-secondary">Target: 1 per page</span>
+                </div>
+                <div class="list-group list-group-flush rounded border bg-white small mb-0">
+                    <?php foreach ($decodedMeta['items'] as $idx => $item): ?>
+                        <div class="list-group-item d-flex align-items-center justify-content-between p-2 flex-wrap gap-1">
+                            <div class="text-dark fw-medium">
+                                <span class="badge bg-primary me-1">H1 #<?= $idx + 1 ?></span>
+                                &ldquo;<?= htmlspecialchars($item['text'] ?? '') ?>&rdquo;
+                            </div>
+                            <code class="text-muted small text-truncate" style="max-width: 50%;" title="<?= htmlspecialchars($item['selector'] ?? '') ?>">
+                                <?= htmlspecialchars($item['selector'] ?? '') ?>
+                            </code>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+    <?php elseif ($code === 'COGA_G2_HEADING_SKIP' && !empty($decodedMeta['previous'])): ?>
+        <div class="card bg-light border-0 shadow-sm mb-3">
+            <div class="card-body p-3">
+                <label class="text-muted small fw-bold text-uppercase d-block mb-2">Heading Hierarchy Skip</label>
+                <div class="d-flex align-items-center gap-2 flex-wrap bg-white p-2.5 rounded border small">
+                    <span class="badge bg-secondary"><?= htmlspecialchars($decodedMeta['previous']['tag']) ?></span>
+                    <span class="text-muted">&ldquo;<?= htmlspecialchars($decodedMeta['previous']['text']) ?>&rdquo;</span>
+                    <i class="bi bi-arrow-right text-danger mx-1"></i>
+                    <span class="badge bg-danger"><?= htmlspecialchars($decodedMeta['current']['tag']) ?></span>
+                    <span class="text-dark fw-bold">&ldquo;<?= htmlspecialchars($decodedMeta['current']['text']) ?>&rdquo;</span>
+                </div>
+            </div>
+        </div>
+    <?php elseif ($code === 'COGA_HEURISTIC_AMBIGUOUS_LINK' && !empty($decodedMeta['destinations'])): ?>
+        <div class="card bg-light border-0 shadow-sm mb-3">
+            <div class="card-body p-3">
+                <label class="text-muted small fw-bold text-uppercase d-block mb-2">Conflicting Destinations for &ldquo;<?= htmlspecialchars($decodedMeta['text'] ?? '') ?>&rdquo;</label>
+                <div class="list-group list-group-flush rounded border bg-white small mb-0">
+                    <?php foreach ($decodedMeta['destinations'] as $dest): ?>
+                        <div class="list-group-item d-flex align-items-center justify-content-between p-2 flex-wrap gap-1">
+                            <span class="text-primary font-monospace text-truncate" style="max-width: 50%;"><?= htmlspecialchars($dest['href']) ?></span>
+                            <code class="text-muted small text-truncate" style="max-width: 45%;" title="<?= htmlspecialchars($dest['selector']) ?>"><?= htmlspecialchars($dest['selector']) ?></code>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+    <?php elseif ($code === 'COGA_HEURISTIC_OVERLOADED_MENU' && !empty($decodedMeta['sampleLinks'])): ?>
+        <div class="card bg-light border-0 shadow-sm mb-3">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="text-muted small fw-bold text-uppercase mb-0">Navigation Links (<?= (int)($decodedMeta['count'] ?? 0) ?>)</label>
+                    <span class="badge bg-secondary">Threshold: Max 9</span>
+                </div>
+                <div class="bg-white p-2.5 rounded border small d-flex flex-wrap gap-1.5">
+                    <?php foreach ($decodedMeta['sampleLinks'] as $sLink): ?>
+                        <span class="badge bg-light text-dark border"><?= htmlspecialchars($sLink) ?></span>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+    <?php elseif ($code === 'COGA_HEURISTIC_COMPLEX_FORM' && !empty($decodedMeta['fieldNames'])): ?>
+        <div class="card bg-light border-0 shadow-sm mb-3">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="text-muted small fw-bold text-uppercase mb-0">Ungrouped Inputs (<?= (int)($decodedMeta['inputCount'] ?? 0) ?>)</label>
+                    <span class="badge bg-secondary">Threshold: Max 7</span>
+                </div>
+                <div class="bg-white p-2.5 rounded border small d-flex flex-wrap gap-1.5">
+                    <?php foreach ($decodedMeta['fieldNames'] as $fName): ?>
+                        <span class="badge bg-light text-dark border font-monospace"><?= htmlspecialchars($fName) ?></span>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+    <?php elseif (!empty($issue['selector']) && !$isHtmlSnippet): ?>
+        <div class="mb-3 small text-muted">
+            <span class="fw-semibold">DOM Path:</span> <code class="text-break"><?= htmlspecialchars($issue['selector']) ?></code>
         </div>
     <?php endif; ?>
 

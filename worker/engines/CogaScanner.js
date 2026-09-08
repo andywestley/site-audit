@@ -12,34 +12,35 @@ class CogaScanner {
             const pageIssues = await page.evaluate(() => {
                 const results = [];
                 
-                const addIssue = (code, message, element, wcagTag) => {
+                const getSelector = (element) => {
+                    if (!element || element === document.body) return 'body';
+                    if (element.id) return `#${element.id}`;
+                    let path = [];
+                    let curr = element;
+                    while (curr && curr.nodeType === Node.ELEMENT_NODE && curr !== document.body) {
+                        let tag = curr.tagName.toLowerCase();
+                        if (curr.id) {
+                            tag += `#${curr.id}`;
+                            path.unshift(tag);
+                            break;
+                        }
+                        if (curr.className && typeof curr.className === 'string') {
+                            const cleanClass = curr.className.trim().split(/\s+/).slice(0, 2).join('.');
+                            if (cleanClass) tag += `.${cleanClass}`;
+                        }
+                        path.unshift(tag);
+                        curr = curr.parentNode;
+                    }
+                    return path.join(' > ') || element.tagName.toLowerCase();
+                };
+
+                const addIssue = (code, message, element, wcagTag, metadata = {}) => {
                     let snippet = '';
                     let selector = '';
                     if (element) {
                         const clone = element.cloneNode(false);
                         snippet = clone.outerHTML || '';
-                        
-                        // Simple selector generation
-                        if (element.id) {
-                            selector = `#${element.id}`;
-                        } else {
-                            let path = [];
-                            let curr = element;
-                            while (curr && curr.nodeType === Node.ELEMENT_NODE) {
-                                let tag = curr.tagName.toLowerCase();
-                                if (curr.id) {
-                                    tag += `#${curr.id}`;
-                                    path.unshift(tag);
-                                    break;
-                                }
-                                if (curr.className && typeof curr.className === 'string') {
-                                    tag += `.${curr.className.trim().replace(/\s+/g, '.')}`;
-                                }
-                                path.unshift(tag);
-                                curr = curr.parentNode;
-                            }
-                            selector = path.join(' > ');
-                        }
+                        selector = getSelector(element);
                     }
                     
                     results.push({
@@ -49,7 +50,8 @@ class CogaScanner {
                         selector,
                         wcag: wcagTag,
                         type: 'error',
-                        source_type: 'coga'
+                        source_type: 'coga',
+                        metadata
                     });
                 };
 
@@ -100,33 +102,61 @@ class CogaScanner {
 
                 // G2: Poor Heading Hierarchy
                 const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6'));
-                let lastLevel = 0;
+                let lastHeading = null;
                 headings.forEach(h => {
                     const level = parseInt(h.tagName.substring(1));
-                    if (lastLevel !== 0 && level > lastLevel + 1) {
-                        addIssue('COGA_G2_HEADING_SKIP', `Skipped heading level. H${lastLevel} followed directly by H${level}.`, h, 'coga-readability');
+                    if (lastHeading) {
+                        const lastLevel = parseInt(lastHeading.tagName.substring(1));
+                        if (level > lastLevel + 1) {
+                            addIssue('COGA_G2_HEADING_SKIP', `Skipped heading level. H${lastLevel} followed directly by H${level}.`, h, 'coga-readability', {
+                                previous: { tag: `H${lastLevel}`, text: (lastHeading.innerText || '').trim().substring(0, 60), selector: getSelector(lastHeading) },
+                                current: { tag: `H${level}`, text: (h.innerText || '').trim().substring(0, 60), selector: getSelector(h) }
+                            });
+                        }
                     }
-                    lastLevel = level;
+                    lastHeading = h;
                 });
                 
-                const h1s = document.querySelectorAll('h1');
+                const h1s = Array.from(document.querySelectorAll('h1'));
                 if (h1s.length > 1) {
-                    addIssue('COGA_G2_MULTIPLE_H1', 'Multiple <h1> elements found. There should ideally be only one main heading per page.', h1s[1], 'coga-readability');
+                    const h1Items = h1s.map(h => ({
+                        text: (h.innerText || '').trim().substring(0, 80),
+                        selector: getSelector(h)
+                    }));
+                    addIssue('COGA_G2_MULTIPLE_H1', `Multiple <h1> elements found (${h1s.length}). There should ideally be only one main heading per page.`, h1s[1], 'coga-readability', {
+                        items: h1Items,
+                        count: h1s.length
+                    });
                 }
 
                 // G2: Navigation Aids
-                const navs = document.querySelectorAll('nav, [role="navigation"]');
+                const navs = Array.from(document.querySelectorAll('nav, [role="navigation"]'));
                 if (navs.length === 0) {
                     addIssue('COGA_G2_NO_NAV', 'No <nav> landmark found on the page.', document.body, 'coga-readability');
                 } else if (navs.length > 3) {
-                    addIssue('COGA_HEURISTIC_EXCESSIVE_NAV', `Excessive navigation landmarks found (${navs.length}). This can scatter attention.`, navs[0], 'coga-simplify');
+                    const navItems = navs.map(el => {
+                        const label = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.className || el.tagName.toLowerCase();
+                        return {
+                            tag: el.tagName.toLowerCase(),
+                            label: (typeof label === 'string' ? label : el.tagName.toLowerCase()).substring(0, 50),
+                            selector: getSelector(el)
+                        };
+                    });
+                    addIssue('COGA_HEURISTIC_EXCESSIVE_NAV', `Excessive navigation landmarks found (${navs.length}). This can scatter attention.`, navs[0], 'coga-simplify', {
+                        items: navItems,
+                        count: navs.length
+                    });
                 }
 
                 // Overloaded menus
                 navs.forEach(nav => {
-                    const links = nav.querySelectorAll('a');
+                    const links = Array.from(nav.querySelectorAll('a'));
                     if (links.length > 9) {
-                         addIssue('COGA_HEURISTIC_OVERLOADED_MENU', `Navigation menu contains more than 9 links (${links.length}), which can overload working memory.`, nav, 'coga-simplify');
+                        const sampleLinks = links.slice(0, 8).map(a => (a.innerText || '').trim()).filter(Boolean);
+                        addIssue('COGA_HEURISTIC_OVERLOADED_MENU', `Navigation menu contains more than 9 links (${links.length}), which can overload working memory.`, nav, 'coga-simplify', {
+                            count: links.length,
+                            sampleLinks
+                        });
                     }
                     
                     // Depth check
@@ -145,7 +175,9 @@ class CogaScanner {
                     });
                     
                     if (maxDepth >= 3) {
-                        addIssue('COGA_HEURISTIC_MENU_DEPTH', `Navigation menu has deep nesting (depth: ${maxDepth}). Track deep hierarchies requires high working memory.`, nav, 'coga-simplify');
+                        addIssue('COGA_HEURISTIC_MENU_DEPTH', `Navigation menu has deep nesting (depth: ${maxDepth}). Track deep hierarchies requires high working memory.`, nav, 'coga-simplify', {
+                            depth: maxDepth
+                        });
                     }
                 });
 
@@ -153,7 +185,9 @@ class CogaScanner {
                 document.querySelectorAll('p').forEach(p => {
                     const wordCount = (p.innerText.match(/\S+/g) || []).length;
                     if (wordCount > 150) {
-                        addIssue('COGA_G3_WALL_OF_TEXT', `Paragraph exceeds 150 words (${wordCount} words). Break up content into smaller chunks.`, p, 'coga-readability');
+                        addIssue('COGA_G3_WALL_OF_TEXT', `Paragraph exceeds 150 words (${wordCount} words). Break up content into smaller chunks.`, p, 'coga-readability', {
+                            wordCount
+                        });
                     }
                 });
 
@@ -253,10 +287,14 @@ class CogaScanner {
 
                 // Complex Forms
                 forms.forEach(form => {
-                    const inputCount = form.querySelectorAll('input, select, textarea').length;
+                    const formInputs = Array.from(form.querySelectorAll('input, select, textarea'));
                     const fieldsets = form.querySelectorAll('fieldset').length;
-                    if (inputCount > 7 && fieldsets === 0) {
-                        addIssue('COGA_HEURISTIC_COMPLEX_FORM', `Form has more than 7 inputs (${inputCount}) without fieldset grouping, increasing cognitive load.`, form, 'coga-simplify');
+                    if (formInputs.length > 7 && fieldsets === 0) {
+                        const fieldNames = formInputs.map(i => i.name || i.id || i.type).filter(Boolean).slice(0, 10);
+                        addIssue('COGA_HEURISTIC_COMPLEX_FORM', `Form has more than 7 inputs (${formInputs.length}) without fieldset grouping, increasing cognitive load.`, form, 'coga-simplify', {
+                            inputCount: formInputs.length,
+                            fieldNames
+                        });
                     }
                 });
 
@@ -282,8 +320,16 @@ class CogaScanner {
                         const firstHref = links[0].getAttribute('href');
                         const different = links.some(a => a.getAttribute('href') !== firstHref);
                         if (different) {
+                            const destinations = links.map(a => ({
+                                href: a.getAttribute('href') || '',
+                                selector: getSelector(a)
+                            }));
                             links.forEach(a => {
-                                addIssue('COGA_HEURISTIC_AMBIGUOUS_LINK', `Ambiguous link text "${text}" used multiple times pointing to different destinations. Add aria-label or aria-describedby context.`, a, 'coga-readability');
+                                addIssue('COGA_HEURISTIC_AMBIGUOUS_LINK', `Ambiguous link text "${text}" used multiple times pointing to different destinations. Add aria-label or aria-describedby context.`, a, 'coga-readability', {
+                                    text,
+                                    destinations,
+                                    count: links.length
+                                });
                             });
                         }
                     }
@@ -298,7 +344,7 @@ class CogaScanner {
                     code: issue.code,
                     type: 'error',
                     message: issue.message,
-                    context: `${issue.snippet} ||| ${issue.message} ||| {}`,
+                    context: `${issue.snippet} ||| ${issue.message} ||| ${JSON.stringify(issue.metadata || {})}`,
                     selector: issue.selector,
                     wcag: `${issue.wcag},neurodivergence`,
                     source_type: 'coga'
