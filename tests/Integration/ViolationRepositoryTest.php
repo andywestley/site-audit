@@ -239,6 +239,23 @@ class ViolationRepositoryTest extends DatabaseTestCase {
           $this->assertEquals($impacts['color-contrast'], $singleImpact);
       }
 
+      public function testCalculateSiteIssuesImpactsUnifiedView() {
+          $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/p10', 'scanned')");
+          $p10 = (int)$this->pdo->lastInsertId();
+
+          $this->pdo->exec("INSERT INTO issues (page_id, code, message, wcag_criteria, status, source_type) 
+                            VALUES ($p10, 'coga-readability', 'Reading level high', 'coga-readability', 'active', 'coga')");
+          $this->pdo->exec("INSERT INTO issues (page_id, code, message, wcag_criteria, status, source_type) 
+                            VALUES ($p10, 'focus-order-visual', 'Focus order discrepancy', 'cat.heuristic', 'active', 'heuristic')");
+
+          $impacts = $this->repository->calculateSiteIssuesImpacts(1, ['coga-readability', 'focus-order-visual'], '2.2', 'AA', 'issues');
+
+          $this->assertArrayHasKey('coga-readability', $impacts);
+          $this->assertArrayHasKey('focus-order-visual', $impacts);
+          $this->assertGreaterThanOrEqual(0.1, $impacts['coga-readability']);
+          $this->assertGreaterThanOrEqual(0.1, $impacts['focus-order-visual']);
+      }
+
       public function testGetSiteTemplateBreakdown() {
           $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/pageA', 'scanned')");
           $pA = (int)$this->pdo->lastInsertId();

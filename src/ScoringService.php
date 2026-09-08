@@ -224,12 +224,12 @@ class ScoringService {
                 $uniqueReview += $uniqueCount;
             }
 
-            $isInScopeEngine = in_array($engine, ['metadata', 'content', 'insights', 'heuristic', 'heuristics', 'values', 'coga', 'neurodivergence']);
+            $isInScopeEngine = in_array($engine, ['metadata', 'content', 'insights', 'heuristic', 'heuristics', 'values', 'coga', 'neurodivergence', 'issues', 'overview', null]);
             
             if ($classification === 'IN_SCOPE' || $isInScopeEngine) {
                 $weight = $this->getTagWeight($tag);
-                // For non-WCAG engines, if we don't have a weight for the tag (like metadata keys), default to 1.0 or use BP weight
-                if ($isInScopeEngine && !str_contains($tag, 'wcag')) {
+                // For non-WCAG engines/tags, if we don't have a weight for the tag, default to 1.0 or use BP weight
+                if (!str_contains($tag, 'wcag')) {
                     $weight = 1.0; 
                 }
                 $inScopeTotal += (($uniqueCount * 0.8) + ($count * 0.2)) * $weight;

@@ -1204,6 +1204,7 @@ class ViolationRepository {
                 'metadata'        => "source_type = 'metadata'",
                 'heuristics'      => "source_type = 'heuristic'",
                 'heuristic'       => "source_type = 'heuristic'",
+                'values'          => "source_type = 'values'",
                 'insights'        => "(code LIKE 'BP.%' OR source_type IN ('insight', 'lighthouse'))"
             ];
             if (isset($eMap[$engine])) {
@@ -1211,8 +1212,11 @@ class ViolationRepository {
             }
         }
 
-        $sql = "SELECT id, code, wcag_criteria, source_type FROM issues WHERE page_id = ? $statusClause $engineClause AND code NOT LIKE 'METRIC_%'";
-        $stmt = $this->pdo->prepare($sql);
+        $stmt = $this->pdo->prepare("
+            SELECT code, wcag_criteria, source_type, id
+            FROM issues 
+            WHERE page_id = ? $statusClause $engineClause AND code NOT LIKE 'METRIC_%'
+        ");
         $stmt->execute([$pageId]);
         $issues = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -1271,7 +1275,11 @@ class ViolationRepository {
         $simulated = $this->calculatePageScore($pageId, $code, $issueId, false, $targetVersion, $targetLevel, $engine);
         $curScore = $current['score_raw'] ?? $current['score'];
         $simScore = $simulated['score_raw'] ?? $simulated['score'];
-        return round(max(0, $simScore - $curScore), 1);
+        $gain = $simScore - $curScore;
+        if ($gain > 0 && $gain < 0.1) {
+            $gain = 0.1;
+        }
+        return round(max(0, $gain), 1);
     }
 
     /**
@@ -1335,6 +1343,7 @@ class ViolationRepository {
                 'metadata' => "i.source_type = 'metadata'",
                 'heuristics' => "i.source_type = 'heuristic'",
                 'heuristic' => "i.source_type = 'heuristic'",
+                'values' => "i.source_type = 'values'",
                 'insights' => "(i.code LIKE 'BP.%' OR i.source_type IN ('insight', 'lighthouse'))"
             ];
             if (isset($eMap[$engine])) {
@@ -1443,7 +1452,11 @@ class ViolationRepository {
             ], $targetVersion, $targetLevel, $engine);
             $simScore = $simulated['score_raw'] ?? $simulated['score'];
 
-            $results[$code] = round(max(0, $simScore - $curScore), 1);
+            $gain = $simScore - $curScore;
+            if ($gain > 0 && $gain < 0.1) {
+                $gain = 0.1;
+            }
+            $results[$code] = round(max(0, $gain), 1);
         }
 
         return $results;
