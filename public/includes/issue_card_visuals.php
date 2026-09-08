@@ -57,10 +57,31 @@ if (str_starts_with(trim($failureDetails), '{')) {
 $st = $issue['source_type'] ?? 'axe';
 $decodedMeta = $metaJson ? (json_decode($metaJson, true) ?: []) : [];
 
+$remediationService = new \App\RemediationService();
+
 if ($st === 'content') {
     $failureDetails = $contentService->getExplanation($code, $decodedMeta, $failureDetails);
 } elseif ($st === 'values') {
     $failureDetails = $valuesService->getExplanation($decodedMeta);
+} elseif ($st === 'coga' || str_starts_with($code, 'COGA_') || str_starts_with($code, 'COG_') || str_starts_with($code, 'coga-')) {
+    if (empty($failureDetails) || $failureDetails === 'COGA Guideline Failure' || $failureDetails === $code) {
+        $rem = $remediationService->getRemediation('coga', $code);
+        if (!empty($issue['message']) && $issue['message'] !== 'COGA Guideline Failure' && $issue['message'] !== $code) {
+            $failureDetails = $issue['message'];
+        } elseif ($rem && !empty($rem['description'])) {
+            $failureDetails = $rem['description'];
+        }
+    }
+}
+
+// Universal fallback if failureDetails is still missing or generic
+if (empty($failureDetails) || $failureDetails === $code || $failureDetails === 'COGA Guideline Failure') {
+    $rem = $remediationService->getRemediation($st, $code);
+    if (!empty($issue['message']) && $issue['message'] !== $code && $issue['message'] !== 'COGA Guideline Failure') {
+        $failureDetails = $issue['message'];
+    } elseif ($rem && !empty($rem['description'])) {
+        $failureDetails = $rem['description'];
+    }
 }
 
 // 2. PRE-STRIP PARSING (Contrast, ARIA, etc.)

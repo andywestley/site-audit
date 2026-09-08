@@ -1469,6 +1469,43 @@
             "impact": "Proper focus management guides users smoothly to correct errors.",
             "remediation": "No remediation required.",
             "references": []
+        },
+        "autoplay-media": {
+            "description": "Uncontrollable autoplay media detected",
+            "impact": "Automatic video or audio playback creates sensory distraction and can interfere with screen readers or concentration.",
+            "remediation": "Ensure media does not play automatically or provide an immediate, accessible pause/mute button.",
+            "references": [
+                {
+                    "title": "WCAG 1.4.2 - Audio Control",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/audio-control.html"
+                },
+                {
+                    "title": "WCAG 2.2.2 - Pause, Stop, Hide",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/pause-stop-hide.html"
+                }
+            ]
+        },
+        "memory-burden": {
+            "description": "Interface requires high short-term working memory recall",
+            "impact": "Requiring users to recall information across steps or within complex menus causes confusion and task abandonment.",
+            "remediation": "Keep related instructions visible, simplify navigation structures, and persist user-entered data across steps.",
+            "references": [
+                {
+                    "title": "W3C COGA - Reduce Memory Load",
+                    "url": "https://www.w3.org/TR/coga-usable/#reduce-memory-load"
+                }
+            ]
+        },
+        "missing-reduced-motion": {
+            "description": "CSS animations/transitions detected without a prefers-reduced-motion fallback",
+            "impact": "Continuous or large-scale motion can trigger vestibular disorders, motion sickness, and severe distraction.",
+            "remediation": "Add `@media (prefers-reduced-motion: reduce)` rules to disable or simplify animations for users requesting reduced motion.",
+            "references": [
+                {
+                    "title": "WCAG 2.3.3 - Animation from Interactions",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions.html"
+                }
+            ]
         }
     },
     "metadata": {
@@ -2422,6 +2459,286 @@
                     "url": "https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html"
                 }
             ]
-           }
+        }
+    },
+    "coga": {
+        "COGA_HEURISTIC_AMBIGUOUS_LINK": {
+            "description": "Ambiguous link text used multiple times pointing to different destinations",
+            "impact": "Users with cognitive disabilities, executive function challenges, or screen reader users navigating link lists cannot determine where generic or repetitive links lead without extra context.",
+            "remediation": "Ensure each link has distinct, descriptive text describing its destination, or add disambiguating `aria-label` or `aria-describedby` attributes.",
+            "references": [
+                {
+                    "title": "W3C COGA - Making Content Usable: Use Clear Links",
+                    "url": "https://www.w3.org/TR/coga-usable/#clear-links"
+                },
+                {
+                    "title": "WCAG 2.4.4 - Link Purpose (In Context)",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/link-purpose-in-context.html"
+                }
+            ]
+        },
+        "COGA_G1_SEMANTICS": {
+            "description": "Interactive element missing semantic role",
+            "impact": "Clickable elements built using generic `<div>` or `<span>` tags without `role=\"button\"` or `role=\"link\"` fail to communicate their interactive affordance to assistive technologies and cognitive aids.",
+            "remediation": "Use native HTML `<button>` or `<a>` elements, or add explicit `role=\"button\"` / `role=\"link\"` along with keyboard event handlers.",
+            "references": [
+                {
+                    "title": "W3C COGA - Clear Controls",
+                    "url": "https://www.w3.org/TR/coga-usable/#clear-controls"
+                },
+                {
+                    "title": "WCAG 4.1.2 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                }
+            ]
+        },
+        "COGA_G1_FOCUS": {
+            "description": "Interactive element missing keyboard focus capability (tabindex)",
+            "impact": "Users navigating via keyboard or switch devices cannot tab to or operate this interactive control.",
+            "remediation": "Add `tabindex=\"0\"` to the custom interactive element or replace it with a native interactive element like `<button>`.",
+            "references": [
+                {
+                    "title": "WCAG 2.1.1 - Keyboard",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/keyboard.html"
+                }
+            ]
+        },
+        "COGA_G1_EMPTY_LINK": {
+            "description": "Anchor tag acting as a button without an href attribute",
+            "impact": "Anchor tags without `href` cannot be focused by default and cause confusion for assistive devices expecting a navigation hyperlink.",
+            "remediation": "Replace `<a onclick=\"...\">` with a standard `<button type=\"button\">` element.",
+            "references": [
+                {
+                    "title": "WCAG 4.1.2 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                }
+            ]
+        },
+        "COGA_G1_ICON_LABEL": {
+            "description": "Interactive icon-only element missing accessible text name",
+            "impact": "Users who cannot interpret abstract icons rely on text labels or voice-over descriptions to understand what the action does.",
+            "remediation": "Add visible accompanying text or provide an `aria-label` or `<title>` attribute (e.g. `aria-label=\"Search\"`, `aria-label=\"Shopping Cart\"`).",
+            "references": [
+                {
+                    "title": "W3C COGA - Clear Controls",
+                    "url": "https://www.w3.org/TR/coga-usable/#clear-controls"
+                },
+                {
+                    "title": "WCAG 1.1.1 - Non-text Content",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/non-text-content.html"
+                }
+            ]
+        },
+        "COGA_G2_HEADING_SKIP": {
+            "description": "Heading hierarchy skips levels (e.g. <h1> followed directly by <h3>)",
+            "impact": "Disjointed heading structures break document continuity and make it harder for users with cognitive or memory limitations to build a mental model of the page outline.",
+            "remediation": "Ensure headings increment sequentially by one level at a time (`<h1>` -> `<h2>` -> `<h3>`).",
+            "references": [
+                {
+                    "title": "WCAG 1.3.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                },
+                {
+                    "title": "WCAG 2.4.6 - Headings and Labels",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/headings-and-labels.html"
+                }
+            ]
+        },
+        "COGA_G2_MULTIPLE_H1": {
+            "description": "Multiple <h1> top-level headings detected on page",
+            "impact": "Multiple top-level headings dilute page focus and make it ambiguous which heading represents the primary subject of the page.",
+            "remediation": "Use a single primary `<h1>` for the main page title and demote secondary section headings to `<h2>`.",
+            "references": [
+                {
+                    "title": "WCAG 1.3.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "COGA_G2_NO_NAV": {
+            "description": "No <nav> landmark found on the page",
+            "impact": "Users navigating by landmarks cannot quickly locate or skip to the main site navigation.",
+            "remediation": "Wrap site navigation menus inside semantic `<nav>` landmark elements.",
+            "references": [
+                {
+                    "title": "WCAG 1.3.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                },
+                {
+                    "title": "WCAG 2.4.1 - Bypass Blocks",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/bypass-blocks.html"
+                }
+            ]
+        },
+        "COGA_HEURISTIC_EXCESSIVE_NAV": {
+            "description": "Excessive navigation landmarks on page",
+            "impact": "Too many navigation landmarks clutter the landmark list, increasing cognitive friction and indecision.",
+            "remediation": "Consolidate navigation regions into primary and footer areas, using `aria-label` to clearly distinguish them.",
+            "references": [
+                {
+                    "title": "W3C COGA - Clear Structure and Layout",
+                    "url": "https://www.w3.org/TR/coga-usable/#clear-structure"
+                }
+            ]
+        },
+        "COGA_HEURISTIC_OVERLOADED_MENU": {
+            "description": "Navigation menu contains more than 9 top-level links without grouping",
+            "impact": "Presenting too many choices at once overloads short-term working memory (Miller's Law / 7±2 rule) and makes choice selection fatiguing.",
+            "remediation": "Group menu items into logical categories, submenus, or dropdown sections with clear headers.",
+            "references": [
+                {
+                    "title": "W3C COGA - Limit Choices",
+                    "url": "https://www.w3.org/TR/coga-usable/#limit-choices"
+                }
+            ]
+        },
+        "COGA_HEURISTIC_MENU_DEPTH": {
+            "description": "Navigation menu has deep nesting hierarchy",
+            "impact": "Deeply nested menus require substantial memory retention and fine motor control to navigate without losing position.",
+            "remediation": "Flatten navigation hierarchy so all pages can be reached within 2 to 3 menu levels.",
+            "references": [
+                {
+                    "title": "W3C COGA - Simplify Site Structure",
+                    "url": "https://www.w3.org/TR/coga-usable/#simplify-structure"
+                }
+            ]
+        },
+        "COGA_G3_WALL_OF_TEXT": {
+            "description": "Paragraph exceeds 150 words without visual breaks",
+            "impact": "Dense walls of unbroken text cause cognitive fatigue, reduced reading speed, and lower comprehension for users with ADHD and dyslexia.",
+            "remediation": "Break long paragraphs into shorter 2-3 sentence chunks, add subheadings, or organize points into bulleted lists.",
+            "references": [
+                {
+                    "title": "W3C COGA - Chunk Content",
+                    "url": "https://www.w3.org/TR/coga-usable/#chunk-content"
+                }
+            ]
+        },
+        "COGA_G4_STRICT_PATTERN": {
+            "description": "Form input has strict format constraints without helper text or examples",
+            "impact": "Users are forced to guess input formatting requirements (e.g. phone numbers or postal codes), causing avoidable validation errors.",
+            "remediation": "Provide visible helper text or placeholder examples demonstrating the expected format (e.g. \"e.g. 07123 456789\").",
+            "references": [
+                {
+                    "title": "WCAG 3.3.2 - Labels or Instructions",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/labels-or-instructions.html"
+                },
+                {
+                    "title": "W3C COGA - Help Users Avoid and Correct Errors",
+                    "url": "https://www.w3.org/TR/coga-usable/#help-users-avoid-errors"
+                }
+            ]
+        },
+        "COGA_G4_MISSING_ERROR_DESC": {
+            "description": "Invalid input missing aria-describedby link to error message",
+            "impact": "Users alerted to an invalid field receive no programmatic connection to the instructions explaining how to correct it.",
+            "remediation": "Link the input to its corresponding error message element via `aria-describedby=\"[error-element-id]\"`.",
+            "references": [
+                {
+                    "title": "WCAG 3.3.1 - Error Identification",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/error-identification.html"
+                },
+                {
+                    "title": "WCAG 3.3.3 - Error Suggestion",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/error-suggestion.html"
+                }
+            ]
+        },
+        "COGA_G4_INVALID_ERROR_DESC": {
+            "description": "Input's aria-describedby references a missing DOM ID",
+            "impact": "Broken accessibility references leave assistive technologies without the necessary error explanation.",
+            "remediation": "Ensure the ID in `aria-describedby` matches an existing element containing the error description.",
+            "references": [
+                {
+                    "title": "WCAG 1.3.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "COGA_G5_AUTOPLAY": {
+            "description": "Media element has autoplay enabled",
+            "impact": "Unexpected audio or motion causes sensory overload, distracts users, and can interfere with speech synthesis software.",
+            "remediation": "Remove the `autoplay` attribute or ensure media is muted by default with clear user controls to start playback.",
+            "references": [
+                {
+                    "title": "WCAG 1.4.2 - Audio Control",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/audio-control.html"
+                },
+                {
+                    "title": "WCAG 2.2.2 - Pause, Stop, Hide",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/pause-stop-hide.html"
+                }
+            ]
+        },
+        "COGA_G6_PASTE_BLOCKED": {
+            "description": "Pasting is disabled on this input field",
+            "impact": "Blocking paste prevents users from utilizing password managers, accessibility clipboards, or copy-paste assistance tools, increasing typing errors.",
+            "remediation": "Remove clipboard restrictions (`onpaste=\"return false;\"`) to allow paste functionality.",
+            "references": [
+                {
+                    "title": "W3C COGA - Support Copy and Paste",
+                    "url": "https://www.w3.org/TR/coga-usable/#support-copy-paste"
+                }
+            ]
+        },
+        "COGA_G6_MISSING_AUTOCOMPLETE": {
+            "description": "Personal data field is missing the autocomplete attribute",
+            "impact": "Forces manual typing and memory recall of personal details (name, email, address) instead of browser autofill.",
+            "remediation": "Add standard HTML5 `autocomplete` attributes (e.g. `autocomplete=\"email\"`, `autocomplete=\"name\"`, `autocomplete=\"street-address\"`).",
+            "references": [
+                {
+                    "title": "WCAG 1.3.5 - Identify Input Purpose",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/identify-input-purpose.html"
+                }
+            ]
+        },
+        "COGA_G7_NO_SUPPORT": {
+            "description": "Page contains forms but lacks accessible help or support links",
+            "impact": "Users encountering friction or confusion have no straightforward way to get assistance or reach customer support.",
+            "remediation": "Provide visible support links, FAQs, or contact assistance throughout multi-step forms and transactional pages.",
+            "references": [
+                {
+                    "title": "W3C COGA - Provide Human Help and Support",
+                    "url": "https://www.w3.org/TR/coga-usable/#provide-human-help"
+                }
+            ]
+        },
+        "COGA_G8_NO_SCALE": {
+            "description": "Viewport meta tag disables zoom (user-scalable=no)",
+            "impact": "Prevents users with visual, motor, or cognitive impairments from magnifying text and interface elements for easier reading.",
+            "remediation": "Remove `user-scalable=no` from the viewport meta tag to enable responsive zooming.",
+            "references": [
+                {
+                    "title": "WCAG 1.4.4 - Resize Text",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/resize-text.html"
+                }
+            ]
+        },
+        "COGA_G8_MAX_SCALE": {
+            "description": "Viewport restricts zooming to less than 2x (maximum-scale < 2.0)",
+            "impact": "Restricts content magnification for users who need larger typography to comfortably read.",
+            "remediation": "Set `maximum-scale=5.0` or remove the `maximum-scale` attribute entirely.",
+            "references": [
+                {
+                    "title": "WCAG 1.4.4 - Resize Text",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/resize-text.html"
+                }
+            ]
+        },
+        "COGA_HEURISTIC_COMPLEX_FORM": {
+            "description": "Form has more than 7 inputs without fieldset grouping",
+            "impact": "Large, unsegmented forms increase cognitive load and task fatigue, leading to higher abandonment rates.",
+            "remediation": "Group related fields into logical sections using `<fieldset>` and descriptive `<legend>` elements.",
+            "references": [
+                {
+                    "title": "W3C COGA - Chunk Forms",
+                    "url": "https://www.w3.org/TR/coga-usable/#chunk-forms"
+                },
+                {
+                    "title": "WCAG 1.3.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        }
     }
 }

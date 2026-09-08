@@ -39,14 +39,23 @@ class RemediationService {
 
         // Standardize engine names for lookup
         $engine = strtolower($engine);
-        if ($engine === 'axe' || $engine === 'static-accessibility' || $engine === 'issues') $engine = 'static';
-        if ($engine === 'heuristics' || $engine === 'heuristic-accessibility' || $engine === 'heuristic') $engine = 'heuristic';
-        if ($engine === 'insights' || $engine === 'lighthouse' || $engine === 'lighthouse-insights') $engine = 'insights';
-        if ($engine === 'content' || $engine === 'content-insights') $engine = 'content';
-        if ($engine === 'metadata' || $engine === 'social') $engine = 'metadata';
+        if ($engine === 'axe' || $engine === 'static-accessibility' || $engine === 'issues' || $engine === 'static') $engine = 'static';
+        elseif ($engine === 'heuristics' || $engine === 'heuristic-accessibility' || $engine === 'heuristic') $engine = 'heuristic';
+        elseif ($engine === 'insights' || $engine === 'lighthouse' || $engine === 'lighthouse-insights') $engine = 'insights';
+        elseif ($engine === 'content' || $engine === 'content-insights') $engine = 'content';
+        elseif ($engine === 'metadata' || $engine === 'social') $engine = 'metadata';
+        elseif ($engine === 'coga' || $engine === 'cognitive' || $engine === 'cognitive-accessibility' || $engine === 'neurodivergence') $engine = 'coga';
+        elseif ($engine === 'values' || $engine === 'brand' || $engine === 'brand-values') $engine = 'values';
 
         if (isset($this->dictionary[$engine][$code])) {
             return $this->dictionary[$engine][$code];
+        }
+
+        // Fallback: Check all sections in the dictionary if not found under the specified engine
+        foreach ($this->dictionary as $section) {
+            if (isset($section[$code])) {
+                return $section[$code];
+            }
         }
 
         return null;

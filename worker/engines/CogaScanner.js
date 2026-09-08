@@ -298,7 +298,7 @@ class CogaScanner {
                     code: issue.code,
                     type: 'error',
                     message: issue.message,
-                    context: `${issue.snippet} ||| COGA Guideline Failure ||| {}`,
+                    context: `${issue.snippet} ||| ${issue.message} ||| {}`,
                     selector: issue.selector,
                     wcag: `${issue.wcag},neurodivergence`,
                     source_type: 'coga'
