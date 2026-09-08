@@ -70,7 +70,67 @@ class StaticScanner {
 
             const axeResults = await axe.run(context || document, config);
             
-            // Post-process to filter false-positive contrast errors on image overlays using browser rendering geometry
+            // 1. Color Parser & Normalizer
+            const parseColor = (colorStr) => {
+                if (!colorStr || colorStr === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
+                const match = colorStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d\.]+))?\)/);
+                if (match) {
+                    return {
+                        r: parseInt(match[1], 10),
+                        g: parseInt(match[2], 10),
+                        b: parseInt(match[3], 10),
+                        a: match[4] !== undefined ? parseFloat(match[4]) : 1
+                    };
+                }
+                return { r: 0, g: 0, b: 0, a: 0 };
+            };
+
+            // 2. WCAG Relative Luminance
+            const getRelativeLuminance = ({ r, g, b }) => {
+                const [sR, sG, sB] = [r / 255, g / 255, b / 255].map(v => {
+                    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+                });
+                return 0.2126 * sR + 0.7152 * sG + 0.0722 * sB;
+            };
+
+            // 3. Contrast Ratio
+            const calculateContrastRatio = (lum1, lum2) => {
+                const l1 = Math.max(lum1, lum2);
+                const l2 = Math.min(lum1, lum2);
+                return (l1 + 0.05) / (l2 + 0.05);
+            };
+
+            // 4. Alpha Compositing (Foreground over Background)
+            const compositeColors = (fg, bg) => {
+                const a = fg.a;
+                return {
+                    r: Math.round(fg.r * a + bg.r * (1 - a)),
+                    g: Math.round(fg.g * a + bg.g * (1 - a)),
+                    b: Math.round(fg.b * a + bg.b * (1 - a)),
+                    a: 1
+                };
+            };
+
+            // 5. Effective Background Resolver (walks up DOM tree compositing backgrounds until opaque)
+            const getEffectiveBackground = (el) => {
+                let current = el;
+                const bgStack = [];
+                while (current && current !== document.documentElement) {
+                    const cs = window.getComputedStyle(current);
+                    const bg = parseColor(cs.backgroundColor);
+                    if (bg.a > 0) {
+                        bgStack.push(bg);
+                        if (bg.a === 1) break;
+                    }
+                    current = current.parentElement;
+                }
+                let composite = { r: 255, g: 255, b: 255, a: 1 };
+                for (let i = bgStack.length - 1; i >= 0; i--) {
+                    composite = compositeColors(bgStack[i], composite);
+                }
+                return composite;
+            };
+
             const isTransparentBg = (colorStr) => {
                 if (!colorStr || colorStr === 'transparent') return true;
                 const match = colorStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d\.]+))?\)/);
@@ -91,9 +151,29 @@ class StaticScanner {
 
                         const rect = el.getBoundingClientRect();
                         if (rect.width <= 0 || rect.height <= 0) return true;
+
+                        // Authoritative computed style check: evaluate rendered CSS colors on the active DOM
+                        const cs = window.getComputedStyle(el);
+                        const fg = parseColor(cs.color);
+                        const effectiveBg = getEffectiveBackground(el);
+                        const effectiveFg = compositeColors(fg, effectiveBg);
+                        const fgLum = getRelativeLuminance(effectiveFg);
+                        const bgLum = getRelativeLuminance(effectiveBg);
+                        const liveRatio = calculateContrastRatio(fgLum, bgLum);
+
+                        const fontSizePx = parseFloat(cs.fontSize) || 16;
+                        const fontWeight = cs.fontWeight;
+                        const isBold = fontWeight === 'bold' || fontWeight === 'bolder' || (parseInt(fontWeight, 10) >= 700);
+                        const isLargeText = fontSizePx >= 24 || (fontSizePx >= 18.66 && isBold);
+                        const minRequiredRatio = isLargeText ? 3.0 : 4.5;
+
+                        // If live computed styles meet WCAG requirements, Axe evaluated a pre-cascade/stale variable (e.g. :root vs section color-scheme)
+                        if (liveRatio >= minRequiredRatio) {
+                            return false; // Discard false positive
+                        }
                         
                         // Check if text element itself has a transparent background
-                        let elBg = window.getComputedStyle(el).backgroundColor;
+                        let elBg = cs.backgroundColor;
                         if (!isTransparentBg(elBg)) {
                             return true; // Has explicit solid background color on itself
                         }
@@ -101,13 +181,13 @@ class StaticScanner {
                         // 1. Traverse ancestor chain for CSS background-image
                         let cur = el;
                         while (cur && cur !== document.body && cur !== document.documentElement) {
-                            const cs = window.getComputedStyle(cur);
-                            if (cs.backgroundImage && cs.backgroundImage !== 'none' && !cs.backgroundImage.includes('initial')) {
+                            const curCs = window.getComputedStyle(cur);
+                            if (curCs.backgroundImage && curCs.backgroundImage !== 'none' && !curCs.backgroundImage.includes('initial')) {
                                 node.failureSummary = "Text is rendered over a background image or visual media. Automated tools cannot measure photographic pixel contrast; manual verification is required.";
                                 overlayNodes.push(node);
                                 return false; // Text sits over CSS background-image
                             }
-                            if (!isTransparentBg(cs.backgroundColor)) {
+                            if (!isTransparentBg(curCs.backgroundColor)) {
                                 break; // Reached an ancestor with an explicit solid background
                             }
                             cur = cur.parentElement;
