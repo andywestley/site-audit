@@ -66,7 +66,7 @@ class ContentInsightService {
             case 'coga-intensify':
                 return 'Hedges, filler words, and intensifiers (like "literally", "very", "basically") weaken the impact of your statements. Removing them makes your copy more authoritative.';
             case 'coga-overuse':
-                return 'Using the same word multiple times within a short paragraph can make the copy feel repetitive and less engaging to read.';
+                return 'This word is used repeatedly across the page. Varying key vocabulary or using synonyms makes copy more engaging and accessible.';
             case 'coga-profane':
                 return 'The copy contains words or phrases that may be perceived as inappropriate, offensive, or unprofessional for a general audience.';
             case 'reading-level-high':
@@ -144,8 +144,8 @@ class ContentInsightService {
             case 'coga-overuse':
                 $actual = $metadata['actual'] ?? '';
                 return [
-                    $actual ? "Use a synonym for \"$actual\" to vary your vocabulary." : "Use synonyms to avoid repetitive wording.",
-                    "Rephrase sentences to avoid repetitive word loops."
+                    $actual ? "Consider using a synonym for \"$actual\" to vary your vocabulary." : "Use synonyms to avoid repetitive wording.",
+                    "Review whether all occurrences across the page are necessary."
                 ];
                 
             case 'coga-profane':

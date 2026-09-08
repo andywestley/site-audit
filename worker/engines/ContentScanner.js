@@ -108,14 +108,15 @@ class ContentScanner {
             const getCleanText = (root) => {
                 if (!root) return '';
                 
-                // Only extract text from elements that typically contain prose/long-form content
-                // This avoids extracting UI microcopy (buttons, tooltips, small labels, etc.)
-                const proseSelectors = ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote', 'article', 'section > span'];
+                // Only extract text from distinct leaf elements that contain prose/long-form content
+                // Avoid container tags (like article, section, div) to prevent parent-child duplication
+                const proseSelectors = ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote', 'dd', 'figcaption'];
                 const excludeSelectors = [
                     'nav', 'footer', 'header', 'pre', 'code', 'script', 'style', 'noscript', 'sup', 'sub',
                     '.cookie-banner', '#cookie-consent',
                     '.product-grid', '.collection-grid', '.pagination', '.breadcrumbs',
-                    '.card__information', '.price', '.product-card'
+                    '.card__information', '.price', '.product-card',
+                    '[aria-hidden="true"]', '.small-hide', '.visually-hidden'
                 ];
                 
                 const clone = root.cloneNode(true);
@@ -124,7 +125,8 @@ class ContentScanner {
                     elements.forEach(el => el.remove());
                 });
 
-                let extractedText = [];
+                const extractedText = [];
+                const seenParagraphs = new Set();
                 const proseElements = clone.querySelectorAll(proseSelectors.join(', '));
                 
                 if (proseElements.length === 0) {
@@ -136,11 +138,15 @@ class ContentScanner {
                     return clone.innerText || clone.textContent || '';
                 }
 
-                // If we found prose elements, extract only their text
+                // If we found prose elements, extract only their text and deduplicate identical responsive blocks
                 proseElements.forEach(el => {
                     const text = (el.innerText || el.textContent || '').trim();
                     if (text.length > 10) { // Only keep meaningful chunks
-                        extractedText.push(text);
+                        const normalized = text.toLowerCase().replace(/\s+/g, ' ');
+                        if (!seenParagraphs.has(normalized)) {
+                            seenParagraphs.add(normalized);
+                            extractedText.push(text);
+                        }
                     }
                 });
                 
