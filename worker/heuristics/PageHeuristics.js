@@ -78,6 +78,8 @@ class PageHeuristics {
                         context: (`<${current.tagName.toLowerCase()}>` || '') + "|||" + 'Visual Reading Order Discontinuity: Focus jumped significantly upwards.' + "|||" + JSON.stringify({
                             prevY: Math.round(prev.rect.y),
                             currY: Math.round(current.rect.y),
+                            prevSelector: prev.selector,
+                            currSelector: current.selector,
                             step: i
                         }),
                         selector: current.selector,
@@ -101,6 +103,8 @@ class PageHeuristics {
                         context: (`<${current.tagName.toLowerCase()}>` || '') + "|||" + 'Tabindex Reset: Focus dropped from positive index to natural order (0).' + "|||" + JSON.stringify({
                             prevIndex: prevIdx,
                             currIndex: 0,
+                            prevSelector: prev.selector,
+                            currSelector: current.selector,
                             step: i
                         }),
                         selector: current.selector,
@@ -117,6 +121,8 @@ class PageHeuristics {
                         context: (`<${current.tagName.toLowerCase()}>` || '') + "|||" + 'Illogical Tabindex Order: Focus moved to a lower positive index.' + "|||" + JSON.stringify({
                             prevIndex: prevIdx,
                             currIndex: curIdx,
+                            prevSelector: prev.selector,
+                            currSelector: current.selector,
                             step: i
                         }),
                         selector: current.selector,

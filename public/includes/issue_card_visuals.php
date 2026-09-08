@@ -416,6 +416,61 @@ $isHtmlSnippet = (str_contains($htmlSnippet, '<') && str_contains($htmlSnippet, 
                 </div>
             </div>
         </div>
+    <?php elseif ($code === 'keyboard-trap' && !empty($decodedMeta['cycle'])): ?>
+        <div class="card bg-light border-0 shadow-sm mb-3">
+            <div class="card-body p-3">
+                <label class="text-muted small fw-bold text-uppercase d-block mb-2"><i class="bi bi-arrow-repeat text-danger me-1"></i> Focus Loop Path</label>
+                <div class="list-group list-group-flush rounded border bg-white small mb-0">
+                    <?php foreach ($decodedMeta['cycle'] as $idx => $cycleSel): ?>
+                        <div class="list-group-item d-flex align-items-center justify-content-between p-2">
+                            <div>
+                                <span class="badge bg-danger me-2">Step <?= $idx + 1 ?></span>
+                                <code class="text-dark font-monospace"><?= htmlspecialchars($cycleSel) ?></code>
+                            </div>
+                            <i class="bi bi-arrow-down text-danger"></i>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+    <?php elseif ($code === 'focus-order-visual' && !empty($decodedMeta['prevY'])): ?>
+        <div class="card bg-light border-0 shadow-sm mb-3">
+            <div class="card-body p-3">
+                <label class="text-muted small fw-bold text-uppercase d-block mb-2">Visual Coordinate Jump</label>
+                <div class="d-flex align-items-center gap-2 flex-wrap bg-white p-2.5 rounded border small">
+                    <div>
+                        <span class="badge bg-secondary me-1">Previous Element</span>
+                        <code class="text-muted"><?= htmlspecialchars($decodedMeta['prevSelector'] ?? 'Previous') ?></code>
+                        <span class="badge bg-light text-dark border ms-1">Y: <?= (int)$decodedMeta['prevY'] ?>px</span>
+                    </div>
+                    <i class="bi bi-arrow-up-right text-warning mx-1"></i>
+                    <div>
+                        <span class="badge bg-warning text-dark me-1">Jumped To</span>
+                        <code class="text-dark fw-bold"><?= htmlspecialchars($decodedMeta['currSelector'] ?? $issue['selector']) ?></code>
+                        <span class="badge bg-danger ms-1">Y: <?= (int)$decodedMeta['currY'] ?>px</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <?php elseif ($code === 'focus-order-tabindex' && isset($decodedMeta['prevIndex'])): ?>
+        <div class="card bg-light border-0 shadow-sm mb-3">
+            <div class="card-body p-3">
+                <label class="text-muted small fw-bold text-uppercase d-block mb-2">Tabindex Sequence Discontinuity</label>
+                <div class="d-flex align-items-center gap-2 flex-wrap bg-white p-2.5 rounded border small">
+                    <div>
+                        <span class="badge bg-secondary me-1">Previous Focus</span>
+                        <code class="text-muted"><?= htmlspecialchars($decodedMeta['prevSelector'] ?? 'Previous') ?></code>
+                        <span class="badge bg-dark ms-1">tabindex="<?= (int)$decodedMeta['prevIndex'] ?>"</span>
+                    </div>
+                    <i class="bi bi-arrow-right text-danger mx-1"></i>
+                    <div>
+                        <span class="badge bg-danger me-1">Current Focus</span>
+                        <code class="text-dark fw-bold"><?= htmlspecialchars($decodedMeta['currSelector'] ?? $issue['selector']) ?></code>
+                        <span class="badge bg-danger ms-1">tabindex="<?= (int)$decodedMeta['currIndex'] ?>"</span>
+                    </div>
+                </div>
+            </div>
+        </div>
     <?php elseif (!empty($issue['selector']) && !$isHtmlSnippet): ?>
         <div class="mb-3 small text-muted">
             <span class="fw-semibold">DOM Path:</span> <code class="text-break"><?= htmlspecialchars($issue['selector']) ?></code>
