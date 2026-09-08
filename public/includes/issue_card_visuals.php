@@ -190,7 +190,7 @@ $isHtmlSnippet = (str_contains($htmlSnippet, '<') && str_contains($htmlSnippet, 
 <!-- 1. Primary Issue Column -->
 <div class="mb-3">
     <h6 class="text-muted small fw-bold text-uppercase mb-2">Issue</h6>
-    <p class="mb-3 fs-5 fw-medium"><?= htmlspecialchars($failureDetails) ?></p>
+    <?= renderFormattedFailureDetails($failureDetails) ?>
     
     <?php if ($htmlSnippet && !$isHtmlSnippet): 
         $limit = null;

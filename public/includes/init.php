@@ -80,6 +80,87 @@ if (!function_exists('getCmsEditInfo')) {
     }
 }
 
+if (!function_exists('renderFormattedFailureDetails')) {
+    /**
+     * Format scanner/Axe-core failure summaries with proper line breaks, headers, and bulleted lists.
+     * Prevents multi-line instructions from collapsing into unpunctuated run-on sentences.
+     *
+     * @param string|null $text Raw failure summary text.
+     * @return string Sanitized and structured HTML.
+     */
+    function renderFormattedFailureDetails(?string $text): string {
+        if (empty($text)) {
+            return '';
+        }
+
+        $trimmed = trim($text);
+
+        // Check if it's an Axe-core failure summary with "Fix any/all/none of the following:"
+        if (preg_match('/Fix\s+(any|all|none)\s+of\s+the\s+following/i', $trimmed)) {
+            $lines = preg_split('/\r\n|\r|\n/', $trimmed);
+            $html = '';
+            $inList = false;
+
+            foreach ($lines as $line) {
+                $lineTrim = trim($line);
+                if ($lineTrim === '') continue;
+
+                if (preg_match('/^Fix\s+(any|all|none)\s+of\s+the\s+following:?/i', $lineTrim, $matches)) {
+                    if ($inList) {
+                        $html .= '</ul></div>';
+                        $inList = false;
+                    }
+
+                    $type = strtolower($matches[1]);
+                    $badgeClass = 'bg-primary';
+                    $iconClass = 'bi-list-check';
+                    $headerLabel = 'Fix any of the following:';
+
+                    if ($type === 'all') {
+                        $badgeClass = 'bg-danger';
+                        $iconClass = 'bi-exclamation-octagon-fill';
+                        $headerLabel = 'Fix all of the following:';
+                    } elseif ($type === 'none') {
+                        $badgeClass = 'bg-warning text-dark';
+                        $iconClass = 'bi-slash-circle-fill';
+                        $headerLabel = 'Fix none of the following:';
+                    } else {
+                        $badgeClass = 'bg-info text-dark';
+                        $iconClass = 'bi-check2-circle';
+                        $headerLabel = 'Fix at least one of the following:';
+                    }
+
+                    $html .= '<div class="mb-2">';
+                    $html .= '<div class="d-flex align-items-center gap-2 mb-2">';
+                    $html .= '<span class="badge ' . $badgeClass . ' rounded-pill px-2.5 py-1.5 small fw-semibold"><i class="bi ' . $iconClass . ' me-1"></i>' . htmlspecialchars($headerLabel) . '</span>';
+                    $html .= '</div>';
+                    $html .= '<ul class="list-unstyled mb-0 d-flex flex-column gap-1.5 ps-1">';
+                    $inList = true;
+                } else {
+                    $itemText = ltrim($lineTrim, "-* \t");
+                    if ($inList) {
+                        $html .= '<li class="d-flex align-items-start text-dark fs-6">';
+                        $html .= '<i class="bi bi-arrow-right-circle text-primary me-2 mt-1 flex-shrink-0"></i>';
+                        $html .= '<span>' . htmlspecialchars($itemText) . '</span>';
+                        $html .= '</li>';
+                    } else {
+                        $html .= '<p class="mb-2 text-dark fs-6 fw-medium">' . htmlspecialchars($itemText) . '</p>';
+                    }
+                }
+            }
+
+            if ($inList) {
+                $html .= '</ul></div>';
+            }
+
+            return $html;
+        }
+
+        // Default formatting for standard messages (Content, Values, Lighthouse, etc.)
+        return '<p class="mb-2 text-dark fs-6 fw-medium">' . nl2br(htmlspecialchars($trimmed)) . '</p>';
+    }
+}
+
 // 4. Global Error Handling
 set_exception_handler(function ($e) {
     error_log("Uncaught Exception: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine());
