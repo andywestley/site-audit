@@ -63,22 +63,19 @@ if ($st === 'content') {
     $failureDetails = $contentService->getExplanation($code, $decodedMeta, $failureDetails);
 } elseif ($st === 'values') {
     $failureDetails = $valuesService->getExplanation($decodedMeta);
-} elseif ($st === 'coga' || str_starts_with($code, 'COGA_') || str_starts_with($code, 'COG_') || str_starts_with($code, 'coga-')) {
-    if (empty($failureDetails) || $failureDetails === 'COGA Guideline Failure' || $failureDetails === $code) {
-        $rem = $remediationService->getRemediation('coga', $code);
-        if (!empty($issue['message']) && $issue['message'] !== 'COGA Guideline Failure' && $issue['message'] !== $code) {
-            $failureDetails = $issue['message'];
-        } elseif ($rem && !empty($rem['description'])) {
-            $failureDetails = $rem['description'];
-        }
-    }
 }
 
-// Universal fallback if failureDetails is still missing or generic
-if (empty($failureDetails) || $failureDetails === $code || $failureDetails === 'COGA Guideline Failure') {
+// Universal fallback if failureDetails is missing, generic, or matches rule code
+$isGenericFailure = empty($failureDetails) 
+    || strcasecmp(trim($failureDetails), 'COGA Guideline Failure') === 0 
+    || strcasecmp(trim($failureDetails), $code) === 0
+    || strcasecmp(trim($failureDetails), 'Issue') === 0;
+
+if ($isGenericFailure) {
     $rem = $remediationService->getRemediation($st, $code);
-    if (!empty($issue['message']) && $issue['message'] !== $code && $issue['message'] !== 'COGA Guideline Failure') {
-        $failureDetails = $issue['message'];
+    $rawMsg = $issue['message'] ?? '';
+    if (!empty($rawMsg) && strcasecmp(trim($rawMsg), 'COGA Guideline Failure') !== 0 && strcasecmp(trim($rawMsg), $code) !== 0) {
+        $failureDetails = $rawMsg;
     } elseif ($rem && !empty($rem['description'])) {
         $failureDetails = $rem['description'];
     }
@@ -316,6 +313,35 @@ $isHtmlSnippet = (str_contains($htmlSnippet, '<') && str_contains($htmlSnippet, 
                     </div>
                 </div>
             <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($htmlSnippet && $isHtmlSnippet): ?>
+        <div class="card bg-light border shadow-sm mb-3">
+            <div class="card-body p-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="text-muted small fw-bold text-uppercase mb-0">Flagged Element</label>
+                    <?php if (!empty($issue['selector'])): ?>
+                        <span class="small text-muted font-monospace text-truncate ms-2" style="max-width: 60%;" title="<?= htmlspecialchars($issue['selector']) ?>">
+                            <?= htmlspecialchars($issue['selector']) ?>
+                        </span>
+                    <?php endif; ?>
+                </div>
+                <pre class="bg-white text-dark p-2.5 border rounded mb-0 overflow-auto font-monospace" style="max-height: 160px; font-size: 0.85rem;"><code><?= htmlspecialchars($htmlSnippet) ?></code></pre>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <?php 
+    $instanceRem = $remediationService->getRemediation($st, $code);
+    if ($instanceRem && !empty($instanceRem['remediation'])): 
+    ?>
+        <div class="alert alert-info border-0 shadow-sm d-flex align-items-start mb-3">
+            <i class="bi bi-lightbulb-fill text-info fs-5 me-2 mt-0.5"></i>
+            <div>
+                <strong class="d-block small text-uppercase fw-bold text-dark mb-1">Recommended Solution:</strong>
+                <div class="text-dark small"><?= htmlspecialchars($instanceRem['remediation']) ?></div>
+            </div>
         </div>
     <?php endif; ?>
 </div>
