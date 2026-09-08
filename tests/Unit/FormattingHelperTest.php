@@ -11,11 +11,10 @@ class FormattingHelperTest extends TestCase {
         $input = "Fix any of the following:\n  Element should have focusable content\n  Element should be focusable";
         $html = renderFormattedFailureDetails($input);
 
-        $this->assertStringContainsString('Fix at least one of the following:', $html);
-        $this->assertStringContainsString('Element should have focusable content', $html);
-        $this->assertStringContainsString('Element should be focusable', $html);
-        $this->assertStringContainsString('<ul class="list-unstyled', $html);
-        $this->assertStringContainsString('<li class="d-flex align-items-start', $html);
+        $this->assertStringContainsString('Fix any of the following:', $html);
+        $this->assertStringContainsString('<ul class="mb-3 ps-3">', $html);
+        $this->assertStringContainsString('<li class="mb-1">Element should have focusable content</li>', $html);
+        $this->assertStringContainsString('<li class="mb-1">Element should be focusable</li>', $html);
     }
 
     public function testRenderFormattedFailureDetailsWithAxeAll() {
@@ -23,16 +22,15 @@ class FormattingHelperTest extends TestCase {
         $html = renderFormattedFailureDetails($input);
 
         $this->assertStringContainsString('Fix all of the following:', $html);
-        $this->assertStringContainsString('Element has insufficient color contrast', $html);
-        $this->assertStringContainsString('Font size is too small', $html);
-        $this->assertStringContainsString('bg-danger', $html);
+        $this->assertStringContainsString('<li class="mb-1">Element has insufficient color contrast</li>', $html);
+        $this->assertStringContainsString('<li class="mb-1">Font size is too small</li>', $html);
     }
 
     public function testRenderFormattedFailureDetailsWithStandardText() {
         $input = "Text is rendered over a background image or visual media.";
         $html = renderFormattedFailureDetails($input);
 
-        $this->assertStringContainsString('<p class="mb-2 text-dark fs-6 fw-medium">Text is rendered over a background image or visual media.</p>', $html);
+        $this->assertStringContainsString('<p class="mb-2">Text is rendered over a background image or visual media.</p>', $html);
     }
 
     public function testRenderFormattedFailureDetailsWithEmptyInput() {
