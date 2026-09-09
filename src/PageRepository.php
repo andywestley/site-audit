@@ -620,6 +620,26 @@ class PageRepository {
                 'type'      => $og['cms']['type'] ?? 'page'
             ];
         }
+
+        // Fallback: If og_details indicates WordPress assets (e.g. /wp-content/ or /wp-json/), resolve WordPress admin URL
+        if (!empty($page['url'])) {
+            $rawDetails = is_string($page['og_details'] ?? '') ? $page['og_details'] : json_encode($page['og_details'] ?? []);
+            if (str_contains($rawDetails, '/wp-content/') || str_contains($rawDetails, '/wp-json/') || str_contains($rawDetails, 'wp-theme-') || str_contains($rawDetails, 'wp-child-theme-')) {
+                $parsed = parse_url($page['url']);
+                $origin = ($parsed['scheme'] ?? 'https') . '://' . ($parsed['host'] ?? '');
+                if (!empty($parsed['port'])) {
+                    $origin .= ':' . $parsed['port'];
+                }
+                return [
+                    'admin_url' => "{$origin}/wp-admin/",
+                    'label'     => 'Open in WordPress Admin',
+                    'icon'      => 'bi-wordpress',
+                    'platform'  => 'wordpress',
+                    'type'      => 'admin'
+                ];
+            }
+        }
+
         return null;
     }
 

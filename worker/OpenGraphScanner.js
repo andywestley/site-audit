@@ -99,17 +99,66 @@ class OpenGraphScanner {
 
                         // 2. WordPress Deep-Linking
                         try {
-                            const shortlink = document.querySelector('link[rel="shortlink"]')?.getAttribute('href') || '';
-                            const match = shortlink.match(/[?&]p=([0-9]+)/);
-                            if (match && match[1]) {
-                                const origin = window.location.origin;
+                            const origin = window.location.origin;
+                            let resourceId = null;
+                            let resourceType = 'page';
+
+                            // A. Check REST API JSON link: <link rel="alternate" type="application/json" href=".../wp/v2/pages/15" />
+                            const restLink = document.querySelector('link[rel="alternate"][type="application/json"]')?.getAttribute('href') || '';
+                            const restMatch = restLink.match(/\/wp\/v2\/([a-zA-Z0-9_-]+)\/(\d+)/);
+                            if (restMatch && restMatch[2]) {
+                                resourceType = restMatch[1] === 'posts' ? 'post' : (restMatch[1] === 'pages' ? 'page' : restMatch[1]);
+                                resourceId = parseInt(restMatch[2]);
+                            }
+
+                            // B. Check Body Classes: page-id-15, postid-123
+                            if (!resourceId) {
+                                const bodyClass = document.body?.className || '';
+                                const pageMatch = bodyClass.match(/\bpage-id-(\d+)\b/);
+                                const postMatch = bodyClass.match(/\bpostid-(\d+)\b/);
+                                if (pageMatch && pageMatch[1]) {
+                                    resourceId = parseInt(pageMatch[1]);
+                                    resourceType = 'page';
+                                } else if (postMatch && postMatch[1]) {
+                                    resourceId = parseInt(postMatch[1]);
+                                    resourceType = 'post';
+                                }
+                            }
+
+                            // C. Check Shortlink: <link rel="shortlink" href="...?p=123" /> or ?page_id=123
+                            if (!resourceId) {
+                                const shortlink = document.querySelector('link[rel="shortlink"]')?.getAttribute('href') || '';
+                                const shortMatch = shortlink.match(/[?&](?:p|page_id|post)=([0-9]+)/);
+                                if (shortMatch && shortMatch[1]) {
+                                    resourceId = parseInt(shortMatch[1]);
+                                    resourceType = shortlink.includes('page_id') ? 'page' : 'post';
+                                }
+                            }
+
+                            if (resourceId) {
                                 return {
                                     platform: 'wordpress',
                                     label: 'Edit in WordPress',
                                     icon: 'bi-wordpress',
-                                    type: 'post',
-                                    resource_id: parseInt(match[1]),
-                                    admin_url: `${origin}/wp-admin/post.php?post=${match[1]}&action=edit`
+                                    type: resourceType,
+                                    resource_id: resourceId,
+                                    admin_url: `${origin}/wp-admin/post.php?post=${resourceId}&action=edit`
+                                };
+                            }
+
+                            // D. Generic WordPress fallback if on a WordPress site (e.g. archive page, search page)
+                            const isWp = document.querySelector('link[rel="https://api.w.org/"], link[rel="EditURI"], meta[name="generator"][content*="WordPress"]') ||
+                                         document.body?.className?.includes('wp-') ||
+                                         document.head?.innerHTML?.includes('/wp-content/');
+
+                            if (isWp) {
+                                return {
+                                    platform: 'wordpress',
+                                    label: 'Open in WordPress Admin',
+                                    icon: 'bi-wordpress',
+                                    type: 'admin',
+                                    resource_id: null,
+                                    admin_url: `${origin}/wp-admin/`
                                 };
                             }
                         } catch (e) {}
