@@ -106,7 +106,7 @@ class ContentScanner {
         // 1. Extract clean text from the page
         const extractionResult = await page.evaluate(() => {
             const getCleanText = (root) => {
-                if (!root) return '';
+                if (!root) return { allText: '', proseText: '' };
                 
                 // Only extract text from distinct leaf elements that contain prose/long-form content
                 // Avoid container tags (like article, section, div) to prevent parent-child duplication
@@ -126,6 +126,7 @@ class ContentScanner {
                 });
 
                 const extractedText = [];
+                const proseChunks = [];
                 const seenParagraphs = new Set();
                 const proseElements = clone.querySelectorAll(proseSelectors.join(', '));
                 
@@ -135,7 +136,8 @@ class ContentScanner {
                         const elements = clone.querySelectorAll(sel);
                         elements.forEach(el => el.remove());
                     });
-                    return clone.innerText || clone.textContent || '';
+                    const fallback = (clone.innerText || clone.textContent || '').trim();
+                    return { allText: fallback, proseText: '' };
                 }
 
                 // If we found prose elements, extract only their text and deduplicate identical responsive blocks
@@ -146,11 +148,19 @@ class ContentScanner {
                         if (!seenParagraphs.has(normalized)) {
                             seenParagraphs.add(normalized);
                             extractedText.push(text);
+
+                            const tag = el.tagName.toLowerCase();
+                            if (tag === 'p' || tag === 'blockquote') {
+                                proseChunks.push(text);
+                            }
                         }
                     }
                 });
                 
-                return extractedText.join('\n\n');
+                return {
+                    allText: extractedText.join('\n\n'),
+                    proseText: proseChunks.join('\n\n')
+                };
             };
 
             const main = document.querySelector('main') || document.querySelector('[role="main"]') || document.querySelector('article');
@@ -162,8 +172,11 @@ class ContentScanner {
             const ogTitleEl = document.querySelector('meta[property="og:title"], meta[name="og:title"]');
             const ogTitle = ogTitleEl ? ogTitleEl.getAttribute('content') || '' : '';
 
+            const cleanResult = getCleanText(contentRoot);
+
             return {
-                text: getCleanText(contentRoot),
+                text: cleanResult.allText,
+                proseText: cleanResult.proseText,
                 declaredLang: document.documentElement.getAttribute('lang') || 'en',
                 usedMain: !!main,
                 rootTag: contentRoot.tagName,
@@ -239,23 +252,60 @@ class ContentScanner {
             }
 
             // 3. Flesch-Kincaid Grade Level & Metrics
+            const extractSentences = (text) => {
+                if (!text || typeof text !== 'string') return [];
+                return text
+                    .split(/(?:[.!?]+(?:\s+|$))|[\r\n]+/)
+                    .map(s => s.trim())
+                    .filter(s => s.length > 0 && /\w+/.test(s));
+            };
+
             const words = rawText.split(/\s+/).filter(w => w.length > 0);
             const wordCount = words.length;
-            const sentences = rawText.split(/[.!?]+/).filter(s => s.trim().length > 0).length || 1;
+            const sentences = extractSentences(rawText);
+            const sentenceCount = sentences.length || 1;
             const totalSyllables = words.reduce((acc, word) => acc + syllable(word), 0);
 
             metadata.word_count = wordCount;
             metadata.reading_time_minutes = Math.max(1, Math.ceil(wordCount / 250));
 
-            const fkGrade = fleschKincaid({ sentence: sentences, word: wordCount, syllable: totalSyllables });
+            // Evaluate Flesch-Kincaid on continuous prose paragraphs (<p>, <blockquote>) if substantial,
+            // or on overall page text with newline-aware sentence extraction.
+            const proseText = (extractionResult.proseText || '').trim();
+            const proseWords = proseText ? proseText.split(/\s+/).filter(w => w.length > 0) : [];
+            const proseSentences = extractSentences(proseText);
+
+            let targetWords = words;
+            let targetSentenceCount = sentenceCount;
+            let targetSyllables = totalSyllables;
+            let isEvaluatingProse = false;
+
+            if (proseWords.length >= 80 && proseSentences.length >= 2) {
+                targetWords = proseWords;
+                targetSentenceCount = proseSentences.length;
+                targetSyllables = proseWords.reduce((acc, word) => acc + syllable(word), 0);
+                isEvaluatingProse = true;
+            }
+
+            const fkGrade = fleschKincaid({ 
+                sentence: targetSentenceCount, 
+                word: targetWords.length, 
+                syllable: targetSyllables 
+            });
             metadata.flesch_kincaid_grade = Number(fkGrade.toFixed(1));
 
-            if (metadata.flesch_kincaid_grade > 9 && metadata.flesch_kincaid_grade < 100) {
+            // WCAG 3.1.5 (Reading Level - Level AAA) requires evaluating continuous reading passages (prose text)
+            // after removal of proper names and titles. Pages consisting primarily of headings, rosters, short metadata
+            // cards, or without substantial prose (< 80 prose words or < 100 overall words across multiple sentences)
+            // do not constitute continuous reading copy and should not trigger reading-level-high.
+            const hasSubstantialProse = (isEvaluatingProse && proseWords.length >= 80) || (!proseText && wordCount >= 100 && sentenceCount >= 5);
+
+            if (hasSubstantialProse && metadata.flesch_kincaid_grade > 9 && metadata.flesch_kincaid_grade < 100) {
                 issues.push({
                     code: 'reading-level-high',
                     type: 'warning',
                     message: `Reading level exceeds lower secondary education level.`,
-                    context: `Grade Level: ${metadata.flesch_kincaid_grade}|||Consider adding a summary or simplified version to satisfy WCAG 3.1.5.|||${JSON.stringify({ grade: metadata.flesch_kincaid_grade, words: wordCount, sentences: sentences })}`,
+                    context: `Grade Level: ${metadata.flesch_kincaid_grade}|||Consider adding a summary or simplified version to satisfy WCAG 3.1.5.|||${JSON.stringify({ grade: metadata.flesch_kincaid_grade, words: targetWords.length, sentences: targetSentenceCount })}`,
                     selector: 'main',
                     wcag: 'wcag315aaa',
                     source_type: 'content',
