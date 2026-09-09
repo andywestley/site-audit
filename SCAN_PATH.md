@@ -54,5 +54,5 @@ The core logic involves the main scanner (`worker/scanner.js`) delegating tasks 
 ## 4. Finalization
 1. **Deduplication**: Heuristic issues are filtered to remove duplicates.
 2. **Metadata**: Performance timing and scan metadata are bundled with the results.
-3. **Storage**: The worker writes the findings, screenshots, and interactivity score back to the database.
+3. **Storage**: The worker writes the findings, screenshots, and interactivity score back to the database. During issue insertion, the worker cross-references discovered violations against active `remediation_rules` (by match hash, issue code, or CSS selector) to automatically preserve any existing remediation statuses (`wont_fix`, `false_positive`, `third_party`, `remediated`) and ensure they are not reset to active.
 4. **Status Update**: The page status is set to `scanned`, and the report becomes available in the web dashboard.

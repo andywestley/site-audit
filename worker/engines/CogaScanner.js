@@ -298,14 +298,80 @@ class CogaScanner {
                     }
                 });
 
-                // Ambiguous Links
+                // Ambiguous Links - URL Normalizer for comparing destinations
+                const normalizeUrl = (rawHref, baseLocation) => {
+                    if (!rawHref || typeof rawHref !== 'string') return '';
+                    const trimmed = rawHref.trim();
+                    if (!trimmed || trimmed === '#' || trimmed.startsWith('javascript:')) {
+                        return '';
+                    }
+
+                    try {
+                        const url = new URL(trimmed, baseLocation || window.location.href);
+
+                        // Special schemes
+                        if (url.protocol === 'mailto:') {
+                            return `mailto:${url.pathname.toLowerCase().trim()}`;
+                        }
+                        if (url.protocol === 'tel:') {
+                            return `tel:${url.pathname.replace(/[\s\-()]/g, '')}`;
+                        }
+                        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+                            return url.href.toLowerCase();
+                        }
+
+                        // Host normalization: lowercase and strip leading www.
+                        let host = url.hostname.toLowerCase().replace(/^www\./, '');
+                        if (url.port && url.port !== '80' && url.port !== '443') {
+                            host += `:${url.port}`;
+                        }
+
+                        // Path normalization
+                        let pathname = url.pathname || '/';
+                        pathname = pathname.replace(/\/+/g, '/');
+
+                        // Normalize index and default files to root/folder
+                        pathname = pathname.replace(/\/(index|default)\.(html?|php|aspx?|jsp)$/i, '/');
+
+                        // Strip trailing slash for non-root paths
+                        if (pathname.length > 1 && pathname.endsWith('/')) {
+                            pathname = pathname.slice(0, -1);
+                        }
+
+                        // Sorted query parameters
+                        let search = '';
+                        if (url.search) {
+                            const params = new URLSearchParams(url.search);
+                            params.sort();
+                            const qs = params.toString();
+                            if (qs) search = `?${qs}`;
+                        }
+
+                        // Hash normalization (ignore trivial/empty jump anchors)
+                        let hash = '';
+                        if (url.hash && url.hash !== '#' && url.hash !== '#top' && url.hash !== '#main' && url.hash !== '#content' && url.hash !== '#!') {
+                            hash = url.hash.toLowerCase();
+                        }
+
+                        return `${host}${pathname}${search}${hash}`;
+                    } catch (e) {
+                        return trimmed.toLowerCase()
+                            .replace(/^https?:\/\//, '')
+                            .replace(/^www\./, '')
+                            .replace(/\/+/g, '/')
+                            .replace(/\/(index|default)\.(html?|php|aspx?|jsp)$/i, '/')
+                            .replace(/\/$/, '');
+                    }
+                };
+
                 const linkTexts = {};
                 document.querySelectorAll('a[href]').forEach(a => {
-                    const text = a.innerText.trim().toLowerCase();
+                    const text = (a.innerText || a.textContent || '').trim().toLowerCase().replace(/\s+/g, ' ');
                     const ariaLabel = a.getAttribute('aria-label');
                     const ariaDescribedBy = a.getAttribute('aria-describedby');
+                    const rawHref = a.getAttribute('href');
                     
-                    if (text && !ariaLabel && !ariaDescribedBy) {
+                    if (text && !ariaLabel && !ariaDescribedBy && rawHref && rawHref.trim() !== '#' && !rawHref.startsWith('javascript:')) {
                         if (!linkTexts[text]) {
                             linkTexts[text] = [];
                         }
@@ -316,10 +382,20 @@ class CogaScanner {
                 Object.keys(linkTexts).forEach(text => {
                     const links = linkTexts[text];
                     if (links.length > 1) {
-                        // Check if hrefs are different
-                        const firstHref = links[0].getAttribute('href');
-                        const different = links.some(a => a.getAttribute('href') !== firstHref);
-                        if (different) {
+                        const destinationsMap = new Map();
+                        links.forEach(a => {
+                            const rawHref = a.getAttribute('href') || '';
+                            const normalized = normalizeUrl(a.href || rawHref, window.location.href);
+                            if (normalized) {
+                                if (!destinationsMap.has(normalized)) {
+                                    destinationsMap.set(normalized, []);
+                                }
+                                destinationsMap.get(normalized).push(a);
+                            }
+                        });
+
+                        // Only report if there are actually 2 or more distinct destination targets
+                        if (destinationsMap.size > 1) {
                             const destinations = links.map(a => ({
                                 href: a.getAttribute('href') || '',
                                 selector: getSelector(a)
@@ -328,6 +404,7 @@ class CogaScanner {
                                 addIssue('COGA_HEURISTIC_AMBIGUOUS_LINK', `Ambiguous link text "${text}" used multiple times pointing to different destinations. Add aria-label or aria-describedby context.`, a, 'coga-readability', {
                                     text,
                                     destinations,
+                                    distinctDestinationsCount: destinationsMap.size,
                                     count: links.length
                                 });
                             });

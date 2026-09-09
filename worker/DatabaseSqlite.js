@@ -213,17 +213,119 @@ class Database {
         return crypto.createHash('sha256').update(`${code}|${selector}|${normalizedContext}`).digest('hex');
     }
 
+    partMatches(storedPart, queryPart) {
+        if (!storedPart || !queryPart) return false;
+        if (queryPart.startsWith('.')) {
+            const className = queryPart.slice(1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            return new RegExp(`(?:\\.|#|^)${className}(?:\\.|#|:|$)`).test(storedPart);
+        }
+        if (queryPart.startsWith('#')) {
+            const idName = queryPart.slice(1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            return new RegExp(`(?:\\.|#|^)${idName}(?:\\.|#|:|$)`).test(storedPart);
+        }
+        const tagName = queryPart.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`^${tagName}(?:\\.|#|:|$)`).test(storedPart);
+    }
+
+    matchSelector(stored, query) {
+        if (!stored || !query) return false;
+        stored = stored.trim();
+        query = query.trim();
+        if (!stored || !query) return false;
+        if (stored === query) return true;
+
+        const queryParts = query.split(/[\s>]+/).filter(Boolean);
+        const storedParts = stored.split(/[\s>]+/).filter(Boolean);
+        if (!queryParts.length || !storedParts.length) return false;
+
+        const lastQueryPart = queryParts[queryParts.length - 1];
+        const lastStoredPart = storedParts[storedParts.length - 1];
+        if (!this.partMatches(lastStoredPart, lastQueryPart)) return false;
+
+        if (storedParts.length === 1) return true;
+
+        let storedIndex = 0;
+        let matchedParts = 0;
+        const ancestorQueryParts = queryParts.slice(0, -1);
+        const ancestorStoredParts = storedParts.slice(0, -1);
+
+        for (const qPart of ancestorQueryParts) {
+            let found = false;
+            for (let i = storedIndex; i < ancestorStoredParts.length; i++) {
+                if (this.partMatches(ancestorStoredParts[i], qPart)) {
+                    storedIndex = i + 1;
+                    matchedParts++;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) return false;
+        }
+
+        return matchedParts === ancestorQueryParts.length;
+    }
+
+    matchRemediationRule(issue, hash, pageUrl, rules) {
+        if (!rules || !rules.length) return null;
+
+        // 1. Selector-based rules first
+        for (const rule of rules) {
+            if (rule.css_selector && issue.selector) {
+                if (this.matchSelector(issue.selector, rule.css_selector)) {
+                    if (rule.scope === 'site') {
+                        return rule;
+                    } else if (rule.scope === 'page' && rule.page_url === pageUrl) {
+                        return rule;
+                    } else if (rule.scope === 'instance' && rule.page_url === pageUrl && rule.match_hash === hash) {
+                        return rule;
+                    }
+                }
+            }
+        }
+
+        // 2. Hash / Code based rules
+        for (const rule of rules) {
+            if (!rule.css_selector) {
+                const hashMatch = rule.match_hash && rule.match_hash === hash;
+                const codeMatch = rule.issue_code && rule.issue_code === issue.code;
+
+                if (rule.scope === 'site') {
+                    if (hashMatch || codeMatch) return rule;
+                } else if (rule.scope === 'page' && rule.page_url === pageUrl) {
+                    if (hashMatch || codeMatch) return rule;
+                } else if (rule.scope === 'instance' && rule.page_url === pageUrl) {
+                    if (hashMatch) return rule;
+                }
+            }
+        }
+
+        return null;
+    }
+
     async saveIssues(pageId, issues) {
+        const pageInfo = this.db.prepare(`SELECT site_id, url FROM pages WHERE id = ?`).get(pageId);
+        let rules = [];
+        if (pageInfo && pageInfo.site_id) {
+            rules = this.db.prepare(`SELECT scope, match_hash, page_url, issue_code, new_status, css_selector FROM remediation_rules WHERE site_id = ?`).all(pageInfo.site_id) || [];
+        }
+
         const tx = this.db.transaction(() => {
             this.db.prepare(`DELETE FROM issues WHERE page_id = ?`).run(pageId);
             const stmt = this.db.prepare(`INSERT INTO issues (page_id, code, message, context, selector, type, wcag_criteria, line_number, source_type, status, match_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
             
             const codeCounts = {};
             issues.forEach(issue => {
-                const status = issue.status || 'active';
+                let status = issue.status || 'active';
                 let hash = issue.match_hash || "";
                 if (!hash && issue.code) {
                     hash = this.generateMatchHash(issue.code, issue.selector || "", issue.context || "");
+                }
+
+                if (status === 'active' && rules.length > 0 && pageInfo) {
+                    const matchedRule = this.matchRemediationRule(issue, hash, pageInfo.url, rules);
+                    if (matchedRule) {
+                        status = matchedRule.new_status;
+                    }
                 }
                 
                 const valCode = issue.code !== undefined ? issue.code : null;
