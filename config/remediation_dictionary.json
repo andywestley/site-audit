@@ -1705,7 +1705,7 @@
         "og-missing-alt": {
             "description": "Provide alt text for Open Graph images",
             "impact": "Users who are blind or low vision won't know what is in the thumbnail image of a social post, missing out on important context and engagement.",
-            "remediation": "Add <meta property=\"og:image:alt\" content=\"A descriptive summary of the image content\"> linked to your og:image.",
+            "remediation": "Add `<meta property=\"og:image:alt\" content=\"A descriptive summary of the image content\">` linked to your og:image.",
             "references": [
                 {
                     "title": "Open Graph - Image Alt",

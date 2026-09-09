@@ -358,28 +358,51 @@ class NeurodivergenceHeuristics {
                     }
                 });
 
-                // Check 9c: Inputs with error/success classes that rely only on border/outline color without helper text or ARIA descriptions
+                // Check 9c: Inputs with active error/success validation states that rely only on border/outline color without helper text or ARIA descriptions
                 const inputs = document.querySelectorAll('input, select, textarea');
                 inputs.forEach(el => {
                     if (el.offsetWidth === 0 || el.offsetHeight === 0) return;
-                    const cls = (typeof el.className === 'string') ? el.className.toLowerCase() : '';
-                    if (cls.includes('error') || cls.includes('success') || cls.includes('invalid') || cls.includes('valid')) {
-                        // Check if there's any helper text/feedback in the parent or siblings
-                        const parent = el.parentElement;
-                        if (parent) {
-                            const hasFeedback = parent.querySelector('.feedback, .error, .invalid-feedback, .valid-feedback, [id="' + el.getAttribute('aria-describedby') + '"]');
-                            const parentText = parent.textContent || '';
-                            if (!hasFeedback && parentText.length < 50) {
-                                candidates.push({
-                                    code: 'COG.COLOR_DEPENDENCY',
-                                    message: 'Form validation status is indicated only by input border color without descriptive text or ARIA feedback.',
-                                    type: 'warning',
-                                    selector: getSelector(el),
-                                    outerHTML: el.outerHTML.substring(0, 300),
-                                    wcag: 'wcag141,wcag2a',
-                                    rect: getRect(el)
-                                });
+                    
+                    // Check for ACTIVE validation error/success states (e.g. aria-invalid="true", .is-invalid, .is-valid, .has-error)
+                    const isAriaInvalid = el.getAttribute('aria-invalid') === 'true';
+                    const cls = typeof el.className === 'string' ? el.className.toLowerCase() : '';
+                    
+                    // Match specific active validation status classes, avoiding false matches on 'validate', 'validation', 'validates-as'
+                    const hasActiveClass = /\b(is-invalid|is-valid|has-error|has-success|field-error|field-success)\b/.test(cls);
+
+                    if (isAriaInvalid || hasActiveClass) {
+                        // Check for associated text description or feedback message
+                        const describedBy = el.getAttribute('aria-describedby');
+                        let hasFeedback = false;
+
+                        if (describedBy) {
+                            const descEl = document.getElementById(describedBy);
+                            if (descEl && (descEl.textContent || '').trim().length > 0) {
+                                hasFeedback = true;
                             }
+                        }
+
+                        if (!hasFeedback) {
+                            // Check form container or parent wrapper for feedback elements
+                            const formContainer = el.closest('form, .wpcf7, .form-group, .mb-3, .col-12, fieldset') || el.parentElement;
+                            if (formContainer) {
+                                const feedbackEl = formContainer.querySelector('.invalid-feedback, .valid-feedback, .error-message, .wpcf7-not-valid-tip, .help-block.error');
+                                if (feedbackEl && (feedbackEl.textContent || '').trim().length > 0) {
+                                    hasFeedback = true;
+                                }
+                            }
+                        }
+
+                        if (!hasFeedback) {
+                            candidates.push({
+                                code: 'COG.COLOR_DEPENDENCY',
+                                message: 'Form validation status is indicated only by input border color without descriptive text or ARIA feedback.',
+                                type: 'warning',
+                                selector: getSelector(el),
+                                outerHTML: el.outerHTML.substring(0, 300),
+                                wcag: 'wcag141,wcag2a',
+                                rect: getRect(el)
+                            });
                         }
                     }
                 });
