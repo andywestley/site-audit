@@ -136,6 +136,21 @@ class NeurodivergenceHeuristics {
                     // Ignore elements that are purely decorative or screen reader helpers
                     if (el.tagName === 'A' && !el.getAttribute('href') && !el.getAttribute('onclick')) return;
 
+                    // Skip off-screen skip links that only become visible on focus
+                    const isSkipLink = el.classList.contains('skip-link') || el.classList.contains('screen-reader-text') || el.classList.contains('sr-only');
+                    if (isSkipLink && (rect.top < -10 || rect.left < -10 || rect.height <= 1 || rect.width <= 1)) return;
+
+                    // WCAG 2.5.8 Exception: Inline targets inside sentences/paragraphs/lists
+                    if (el.tagName === 'A') {
+                        const style = window.getComputedStyle(el);
+                        if (style.display === 'inline') {
+                            const parent = el.parentElement;
+                            if (parent && (parent.tagName === 'P' || parent.tagName === 'LI' || parent.tagName === 'BLOCKQUOTE')) {
+                                return;
+                            }
+                        }
+                    }
+
                     if (rect.width < 24 || rect.height < 24) {
                         candidates.push({
                             code: 'COG.TARGET_SIZE',
@@ -299,30 +314,45 @@ class NeurodivergenceHeuristics {
                     }
                 });
 
-                // Check 9b: Links inside text blocks distinguished only by color (no underline)
-                const links = document.querySelectorAll('a');
+                // Check 9b: Links inside text blocks distinguished only by color (no underline or non-color indicator)
+                const links = document.querySelectorAll('p a, article a, main a, section a, .content a, .entry-content a, .post-content a');
                 links.forEach(el => {
                     if (el.offsetWidth === 0 || el.offsetHeight === 0) return;
+
+                    // Skip links inside navigation landmarks, headers, menus, breadcrumbs, or buttons
+                    if (el.closest('nav, [role="navigation"], .nav, .navbar, .menu, .pagination, .breadcrumbs, button, .btn')) return;
+
+                    // Skip button-styled links
+                    const cls = typeof el.className === 'string' ? el.className.toLowerCase() : '';
+                    if (cls.includes('btn') || cls.includes('button')) return;
+
+                    // Skip image-only / logo links with no text
+                    if (el.querySelector('img, svg') && (el.innerText || '').trim() === '') return;
+
                     const style = window.getComputedStyle(el);
+                    // If element has a visible background or border, it has a non-color visual cue
+                    if (style.backgroundColor && style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent') return;
+                    if (parseFloat(style.borderWidth) > 0 && style.borderStyle !== 'none') return;
+
                     const textDec = style.textDecorationLine || style.textDecoration || '';
-                    if (textDec.includes('none') || textDec === '') {
-                        const parent = el.parentElement;
-                        if (parent) {
-                            const parentStyle = window.getComputedStyle(parent);
-                            if (style.color !== parentStyle.color) {
-                                const parentText = parent.innerText || '';
-                                const linkText = el.innerText || '';
-                                if (parentText.length > linkText.length + 5) {
-                                    candidates.push({
-                                        code: 'COG.COLOR_DEPENDENCY',
-                                        message: 'Link inside text block is distinguished only by color (no underline or other non-color indicator).',
-                                        type: 'warning',
-                                        selector: getSelector(el),
-                                        outerHTML: el.outerHTML.substring(0, 300),
-                                        wcag: 'wcag141,wcag2a',
-                                        rect: getRect(el)
-                                    });
-                                }
+                    if (textDec.includes('underline')) return;
+
+                    const parent = el.parentElement;
+                    if (parent) {
+                        const parentStyle = window.getComputedStyle(parent);
+                        if (style.color !== parentStyle.color) {
+                            const parentText = (parent.innerText || '').trim();
+                            const linkText = (el.innerText || '').trim();
+                            if (parentText.length > linkText.length + 5 && linkText.length > 0) {
+                                candidates.push({
+                                    code: 'COG.COLOR_DEPENDENCY',
+                                    message: 'Link inside text block is distinguished only by color (no underline or other non-color indicator).',
+                                    type: 'warning',
+                                    selector: getSelector(el),
+                                    outerHTML: el.outerHTML.substring(0, 300),
+                                    wcag: 'wcag141,wcag2a',
+                                    rect: getRect(el)
+                                });
                             }
                         }
                     }

@@ -281,10 +281,22 @@ class Scanner {
     }
 
     private function generateMatchHash($code, $selector, $context) {
-        // Normalize context to be resilient to minor whitespace changes
-        $normalizedContext = preg_replace('/\s+/', ' ', trim($context));
-        // Use a combination of code, selector and normalized context
-        return hash('sha256', $code . '|' . $selector . '|' . $normalizedContext);
+        $stableContext = trim($context ?? '');
+        if (str_contains($stableContext, '|||')) {
+            $parts = explode('|||', $stableContext);
+            $snippet = trim($parts[0] ?? '');
+            $message = trim($parts[1] ?? '');
+            $metaHtml = '';
+            if (!empty($parts[2])) {
+                $meta = json_decode($parts[2], true);
+                if (!empty($meta['html'])) {
+                    $metaHtml = trim($meta['html']);
+                }
+            }
+            $stableContext = "{$snippet}|{$message}" . ($metaHtml ? "|{$metaHtml}" : "");
+        }
+        $normalizedContext = preg_replace('/\s+/', ' ', $stableContext);
+        return hash('sha256', ($code ?? '') . '|' . ($selector ?? '') . '|' . $normalizedContext);
     }
 
     private function getSiteRemediationRules($siteId) {

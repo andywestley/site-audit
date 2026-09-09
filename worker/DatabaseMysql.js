@@ -215,8 +215,22 @@ class DatabaseMysql {
     }
 
     generateMatchHash(code, selector, context) {
-        const normalizedContext = (context || '').trim().replace(/\s+/g, ' ');
-        return crypto.createHash('sha256').update(`${code}|${selector}|${normalizedContext}`).digest('hex');
+        let stableContext = (context || '').trim();
+        if (stableContext.includes('|||')) {
+            const parts = stableContext.split('|||');
+            const snippet = (parts[0] || '').trim();
+            const message = (parts[1] || '').trim();
+            let metaHtml = '';
+            if (parts[2]) {
+                try {
+                    const meta = JSON.parse(parts[2]);
+                    if (meta && meta.html) metaHtml = meta.html.trim();
+                } catch (e) {}
+            }
+            stableContext = `${snippet}|${message}${metaHtml ? '|' + metaHtml : ''}`;
+        }
+        const normalizedContext = stableContext.replace(/\s+/g, ' ');
+        return crypto.createHash('sha256').update(`${code || ''}|${selector || ''}|${normalizedContext}`).digest('hex');
     }
 
     partMatches(storedPart, queryPart) {

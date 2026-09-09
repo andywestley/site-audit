@@ -522,38 +522,76 @@ class ViolationRepository {
     }
     
     public function getIssueInstances(int $pageId, string $code): array {
-        $stmt = $this->pdo->prepare("
-            SELECT i.*,
-                   (
-                       SELECT COUNT(DISTINCT i2.page_id) 
-                       FROM issues i2 
-                       JOIN pages p2 ON i2.page_id = p2.id 
-                       WHERE p2.site_id = p.site_id 
-                         AND i2.code = i.code 
-                         AND i2.status IN ('active', 'needs_review')
-                         AND (
-                             (i.match_hash IS NOT NULL AND i.match_hash != '' AND i2.match_hash = i.match_hash)
-                             OR ((i.match_hash IS NULL OR i.match_hash = '') AND i2.selector = i.selector AND i2.selector != '')
-                         )
-                   ) as shared_page_count,
-                   (
-                       SELECT COUNT(i3.id)
-                       FROM issues i3
-                       JOIN pages p3 ON i3.page_id = p3.id
-                       WHERE p3.site_id = p.site_id 
-                         AND i3.code = i.code 
-                         AND i3.status IN ('active', 'needs_review')
-                         AND (
-                             (i.match_hash IS NOT NULL AND i.match_hash != '' AND i3.match_hash = i.match_hash)
-                             OR ((i.match_hash IS NULL OR i.match_hash = '') AND i3.selector = i.selector AND i3.selector != '')
-                         )
-                   ) as shared_instance_count
+        // Fetch the site_id for this page
+        $stmtSite = $this->pdo->prepare("SELECT site_id FROM pages WHERE id = ?");
+        $stmtSite->execute([$pageId]);
+        $siteId = (int)$stmtSite->fetchColumn();
+
+        // Fetch all active issues of this code for the site to calculate accurate template sharing
+        $stmtSiteIssues = $this->pdo->prepare("
+            SELECT i.id, i.page_id, i.selector, i.context, i.match_hash
             FROM issues i
             JOIN pages p ON i.page_id = p.id
+            WHERE p.site_id = ? AND i.code = ? AND i.status IN ('active', 'needs_review')
+        ");
+        $stmtSiteIssues->execute([$siteId, $code]);
+        $siteIssues = $stmtSiteIssues->fetchAll(PDO::FETCH_ASSOC);
+
+        $sigPages = [];
+        $sigCount = [];
+        foreach ($siteIssues as $sIssue) {
+            $parts = explode('|||', $sIssue['context'] ?? '');
+            $snippet = trim($parts[0] ?? '');
+            $msg = trim($parts[1] ?? '');
+            $metaHtml = '';
+            if (!empty($parts[2])) {
+                $meta = json_decode($parts[2], true);
+                if (!empty($meta['html'])) {
+                    $metaHtml = trim($meta['html']);
+                }
+            }
+            $contentSig = $metaHtml ?: $snippet;
+            $selector = trim($sIssue['selector'] ?? '');
+            $rawSig = "{$code}|{$selector}|{$contentSig}|{$msg}";
+            $sig = strtolower(preg_replace('/\s+/', ' ', $rawSig));
+
+            if (!isset($sigPages[$sig])) {
+                $sigPages[$sig] = [];
+                $sigCount[$sig] = 0;
+            }
+            $sigPages[$sig][$sIssue['page_id']] = true;
+            $sigCount[$sig]++;
+        }
+
+        $stmt = $this->pdo->prepare("
+            SELECT i.*
+            FROM issues i
             WHERE i.page_id = ? AND i.code = ? AND i.status IN ('active', 'needs_review')
         ");
         $stmt->execute([$pageId, $code]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $pageIssues = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($pageIssues as &$pIssue) {
+            $parts = explode('|||', $pIssue['context'] ?? '');
+            $snippet = trim($parts[0] ?? '');
+            $msg = trim($parts[1] ?? '');
+            $metaHtml = '';
+            if (!empty($parts[2])) {
+                $meta = json_decode($parts[2], true);
+                if (!empty($meta['html'])) {
+                    $metaHtml = trim($meta['html']);
+                }
+            }
+            $contentSig = $metaHtml ?: $snippet;
+            $selector = trim($pIssue['selector'] ?? '');
+            $rawSig = "{$code}|{$selector}|{$contentSig}|{$msg}";
+            $sig = strtolower(preg_replace('/\s+/', ' ', $rawSig));
+
+            $pIssue['shared_page_count'] = isset($sigPages[$sig]) ? count($sigPages[$sig]) : 1;
+            $pIssue['shared_instance_count'] = isset($sigCount[$sig]) ? $sigCount[$sig] : 1;
+        }
+
+        return $pageIssues;
     }
 
     public function getPagesWithViolation(int $siteId, string $code, bool $includeJourneys = false): array {
@@ -1070,7 +1108,7 @@ class ViolationRepository {
 
     public function getPageSharedVsUniqueCounts(int $siteId, string $code): array {
         $stmt = $this->pdo->prepare("
-            SELECT i.id as issue_id, i.context, i.match_hash, p.id as page_id
+            SELECT i.id as issue_id, i.code, i.selector, i.context, i.match_hash, p.id as page_id
             FROM issues i
             JOIN pages p ON i.page_id = p.id
             WHERE p.site_id = ? 
@@ -1085,21 +1123,21 @@ class ViolationRepository {
         foreach ($rows as $row) {
             $parts = explode('|||', $row['context'] ?? '');
             
-            // Prefer match_hash if available as it uniquely fingerprints code + selector + exact context
-            $signature = !empty($row['match_hash']) ? trim($row['match_hash']) : '';
-            
-            // If match_hash is missing, derive signature from metadata HTML or snippet
-            if (empty($signature)) {
-                $metaHtml = null;
-                if (!empty($parts[2])) {
-                    $meta = json_decode($parts[2], true);
-                    if (!empty($meta['html'])) {
-                        $metaHtml = trim($meta['html']);
-                    }
+            $snippet = trim($parts[0] ?? '');
+            $msg = trim($parts[1] ?? '');
+            $metaHtml = '';
+            if (!empty($parts[2])) {
+                $meta = json_decode($parts[2], true);
+                if (!empty($meta['html'])) {
+                    $metaHtml = trim($meta['html']);
                 }
-                $rawSignature = $metaHtml ?: trim($parts[0] ?? '');
-                $signature = strtolower(preg_replace('/\s+/', ' ', $rawSignature));
             }
+            
+            $contentSig = $metaHtml ?: $snippet;
+            $selector = trim($row['selector'] ?? '');
+            $rowCode = trim($row['code'] ?? $code);
+            $rawSignature = "{$rowCode}|{$selector}|{$contentSig}|{$msg}";
+            $signature = strtolower(preg_replace('/\s+/', ' ', $rawSignature));
             
             $issueSnippet[$row['issue_id']] = $signature;
             if (!isset($snippetPages[$signature])) {
@@ -1145,39 +1183,74 @@ class ViolationRepository {
      */
     public function getSiteTemplateBreakdown(int $siteId): array {
         $stmt = $this->pdo->prepare("
-            SELECT 
-                t.code,
-                SUM(CASE WHEN t.page_count >= 2 THEN t.instance_count ELSE 0 END) AS template_instances,
-                SUM(CASE WHEN t.page_count < 2 THEN t.instance_count ELSE 0 END) AS unique_instances,
-                SUM(CASE WHEN t.page_count >= 2 THEN 1 ELSE 0 END) AS template_fingerprints,
-                MAX(CASE WHEN t.page_count >= 2 THEN t.page_count ELSE 0 END) AS max_shared_pages
-            FROM (
-                SELECT 
-                    i.code, 
-                    COALESCE(NULLIF(i.match_hash, ''), i.selector, i.context) as signature,
-                    COUNT(*) as instance_count, 
-                    COUNT(DISTINCT i.page_id) as page_count
-                FROM issues i
-                JOIN pages p ON i.page_id = p.id
-                WHERE p.site_id = ?
-                  AND i.status IN ('active', 'needs_review')
-                  AND i.code NOT LIKE 'METRIC_%'
-                GROUP BY i.code, COALESCE(NULLIF(i.match_hash, ''), i.selector, i.context)
-            ) t
-            GROUP BY t.code
+            SELECT i.id, i.code, i.selector, i.context, i.match_hash, p.id as page_id
+            FROM issues i
+            JOIN pages p ON i.page_id = p.id
+            WHERE p.site_id = ?
+              AND i.status IN ('active', 'needs_review')
+              AND i.code NOT LIKE 'METRIC_%'
         ");
         $stmt->execute([$siteId]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        $breakdown = [];
+        $codeSignatures = [];
         foreach ($rows as $row) {
-            $breakdown[$row['code']] = [
-                'template_instances' => (int)($row['template_instances'] ?? 0),
-                'unique_instances' => (int)($row['unique_instances'] ?? 0),
-                'template_fingerprints' => (int)($row['template_fingerprints'] ?? 0),
-                'max_shared_pages' => (int)($row['max_shared_pages'] ?? 0),
+            $c = $row['code'];
+            $parts = explode('|||', $row['context'] ?? '');
+            $snippet = trim($parts[0] ?? '');
+            $msg = trim($parts[1] ?? '');
+            $metaHtml = '';
+            if (!empty($parts[2])) {
+                $meta = json_decode($parts[2], true);
+                if (!empty($meta['html'])) {
+                    $metaHtml = trim($meta['html']);
+                }
+            }
+            
+            $contentSig = $metaHtml ?: $snippet;
+            $selector = trim($row['selector'] ?? '');
+            $rawSignature = "{$c}|{$selector}|{$contentSig}|{$msg}";
+            $sig = strtolower(preg_replace('/\s+/', ' ', $rawSignature));
+
+            if (!isset($codeSignatures[$c])) {
+                $codeSignatures[$c] = [];
+            }
+            if (!isset($codeSignatures[$c][$sig])) {
+                $codeSignatures[$c][$sig] = ['pages' => [], 'count' => 0];
+            }
+            $codeSignatures[$c][$sig]['pages'][$row['page_id']] = true;
+            $codeSignatures[$c][$sig]['count']++;
+        }
+
+        $breakdown = [];
+        foreach ($codeSignatures as $c => $sigs) {
+            $templateInstances = 0;
+            $uniqueInstances = 0;
+            $templateFingerprints = 0;
+            $maxSharedPages = 0;
+
+            foreach ($sigs as $sig => $data) {
+                $pageCount = count($data['pages']);
+                $instCount = $data['count'];
+                if ($pageCount >= 2) {
+                    $templateInstances += $instCount;
+                    $templateFingerprints++;
+                    if ($pageCount > $maxSharedPages) {
+                        $maxSharedPages = $pageCount;
+                    }
+                } else {
+                    $uniqueInstances += $instCount;
+                }
+            }
+
+            $breakdown[$c] = [
+                'template_instances' => $templateInstances,
+                'unique_instances' => $uniqueInstances,
+                'template_fingerprints' => $templateFingerprints,
+                'max_shared_pages' => $maxSharedPages
             ];
         }
+
         return $breakdown;
     }
 
