@@ -93,6 +93,20 @@ $engineBranding = [
         'icon' => 'bi-heart-fill',
         'label' => 'Brand Values',
         'desc' => 'NLP-driven analysis of how well your content aligns with defined brand values and personality.'
+    ],
+    'neurodivergence' => [
+        'bg' => 'bg-info',
+        'text' => 'text-dark',
+        'icon' => 'bi-puzzle-fill',
+        'label' => 'Neurodivergent accessibility',
+        'desc' => 'Scans for obstacles that impact users with cognitive, sensory, reading, and learning impairments (e.g. dyslexia, ADHD, autism).'
+    ],
+    'coga' => [
+        'bg' => 'bg-purple',
+        'text' => 'text-white',
+        'icon' => 'bi-brain',
+        'label' => 'Cognitive accessibility (COGA)',
+        'desc' => 'NLP-driven analysis of readability, sentence structure, and cognitive clarity across your site.'
     ]
 ];
 

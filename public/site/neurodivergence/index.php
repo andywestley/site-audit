@@ -43,13 +43,13 @@ $hideChart = true; // We'll show it below the table
 
 // Dashboard data
 $currentStats = $neurodivergenceStats;
-$score = $neurodivergenceStats['score'];
+$score = $neurodivergenceStats['score'] ?? 'N/A';
 $scoreLabel = "Neurodivergent Accessibility Analysis";
 $scoreTooltip = "neuroScoreModal";
 $snapshot = $neurodivergenceSnapshot;
 $ubd = json_decode($snapshot['unique_breakdown'] ?? '{}', true);
-$dashUnique = array_sum($ubd);
-$dashInstances = $snapshot['total_issues'];
+$dashUnique = is_array($ubd) ? array_sum($ubd) : 0;
+$dashInstances = $snapshot['total_issues'] ?? 0;
 $countValue = $snapshot['total_pages'] ?? 0;
 $countLabel = "Total Pages";
 $historyData = $repo->getSiteHistory($site_id, 'neurodivergence');
@@ -99,7 +99,7 @@ if (!empty($historyData)) {
     $lastH = end($historyData);
     $lastInstances = (int)$lastH['total_issues'];
     $lastUnique = (int)($lastH['total_unique_issues'] ?? 0);
-    $lastPassRate = $dataNeuroPassRate[count($dataNeuroPassRate)-1];
+    $lastPassRate = !empty($dataNeuroPassRate) ? end($dataNeuroPassRate) : 100;
 
     if ($totalInstances !== $lastInstances || $dashUnique !== $lastUnique || $passRate !== $lastPassRate) {
         $chartLabels[] = 'Live';
@@ -126,6 +126,55 @@ require __DIR__ . '/../../views/section_header.php';
 ?>
 
 <?php require __DIR__ . '/../../includes/site_header.php'; ?>
+
+<!-- Neurodivergence Overview Cards -->
+<div class="row g-3 mb-4">
+    <!-- 1. PAGES AFFECTED -->
+    <div class="col-md-3">
+        <div class="card h-100 shadow-sm border-0 border-start border-4 border-info">
+            <div class="card-body text-center d-flex flex-column justify-content-center">
+                <h6 class="card-title text-muted text-uppercase small">Pages Affected</h6>
+                <div class="display-4 fw-bold text-dark my-2"><?= number_format($neuroOverview['pages_affected'] ?? 0) ?></div>
+                <small class="text-muted">Pages with Cognitive Obstacles</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. TOTAL INSTANCES -->
+    <div class="col-md-3">
+        <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
+            <div class="card-body text-center d-flex flex-column justify-content-center">
+                <h6 class="card-title text-muted text-uppercase small">Total Instances</h6>
+                <div class="display-4 fw-bold text-dark my-2"><?= number_format($neuroOverview['total_instances'] ?? 0) ?></div>
+                <small class="text-muted">Total Barriers Found</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. HEURISTICS PASSED -->
+    <div class="col-md-3">
+        <div class="card h-100 shadow-sm border-0 border-start border-4 border-success">
+            <div class="card-body text-center d-flex flex-column justify-content-center">
+                <h6 class="card-title text-muted text-uppercase small">Criteria Passed</h6>
+                <div class="display-4 fw-bold text-dark my-2">
+                    <?= $neuroOverview['passed_count'] ?? 0 ?> <span class="fs-4 text-muted">of <?= $neuroOverview['total_count'] ?? 0 ?></span>
+                </div>
+                <small class="text-muted">Standard Checks Meeting Target</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. COMPLIANCE RATE -->
+    <div class="col-md-3">
+        <div class="card h-100 shadow-sm border-0 border-start border-4 border-primary">
+            <div class="card-body text-center d-flex flex-column justify-content-center">
+                <h6 class="card-title text-muted text-uppercase small">Compliance Rate</h6>
+                <div class="display-4 fw-bold text-dark my-2"><?= $neuroOverview['pass_rate'] ?? 0 ?>%</div>
+                <small class="text-muted">Overall Heuristic Success</small>
+            </div>
+        </div>
+    </div>
+</div>
 
 <div class="mb-4">
     <p class="lead-sm text-muted">

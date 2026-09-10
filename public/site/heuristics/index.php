@@ -43,13 +43,13 @@ $hideChart = true; // We'll show it below the table
 
 // Dashboard data (Heuristic)
 $currentStats = $heuristicStats;
-$score = $heuristicStats['score'];
+$score = $heuristicStats['score'] ?? 'N/A';
 $scoreLabel = "Interactive Heuristic Analysis";
 $scoreTooltip = "heuristicScoreModal";
 $snapshot = $heuristicSnapshot;
 $ubd = json_decode($snapshot['unique_breakdown'] ?? '{}', true);
-$dashUnique = array_sum($ubd);
-$dashInstances = $snapshot['total_issues'];
+$dashUnique = is_array($ubd) ? array_sum($ubd) : 0;
+$dashInstances = $snapshot['total_issues'] ?? 0;
 $countValue = $snapshot['total_pages'] ?? 0;
 $countLabel = "Total Pages";
 $historyData = $repo->getSiteHistory($site_id, 'heuristic');
@@ -99,7 +99,7 @@ if (!empty($historyData)) {
     $lastH = end($historyData);
     $lastInstances = (int)$lastH['total_issues'];
     $lastUnique = (int)($lastH['total_unique_issues'] ?? 0);
-    $lastPassRate = $dataHeuristicPassRate[count($dataHeuristicPassRate)-1];
+    $lastPassRate = !empty($dataHeuristicPassRate) ? end($dataHeuristicPassRate) : 100;
 
     if ($totalInstances !== $lastInstances || $dashUnique !== $lastUnique || $passRate !== $lastPassRate) {
         $chartLabels[] = 'Live';
@@ -127,6 +127,55 @@ require __DIR__ . '/../../views/section_header.php';
 ?>
 
 <?php require __DIR__ . '/../../includes/site_header.php'; ?>
+
+<!-- Heuristics Overview Cards -->
+<div class="row g-3 mb-4">
+    <!-- 1. PAGES AFFECTED -->
+    <div class="col-md-3">
+        <div class="card h-100 shadow-sm border-0 border-start border-4 border-info">
+            <div class="card-body text-center d-flex flex-column justify-content-center">
+                <h6 class="card-title text-muted text-uppercase small">Pages Affected</h6>
+                <div class="display-4 fw-bold text-dark my-2"><?= number_format($heuristicOverview['pages_affected'] ?? 0) ?></div>
+                <small class="text-muted">Pages with Interaction Friction</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. TOTAL INSTANCES -->
+    <div class="col-md-3">
+        <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
+            <div class="card-body text-center d-flex flex-column justify-content-center">
+                <h6 class="card-title text-muted text-uppercase small">Total Instances</h6>
+                <div class="display-4 fw-bold text-dark my-2"><?= number_format($heuristicOverview['total_instances'] ?? 0) ?></div>
+                <small class="text-muted">Total Occurrences Found</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. HEURISTICS PASSED -->
+    <div class="col-md-3">
+        <div class="card h-100 shadow-sm border-0 border-start border-4 border-success">
+            <div class="card-body text-center d-flex flex-column justify-content-center">
+                <h6 class="card-title text-muted text-uppercase small">Criteria Passed</h6>
+                <div class="display-4 fw-bold text-dark my-2">
+                    <?= $heuristicOverview['passed_count'] ?? 0 ?> <span class="fs-4 text-muted">of <?= $heuristicOverview['total_count'] ?? 0 ?></span>
+                </div>
+                <small class="text-muted">Heuristics Meeting Target</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. COMPLIANCE RATE -->
+    <div class="col-md-3">
+        <div class="card h-100 shadow-sm border-0 border-start border-4 border-primary">
+            <div class="card-body text-center d-flex flex-column justify-content-center">
+                <h6 class="card-title text-muted text-uppercase small">Compliance Rate</h6>
+                <div class="display-4 fw-bold text-dark my-2"><?= $heuristicOverview['pass_rate'] ?? 0 ?>%</div>
+                <small class="text-muted">Overall Heuristic Success</small>
+            </div>
+        </div>
+    </div>
+</div>
 
 <div class="mb-4">
     <p class="lead-sm text-muted">
