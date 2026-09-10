@@ -1176,21 +1176,35 @@ class ViolationRepository {
     }
 
     /**
-     * Get breakdown of template (shared across >=2 pages) vs unique instances for all active issues on a site.
+     * Get template breakdown across all issues for a site, with optional code filtering.
      *
      * @param int $siteId
+     * @param array|null $codes
      * @return array Map of code => ['template_instances' => int, 'unique_instances' => int, 'template_fingerprints' => int, 'max_shared_pages' => int]
      */
-    public function getSiteTemplateBreakdown(int $siteId): array {
+    public function getSiteTemplateBreakdown(int $siteId, ?array $codes = null): array {
+        if ($codes !== null && empty($codes)) {
+            return [];
+        }
+
+        $codeClause = "";
+        $params = [$siteId];
+        if (!empty($codes)) {
+            $placeholders = implode(',', array_fill(0, count($codes), '?'));
+            $codeClause = " AND i.code IN ($placeholders)";
+            $params = array_merge($params, array_values($codes));
+        }
+
         $stmt = $this->pdo->prepare("
             SELECT i.id, i.code, i.selector, i.context, i.match_hash, p.id as page_id
             FROM issues i
             JOIN pages p ON i.page_id = p.id
             WHERE p.site_id = ?
+              $codeClause
               AND i.status IN ('active', 'needs_review')
               AND i.code NOT LIKE 'METRIC_%'
         ");
-        $stmt->execute([$siteId]);
+        $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $codeSignatures = [];

@@ -28,7 +28,7 @@ foreach ($siteIssues as $issue) {
 $targetV = $site['target_version'] ?? '2.2';
 $targetL = $site['target_level'] ?? 'AA';
 $siteLifts = $repo->calculateSiteIssuesImpacts((int)$site_id, array_keys($issuesByCode), $targetV, $targetL, 'heuristic');
-$siteTemplateBreakdown = $repo->getSiteTemplateBreakdown((int)$site_id);
+$siteTemplateBreakdown = $repo->getSiteTemplateBreakdown((int)$site_id, array_keys($issuesByCode));
 ?>
 
 <!-- VIEW HEADER -->

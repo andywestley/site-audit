@@ -253,8 +253,8 @@ class ReportRepository {
         return $this->violationRepo->getPageSharedVsUniqueCounts($siteId, $code);
     }
 
-    public function getSiteTemplateBreakdown(int $siteId): array {
-        return $this->violationRepo->getSiteTemplateBreakdown($siteId);
+    public function getSiteTemplateBreakdown(int $siteId, ?array $codes = null): array {
+        return $this->violationRepo->getSiteTemplateBreakdown($siteId, $codes);
     }
 
     public function getPagesWithViolation(int $siteId, string $code, bool $includeJourneys = false): array {

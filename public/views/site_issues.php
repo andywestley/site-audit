@@ -83,7 +83,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
 <div class="card-body p-0">
     <?php
     // Calculate Header Counts & Template Breakdown
-    $siteTemplateBreakdown = $repo->getSiteTemplateBreakdown((int)$site['id']);
+    $siteTemplateBreakdown = $repo->getSiteTemplateBreakdown((int)$site['id'], array_column($siteIssues, 'code'));
     
     // Support sorting by template_instances
     if ($sort === 'template_instances' || $sort === 'template_count') {
