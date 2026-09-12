@@ -33,7 +33,9 @@ class SitemapParser {
             $stmt = $this->db->getPdo()->query("SELECT value FROM settings WHERE `key` = 'excluded_extensions'");
             $val = $stmt->fetchColumn();
             if ($val) {
-                $this->exclusions = array_map('trim', explode(',', strtolower($val)));
+                $this->exclusions = array_values(array_filter(array_map('trim', explode(',', strtolower($val))), function($item) {
+                    return $item !== '';
+                }));
             }
         } catch (Exception $e) {
             // value might not exist yet
@@ -158,7 +160,10 @@ class SitemapParser {
 
     public function isExcluded($url) {
         if (empty($this->exclusions)) return false;
-        $ext = strtolower(pathinfo(parse_url($url, PHP_URL_PATH), PATHINFO_EXTENSION));
+        $path = parse_url($url, PHP_URL_PATH);
+        if (!$path) return false;
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        if ($ext === '') return false;
         return in_array($ext, $this->exclusions);
     }
 }
