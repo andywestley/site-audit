@@ -144,6 +144,328 @@ class PromptExportService {
     }
 
     /**
+     * Build an aggregated prompt for all occurrences of a specific issue rule on a page.
+     * 
+     * @param array  $page     Page record
+     * @param array  $issues   Array of issue occurrences on this page
+     * @param string $code     Issue rule code
+     * @param string $engine   Analysis engine
+     * @param array|null $site Site configuration
+     * @return array
+     */
+    public function buildIssueOccurrencesPrompt(array $page, array $issues, string $code = '', string $engine = 'static', ?array $site = null): array {
+        if (empty($issues)) {
+            $dummyIssue = ['code' => $code, 'message' => $code, 'source_type' => $engine];
+            return $this->buildPrompt($page, $dummyIssue, $engine, $site);
+        }
+
+        $firstIssue = $issues[0];
+        $code = $code ?: (string)($firstIssue['code'] ?? '');
+        $normalizedEngine = $this->normalizeEngine($engine ?: ($firstIssue['source_type'] ?? 'static'));
+        $engineLabel = $this->getEngineLabel($normalizedEngine);
+
+        // Audit block
+        $scannedAt = !empty($page['last_checked']) ? date('c', strtotime($page['last_checked'])) : date('c');
+        $audit = [
+            'tool' => 'Site Audit',
+            'toolVersion' => '2.4.0',
+            'engine' => $normalizedEngine,
+            'engineLabel' => $engineLabel,
+            'scannedAt' => $scannedAt,
+            'exportedAt' => gmdate('Y-m-d\TH:i:s\Z'),
+            'viewport' => [
+                'width' => 1280,
+                'height' => 800,
+                'devicePixelRatio' => 1,
+                'isMobile' => false
+            ]
+        ];
+
+        // Page block
+        $pageData = [
+            'url' => (string)($page['url'] ?? ''),
+            'title' => (string)($page['title'] ?? ''),
+            'pageId' => (int)($page['id'] ?? 0),
+            'siteId' => (int)($page['site_id'] ?? ($site['id'] ?? 0))
+        ];
+
+        // Overall scope classification
+        $scope = $this->classifyScope($firstIssue, $page);
+
+        // Issue metadata
+        $wcagRaw = (string)($firstIssue['wcag_criteria'] ?? '');
+        $wcagCriteria = [];
+        if (!empty($wcagRaw)) {
+            $tokens = explode(',', $wcagRaw);
+            foreach ($tokens as $t) {
+                $t = trim($t);
+                if ($t !== '') {
+                    $wcagCriteria[] = str_starts_with(strtoupper($t), 'WCAG') ? $t : 'WCAG ' . $t;
+                }
+            }
+        }
+        $wcagLevel = $this->determineWcagLevel($wcagRaw);
+        $severity = $this->determineSeverity($firstIssue);
+
+        $issueData = [
+            'ruleId' => $code,
+            'type' => (string)($firstIssue['type'] ?? 'error'),
+            'severity' => $severity,
+            'wcagCriteria' => !empty($wcagCriteria) ? $wcagCriteria : ['N/A'],
+            'wcagLevel' => $wcagLevel,
+            'title' => (string)($firstIssue['message'] ?? $code),
+            'totalInstancesOnPage' => count($issues)
+        ];
+
+        // Build instances array
+        $instances = [];
+        foreach ($issues as $idx => $iss) {
+            $selector = (string)($iss['selector'] ?? '');
+            $context = (string)($iss['context'] ?? '');
+            $ctxParts = explode('|||', $context);
+            $htmlSnippet = trim($ctxParts[0] ?? '');
+            $metaJson = $ctxParts[2] ?? null;
+            $metaDecoded = $metaJson ? (json_decode($metaJson, true) ?: []) : [];
+
+            $domBreadcrumbs = $this->buildDomBreadcrumbs($selector);
+            $boundingBox = null;
+            if (!empty($metaDecoded['boundingBox']) && is_array($metaDecoded['boundingBox'])) {
+                $boundingBox = $metaDecoded['boundingBox'];
+            } elseif (isset($metaDecoded['x'], $metaDecoded['y'], $metaDecoded['width'], $metaDecoded['height'])) {
+                $boundingBox = [
+                    'x' => $metaDecoded['x'],
+                    'y' => $metaDecoded['y'],
+                    'width' => $metaDecoded['width'],
+                    'height' => $metaDecoded['height']
+                ];
+            }
+
+            $target = [
+                'selector' => $selector ?: 'N/A',
+                'domBreadcrumbs' => $domBreadcrumbs,
+                'html' => $htmlSnippet ?: 'N/A'
+            ];
+            if ($boundingBox) {
+                $target['boundingBox'] = $boundingBox;
+            }
+
+            $evidence = $this->extractEvidence($iss, $normalizedEngine, $ctxParts, $metaDecoded);
+
+            $instScope = $this->classifyScope($iss, $page);
+
+            $instances[] = [
+                'instanceIndex' => $idx + 1,
+                'target' => $target,
+                'evidence' => $evidence,
+                'lineNumber' => !empty($iss['line_number']) ? (int)$iss['line_number'] : null,
+                'scope' => [
+                    'type' => $instScope['type'],
+                    'confidence' => $instScope['confidence'],
+                    'probableFileTarget' => $instScope['probableFileTarget']
+                ]
+            ];
+        }
+
+        // Remediation
+        $rem = $this->remediationService->getRemediation($normalizedEngine, $code);
+        $remediation = $this->buildRemediation($firstIssue, $rem, $normalizedEngine);
+        if (!empty($rem['references'][0]['url'])) {
+            $issueData['helpUrl'] = $rem['references'][0]['url'];
+        }
+
+        return [
+            'audit' => $audit,
+            'page' => $pageData,
+            'scope' => $scope,
+            'issue' => $issueData,
+            'instances' => $instances,
+            'remediation' => $remediation
+        ];
+    }
+
+    /**
+     * Build a full page prompt aggregating ALL issues and rules on a given page.
+     * 
+     * @param array      $page          Page record
+     * @param array      $groupedIssues Array of grouped issues from getPageIssuesSummary()
+     * @param array|null $site          Site configuration
+     * @param array|null $rawIssues     Optional flat array of all raw issue instances on this page
+     * @return array
+     */
+    public function buildPagePrompt(array $page, array $groupedIssues, ?array $site = null, ?array $rawIssues = null): array {
+        $scannedAt = !empty($page['last_checked']) ? date('c', strtotime($page['last_checked'])) : date('c');
+
+        // Audit block
+        $audit = [
+            'tool' => 'Site Audit',
+            'toolVersion' => '2.4.0',
+            'scope' => 'full_page',
+            'scannedAt' => $scannedAt,
+            'exportedAt' => gmdate('Y-m-d\TH:i:s\Z'),
+            'viewport' => [
+                'width' => 1280,
+                'height' => 800,
+                'devicePixelRatio' => 1,
+                'isMobile' => false
+            ]
+        ];
+
+        // Page metrics
+        $metrics = [];
+        if (isset($page['last_scan_duration'])) $metrics['scanDurationSeconds'] = round(((int)$page['last_scan_duration']) / 1000, 1);
+        if (isset($page['content_word_count'])) $metrics['wordCount'] = (int)$page['content_word_count'];
+        if (isset($page['content_reading_time'])) $metrics['readingTimeMinutes'] = (int)$page['content_reading_time'];
+        if (isset($page['content_flesch_kincaid'])) $metrics['readingGrade'] = (float)$page['content_flesch_kincaid'];
+        if (isset($page['interactivity_score'])) $metrics['interactivityScore'] = (int)$page['interactivity_score'];
+        if (isset($page['og_score'])) $metrics['socialScore'] = (int)$page['og_score'];
+        if (isset($page['values_score'])) $metrics['valuesScore'] = (int)$page['values_score'];
+        if (isset($page['lighthouse_perf'])) $metrics['lighthousePerformance'] = (int)$page['lighthouse_perf'];
+        if (isset($page['lighthouse_bp'])) $metrics['lighthouseBestPractices'] = (int)$page['lighthouse_bp'];
+        if (isset($page['lighthouse_seo'])) $metrics['lighthouseSeo'] = (int)$page['lighthouse_seo'];
+
+        $pageData = [
+            'url' => (string)($page['url'] ?? ''),
+            'title' => (string)($page['title'] ?? ''),
+            'pageId' => (int)($page['id'] ?? 0),
+            'siteId' => (int)($page['site_id'] ?? ($site['id'] ?? 0)),
+            'metrics' => $metrics
+        ];
+
+        // Group raw issues by code if supplied
+        $rawByCode = [];
+        if (!empty($rawIssues)) {
+            foreach ($rawIssues as $ri) {
+                $c = (string)($ri['code'] ?? '');
+                if (!isset($rawByCode[$c])) $rawByCode[$c] = [];
+                $rawByCode[$c][] = $ri;
+            }
+        }
+
+        $totalIssuesCount = 0;
+        $engineBreakdown = [];
+        $severityBreakdown = ['error' => 0, 'warning' => 0, 'recommendation' => 0];
+        $templateRulesCount = 0;
+        $pageSpecificRulesCount = 0;
+
+        $issuesList = [];
+        foreach ($groupedIssues as $group) {
+            $code = (string)($group['code'] ?? '');
+            $rawInstances = $rawByCode[$code] ?? [];
+            $count = (int)($group['count'] ?? (!empty($rawInstances) ? count($rawInstances) : 1));
+            $totalIssuesCount += $count;
+
+            $st = (string)($group['source_type'] ?? 'static');
+            $normEngine = $this->normalizeEngine($st);
+            $engineBreakdown[$normEngine] = ($engineBreakdown[$normEngine] ?? 0) + $count;
+
+            $type = strtolower((string)($group['type'] ?? 'error'));
+            if (!isset($severityBreakdown[$type])) $severityBreakdown[$type] = 0;
+            $severityBreakdown[$type] += $count;
+
+            $firstInstance = !empty($rawInstances) ? $rawInstances[0] : $group;
+            $scope = $this->classifyScope($firstInstance, $page);
+            if ($scope['type'] === 'template') {
+                $templateRulesCount++;
+            } else {
+                $pageSpecificRulesCount++;
+            }
+
+            $wcagRaw = (string)($group['wcag'] ?? ($group['wcag_criteria'] ?? ''));
+            $wcagCriteria = [];
+            if (!empty($wcagRaw)) {
+                foreach (explode(',', $wcagRaw) as $t) {
+                    $t = trim($t);
+                    if ($t !== '') $wcagCriteria[] = str_starts_with(strtoupper($t), 'WCAG') ? $t : 'WCAG ' . $t;
+                }
+            }
+
+            $rem = $this->remediationService->getRemediation($normEngine, $code);
+            $remediation = $this->buildRemediation($group, $rem, $normEngine);
+
+            // Instances list for this rule
+            $instances = [];
+            if (!empty($rawInstances)) {
+                foreach ($rawInstances as $idx => $iss) {
+                    $selector = (string)($iss['selector'] ?? '');
+                    $context = (string)($iss['context'] ?? '');
+                    $ctxParts = explode('|||', $context);
+                    $htmlSnippet = trim($ctxParts[0] ?? '');
+                    $metaJson = $ctxParts[2] ?? null;
+                    $metaDecoded = $metaJson ? (json_decode($metaJson, true) ?: []) : [];
+
+                    $domBreadcrumbs = $this->buildDomBreadcrumbs($selector);
+                    $boundingBox = null;
+                    if (!empty($metaDecoded['boundingBox']) && is_array($metaDecoded['boundingBox'])) {
+                        $boundingBox = $metaDecoded['boundingBox'];
+                    } elseif (isset($metaDecoded['x'], $metaDecoded['y'], $metaDecoded['width'], $metaDecoded['height'])) {
+                        $boundingBox = [
+                            'x' => $metaDecoded['x'],
+                            'y' => $metaDecoded['y'],
+                            'width' => $metaDecoded['width'],
+                            'height' => $metaDecoded['height']
+                        ];
+                    }
+
+                    $target = [
+                        'selector' => $selector ?: 'N/A',
+                        'domBreadcrumbs' => $domBreadcrumbs,
+                        'html' => $htmlSnippet ?: 'N/A'
+                    ];
+                    if ($boundingBox) $target['boundingBox'] = $boundingBox;
+
+                    $evidence = $this->extractEvidence($iss, $normEngine, $ctxParts, $metaDecoded);
+                    $instances[] = [
+                        'instanceIndex' => $idx + 1,
+                        'target' => $target,
+                        'evidence' => $evidence,
+                        'lineNumber' => !empty($iss['line_number']) ? (int)$iss['line_number'] : null
+                    ];
+                }
+            }
+
+            $item = [
+                'ruleId' => $code,
+                'engine' => $normEngine,
+                'type' => $type,
+                'severity' => $this->determineSeverity($group),
+                'wcagCriteria' => !empty($wcagCriteria) ? $wcagCriteria : ['N/A'],
+                'wcagLevel' => $this->determineWcagLevel($wcagRaw),
+                'title' => (string)($group['message'] ?? $code),
+                'instanceCount' => $count,
+                'scope' => $scope,
+                'remediation' => $remediation
+            ];
+            if (!empty($instances)) {
+                $item['instances'] = $instances;
+            }
+            if (!empty($rem['references'][0]['url'])) {
+                $item['helpUrl'] = $rem['references'][0]['url'];
+            }
+
+            $issuesList[] = $item;
+        }
+
+        $pageSummary = [
+            'totalIssuesCount' => $totalIssuesCount,
+            'distinctRulesCount' => count($groupedIssues),
+            'breakdownByEngine' => $engineBreakdown,
+            'breakdownBySeverity' => $severityBreakdown,
+            'templateVsPageSpecific' => [
+                'templateRulesCount' => $templateRulesCount,
+                'pageSpecificRulesCount' => $pageSpecificRulesCount
+            ],
+            'agentGuidance' => "This prompt aggregates all {$totalIssuesCount} issue instance(s) across " . count($groupedIssues) . " rule(s) on this page. Review the issues organized by rule and apply fixes. Check the scope of each issue to edit shared theme components vs page-specific content."
+        ];
+
+        return [
+            'audit' => $audit,
+            'page' => $pageData,
+            'pageSummary' => $pageSummary,
+            'issues' => $issuesList
+        ];
+    }
+
+    /**
      * Determine if an issue is a template element or page-specific.
      */
     public function classifyScope(array $issue, array $page): array {

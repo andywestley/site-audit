@@ -32,6 +32,14 @@ $wcagFilter = $_GET['wcag_filter'] ?? '';
 // Fetch Issues Summary (Grouped)
 $groupedIssues = $repo->getPageIssuesSummary($page_id, $wcagFilter);
 
+$promptExportService = new \App\PromptExportService();
+$stmtRawIssues = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND status IN ('active', 'needs_review') AND code NOT LIKE 'METRIC_%'");
+$stmtRawIssues->execute([(int)$page['id']]);
+$rawIssues = $stmtRawIssues->fetchAll(PDO::FETCH_ASSOC);
+
+$fullPagePrompt = $promptExportService->buildPagePrompt($page, $groupedIssues, $site, $rawIssues);
+$fullPagePromptJson = htmlspecialchars(json_encode($fullPagePrompt, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+
 // Get tags for dropdown (from the whole site, so users know what's available globally, or just this page? 
 // Probably best to show tags relevant to the site or just unique tags on this page. 
 // Let's reuse getUniqueWcagTags from site, which is technically broader but fine.)
@@ -589,8 +597,26 @@ require __DIR__ . '/../../views/section_header.php';
 
 
     <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white">
-            <h5 class="mb-0">Issues by Rule</h5>
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h5 class="mb-0 fw-bold">Issues by Rule</h5>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <?php if (!empty($groupedIssues)): ?>
+                    <button type="button" class="btn btn-sm btn-primary shadow-sm"
+                            data-prompt="<?= $fullPagePromptJson ?>"
+                            onclick="copyAgentPrompt(this)"
+                            title="Export all issues on this page as a structured JSON prompt for AI coding assistants">
+                        <i class="bi bi-cpu me-1"></i> Export Full Page AI Prompt (JSON)
+                    </button>
+                <?php endif; ?>
+                <?php 
+                $pageCmsEdit = getCmsEditInfo($page);
+                if ($pageCmsEdit): 
+                ?>
+                    <a href="<?= htmlspecialchars($pageCmsEdit['admin_url']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-light border text-dark fw-semibold shadow-sm">
+                        <i class="bi <?= htmlspecialchars($pageCmsEdit['icon']) ?> text-success me-1"></i> <?= htmlspecialchars($pageCmsEdit['label']) ?> <i class="bi bi-box-arrow-up-right small ms-1" style="font-size: 0.75rem;"></i>
+                    </a>
+                <?php endif; ?>
+            </div>
         </div>
         <div class="card-body p-0">
              <?php if (count($groupedIssues) > 0): ?>
@@ -1295,6 +1321,6 @@ require __DIR__ . '/../../views/section_header.php';
             });
         }
     });
-    </script>
-
+    <script src="/assets/js/issue_occurrence.js?v=<?= file_exists(__DIR__ . '/../../assets/js/issue_occurrence.js') ? filemtime(__DIR__ . '/../../assets/js/issue_occurrence.js') : time() ?>"></script>
+<?php require_once __DIR__ . '/../../includes/agent_prompt_modal.php'; ?>
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

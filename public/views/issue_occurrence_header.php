@@ -13,6 +13,18 @@
  * @var string      $matchHtml            HTML for the match section
  */
 $cmsEdit = !empty($page) ? getCmsEditInfo($page) : null;
+$promptExportService = $promptExportService ?? new \App\PromptExportService();
+$allOccurrencesPromptJson = null;
+if (!empty($page) && !empty($issues)) {
+    $promptPayload = $promptExportService->buildIssueOccurrencesPrompt(
+        $page, 
+        $issues, 
+        (string)($code ?? ($issues[0]['code'] ?? '')), 
+        (string)($view ?? ($issues[0]['source_type'] ?? 'static')), 
+        $site ?? null
+    );
+    $allOccurrencesPromptJson = htmlspecialchars(json_encode($promptPayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+}
 ?>
 <div class="card shadow-sm border-0 mb-4 overflow-hidden">
     <div class="card-header bg-white py-3">
@@ -32,13 +44,21 @@ $cmsEdit = !empty($page) ? getCmsEditInfo($page) : null;
                     <div>
                         <?= $targetHtml ?>
                     </div>
-                    <?php if ($cmsEdit): ?>
-                        <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <?php if ($allOccurrencesPromptJson): ?>
+                            <button type="button" class="btn btn-sm btn-primary shadow-sm"
+                                    data-prompt="<?= $allOccurrencesPromptJson ?>"
+                                    onclick="copyAgentPrompt(this)"
+                                    title="Export all <?= count($issues) ?> <?= count($issues) === 1 ? 'instance' : 'instances' ?> of this issue on this page as a structured AI JSON prompt">
+                                <i class="bi bi-cpu me-1"></i> Export AI Fix Prompt (<?= count($issues) ?> <?= count($issues) === 1 ? 'Instance' : 'Instances' ?>)
+                            </button>
+                        <?php endif; ?>
+                        <?php if ($cmsEdit): ?>
                             <a href="<?= htmlspecialchars($cmsEdit['admin_url']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-light border text-dark fw-semibold shadow-sm">
                                 <i class="bi <?= htmlspecialchars($cmsEdit['icon']) ?> text-success me-1"></i> <?= htmlspecialchars($cmsEdit['label']) ?> <i class="bi bi-box-arrow-up-right small ms-1" style="font-size: 0.75rem;"></i>
                             </a>
-                        </div>
-                    <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
                 </div>
                 
                 <div class="text-muted small text-uppercase fw-bold mb-1"><?= htmlspecialchars($matchLabel) ?></div>

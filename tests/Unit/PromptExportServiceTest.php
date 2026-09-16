@@ -130,4 +130,74 @@ class PromptExportServiceTest extends TestCase {
         $this->assertStringContainsString('<select>', $joinedFixes);
         $this->assertStringContainsString('<label>', $joinedFixes);
     }
+
+    public function testBuildIssueOccurrencesPrompt() {
+        $page = ['id' => 560, 'site_id' => 5, 'url' => 'https://example.com/blog'];
+        $issues = [
+            [
+                'id' => 1,
+                'code' => 'COGA_G1_ICON_LABEL',
+                'type' => 'error',
+                'selector' => 'a.social-tw',
+                'context' => '<a>Tw</a>|||Missing label|||{}',
+                'shared_page_count' => 6
+            ],
+            [
+                'id' => 2,
+                'code' => 'COGA_G1_ICON_LABEL',
+                'type' => 'error',
+                'selector' => 'a.social-fb',
+                'context' => '<a>Fb</a>|||Missing label|||{}',
+                'shared_page_count' => 6
+            ]
+        ];
+
+        $prompt = $this->service->buildIssueOccurrencesPrompt($page, $issues, 'COGA_G1_ICON_LABEL', 'coga');
+        $this->assertEquals('coga', $prompt['audit']['engine']);
+        $this->assertEquals(2, $prompt['issue']['totalInstancesOnPage']);
+        $this->assertCount(2, $prompt['instances']);
+        $this->assertEquals('a.social-tw', $prompt['instances'][0]['target']['selector']);
+        $this->assertEquals('a.social-fb', $prompt['instances'][1]['target']['selector']);
+        $this->assertEquals('template', $prompt['scope']['type']);
+    }
+
+    public function testBuildPagePrompt() {
+        $page = [
+            'id' => 48,
+            'site_id' => 6,
+            'url' => 'https://example.com/paintings',
+            'title' => 'Paintings',
+            'content_word_count' => 552,
+            'last_scan_duration' => 36700
+        ];
+
+        $groupedIssues = [
+            [
+                'code' => 'heading-order',
+                'message' => 'Heading levels should only increase by one',
+                'type' => 'error',
+                'source_type' => 'static',
+                'wcag' => '1.3.1',
+                'count' => 1
+            ],
+            [
+                'code' => 'image-redundant-alt',
+                'message' => 'Alternative text of images should not be repeated as text',
+                'type' => 'error',
+                'source_type' => 'static',
+                'wcag' => '1.1.1',
+                'count' => 10
+            ]
+        ];
+
+        $prompt = $this->service->buildPagePrompt($page, $groupedIssues);
+        $this->assertEquals('full_page', $prompt['audit']['scope']);
+        $this->assertEquals(552, $prompt['page']['metrics']['wordCount']);
+        $this->assertEquals(36.7, $prompt['page']['metrics']['scanDurationSeconds']);
+        $this->assertEquals(11, $prompt['pageSummary']['totalIssuesCount']);
+        $this->assertEquals(2, $prompt['pageSummary']['distinctRulesCount']);
+        $this->assertCount(2, $prompt['issues']);
+        $this->assertEquals('heading-order', $prompt['issues'][0]['ruleId']);
+        $this->assertEquals('image-redundant-alt', $prompt['issues'][1]['ruleId']);
+    }
 }
