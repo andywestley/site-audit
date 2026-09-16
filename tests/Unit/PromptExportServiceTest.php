@@ -112,4 +112,22 @@ class PromptExportServiceTest extends TestCase {
         $this->assertEquals('footer', $scope['domLandmark']);
         $this->assertEquals('global_component_or_theme_layout', $scope['probableFileTarget']);
     }
+
+    public function testRemediationPreservesHtmlElementTags() {
+        $page = ['id' => 1, 'site_id' => 1, 'url' => 'https://example.com/form'];
+        $issue = [
+            'id' => 201,
+            'code' => 'select-name',
+            'type' => 'error',
+            'selector' => '#pick-your-station',
+            'context' => '<select id="pick-your-station"></select>|||Select missing accessible name|||{}'
+        ];
+
+        $prompt = $this->service->buildPrompt($page, $issue, 'static');
+        $this->assertNotEmpty($prompt['remediation']['suggestedFixes']);
+        
+        $joinedFixes = implode(' ', $prompt['remediation']['suggestedFixes']);
+        $this->assertStringContainsString('<select>', $joinedFixes);
+        $this->assertStringContainsString('<label>', $joinedFixes);
+    }
 }

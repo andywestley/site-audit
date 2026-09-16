@@ -355,8 +355,14 @@ class PromptExportService {
         $suggestedFixes = [];
 
         if (!empty($rem['remediation'])) {
-            $cleanRem = strip_tags($rem['remediation']);
-            $lines = preg_split('/[\r\n]+|[•\-\*]\s+/', $cleanRem);
+            $rawRem = (string)$rem['remediation'];
+            // Normalize formatting tags (<br>, <p>, <li>) without stripping literal HTML element references (e.g. <select>, <label>, <input>)
+            $normalized = preg_replace('/<br\s*\/?>/i', "\n", $rawRem);
+            $normalized = preg_replace('/<\/?(p|div|ul|ol)>/i', "\n", $normalized);
+            $normalized = preg_replace('/<\/?li>/i', "\n", $normalized);
+            $normalized = preg_replace('/<code>(.*?)<\/code>/i', '`$1`', $normalized);
+
+            $lines = preg_split('/[\r\n]+|[•\-\*]\s+/', $normalized);
             foreach ($lines as $line) {
                 $line = trim($line);
                 if (strlen($line) > 5) {
