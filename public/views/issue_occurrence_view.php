@@ -48,6 +48,7 @@ $displayMessage = $repo->formatIssueTitle((string)($firstIssue['message'] ?? '')
 
 // Fetch Enhanced Remediation Help
 $remediationService = new \App\RemediationService();
+$promptExportService = new \App\PromptExportService($remediationService);
 $remData = $remediationService->getRemediation((string)($view ?? ''), (string)$code);
 
 $issueDesc = $remData['description'] ?? null;
@@ -276,14 +277,8 @@ $references = $remData['references'] ?? [];
                         'page_id' => (int)($page['id'] ?? 0),
                         'site_id' => (int)($page['site_id'] ?? 0)
                     ]);
-                    $promptData = [
-                        'url' => $page['url'],
-                        'issue' => $displayMessage,
-                        'selector' => $issue['selector'] ?? 'N/A',
-                        'context' => $issue['context'] ?? 'N/A',
-                        'remediation' => $issueHelp ?? 'N/A'
-                    ];
-                    $promptJson = htmlspecialchars(json_encode($promptData), ENT_QUOTES, 'UTF-8');
+                    $promptData = $promptExportService->buildPrompt($page, $issue, (string)($view ?? 'static'), $site ?? null);
+                    $promptJson = htmlspecialchars(json_encode($promptData, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
                     ?>
                     <!-- Actions Dropdown -->
                     <div class="dropdown d-inline-block">
@@ -344,8 +339,9 @@ $references = $remData['references'] ?? [];
                             <li>
                                 <button type="button" class="dropdown-item" 
                                         data-prompt="<?= $promptJson ?>"
-                                        onclick="copyAgentPrompt(this)">
-                                    <i class="bi bi-robot text-secondary me-2"></i> Copy AI Prompt
+                                        onclick="copyAgentPrompt(this)"
+                                        title="Export structured JSON diagnostic prompt for AI coding assistants">
+                                    <i class="bi bi-cpu text-primary me-2"></i> Export AI Fix Prompt (JSON)
                                 </button>
                             </li>
 
@@ -455,20 +451,24 @@ $references = $remData['references'] ?? [];
 
 <!-- Agent Prompt Modal -->
 <div class="modal fade" id="agentPromptModal" tabindex="-1" aria-labelledby="agentPromptModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="agentPromptModalLabel">Agentic Prompt</h5>
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg-light">
+        <h5 class="modal-title d-flex align-items-center" id="agentPromptModalLabel">
+            <i class="bi bi-cpu text-primary me-2"></i> AI Remediation Prompt (JSON)
+        </h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <p class="text-muted small">You can copy the prompt below and paste it into an AI assistant (like ChatGPT, Claude, or Gemini) to help fix this issue.</p>
-        <textarea id="agentPromptTextarea" class="form-control font-monospace" rows="12" readonly></textarea>
+        <p class="text-muted small mb-2">
+            Structured diagnostic payload with DOM selector, bounding box, template scope analysis, and WCAG remediation guidance. Copy and paste directly into AI coding tools (Antigravity, Claude, ChatGPT, Cursor) to resolve this issue in your codebase.
+        </p>
+        <textarea id="agentPromptTextarea" class="form-control font-monospace bg-light" rows="15" readonly style="font-size: 0.85rem; line-height: 1.4;"></textarea>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      <div class="modal-footer bg-light">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
         <button type="button" class="btn btn-primary" onclick="executeCopyPrompt()">
-            <i class="bi bi-clipboard"></i> Copy to Clipboard
+            <i class="bi bi-clipboard me-1"></i> Copy JSON to Clipboard
         </button>
       </div>
     </div>
