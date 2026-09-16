@@ -83,11 +83,25 @@ $chartLabels = [];
 $dataInstances = [];
 
 foreach ($historyData as $h) {
+    if (!$h['recorded_at']) continue;
     $chartLabels[] = date('M d', strtotime($h['recorded_at']));
     $dataInstances[] = (int)$h['instance_count'];
 }
 
+// Live Injection: If the live count differs from the last recorded snapshot, append a Live data point
 if (!empty($historyData)) {
+    $lastH = end($historyData);
+    $lastCount = (int)$lastH['instance_count'];
+    if ($totalSiteInstances !== $lastCount) {
+        $chartLabels[] = 'Live';
+        $dataInstances[] = (int)$totalSiteInstances;
+    }
+} elseif ($totalSiteInstances > 0) {
+    $chartLabels[] = 'Live';
+    $dataInstances[] = (int)$totalSiteInstances;
+}
+
+if (!empty($chartLabels)) {
     $chartDatasets = [
         ['label' => 'Total Instances', 'data' => $dataInstances, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'fill' => true]
     ];

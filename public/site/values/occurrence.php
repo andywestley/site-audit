@@ -62,7 +62,20 @@ if (!empty($issues)) {
         $dataInstances[] = (int)$h['instance_count'];
     }
 
+    $currentInstanceCount = count($issues);
     if (!empty($historyData)) {
+        $lastH = end($historyData);
+        $lastCount = (int)$lastH['instance_count'];
+        if ($currentInstanceCount !== $lastCount) {
+            $chartLabels[] = 'Live';
+            $dataInstances[] = (int)$currentInstanceCount;
+        }
+    } elseif ($currentInstanceCount > 0) {
+        $chartLabels[] = 'Live';
+        $dataInstances[] = (int)$currentInstanceCount;
+    }
+
+    if (!empty($chartLabels)) {
         $chartDatasets = [['label' => 'Total Instances (Page-Level)', 'data' => $dataInstances, 'borderColor' => '#e83e8c', 'backgroundColor' => 'rgba(232, 62, 140, 0.05)', 'tension' => 0.4, 'fill' => true]];
     }
 }

@@ -52,11 +52,25 @@ if (count($issues) === 0) {
 $historyData = $repo->getPageIssueHistory((int)$page['id'], $code);
 $chartLabels = []; $dataInstances = [];
 foreach ($historyData as $h) {
+    if (!$h['recorded_at']) continue;
     $chartLabels[] = date('M d', strtotime($h['recorded_at']));
     $dataInstances[] = (int)$h['instance_count'];
 }
 
+$currentInstanceCount = count($issues);
 if (!empty($historyData)) {
+    $lastH = end($historyData);
+    $lastCount = (int)$lastH['instance_count'];
+    if ($currentInstanceCount !== $lastCount) {
+        $chartLabels[] = 'Live';
+        $dataInstances[] = (int)$currentInstanceCount;
+    }
+} elseif ($currentInstanceCount > 0) {
+    $chartLabels[] = 'Live';
+    $dataInstances[] = (int)$currentInstanceCount;
+}
+
+if (!empty($chartLabels)) {
     $chartDatasets = [['label' => 'Total Instances (Page-Level)', 'data' => $dataInstances, 'borderColor' => '#20c997', 'backgroundColor' => 'rgba(32, 201, 151, 0.05)', 'tension' => 0.4, 'fill' => true]];
 }
 
