@@ -43,7 +43,9 @@
   "scripts": {
     "test": "node worker/test_axe.js",
     "lint": "eslint worker/",
-    "worker": "node worker/index.js"
+    "worker": "node worker/index.js",
+    "audit:self": "node scripts/audit_self.js",
+    "audit:history": "node scripts/audit_self.js --history-view"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.2",

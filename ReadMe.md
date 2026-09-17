@@ -28,6 +28,7 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
 - [Troubleshooting](#troubleshooting)
 - [Future Roadmap](#future-roadmap)
 - [Manual Testing & Visual Validation](#manual-testing--visual-validation)
+- [Local Accessibility Self-Auditing & Remediation Testing](#local-accessibility-self-auditing--remediation-testing)
 
 ## Features
 
@@ -522,5 +523,39 @@ The tool now includes specific visualizers to assist with manual confirmation of
 
 > [!NOTE]
 > **Modular Code Testing**: The visualization components (Reflow, Spacing, Highlight) share a common backend in `public/includes/issue_card_visuals.php`. When updating these visualizations, please ensure you verify both **Static Page Reports** (`issue_details.php`) and **Journey Step Reports** (`journey_step.php`) to prevent regressions in either view.
+
+## Local Accessibility Self-Auditing & Remediation Testing
+
+Site Audit includes an autonomous, standalone self-auditing suite (`scripts/audit_self.js`) that audits the application's own UI across static (Axe), COGA/neurodivergence, and interaction heuristics engines without risk of recursive crawler loops or database worker contention.
+
+### 🌟 Key Capabilities
+* **Prioritized Standard Mapping**: Automatically maps findings to standard criteria with high-priority weighting for **WCAG 2.2 Level AA**.
+* **Matrix of 11 Core UI Views**: Evaluates login, dashboards, forms, logs, journey management, engine sections, issue drilldowns, and occurrence inspector views.
+* **Persistent Historical Ledger**: Saves all run results into `logs/self_audit_history.json` to monitor remediation progression and verify compliance improvements over time.
+* **Granular Remediation Detections**: Automatically identifies fully resolved rules (eliminated to 0), partial reductions, newly detected issues, and 100% compliant clean pages.
+* **Interactive Markdown Reporting**: Automatically updates `logs/self_accessibility_report.md` with trend timelines, remediation logs, and detailed selector findings.
+
+### 🚀 Usage
+
+1. **Start the local development server** (if not already running):
+   ```bash
+   php -S localhost:8000 -t public router.php
+   ```
+
+2. **Run Full Headless Self-Audit**:
+   ```bash
+   npm run audit:self
+   ```
+
+3. **Inspect History & Remediation Progression Anytime**:
+   ```bash
+   npm run audit:history
+   ```
+
+4. **CLI Options**:
+   * `--url=http://localhost:8000`: Set custom target host (default: `http://localhost:8000`).
+   * `--no-headless`: Launch visible Chromium window for visual debugging.
+   * `--history-view`: Print the historical progress table and remediation ledger directly.
+   * `--clear-history`: Reset the historical ledger to establish a new baseline.
 
 
