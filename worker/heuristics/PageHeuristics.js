@@ -416,8 +416,9 @@ class PageHeuristics {
                     const aria = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby');
                     const title = (el.getAttribute('title') || '').toLowerCase();
                     const isGenericTitle = !title || title === 'status indicator' || title === 'indicator' || title === 'icon';
+                    const isAriaHidden = el.getAttribute('aria-hidden') === 'true' || el.getAttribute('role') === 'presentation' || el.getAttribute('role') === 'none';
 
-                    if (text || aria || (title && !isGenericTitle)) continue;
+                    if (text || aria || (title && !isGenericTitle) || isAriaHidden) continue;
 
                     // Check 1: Class Name matches color
                     const cls = (typeof el.className === 'string') ? el.className : '';
@@ -433,8 +434,8 @@ class PageHeuristics {
                     const isSmall = el.offsetWidth < 50 && el.offsetHeight < 50;
 
                     if (isSmall && (hasColorClass || hasInlineBg)) {
-                        // Check for icon classes
-                        if (cls.includes('fa-') || cls.includes('material-icons') || cls.includes('icon')) continue;
+                        // Check for icon classes or tags, progress bars, spinners (FontAwesome, Material Icons, Bootstrap Icons, SVG, I tags)
+                        if (el.tagName === 'I' || el.tagName === 'SVG' || el.getAttribute('role') === 'progressbar' || el.getAttribute('role') === 'status' || cls.includes('progress') || cls.includes('spinner') || cls.includes('fa-') || cls.includes('material-icons') || cls.includes('bi-') || cls.includes('bi ') || cls.includes('icon')) continue;
 
                         candidates.push({
                             selector: (el.id ? '#' + el.id : (el.className ? '.' + el.className.split(' ')[0] : el.tagName.toLowerCase())),
@@ -682,6 +683,8 @@ class PageHeuristics {
 
                 // Text Check for custom captchas
                 if (el.tagName === 'DIV' || el.tagName === 'P') {
+                    // Ignore reporting and audit containers containing cards/tables/breadcrumbs
+                    if (el.querySelector('.card, table, nav, .navbar, .breadcrumb, [data-issue-type]')) return;
                     const text = el.innerText.toLowerCase();
                     if (text.includes('security check') || text.includes('prove you are human')) {
                         // Check if it contains images/inputs

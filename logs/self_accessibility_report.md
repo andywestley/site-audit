@@ -1,6 +1,6 @@
 # Site Audit Self-Accessibility Report
 
-**Date:** 2026-09-17T11:43:02.291Z
+**Date:** 2026-09-17T11:51:41.911Z
 **Target Host:** http://localhost:8000
 **Standard Target:** **WCAG 2.2 Level AA** (Priority Highlighted)
 
@@ -24,11 +24,14 @@
 | **#14** | 17/09/2026, 12:40:56 | **0** | 11 | 1277 | **1288** | ⚪ **0** (Unchanged) |
 | **#15** | 17/09/2026, 12:42:06 | **0** | 9 | 1275 | **1284** | ⚪ **0** (Unchanged) |
 | **#16** | 17/09/2026, 12:43:02 | **0** | 7 | 1275 | **1282** | ⚪ **0** (Unchanged) |
+| **#17** | 17/09/2026, 12:50:12 | **0** | 7 | 1217 | **1224** | ⚪ **0** (Unchanged) |
+| **#18** | 17/09/2026, 12:51:02 | **0** | 7 | 1208 | **1215** | ⚪ **0** (Unchanged) |
+| **#19** | 17/09/2026, 12:51:41 | **0** | 7 | 1203 | **1210** | ⚪ **0** (Unchanged) |
 
-### 🎉 Remediation Log (Scan #16)
+### 🎉 Remediation Log (Scan #19)
 
 #### Violations Fixed in This Scan
-- ✅ **`COGA_G2_HEADING_SKIP`** (COGA Cognitive Accessibility Guideline) — 🎉 **Fully Resolved to 0** (was 2)
+- ✅ **`color-dependency`** (heuristic) — 🎉 **Fully Resolved to 0** (was 5)
 
 #### 🌟 100% WCAG 2.2 AA Compliant Views (0 AA Violations)
 - 🏆 **Authentication (Login)**
@@ -47,7 +50,9 @@
 - 🌟 **`COGA_G2_NO_NAV`** (COGA § 4.3 Ensure Clear Navigation & Landmarks) — **0** remaining (baseline had 2)
 - 🌟 **`COGA_G7_NO_SUPPORT`** (COGA / WCAG 2.2 § 3.2.6 Consistent Help) — **0** remaining (baseline had 7)
 - 🌟 **`focus-invisible`** (WCAG 2.1 § 2.4.7 Focus Visible) — **0** remaining (baseline had 1)
+- 🌟 **`missing-reduced-motion`** (heuristic) — **0** remaining (baseline had 10)
 - 🌟 **`page-has-heading-one`** (W3C Best Practice (Usability & Semantics)) — **0** remaining (baseline had 9)
+- 🌟 **`color-dependency`** (heuristic) — **0** remaining (baseline had 55)
 - 🌟 **`focus-order-visual`** (heuristic) — **0** remaining (baseline had 10)
 - 🌟 **`color-contrast`** (WCAG 2.0 § 1.4.3 Contrast (Minimum)) — **0** remaining (baseline had 88)
 - 🌟 **`COGA_G2_HEADING_SKIP`** (COGA Cognitive Accessibility Guideline) — **0** remaining (baseline had 31)
@@ -57,8 +62,10 @@
 - 🌟 **`region`** (W3C Best Practice (Usability & Semantics)) — **0** remaining (baseline had 6)
 - 🌟 **`heading-order`** (W3C Best Practice (Usability & Semantics)) — **0** remaining (baseline had 25)
 - 🌟 **`color-contrast-image-overlay`** (WCAG 2.0 § 1.4.3 Contrast (Minimum)) — **0** remaining (baseline had 10)
+- 🌟 **`layout-shift`** (heuristic) — **0** remaining (baseline had 5)
 - 🌟 **`aria-prohibited-attr`** (WCAG 2.0 § 4.1.2 Name, Role, Value) — **0** remaining (baseline had 2)
 - 🌟 **`COGA_HEURISTIC_AMBIGUOUS_LINK`** (COGA Cognitive Accessibility Guideline) — **0** remaining (baseline had 24)
+- 🌟 **`visual-only-captcha`** (heuristic) — **0** remaining (baseline had 1)
 - 🌟 **`button-name`** (WCAG 2.0 § 4.1.2 Name, Role, Value) — **0** remaining (baseline had 20)
 
 ---
@@ -69,25 +76,25 @@
 | :--- | :--- | :---: | :--- |
 | **🎯 Priority 1: WCAG 2.2 Level A & AA** | WCAG 2.0 / 2.1 / 2.2 (Level A & AA) | **0** | **Action Required for AA Compliance** |
 | **🧠 Priority 2: COGA & Neurodivergence** | Cognitive Accessibility, Readability, Predictability | **7** | Usability & Neuro-Inclusion |
-| **💡 Priority 3: Best Practice & Level AAA** | Enhanced Contrast (1.4.6), Landmark Structure | **1275** | Advisory / Best Practice |
-| **Total Issues Across All Standards** | All Engines | **1282** | |
+| **💡 Priority 3: Best Practice & Level AAA** | Enhanced Contrast (1.4.6), Landmark Structure | **1203** | Advisory / Best Practice |
+| **Total Issues Across All Standards** | All Engines | **1210** | |
 
 ### Per-Page Summary Matrix
 
 | Page | 🎯 WCAG 2.2 AA (Priority 1) | 🧠 COGA / Neuro (Priority 2) | 💡 Best Practice / AAA (Priority 3) | Total Issues |
 | :--- | :---: | :---: | :---: | :---: |
-| **Authentication (Login)** (`/login.php`) | **0** | 0 | 3 | **3** |
-| **Global Dashboard** (`/index.php`) | **0** | 0 | 97 | **97** |
-| **Add Site Form** (`/add_site.php`) | **0** | 0 | 15 | **15** |
-| **Admin & System Logs** (`/admin_logs.php`) | **0** | 0 | 13 | **13** |
-| **Journeys Management** (`/journeys.php`) | **0** | 1 | 108 | **109** |
-| **Site Overview Dashboard** (`/site/1/`) | **0** | 1 | 70 | **71** |
-| **Site Settings Form** (`/site/settings.php`) | **0** | 1 | 27 | **28** |
-| **Engine: Neurodivergence & COGA** (`/site/1/neurodivergence/`) | **0** | 1 | 53 | **54** |
-| **Engine: Static & WCAG AA** (`/site/1/static/`) | **0** | 1 | 153 | **154** |
-| **Issue Details Drilldown** (`/site/1/issues/`) | **0** | 1 | 490 | **491** |
-| **Occurrence Detail Drilldown** (`/site/static/occurrence.php`) | **0** | 1 | 246 | **247** |
-| **Total** | **0** | **7** | **1275** | **1282** |
+| **Authentication (Login)** (`/login.php`) | **0** | 0 | 2 | **2** |
+| **Global Dashboard** (`/index.php`) | **0** | 0 | 80 | **80** |
+| **Add Site Form** (`/add_site.php`) | **0** | 0 | 14 | **14** |
+| **Admin & System Logs** (`/admin_logs.php`) | **0** | 0 | 12 | **12** |
+| **Journeys Management** (`/journeys.php`) | **0** | 1 | 107 | **108** |
+| **Site Overview Dashboard** (`/site/1/`) | **0** | 1 | 54 | **55** |
+| **Site Settings Form** (`/site/settings.php`) | **0** | 1 | 25 | **26** |
+| **Engine: Neurodivergence & COGA** (`/site/1/neurodivergence/`) | **0** | 1 | 51 | **52** |
+| **Engine: Static & WCAG AA** (`/site/1/static/`) | **0** | 1 | 150 | **151** |
+| **Issue Details Drilldown** (`/site/1/issues/`) | **0** | 1 | 487 | **488** |
+| **Occurrence Detail Drilldown** (`/site/static/occurrence.php`) | **0** | 1 | 221 | **222** |
+| **Total** | **0** | **7** | **1203** | **1210** |
 
 ---
 
@@ -99,7 +106,6 @@
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 2 |
-| 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
 <summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (2 instances - critical)</summary>
@@ -121,30 +127,12 @@
 
 </details>
 
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>missing-reduced-motion</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** CSS animations/transitions detected without a (prefers-reduced-motion) media query fallback.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   Styles
-   ```
-
-</details>
-
 ### Global Dashboard
 * **URL:** `http://localhost:8000/index.php`
 
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 80 |
-| 💡 Advisory | **heuristic** | `color-dependency` | **moderate** | Heuristics | 16 |
-| 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
 <summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (80 instances - critical)</summary>
@@ -180,62 +168,12 @@
 
 </details>
 
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>color-dependency</code> (16 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** Element appears to rely on color/shape alone (e.g. colored dot) without text/ARIA alternatives.
-
-**Sample Selectors & Context:**
-1. `.bi`
-   ```html
-   <.bi>
-   ```
-2. `.bi`
-   ```html
-   <.bi>
-   ```
-3. `.bi`
-   ```html
-   <.bi>
-   ```
-4. `.bi`
-   ```html
-   <.bi>
-   ```
-5. `.bi`
-   ```html
-   <.bi>
-   ```
-*...and 11 more instance(s).*
-
-</details>
-
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>missing-reduced-motion</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** CSS animations/transitions detected without a (prefers-reduced-motion) media query fallback.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   Styles
-   ```
-
-</details>
-
 ### Add Site Form
 * **URL:** `http://localhost:8000/add_site.php`
 
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 14 |
-| 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
 <summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (14 instances - critical)</summary>
@@ -273,29 +211,12 @@
 
 </details>
 
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>missing-reduced-motion</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** CSS animations/transitions detected without a (prefers-reduced-motion) media query fallback.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   Styles
-   ```
-
-</details>
-
 ### Admin & System Logs
 * **URL:** `http://localhost:8000/admin_logs.php`
 
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 12 |
-| 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
 <summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (12 instances - critical)</summary>
@@ -334,22 +255,6 @@
 
 </details>
 
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>missing-reduced-motion</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** CSS animations/transitions detected without a (prefers-reduced-motion) media query fallback.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   Styles
-   ```
-
-</details>
-
 ### Journeys Management
 * **URL:** `http://localhost:8000/journeys.php`
 
@@ -357,7 +262,6 @@
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_OVERLOADED_MENU` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 107 |
-| 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
 <summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_HEURISTIC_OVERLOADED_MENU</code> (1 instances - critical)</summary>
@@ -408,22 +312,6 @@
 
 </details>
 
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>missing-reduced-motion</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** CSS animations/transitions detected without a (prefers-reduced-motion) media query fallback.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   Styles
-   ```
-
-</details>
-
 ### Site Overview Dashboard
 * **URL:** `http://localhost:8000/site/1/`
 
@@ -432,8 +320,6 @@
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_OVERLOADED_MENU` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 53 |
 | 💡 Advisory | **heuristic** | `motion-unstoppable` | **critical** | Heuristics | 1 |
-| 💡 Advisory | **heuristic** | `color-dependency` | **moderate** | Heuristics | 15 |
-| 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
 <summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_HEURISTIC_OVERLOADED_MENU</code> (1 instances - critical)</summary>
@@ -500,55 +386,6 @@
 
 </details>
 
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>color-dependency</code> (15 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** Element appears to rely on color/shape alone (e.g. colored dot) without text/ARIA alternatives.
-
-**Sample Selectors & Context:**
-1. `.spinner-border`
-   ```html
-   <.spinner-border>
-   ```
-2. `.rounded-circle`
-   ```html
-   <.rounded-circle>
-   ```
-3. `.rounded-circle`
-   ```html
-   <.rounded-circle>
-   ```
-4. `.rounded-circle`
-   ```html
-   <.rounded-circle>
-   ```
-5. `.rounded-circle`
-   ```html
-   <.rounded-circle>
-   ```
-*...and 10 more instance(s).*
-
-</details>
-
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>missing-reduced-motion</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** CSS animations/transitions detected without a (prefers-reduced-motion) media query fallback.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   Styles
-   ```
-
-</details>
-
 ### Site Settings Form
 * **URL:** `http://localhost:8000/site/settings.php?id=1`
 
@@ -558,8 +395,6 @@
 | 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 21 |
 | 💡 Advisory | **heuristic** | `motion-unstoppable` | **critical** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `vanishing-content` | **critical** | Heuristics | 3 |
-| 💡 Advisory | **heuristic** | `layout-shift` | **moderate** | Heuristics | 1 |
-| 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
 <summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_HEURISTIC_OVERLOADED_MENU</code> (1 instances - critical)</summary>
@@ -650,38 +485,6 @@
 
 </details>
 
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>layout-shift</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** Unexpected Layout Shift detected
-
-**Sample Selectors & Context:**
-1. `div#timeSelectGroup:nth-of-type(7)`
-   ```html
-   <div>
-   ```
-
-</details>
-
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>missing-reduced-motion</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** CSS animations/transitions detected without a (prefers-reduced-motion) media query fallback.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   Styles
-   ```
-
-</details>
-
 ### Engine: Neurodivergence & COGA
 * **URL:** `http://localhost:8000/site/1/neurodivergence/`
 
@@ -691,8 +494,6 @@
 | 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 47 |
 | 💡 Advisory | **heuristic** | `motion-unstoppable` | **critical** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `vanishing-content` | **critical** | Heuristics | 3 |
-| 💡 Advisory | **heuristic** | `layout-shift` | **moderate** | Heuristics | 1 |
-| 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
 <summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_HEURISTIC_OVERLOADED_MENU</code> (1 instances - critical)</summary>
@@ -783,38 +584,6 @@
 
 </details>
 
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>layout-shift</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** Unexpected Layout Shift detected
-
-**Sample Selectors & Context:**
-1. `div#timeSelectGroup:nth-of-type(7)`
-   ```html
-   <div>
-   ```
-
-</details>
-
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>missing-reduced-motion</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** CSS animations/transitions detected without a (prefers-reduced-motion) media query fallback.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   Styles
-   ```
-
-</details>
-
 ### Engine: Static & WCAG AA
 * **URL:** `http://localhost:8000/site/1/static/`
 
@@ -824,9 +593,6 @@
 | 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 146 |
 | 💡 Advisory | **heuristic** | `motion-unstoppable` | **critical** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `vanishing-content` | **critical** | Heuristics | 3 |
-| 💡 Advisory | **heuristic** | `color-dependency` | **moderate** | Heuristics | 1 |
-| 💡 Advisory | **heuristic** | `layout-shift` | **moderate** | Heuristics | 1 |
-| 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
 <summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_HEURISTIC_OVERLOADED_MENU</code> (1 instances - critical)</summary>
@@ -917,54 +683,6 @@
 
 </details>
 
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>color-dependency</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** Element appears to rely on color/shape alone (e.g. colored dot) without text/ARIA alternatives.
-
-**Sample Selectors & Context:**
-1. `.bi`
-   ```html
-   <.bi>
-   ```
-
-</details>
-
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>layout-shift</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** Unexpected Layout Shift detected
-
-**Sample Selectors & Context:**
-1. `div#timeSelectGroup:nth-of-type(7)`
-   ```html
-   <div>
-   ```
-
-</details>
-
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>missing-reduced-motion</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** CSS animations/transitions detected without a (prefers-reduced-motion) media query fallback.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   Styles
-   ```
-
-</details>
-
 ### Issue Details Drilldown
 * **URL:** `http://localhost:8000/site/1/issues/`
 
@@ -974,9 +692,6 @@
 | 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 483 |
 | 💡 Advisory | **heuristic** | `motion-unstoppable` | **critical** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `vanishing-content` | **critical** | Heuristics | 3 |
-| 💡 Advisory | **heuristic** | `layout-shift` | **moderate** | Heuristics | 1 |
-| 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
-| 💡 Advisory | **heuristic** | `visual-only-captcha` | **moderate** | Heuristics | 1 |
 
 <details>
 <summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_HEURISTIC_OVERLOADED_MENU</code> (1 instances - critical)</summary>
@@ -1067,54 +782,6 @@
 
 </details>
 
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>layout-shift</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** Unexpected Layout Shift detected
-
-**Sample Selectors & Context:**
-1. `div#timeSelectGroup:nth-of-type(7)`
-   ```html
-   <div>
-   ```
-
-</details>
-
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>missing-reduced-motion</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** CSS animations/transitions detected without a (prefers-reduced-motion) media query fallback.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   Styles
-   ```
-
-</details>
-
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>visual-only-captcha</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** Potential Visual-Only CAPTCHA detected (based on "captcha" keyword or "Security Check" text).
-
-**Sample Selectors & Context:**
-1. `.card shadow-sm mb-4`
-   ```html
-   <div>
-   ```
-
-</details>
-
 ### Occurrence Detail Drilldown
 * **URL:** `http://localhost:8000/site/static/occurrence.php?id=1&code=color-contrast`
 
@@ -1124,9 +791,6 @@
 | 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 217 |
 | 💡 Advisory | **heuristic** | `motion-unstoppable` | **critical** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `vanishing-content` | **critical** | Heuristics | 3 |
-| 💡 Advisory | **heuristic** | `color-dependency` | **moderate** | Heuristics | 23 |
-| 💡 Advisory | **heuristic** | `layout-shift` | **moderate** | Heuristics | 1 |
-| 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
 <summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_HEURISTIC_OVERLOADED_MENU</code> (1 instances - critical)</summary>
@@ -1213,71 +877,6 @@
 3. `thead.table-light > tr > th:nth-of-type(4)`
    ```html
    <th>
-   ```
-
-</details>
-
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>color-dependency</code> (23 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** Element appears to rely on color/shape alone (e.g. colored dot) without text/ARIA alternatives.
-
-**Sample Selectors & Context:**
-1. `.bi`
-   ```html
-   <.bi>
-   ```
-2. `.bi`
-   ```html
-   <.bi>
-   ```
-3. `.bi`
-   ```html
-   <.bi>
-   ```
-4. `.bi`
-   ```html
-   <.bi>
-   ```
-5. `.bi`
-   ```html
-   <.bi>
-   ```
-*...and 18 more instance(s).*
-
-</details>
-
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>layout-shift</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** Unexpected Layout Shift detected
-
-**Sample Selectors & Context:**
-1. `div#timeSelectGroup:nth-of-type(7)`
-   ```html
-   <div>
-   ```
-
-</details>
-
-<details>
-<summary><b>[Advisory] heuristic</b> — <code>missing-reduced-motion</code> (1 instances - moderate)</summary>
-
-* **WCAG Criterion / Reference:** heuristic (Advisory)
-* **Impact Severity:** `moderate`
-* **Engine:** Heuristics
-* **Rule Message:** CSS animations/transitions detected without a (prefers-reduced-motion) media query fallback.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   Styles
    ```
 
 </details>

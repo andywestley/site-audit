@@ -44,7 +44,8 @@ window.showToast = function(msg, type = 'primary') {
     const toastEl = document.getElementById(toastId);
     
     if (typeof bootstrap !== 'undefined') {
-        const bToast = new bootstrap.Toast(toastEl, { autohide: !isAssertive, delay: 5000 });
+        // WCAG 2.2.1 / COGA: Keep toasts visible until user explicitly dismisses them to prevent vanishing-content time-limit issues
+        const bToast = new bootstrap.Toast(toastEl, { autohide: false });
         bToast.show();
         
         // Cleanup DOM after hidden

@@ -123,7 +123,12 @@
                                             <option value="cron" <?= ($site['frequency'] ?? '') === 'cron' ? 'selected' : '' ?>>Continuous (Every CRON)</option>
                                         </select>
                                     </div>
-                                    <div class="col-md-4" id="daySelectGroup" style="display:none;">
+                                    <?php 
+                                        $freq = $site['frequency'] ?? '';
+                                        $showDay = ($freq === 'weekly');
+                                        $showTime = in_array($freq, ['daily', 'weekly']);
+                                    ?>
+                                    <div class="col-md-4" id="daySelectGroup" style="display: <?= $showDay ? 'block' : 'none' ?>;">
                                         <label for="scan_day" class="form-label">Day of Week</label>
                                         <select name="scan_day" id="scan_day" class="form-select" aria-label="Day of Week">
                                             <option value="1" <?= ($site['scan_day'] ?? 1) == 1 ? 'selected' : '' ?>>Monday</option>
@@ -135,7 +140,7 @@
                                             <option value="0" <?= ($site['scan_day'] ?? 1) == 0 ? 'selected' : '' ?>>Sunday</option>
                                         </select>
                                     </div>
-                                    <div class="col-md-4" id="timeSelectGroup">
+                                    <div class="col-md-4" id="timeSelectGroup" style="display: <?= $showTime ? 'block' : 'none' ?>;">
                                         <label for="scan_time" class="form-label">Preferred Scan Time</label>
                                         <input type="time" id="scan_time" name="scan_time" class="form-control" value="<?= htmlspecialchars($site['scan_time'] ?? '00:00') ?>">
                                     </div>

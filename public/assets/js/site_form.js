@@ -34,7 +34,7 @@ const freqSelect = document.getElementById('freqSelect');
 
     toggleBtn.addEventListener('click', (e) => { e.preventDefault(); toggleVisualizer(); });
     freqSelect.addEventListener('change', updateFreqUI);
-    setTimeout(updateFreqUI, 100);
+    updateFreqUI();
 
     function selectSlot(day, hour) {
         const daySelect = document.querySelector('select[name="scan_day"]');

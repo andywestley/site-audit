@@ -99,7 +99,7 @@
                                 <tr>
                                     <td class="ps-4 py-3">
                                         <div class="d-flex align-items-center">
-                                            <div class="rounded-circle me-3" style="width: 10px; height: 10px; background-color: <?= $e['color'] ?>;"></div>
+                                            <div class="rounded-circle me-3" aria-hidden="true" style="width: 10px; height: 10px; background-color: <?= $e['color'] ?>;"></div>
                                             <a href="<?= $e['url'] ?>" class="text-decoration-none text-dark fw-medium engine-link">
                                                 <?= $e['label'] ?>
                                             </a>

@@ -316,7 +316,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                                      <?php elseif (isset($site['enabled']) && !$site['enabled']): ?>
                                                          <span class="badge bg-secondary ms-1" style="font-size: 0.5em; vertical-align: text-top;">Disabled</span>
                                                      <?php endif; ?>
-                                                 </h5>
+                                                 </h2>
                                              </div>
                                              
                                              <div class="mb-3">
