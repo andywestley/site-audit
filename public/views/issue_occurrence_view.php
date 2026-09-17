@@ -282,8 +282,8 @@ $references = $remData['references'] ?? [];
                     ?>
                     <!-- Actions Dropdown -->
                     <div class="dropdown d-inline-block">
-                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-gear me-1"></i> Actions
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Instance <?= $index + 1 ?> actions">
+                            <i class="bi bi-gear me-1" aria-hidden="true"></i> Actions
                         </button>
                         <ul class="dropdown-menu shadow border-0">
                             <li>

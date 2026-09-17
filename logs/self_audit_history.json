@@ -682,5 +682,467 @@
         ]
       }
     }
+  },
+  {
+    "scanNumber": 3,
+    "timestamp": "2026-09-17T10:59:46.421Z",
+    "durationMs": 27587,
+    "baseUrl": "http://localhost:8000",
+    "wcag22AA": 57,
+    "coga": 77,
+    "other": 1185,
+    "total": 1319,
+    "impactSummary": {
+      "critical": 1228,
+      "serious": 0,
+      "moderate": 91,
+      "minor": 0
+    },
+    "pageBreakdown": {
+      "Authentication (Login)": {
+        "url": "http://localhost:8000/login.php",
+        "wcag22AA": 1,
+        "coga": 2,
+        "other": 3,
+        "total": 6
+      },
+      "Global Dashboard": {
+        "url": "http://localhost:8000/index.php",
+        "wcag22AA": 0,
+        "coga": 1,
+        "other": 97,
+        "total": 98
+      },
+      "Add Site Form": {
+        "url": "http://localhost:8000/add_site.php",
+        "wcag22AA": 1,
+        "coga": 4,
+        "other": 13,
+        "total": 18
+      },
+      "Admin & System Logs": {
+        "url": "http://localhost:8000/admin_logs.php",
+        "wcag22AA": 5,
+        "coga": 1,
+        "other": 32,
+        "total": 38
+      },
+      "Journeys Management": {
+        "url": "http://localhost:8000/journeys.php",
+        "wcag22AA": 0,
+        "coga": 1,
+        "other": 13,
+        "total": 14
+      },
+      "Site Overview Dashboard": {
+        "url": "http://localhost:8000/site/1/",
+        "wcag22AA": 6,
+        "coga": 2,
+        "other": 67,
+        "total": 75
+      },
+      "Site Settings Form": {
+        "url": "http://localhost:8000/site/settings.php?id=1",
+        "wcag22AA": 3,
+        "coga": 6,
+        "other": 23,
+        "total": 32
+      },
+      "Engine: Neurodivergence & COGA": {
+        "url": "http://localhost:8000/site/1/neurodivergence/",
+        "wcag22AA": 2,
+        "coga": 2,
+        "other": 48,
+        "total": 52
+      },
+      "Engine: Static & WCAG AA": {
+        "url": "http://localhost:8000/site/1/static/",
+        "wcag22AA": 4,
+        "coga": 6,
+        "other": 148,
+        "total": 158
+      },
+      "Issue Details Drilldown": {
+        "url": "http://localhost:8000/site/1/issues/",
+        "wcag22AA": 26,
+        "coga": 6,
+        "other": 483,
+        "total": 515
+      },
+      "Occurrence Detail Drilldown": {
+        "url": "http://localhost:8000/site/static/occurrence.php?id=1&code=color-contrast",
+        "wcag22AA": 9,
+        "coga": 46,
+        "other": 258,
+        "total": 313
+      }
+    },
+    "ruleBreakdown": {
+      "color-contrast-enhanced": {
+        "code": "color-contrast-enhanced",
+        "refText": "WCAG 2.0 § 1.4.6 Contrast (Enhanced)",
+        "level": "AAA",
+        "isInScopeWcag22AA": false,
+        "count": 1057,
+        "pages": [
+          "Authentication (Login)",
+          "Global Dashboard",
+          "Add Site Form",
+          "Admin & System Logs",
+          "Journeys Management",
+          "Site Overview Dashboard",
+          "Site Settings Form",
+          "Engine: Neurodivergence & COGA",
+          "Engine: Static & WCAG AA",
+          "Issue Details Drilldown",
+          "Occurrence Detail Drilldown"
+        ]
+      },
+      "COGA_G2_NO_NAV": {
+        "code": "COGA_G2_NO_NAV",
+        "refText": "COGA § 4.3 Ensure Clear Navigation & Landmarks",
+        "level": "Advisory (COGA)",
+        "isInScopeWcag22AA": false,
+        "count": 2,
+        "pages": [
+          "Authentication (Login)",
+          "Journeys Management"
+        ]
+      },
+      "COGA_G7_NO_SUPPORT": {
+        "code": "COGA_G7_NO_SUPPORT",
+        "refText": "COGA / WCAG 2.2 § 3.2.6 Consistent Help",
+        "level": "Advisory (COGA)",
+        "isInScopeWcag22AA": false,
+        "count": 7,
+        "pages": [
+          "Authentication (Login)",
+          "Global Dashboard",
+          "Add Site Form",
+          "Site Settings Form",
+          "Engine: Static & WCAG AA",
+          "Issue Details Drilldown",
+          "Occurrence Detail Drilldown"
+        ]
+      },
+      "focus-invisible": {
+        "code": "focus-invisible",
+        "refText": "WCAG 2.1 § 2.4.7 Focus Visible",
+        "level": "AA",
+        "isInScopeWcag22AA": true,
+        "count": 1,
+        "pages": [
+          "Authentication (Login)"
+        ]
+      },
+      "missing-reduced-motion": {
+        "code": "missing-reduced-motion",
+        "refText": "heuristic",
+        "level": "Advisory",
+        "isInScopeWcag22AA": false,
+        "count": 10,
+        "pages": [
+          "Authentication (Login)",
+          "Global Dashboard",
+          "Add Site Form",
+          "Admin & System Logs",
+          "Site Overview Dashboard",
+          "Site Settings Form",
+          "Engine: Neurodivergence & COGA",
+          "Engine: Static & WCAG AA",
+          "Issue Details Drilldown",
+          "Occurrence Detail Drilldown"
+        ]
+      },
+      "page-has-heading-one": {
+        "code": "page-has-heading-one",
+        "refText": "W3C Best Practice (Usability & Semantics)",
+        "level": "Advisory",
+        "isInScopeWcag22AA": false,
+        "count": 9,
+        "pages": [
+          "Global Dashboard",
+          "Add Site Form",
+          "Admin & System Logs",
+          "Site Overview Dashboard",
+          "Site Settings Form",
+          "Engine: Neurodivergence & COGA",
+          "Engine: Static & WCAG AA",
+          "Issue Details Drilldown",
+          "Occurrence Detail Drilldown"
+        ]
+      },
+      "color-dependency": {
+        "code": "color-dependency",
+        "refText": "heuristic",
+        "level": "Advisory",
+        "isInScopeWcag22AA": false,
+        "count": 55,
+        "pages": [
+          "Global Dashboard",
+          "Site Overview Dashboard",
+          "Engine: Static & WCAG AA",
+          "Occurrence Detail Drilldown"
+        ]
+      },
+      "focus-order-visual": {
+        "code": "focus-order-visual",
+        "refText": "heuristic",
+        "level": "Advisory",
+        "isInScopeWcag22AA": false,
+        "count": 10,
+        "pages": [
+          "Global Dashboard",
+          "Add Site Form",
+          "Admin & System Logs",
+          "Journeys Management",
+          "Site Overview Dashboard",
+          "Site Settings Form",
+          "Engine: Neurodivergence & COGA",
+          "Engine: Static & WCAG AA",
+          "Issue Details Drilldown",
+          "Occurrence Detail Drilldown"
+        ]
+      },
+      "color-contrast": {
+        "code": "color-contrast",
+        "refText": "WCAG 2.0 § 1.4.3 Contrast (Minimum)",
+        "level": "AA",
+        "isInScopeWcag22AA": true,
+        "count": 44,
+        "pages": [
+          "Add Site Form",
+          "Admin & System Logs",
+          "Site Overview Dashboard",
+          "Site Settings Form",
+          "Engine: Static & WCAG AA",
+          "Issue Details Drilldown",
+          "Occurrence Detail Drilldown"
+        ]
+      },
+      "COGA_G2_HEADING_SKIP": {
+        "code": "COGA_G2_HEADING_SKIP",
+        "refText": "COGA Cognitive Accessibility Guideline",
+        "level": "Advisory (COGA)",
+        "isInScopeWcag22AA": false,
+        "count": 31,
+        "pages": [
+          "Add Site Form",
+          "Admin & System Logs",
+          "Site Overview Dashboard",
+          "Site Settings Form",
+          "Engine: Neurodivergence & COGA",
+          "Engine: Static & WCAG AA",
+          "Issue Details Drilldown",
+          "Occurrence Detail Drilldown"
+        ]
+      },
+      "COGA_G6_MISSING_AUTOCOMPLETE": {
+        "code": "COGA_G6_MISSING_AUTOCOMPLETE",
+        "refText": "COGA / WCAG 2.1 § 1.3.5 Identify Input Purpose",
+        "level": "Advisory (COGA)",
+        "isInScopeWcag22AA": false,
+        "count": 2,
+        "pages": [
+          "Add Site Form",
+          "Site Settings Form"
+        ]
+      },
+      "COGA_HEURISTIC_COMPLEX_FORM": {
+        "code": "COGA_HEURISTIC_COMPLEX_FORM",
+        "refText": "COGA Cognitive Accessibility Guideline",
+        "level": "Advisory (COGA)",
+        "isInScopeWcag22AA": false,
+        "count": 5,
+        "pages": [
+          "Add Site Form",
+          "Site Settings Form",
+          "Engine: Static & WCAG AA",
+          "Issue Details Drilldown",
+          "Occurrence Detail Drilldown"
+        ]
+      },
+      "landmark-one-main": {
+        "code": "landmark-one-main",
+        "refText": "W3C Best Practice (Usability & Semantics)",
+        "level": "Advisory",
+        "isInScopeWcag22AA": false,
+        "count": 1,
+        "pages": [
+          "Journeys Management"
+        ]
+      },
+      "region": {
+        "code": "region",
+        "refText": "W3C Best Practice (Usability & Semantics)",
+        "level": "Advisory",
+        "isInScopeWcag22AA": false,
+        "count": 6,
+        "pages": [
+          "Journeys Management"
+        ]
+      },
+      "heading-order": {
+        "code": "heading-order",
+        "refText": "W3C Best Practice (Usability & Semantics)",
+        "level": "Advisory",
+        "isInScopeWcag22AA": false,
+        "count": 25,
+        "pages": [
+          "Site Overview Dashboard",
+          "Site Settings Form",
+          "Engine: Neurodivergence & COGA",
+          "Occurrence Detail Drilldown"
+        ]
+      },
+      "color-contrast-image-overlay": {
+        "code": "color-contrast-image-overlay",
+        "refText": "WCAG 2.0 § 1.4.3 Contrast (Minimum)",
+        "level": "AA",
+        "isInScopeWcag22AA": true,
+        "count": 10,
+        "pages": [
+          "Site Overview Dashboard",
+          "Engine: Neurodivergence & COGA",
+          "Engine: Static & WCAG AA",
+          "Occurrence Detail Drilldown"
+        ]
+      },
+      "COGA_HEURISTIC_OVERLOADED_MENU": {
+        "code": "COGA_HEURISTIC_OVERLOADED_MENU",
+        "refText": "COGA Cognitive Accessibility Guideline",
+        "level": "Advisory (COGA)",
+        "isInScopeWcag22AA": false,
+        "count": 6,
+        "pages": [
+          "Site Overview Dashboard",
+          "Site Settings Form",
+          "Engine: Neurodivergence & COGA",
+          "Engine: Static & WCAG AA",
+          "Issue Details Drilldown",
+          "Occurrence Detail Drilldown"
+        ]
+      },
+      "motion-unstoppable": {
+        "code": "motion-unstoppable",
+        "refText": "heuristic",
+        "level": "Advisory",
+        "isInScopeWcag22AA": false,
+        "count": 6,
+        "pages": [
+          "Site Overview Dashboard",
+          "Site Settings Form",
+          "Engine: Neurodivergence & COGA",
+          "Engine: Static & WCAG AA",
+          "Issue Details Drilldown",
+          "Occurrence Detail Drilldown"
+        ]
+      },
+      "layout-shift": {
+        "code": "layout-shift",
+        "refText": "heuristic",
+        "level": "Advisory",
+        "isInScopeWcag22AA": false,
+        "count": 5,
+        "pages": [
+          "Site Settings Form",
+          "Engine: Neurodivergence & COGA",
+          "Engine: Static & WCAG AA",
+          "Issue Details Drilldown",
+          "Occurrence Detail Drilldown"
+        ]
+      },
+      "aria-prohibited-attr": {
+        "code": "aria-prohibited-attr",
+        "refText": "WCAG 2.0 § 4.1.2 Name, Role, Value",
+        "level": "A",
+        "isInScopeWcag22AA": true,
+        "count": 2,
+        "pages": [
+          "Engine: Static & WCAG AA",
+          "Issue Details Drilldown"
+        ]
+      },
+      "COGA_HEURISTIC_AMBIGUOUS_LINK": {
+        "code": "COGA_HEURISTIC_AMBIGUOUS_LINK",
+        "refText": "COGA Cognitive Accessibility Guideline",
+        "level": "Advisory (COGA)",
+        "isInScopeWcag22AA": false,
+        "count": 24,
+        "pages": [
+          "Engine: Static & WCAG AA",
+          "Issue Details Drilldown",
+          "Occurrence Detail Drilldown"
+        ]
+      },
+      "visual-only-captcha": {
+        "code": "visual-only-captcha",
+        "refText": "heuristic",
+        "level": "Advisory",
+        "isInScopeWcag22AA": false,
+        "count": 1,
+        "pages": [
+          "Issue Details Drilldown"
+        ]
+      }
+    },
+    "remediations": {
+      "sincePrevious": {
+        "deltaAA": -54,
+        "deltaTotal": -85,
+        "percentChangeAA": "-48.6%",
+        "fixedRules": [
+          {
+            "code": "color-contrast-enhanced",
+            "refText": "WCAG 2.0 § 1.4.6 Contrast (Enhanced)",
+            "isInScopeWcag22AA": false,
+            "prevCount": 1088,
+            "currCount": 1057,
+            "reduction": 31,
+            "isFullyResolved": false
+          },
+          {
+            "code": "color-contrast",
+            "refText": "WCAG 2.0 § 1.4.3 Contrast (Minimum)",
+            "isInScopeWcag22AA": true,
+            "prevCount": 78,
+            "currCount": 44,
+            "reduction": 34,
+            "isFullyResolved": false
+          },
+          {
+            "code": "button-name",
+            "refText": "WCAG 2.0 § 4.1.2 Name, Role, Value",
+            "isInScopeWcag22AA": true,
+            "prevCount": 20,
+            "currCount": 0,
+            "reduction": 20,
+            "isFullyResolved": true
+          }
+        ],
+        "regressedRules": [],
+        "cleanPages": [
+          "Global Dashboard",
+          "Journeys Management"
+        ]
+      },
+      "sinceBaseline": {
+        "deltaAA": -64,
+        "deltaTotal": -116,
+        "percentChangeAA": "-52.9%",
+        "allTimeResolvedRules": [
+          {
+            "code": "button-name",
+            "refText": "WCAG 2.0 § 4.1.2 Name, Role, Value",
+            "baselineCount": 20,
+            "isInScopeWcag22AA": true
+          }
+        ],
+        "allTimeCleanPages": [
+          "Global Dashboard",
+          "Journeys Management"
+        ]
+      }
+    }
   }
 ]

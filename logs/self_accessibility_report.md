@@ -1,6 +1,6 @@
 # Site Audit Self-Accessibility Report
 
-**Date:** 2026-09-17T10:49:00.392Z
+**Date:** 2026-09-17T10:59:46.424Z
 **Target Host:** http://localhost:8000
 **Standard Target:** **WCAG 2.2 Level AA** (Priority Highlighted)
 
@@ -10,16 +10,21 @@
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
 | **#1** | 17/09/2026, 11:47:02 | **121** | 77 | 1237 | **1435** | 🏁 *Baseline* |
 | **#2** | 17/09/2026, 11:49:00 | **111** | 77 | 1216 | **1404** | 🟢 **-10** (-8.3%) |
+| **#3** | 17/09/2026, 11:59:46 | **57** | 77 | 1185 | **1319** | 🟢 **-54** (-48.6%) |
 
-### 🎉 Remediation Log (Scan #2)
+### 🎉 Remediation Log (Scan #3)
 
 #### Violations Fixed in This Scan
-- ✅ **`color-contrast-enhanced`** (WCAG 2.0 § 1.4.6 Contrast (Enhanced)) — 📉 Reduced by **21** (1109 → **1088**)
-- ✅ **`color-contrast`** (WCAG 2.0 § 1.4.3 Contrast (Minimum)) — 📉 Reduced by **10** (88 → **78**)
+- ✅ **`color-contrast-enhanced`** (WCAG 2.0 § 1.4.6 Contrast (Enhanced)) — 📉 Reduced by **31** (1088 → **1057**)
+- ✅ **`color-contrast`** (WCAG 2.0 § 1.4.3 Contrast (Minimum)) — 📉 Reduced by **34** (78 → **44**)
+- ✅ **`button-name`** (WCAG 2.0 § 4.1.2 Name, Role, Value) — 🎉 **Fully Resolved to 0** (was 20)
 
 #### 🌟 100% WCAG 2.2 AA Compliant Views (0 AA Violations)
 - 🏆 **Global Dashboard**
 - 🏆 **Journeys Management**
+
+#### 🏆 All-Time Eliminated Rules (Since Baseline)
+- 🌟 **`button-name`** (WCAG 2.0 § 4.1.2 Name, Role, Value) — **0** remaining (baseline had 20)
 
 ---
 
@@ -27,10 +32,10 @@
 
 | Priority Category | Standards Covered | Total Occurrences | Status |
 | :--- | :--- | :---: | :--- |
-| **🎯 Priority 1: WCAG 2.2 Level A & AA** | WCAG 2.0 / 2.1 / 2.2 (Level A & AA) | **111** | **Action Required for AA Compliance** |
+| **🎯 Priority 1: WCAG 2.2 Level A & AA** | WCAG 2.0 / 2.1 / 2.2 (Level A & AA) | **57** | **Action Required for AA Compliance** |
 | **🧠 Priority 2: COGA & Neurodivergence** | Cognitive Accessibility, Readability, Predictability | **77** | Usability & Neuro-Inclusion |
-| **💡 Priority 3: Best Practice & Level AAA** | Enhanced Contrast (1.4.6), Landmark Structure | **1216** | Advisory / Best Practice |
-| **Total Issues Across All Standards** | All Engines | **1404** | |
+| **💡 Priority 3: Best Practice & Level AAA** | Enhanced Contrast (1.4.6), Landmark Structure | **1185** | Advisory / Best Practice |
+| **Total Issues Across All Standards** | All Engines | **1319** | |
 
 ### Per-Page Summary Matrix
 
@@ -44,10 +49,10 @@
 | **Site Overview Dashboard** (`/site/1/`) | **6** | 2 | 67 | **75** |
 | **Site Settings Form** (`/site/settings.php`) | **3** | 6 | 23 | **32** |
 | **Engine: Neurodivergence & COGA** (`/site/1/neurodivergence/`) | **2** | 2 | 48 | **52** |
-| **Engine: Static & WCAG AA** (`/site/1/static/`) | **8** | 6 | 156 | **170** |
-| **Issue Details Drilldown** (`/site/1/issues/`) | **54** | 6 | 491 | **551** |
-| **Occurrence Detail Drilldown** (`/site/static/occurrence.php`) | **31** | 46 | 273 | **350** |
-| **Total** | **111** | **77** | **1216** | **1404** |
+| **Engine: Static & WCAG AA** (`/site/1/static/`) | **4** | 6 | 148 | **158** |
+| **Issue Details Drilldown** (`/site/1/issues/`) | **26** | 6 | 483 | **515** |
+| **Occurrence Detail Drilldown** (`/site/static/occurrence.php`) | **9** | 46 | 258 | **313** |
+| **Total** | **57** | **77** | **1185** | **1319** |
 
 ---
 
@@ -556,12 +561,12 @@
    ```
 4. `span:nth-child(177)`
    ```html
-   <span style="display: block; color: #94a3b8;">[2026-09-17 10:48:39] [DEBUG] [Interaction Log] mutation-visual TR text="No brand values defi" visible=false
+   <span style="display: block; color: #94a3b8;">[2026-09-17 10:59:25] [DEBUG] [Interaction Log] mutation-visual TR text="No brand values defi" visible=false
 </span>
    ```
 5. `span:nth-child(178)`
    ```html
-   <span style="display: block; color: #94a3b8;">[2026-09-17 10:48:39] [DEBUG] [Interaction Log] mutation-visual DIV text="No custom allowed te" visible=false
+   <span style="display: block; color: #94a3b8;">[2026-09-17 10:59:25] [DEBUG] [Interaction Log] mutation-visual DIV text="No custom allowed te" visible=false
 </span>
    ```
 *...and 24 more instance(s).*
@@ -1463,14 +1468,14 @@
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | 🎯 **WCAG 2.2 AA** | **WCAG 2.0 § 4.1.2 Name, Role, Value** | `aria-prohibited-attr` | **critical** | Static/Axe | 1 |
-| 🎯 **WCAG 2.2 AA** | **WCAG 2.0 § 1.4.3 Contrast (Minimum)** | `color-contrast` | **critical** | Static/Axe | 5 |
+| 🎯 **WCAG 2.2 AA** | **WCAG 2.0 § 1.4.3 Contrast (Minimum)** | `color-contrast` | **critical** | Static/Axe | 1 |
 | 🎯 **WCAG 2.2 AA** | **WCAG 2.0 § 1.4.3 Contrast (Minimum)** | `color-contrast-image-overlay` | **moderate** | Static/Axe | 2 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_G2_HEADING_SKIP` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 COGA / Neurodivergence | **COGA / WCAG 2.2 § 3.2.6 Consistent Help** | `COGA_G7_NO_SUPPORT` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_AMBIGUOUS_LINK` | **critical** | COGA/Neurodivergence | 2 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_COMPLEX_FORM` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_OVERLOADED_MENU` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 150 |
+| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 142 |
 | 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `page-has-heading-one` | **critical** | Static/Axe | 1 |
 | 💡 Advisory | **heuristic** | `motion-unstoppable` | **critical** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `color-dependency` | **moderate** | Heuristics | 1 |
@@ -1495,7 +1500,7 @@
 </details>
 
 <details>
-<summary><b>🎯 [WCAG 2.2 AA] WCAG 2.0 § 1.4.3 Contrast (Minimum)</b> — <code>color-contrast</code> (5 instances - critical)</summary>
+<summary><b>🎯 [WCAG 2.2 AA] WCAG 2.0 § 1.4.3 Contrast (Minimum)</b> — <code>color-contrast</code> (1 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** WCAG 2.0 § 1.4.3 Contrast (Minimum) (AA)
 * **Impact Severity:** `critical`
@@ -1507,22 +1512,6 @@
    ```html
    <span class="badge bg-white bg-opacity-25 fw-normal text-white">
                                 Target: WCAG 2.2 AA                            </span>
-   ```
-2. `tr:nth-child(1) > .text-center:nth-child(4) > .px-2\.5[data-bs-toggle="tooltip"][data-bs-placement="top"]`
-   ```html
-   <span class="badge bg-primary bg-..." data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-tit...="112 instances across...">
-   ```
-3. `tr:nth-child(2) > .text-center:nth-child(4) > .px-2\.5[data-bs-toggle="tooltip"][data-bs-placement="top"]`
-   ```html
-   <span class="badge bg-primary bg-..." data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-tit...="112 instances across...">
-   ```
-4. `tr:nth-child(3) > .text-center:nth-child(4) > .px-2\.5[data-bs-toggle="tooltip"][data-bs-placement="top"]`
-   ```html
-   <span class="badge bg-primary bg-..." data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-tit...="256 instances across...">
-   ```
-5. `tr:nth-child(4) > .text-center:nth-child(4) > .px-2\.5[data-bs-toggle="tooltip"][data-bs-placement="top"]`
-   ```html
-   <span class="badge bg-primary bg-..." data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-tit...="55 instances across ...">
    ```
 
 </details>
@@ -1635,7 +1624,7 @@
 </details>
 
 <details>
-<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (150 instances - critical)</summary>
+<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (142 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** WCAG 2.0 § 1.4.6 Contrast (Enhanced) (AAA)
 * **Impact Severity:** `critical`
@@ -1663,7 +1652,7 @@
    ```html
    <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" onclick="ExportManager.markSeen()">
    ```
-*...and 145 more instance(s).*
+*...and 137 more instance(s).*
 
 </details>
 
@@ -1769,13 +1758,13 @@
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | 🎯 **WCAG 2.2 AA** | **WCAG 2.0 § 4.1.2 Name, Role, Value** | `aria-prohibited-attr` | **critical** | Static/Axe | 1 |
-| 🎯 **WCAG 2.2 AA** | **WCAG 2.0 § 1.4.3 Contrast (Minimum)** | `color-contrast` | **critical** | Static/Axe | 53 |
+| 🎯 **WCAG 2.2 AA** | **WCAG 2.0 § 1.4.3 Contrast (Minimum)** | `color-contrast` | **critical** | Static/Axe | 25 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_G2_HEADING_SKIP` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 COGA / Neurodivergence | **COGA / WCAG 2.2 § 3.2.6 Consistent Help** | `COGA_G7_NO_SUPPORT` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_AMBIGUOUS_LINK` | **critical** | COGA/Neurodivergence | 2 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_COMPLEX_FORM` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_OVERLOADED_MENU` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 485 |
+| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 477 |
 | 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `page-has-heading-one` | **critical** | Static/Axe | 1 |
 | 💡 Advisory | **heuristic** | `motion-unstoppable` | **critical** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `focus-order-visual` | **moderate** | Heuristics | 1 |
@@ -1800,7 +1789,7 @@
 </details>
 
 <details>
-<summary><b>🎯 [WCAG 2.2 AA] WCAG 2.0 § 1.4.3 Contrast (Minimum)</b> — <code>color-contrast</code> (53 instances - critical)</summary>
+<summary><b>🎯 [WCAG 2.2 AA] WCAG 2.0 § 1.4.3 Contrast (Minimum)</b> — <code>color-contrast</code> (25 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** WCAG 2.0 § 1.4.3 Contrast (Minimum) (AA)
 * **Impact Severity:** `critical`
@@ -1832,7 +1821,7 @@
    <span class="badge bg-white bg-opacity-25 fw-normal text-white">
                                 Target: WCAG 2.2 AA                            </span>
    ```
-*...and 48 more instance(s).*
+*...and 20 more instance(s).*
 
 </details>
 
@@ -1921,7 +1910,7 @@
 </details>
 
 <details>
-<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (485 instances - critical)</summary>
+<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (477 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** WCAG 2.0 § 1.4.6 Contrast (Enhanced) (AAA)
 * **Impact Severity:** `critical`
@@ -1949,7 +1938,7 @@
    ```html
    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Site admin</a>
    ```
-*...and 480 more instance(s).*
+*...and 472 more instance(s).*
 
 </details>
 
@@ -2054,15 +2043,14 @@
 
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| 🎯 **WCAG 2.2 AA** | **WCAG 2.0 § 4.1.2 Name, Role, Value** | `button-name` | **critical** | Static/Axe | 20 |
-| 🎯 **WCAG 2.2 AA** | **WCAG 2.0 § 1.4.3 Contrast (Minimum)** | `color-contrast` | **critical** | Static/Axe | 7 |
+| 🎯 **WCAG 2.2 AA** | **WCAG 2.0 § 1.4.3 Contrast (Minimum)** | `color-contrast` | **critical** | Static/Axe | 5 |
 | 🎯 **WCAG 2.2 AA** | **WCAG 2.0 § 1.4.3 Contrast (Minimum)** | `color-contrast-image-overlay` | **moderate** | Static/Axe | 4 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_G2_HEADING_SKIP` | **critical** | COGA/Neurodivergence | 23 |
 | 💡 COGA / Neurodivergence | **COGA / WCAG 2.2 § 3.2.6 Consistent Help** | `COGA_G7_NO_SUPPORT` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_AMBIGUOUS_LINK` | **critical** | COGA/Neurodivergence | 20 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_COMPLEX_FORM` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_OVERLOADED_MENU` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 223 |
+| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 208 |
 | 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `heading-order` | **critical** | Static/Axe | 22 |
 | 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `page-has-heading-one` | **critical** | Static/Axe | 1 |
 | 💡 Advisory | **heuristic** | `motion-unstoppable` | **critical** | Heuristics | 1 |
@@ -2072,45 +2060,7 @@
 | 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
-<summary><b>🎯 [WCAG 2.2 AA] WCAG 2.0 § 4.1.2 Name, Role, Value</b> — <code>button-name</code> (20 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** WCAG 2.0 § 4.1.2 Name, Role, Value (A)
-* **Impact Severity:** `critical`
-* **Engine:** Static/Axe
-* **Rule Message:** Buttons must have discernible text (https://dequeuniversity.com/rules/axe/4.11/button-name?application=axeAPI)
-
-**Sample Selectors & Context:**
-1. `button[data-bs-target="#modal-visual-0"]`
-   ```html
-   <button type="button" class="btn btn-sm btn-light position-absolute top-0 end-0 m-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modal-visual-0">
-                <i class="bi bi-fullscreen"></i>
-   ```
-2. `button[data-bs-target="#modal-visual-1"]`
-   ```html
-   <button type="button" class="btn btn-sm btn-light position-absolute top-0 end-0 m-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modal-visual-1">
-                <i class="bi bi-fullscreen"></i>
-   ```
-3. `button[data-bs-target="#modal-visual-2"]`
-   ```html
-   <button type="button" class="btn btn-sm btn-light position-absolute top-0 end-0 m-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modal-visual-2">
-                <i class="bi bi-fullscreen"></i>
-   ```
-4. `button[data-bs-target="#modal-visual-3"]`
-   ```html
-   <button type="button" class="btn btn-sm btn-light position-absolute top-0 end-0 m-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modal-visual-3">
-                <i class="bi bi-fullscreen"></i>
-   ```
-5. `button[data-bs-target="#modal-visual-4"]`
-   ```html
-   <button type="button" class="btn btn-sm btn-light position-absolute top-0 end-0 m-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modal-visual-4">
-                <i class="bi bi-fullscreen"></i>
-   ```
-*...and 15 more instance(s).*
-
-</details>
-
-<details>
-<summary><b>🎯 [WCAG 2.2 AA] WCAG 2.0 § 1.4.3 Contrast (Minimum)</b> — <code>color-contrast</code> (7 instances - critical)</summary>
+<summary><b>🎯 [WCAG 2.2 AA] WCAG 2.0 § 1.4.3 Contrast (Minimum)</b> — <code>color-contrast</code> (5 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** WCAG 2.0 § 1.4.3 Contrast (Minimum) (AA)
 * **Impact Severity:** `critical`
@@ -2127,19 +2077,18 @@
    ```html
    <span class="badge bg-white bg-opacity-25 text-white fw-normal"><i class="bi bi-clock-history me-1"></i>Last Scanned: Mar 15, 2026 15:08</span>
    ```
-3. `.text-decoration-none[target="_blank"]`
-   ```html
-   <a href="https://inaccessible.andrewwestley.co.uk/typography.php" target="_blank" class="text-decoration-none">https://inaccessible.andrewwestley.co.uk/typography.php <i class="bi bi-box-arrow-up-righ
-   ```
-4. `.text-orange.fw-bold`
+3. `.text-orange.fw-bold`
    ```html
    <span class="text-orange fw-bold">Static accessibility (color-contrast)</span>
    ```
-5. `.w-100.text-start.btn-outline-primary > .text-truncate.small`
+4. `.w-100.text-start.btn-outline-primary > .text-truncate.small`
    ```html
    <span class="text-truncate small">WCAG 2.1 - Contrast (Minimum)</span>
    ```
-*...and 2 more instance(s).*
+5. `.btn-outline-success > .text-truncate.small`
+   ```html
+   <span class="text-truncate small">Compliance Failure Example</span>
+   ```
 
 </details>
 
@@ -2291,7 +2240,7 @@
 </details>
 
 <details>
-<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (223 instances - critical)</summary>
+<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (208 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** WCAG 2.0 § 1.4.6 Contrast (Enhanced) (AAA)
 * **Impact Severity:** `critical`
@@ -2319,7 +2268,7 @@
    ```html
    <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" onclick="ExportManager.markSeen()">
    ```
-*...and 218 more instance(s).*
+*...and 203 more instance(s).*
 
 </details>
 

@@ -631,7 +631,7 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
                 <div class="input-group input-group-sm">
                     <input type="color" class="form-control form-control-color js-contrast-bg-picker" value="<?= htmlspecialchars($initialBg) ?>" title="Choose background color">
                     <input type="text" class="form-control font-monospace js-contrast-bg-text" value="<?= htmlspecialchars($initialBg) ?>" placeholder="#121212">
-                    <button type="button" class="btn btn-outline-secondary js-contrast-eyedropper" title="Pick color from screen" style="display: none;">
+                    <button type="button" class="btn btn-outline-secondary js-contrast-eyedropper" title="Pick color from screen" aria-label="Pick color from screen" style="display: none;">
                         <i class="bi bi-eyedropper"></i>
                     </button>
                 </div>
@@ -787,8 +787,8 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
                 <?php endif; ?>
             </div>
             <!-- Fullscreen Button triggers Modal -->
-            <button type="button" class="btn btn-sm btn-light position-absolute top-0 end-0 m-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modal-visual-<?= $uniqueId ?>">
-                <i class="bi bi-fullscreen"></i>
+            <button type="button" class="btn btn-sm btn-light position-absolute top-0 end-0 m-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#modal-visual-<?= $uniqueId ?>" aria-label="View Fullscreen Visual Context" title="View Fullscreen Visual Context">
+                <i class="bi bi-fullscreen" aria-hidden="true"></i>
             </button>
         </div>
 
@@ -970,8 +970,8 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 <div class="collapse" id="inspect-<?= $uniqueId ?>">
     <div class="card card-body p-0 border-0 mb-3 shadow-sm overflow-hidden">
         <div class="bg-dark text-white px-3 py-2 d-flex justify-content-between align-items-center">
-            <span class="small fw-bold text-uppercase"><i class="bi bi-code-square me-2"></i> Source Viewer</span>
-            <button type="button" class="btn-close btn-close-white" data-bs-toggle="collapse" data-bs-target="#inspect-<?= $uniqueId ?>"></button>
+            <span class="small fw-bold text-uppercase"><i class="bi bi-code-square me-2" aria-hidden="true"></i> Source Viewer</span>
+            <button type="button" class="btn-close btn-close-white" data-bs-toggle="collapse" data-bs-target="#inspect-<?= $uniqueId ?>" aria-label="Close Source Viewer"></button>
         </div>
         <div class="ratio ratio-21x9 bg-white">
             <div id="loader-source-<?= $uniqueId ?>" class="position-absolute top-50 start-50 translate-middle d-none" style="z-index: 10;">

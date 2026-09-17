@@ -78,7 +78,7 @@ input:focus, select:focus, textarea:focus, button:focus {
     color: #444c54 !important;
 }
 .nav-tabs .nav-link:hover {
-    color: #0b5ed7 !important;
+    color: #0a58ca !important;
 }
 .nav-tabs .nav-link.active {
     color: #1a1e21 !important;
@@ -89,5 +89,61 @@ input:focus, select:focus, textarea:focus, button:focus {
 .btn-outline-secondary {
     color: #3b4248;
     border-color: #6c757d;
+}
+
+/* WCAG 2.2 AA High Contrast Text & Badges */
+.text-primary {
+    color: #0a58ca !important; /* >5.5:1 on white */
+}
+.text-success {
+    color: #146c43 !important; /* >5.8:1 on white */
+}
+.text-info {
+    color: #055160 !important; /* >5.5:1 on white */
+}
+.text-dark {
+    color: #1a1e21 !important;
+}
+a {
+    color: #0a58ca;
+}
+a:hover {
+    color: #084298;
+}
+
+/* Subdued / Subtle Badges Contrast Boost */
+.badge.bg-primary.bg-opacity-10,
+.badge.bg-primary-subtle {
+    background-color: #cfe2ff !important;
+    color: #084298 !important;
+    border-color: #b6d4fe !important;
+}
+.badge.bg-success-subtle,
+.badge.bg-success.bg-opacity-10 {
+    background-color: #d1e7dd !important;
+    color: #0f5132 !important;
+    border-color: #badbcc !important;
+}
+.badge.bg-info-subtle,
+.badge.bg-info.bg-opacity-10 {
+    background-color: #cff4fc !important;
+    color: #055160 !important;
+    border-color: #b6effb !important;
+}
+.badge.bg-warning-subtle,
+.badge.bg-warning.bg-opacity-10 {
+    background-color: #fff3cd !important;
+    color: #664d03 !important;
+    border-color: #ffecb5 !important;
+}
+.badge.bg-danger-subtle,
+.badge.bg-danger.bg-opacity-10 {
+    background-color: #f8d7da !important;
+    color: #842029 !important;
+    border-color: #f5c2c7 !important;
+}
+.badge.bg-secondary {
+    background-color: #505860 !important;
+    color: #ffffff !important;
 }
 
