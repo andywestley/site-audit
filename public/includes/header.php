@@ -103,6 +103,11 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
                     </ul>
                 <?php endif; ?>
                 <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="https://github.com/andywestley/site-audit#readme" target="_blank" rel="noopener noreferrer">
+                            <i class="bi bi-question-circle me-1" aria-hidden="true"></i>Help &amp; Support
+                        </a>
+                    </li>
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Admin</a>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">

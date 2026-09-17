@@ -54,7 +54,7 @@ $breadcrumbs = [
 require_once __DIR__ . '/includes/header.php'; ?>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Server Logs</h2>
+    <h1 class="h2 mb-0">Server Logs</h1>
     <div class="btn-group">
         <a href="?log=worker" class="btn btn-<?= $logType === 'worker' ? 'primary' : 'outline-primary' ?>">Scanner Log</a>
         <a href="?log=export" class="btn btn-<?= $logType === 'export' ? 'primary' : 'outline-primary' ?>">Export Log</a>

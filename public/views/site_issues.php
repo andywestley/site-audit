@@ -30,52 +30,55 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
 <!-- FILTER BAR -->
 <div class="card-header bg-light">
     <form method="get" class="row g-2 align-items-center">
-        <input type="hidden" name="id" value="<?= $site['id'] ?>">
-        <input type="hidden" name="view" value="issues">
-        
-        <div class="col-auto">
-            <label class="col-form-label fw-bold">Filter by Tag:</label>
-        </div>
-        <div class="col-auto">
-            <!-- Multi-select Dropdown -->
-            <div class="dropdown">
-                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                    <?php 
-                        $count = count($wcagFilter);
-                        if ($count === 0) echo "All Criteria";
-                        elseif ($count === 1) echo "1 Tag Selected";
-                        else echo "$count Tags Selected";
-                    ?>
-                </button>
-                <div class="dropdown-menu p-3" aria-labelledby="filterDropdown" style="min-width: 300px; max-height: 400px; overflow-y: auto;">
-                    <h6 class="dropdown-header">Select Tags</h6>
-                    <?php foreach ($wcagTags as $tag): ?>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="wcag_filter[]" 
-                                   value="<?= htmlspecialchars($tag['value']) ?>" 
-                                   id="tag_<?= htmlspecialchars($tag['value']) ?>"
-                                   <?= in_array($tag['value'], $wcagFilter) ? 'checked' : '' ?>>
-                            <label class="form-check-label small" for="tag_<?= htmlspecialchars($tag['value']) ?>">
-                                <?= htmlspecialchars($tag['label']) ?>
-                            </label>
+        <fieldset class="border-0 p-0 m-0 d-flex flex-wrap gap-2 align-items-center w-100">
+            <legend class="visually-hidden">Filter Issues</legend>
+            <input type="hidden" name="id" value="<?= $site['id'] ?>">
+            <input type="hidden" name="view" value="issues">
+            
+            <div class="col-auto">
+                <label class="col-form-label fw-bold">Filter by Tag:</label>
+            </div>
+            <div class="col-auto">
+                <!-- Multi-select Dropdown -->
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <?php 
+                            $count = count($wcagFilter);
+                            if ($count === 0) echo "All Criteria";
+                            elseif ($count === 1) echo "1 Tag Selected";
+                            else echo "$count Tags Selected";
+                        ?>
+                    </button>
+                    <div class="dropdown-menu p-3" aria-labelledby="filterDropdown" style="min-width: 300px; max-height: 400px; overflow-y: auto;">
+                        <h6 class="dropdown-header">Select Tags</h6>
+                        <?php foreach ($wcagTags as $tag): ?>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="wcag_filter[]" 
+                                       value="<?= htmlspecialchars($tag['value']) ?>" 
+                                       id="tag_<?= htmlspecialchars($tag['value']) ?>"
+                                       <?= in_array($tag['value'], $wcagFilter) ? 'checked' : '' ?>>
+                                <label class="form-check-label small" for="tag_<?= htmlspecialchars($tag['value']) ?>">
+                                    <?= htmlspecialchars($tag['label']) ?>
+                                </label>
+                            </div>
+                        <?php endforeach; ?>
+                        <div class="dropdown-divider"></div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-sm btn-primary">Apply Filters</button>
+                            <a href="index.php" class="btn btn-sm btn-light">Reset</a>
                         </div>
-                    <?php endforeach; ?>
-                    <div class="dropdown-divider"></div>
-                    <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-sm btn-primary">Apply Filters</button>
-                        <a href="index.php" class="btn btn-sm btn-light">Reset</a>
                     </div>
                 </div>
             </div>
-        </div>
-        
-        <?php if(!empty($wcagFilter)): ?>
-            <div class="col-auto">
-                <?php foreach($wcagFilter as $f): ?>
-                    <span class="badge bg-secondary me-1"><?= htmlspecialchars($tagLabelMap[$f] ?? $f) ?> <a href="#" onclick="this.parentNode.remove(); document.forms[0].submit(); return false;" class="text-white text-decoration-none ms-1">&times;</a></span>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
+            
+            <?php if(!empty($wcagFilter)): ?>
+                <div class="col-auto">
+                    <?php foreach($wcagFilter as $f): ?>
+                        <span class="badge bg-secondary me-1"><?= htmlspecialchars($tagLabelMap[$f] ?? $f) ?> <a href="#" onclick="this.parentNode.remove(); document.forms[0].submit(); return false;" class="text-white text-decoration-none ms-1" aria-label="Remove filter <?= htmlspecialchars($tagLabelMap[$f] ?? $f) ?>">&times;</a></span>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </fieldset>
     </form>
 </div>
 
@@ -111,7 +114,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
         <thead class="table-light">
             <tr>
                 <th style="width: 30%">
-                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'message', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'message', $sort, $dir) ?>" class="text-decoration-none text-dark" aria-label="Sort by Issue Description">
                         Issue Description <?= getSortIcon('message', $sort, $dir) ?>
                     </a>
                     <span class="badge bg-secondary rounded-pill ms-1"><?= $uniqueIssuesCount ?></span>
@@ -122,24 +125,24 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
 
                 <?php if (!($hideEngine ?? false)): ?>
                 <th style="width: 10%">
-                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'source_engines', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'source_engines', $sort, $dir) ?>" class="text-decoration-none text-dark" aria-label="Sort by Engine">
                         Engine <?= getSortIcon('source_engines', $sort, $dir) ?>
                     </a>
                 </th>
                 <?php endif; ?>
                 <th class="text-center" style="width: 9%">
-                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'page_count', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'page_count', $sort, $dir) ?>" class="text-decoration-none text-dark" aria-label="Sort by Pages">
                         Pages <?= getSortIcon('page_count', $sort, $dir) ?>
                     </a>
                 </th>
                 <th class="text-center" style="width: 11%">
-                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'template_instances', $sort, $dir) ?>" class="text-decoration-none text-dark" title="Issues that appear in shared template components across multiple pages">
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'template_instances', $sort, $dir) ?>" class="text-decoration-none text-dark" title="Issues that appear in shared template components across multiple pages" aria-label="Sort by Template Instances">
                         Template <?= getSortIcon('template_instances', $sort, $dir) ?>
                     </a>
                     <span class="badge bg-primary rounded-pill ms-1" title="Total shared template instances"><?= number_format($totalTemplateInstances) ?></span>
                 </th>
                 <th class="text-center" style="width: 11%">
-                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'total_count', $sort, $dir) ?>" class="text-decoration-none text-dark">
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'total_count', $sort, $dir) ?>" class="text-decoration-none text-dark" aria-label="Sort by Total Instances">
                         Instances <?= getSortIcon('total_count', $sort, $dir) ?>
                     </a>
                     <span class="badge bg-secondary rounded-pill ms-1"><?= number_format($totalInstancesCount) ?></span>

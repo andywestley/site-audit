@@ -227,7 +227,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
             }
             if (!empty($suspendedSites)): ?>
                 <div class="alert alert-danger shadow-sm mb-4" role="alert">
-                    <h6 class="fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-2"></i> Automated Scanning Suspended</h6>
+                    <h2 class="h6 fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-2"></i> Automated Scanning Suspended</h2>
                     <ul class="mb-0 ps-3">
                         <?php foreach ($suspendedSites as $sSite): 
                             $reason = $sSite['suspension_reason'] ?? 'Unknown error';
@@ -254,7 +254,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
 
             <div class="card mb-4">
                 <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <h5 class="mb-0">Monitored Sites</h5>
+                    <h1 class="h5 mb-0">Monitored Sites</h1>
                     <div class="d-flex gap-2">
                         <form method="GET" class="d-flex gap-2 align-items-center m-0">
                             <select name="sort" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()" aria-label="Sort sites by">
@@ -301,7 +301,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                          <!-- Header: Name & Score -->
                                          <div class="col-md-3 border-md-end border-bottom border-md-bottom-0 pb-3 pb-md-0 text-center text-md-start">
                                              <div class="d-flex align-items-center justify-content-center justify-content-md-start mb-2">
-                                                 <h5 class="mb-0 fw-bold">
+                                                 <h2 class="h5 mb-0 fw-bold">
                                                      <a href="/site/<?= $site['id'] ?>/" class="text-dark text-decoration-none stretched-link">
                                                          <?= htmlspecialchars($site['name']) ?>
                                                      </a>

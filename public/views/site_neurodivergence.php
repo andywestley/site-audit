@@ -31,7 +31,7 @@ $siteTemplateBreakdown = $repo->getSiteTemplateBreakdown((int)$site_id, array_ke
 <!-- VIEW HEADER -->
 <div class="card-header bg-light">
     <div class="d-flex align-items-center">
-        <h6 class="mb-0 fw-bold">Neurodivergent Accessibility Engine</h6>
+        <h2 class="h5 mb-0 fw-bold">Neurodivergent Accessibility Engine</h2>
     </div>
 </div>
 

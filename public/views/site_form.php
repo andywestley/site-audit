@@ -81,187 +81,195 @@
                         
                         <!-- TAB: GENERAL -->
                         <div class="tab-pane fade show active" id="general">
-                            <h5 class="mb-3 text-secondary"><?= $isNew ? 'Add New Site' : 'Edit Site Settings' ?></h5>
-                            <div class="row g-3">
-                                <div class="col-md-8">
-                                    <label for="name" class="form-label">Site Name</label>
-                                    <input type="text" class="form-control" id="name" name="name" value="<?= htmlspecialchars($site['name']) ?>" required>
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label">Status</label>
-                                    <div class="form-check form-switch mt-2">
-                                        <input class="form-check-input" type="checkbox" id="enabled" name="enabled" <?= $site['enabled'] ? 'checked' : '' ?>>
-                                        <label class="form-check-label" for="enabled">Enable Scanning</label>
+                            <fieldset class="border-0 p-0 m-0">
+                                <legend class="visually-hidden">General Settings</legend>
+                                <h2 class="mb-3 h5 text-secondary"><?= $isNew ? 'Add New Site' : 'Edit Site Settings' ?></h2>
+                                <div class="row g-3">
+                                    <div class="col-md-8">
+                                        <label for="name" class="form-label">Site Name</label>
+                                        <input type="text" class="form-control" id="name" name="name" value="<?= htmlspecialchars($site['name']) ?>" autocomplete="off" required>
                                     </div>
-                                </div>
-                                <div class="col-12">
-                                    <label for="base_url" class="form-label">Base URL / Sitemap</label>
-                                    <input type="text" class="form-control <?= !$isNew ? 'bg-light' : '' ?>" id="base_url" name="base_url" value="<?= htmlspecialchars($site['base_url']) ?>" <?= !$isNew ? 'readonly' : '' ?> placeholder="https://example.com/sitemap.xml">
-                                    <?php if (!$isNew): ?>
-                                        <div class="form-text">To change the URL, verify a new site and delete this one.</div>
-                                    <?php else: ?>
-                                        <div class="form-text">Enter the homepage URL or full sitemap XML URL.</div>
-                                    <?php endif; ?>
-                                </div>
-                                
-                                <div class="col-12"><hr class="my-2"></div>
-                                
-                                <div class="col-md-4">
-                                    <label for="freqSelect" class="form-label">Scan Frequency</label>
-                                    <select name="frequency" id="freqSelect" class="form-select">
-                                        <option value="hourly" <?= ($site['frequency'] ?? '') === 'hourly' ? 'selected' : '' ?>>Hourly</option>
-                                        <option value="daily" <?= ($site['frequency'] ?? '') === 'daily' ? 'selected' : '' ?>>Nightly (Daily)</option>
-                                        <option value="weekly" <?= ($site['frequency'] ?? '') === 'weekly' ? 'selected' : '' ?>>Weekly</option>
-                                        <option value="cron" <?= ($site['frequency'] ?? '') === 'cron' ? 'selected' : '' ?>>Continuous (Every CRON)</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-4" id="daySelectGroup" style="display:none;">
-                                    <label for="scan_day" class="form-label">Day of Week</label>
-                                    <select name="scan_day" id="scan_day" class="form-select" aria-label="Day of Week">
-                                        <option value="1" <?= ($site['scan_day'] ?? 1) == 1 ? 'selected' : '' ?>>Monday</option>
-                                        <option value="2" <?= ($site['scan_day'] ?? 1) == 2 ? 'selected' : '' ?>>Tuesday</option>
-                                        <option value="3" <?= ($site['scan_day'] ?? 1) == 3 ? 'selected' : '' ?>>Wednesday</option>
-                                        <option value="4" <?= ($site['scan_day'] ?? 1) == 4 ? 'selected' : '' ?>>Thursday</option>
-                                        <option value="5" <?= ($site['scan_day'] ?? 1) == 5 ? 'selected' : '' ?>>Friday</option>
-                                        <option value="6" <?= ($site['scan_day'] ?? 1) == 6 ? 'selected' : '' ?>>Saturday</option>
-                                        <option value="0" <?= ($site['scan_day'] ?? 1) == 0 ? 'selected' : '' ?>>Sunday</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-4" id="timeSelectGroup">
-                                    <label for="scan_time" class="form-label">Preferred Scan Time</label>
-                                    <input type="time" id="scan_time" name="scan_time" class="form-control" value="<?= htmlspecialchars($site['scan_time'] ?? '00:00') ?>">
-                                </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Status</label>
+                                        <div class="form-check form-switch mt-2">
+                                            <input class="form-check-input" type="checkbox" id="enabled" name="enabled" <?= $site['enabled'] ? 'checked' : '' ?>>
+                                            <label class="form-check-label" for="enabled">Enable Scanning</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label for="base_url" class="form-label">Base URL / Sitemap</label>
+                                        <input type="text" class="form-control <?= !$isNew ? 'bg-light' : '' ?>" id="base_url" name="base_url" value="<?= htmlspecialchars($site['base_url']) ?>" <?= !$isNew ? 'readonly' : '' ?> placeholder="https://example.com/sitemap.xml">
+                                        <?php if (!$isNew): ?>
+                                            <div class="form-text">To change the URL, verify a new site and delete this one.</div>
+                                        <?php else: ?>
+                                            <div class="form-text">Enter the homepage URL or full sitemap XML URL.</div>
+                                        <?php endif; ?>
+                                    </div>
+                                    
+                                    <div class="col-12"><hr class="my-2"></div>
+                                    
+                                    <div class="col-md-4">
+                                        <label for="freqSelect" class="form-label">Scan Frequency</label>
+                                        <select name="frequency" id="freqSelect" class="form-select">
+                                            <option value="hourly" <?= ($site['frequency'] ?? '') === 'hourly' ? 'selected' : '' ?>>Hourly</option>
+                                            <option value="daily" <?= ($site['frequency'] ?? '') === 'daily' ? 'selected' : '' ?>>Nightly (Daily)</option>
+                                            <option value="weekly" <?= ($site['frequency'] ?? '') === 'weekly' ? 'selected' : '' ?>>Weekly</option>
+                                            <option value="cron" <?= ($site['frequency'] ?? '') === 'cron' ? 'selected' : '' ?>>Continuous (Every CRON)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4" id="daySelectGroup" style="display:none;">
+                                        <label for="scan_day" class="form-label">Day of Week</label>
+                                        <select name="scan_day" id="scan_day" class="form-select" aria-label="Day of Week">
+                                            <option value="1" <?= ($site['scan_day'] ?? 1) == 1 ? 'selected' : '' ?>>Monday</option>
+                                            <option value="2" <?= ($site['scan_day'] ?? 1) == 2 ? 'selected' : '' ?>>Tuesday</option>
+                                            <option value="3" <?= ($site['scan_day'] ?? 1) == 3 ? 'selected' : '' ?>>Wednesday</option>
+                                            <option value="4" <?= ($site['scan_day'] ?? 1) == 4 ? 'selected' : '' ?>>Thursday</option>
+                                            <option value="5" <?= ($site['scan_day'] ?? 1) == 5 ? 'selected' : '' ?>>Friday</option>
+                                            <option value="6" <?= ($site['scan_day'] ?? 1) == 6 ? 'selected' : '' ?>>Saturday</option>
+                                            <option value="0" <?= ($site['scan_day'] ?? 1) == 0 ? 'selected' : '' ?>>Sunday</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4" id="timeSelectGroup">
+                                        <label for="scan_time" class="form-label">Preferred Scan Time</label>
+                                        <input type="time" id="scan_time" name="scan_time" class="form-control" value="<?= htmlspecialchars($site['scan_time'] ?? '00:00') ?>">
+                                    </div>
 
-                                <div class="col-12 mt-2 text-end">
-                                    <a href="#" id="toggleVisualizer" class="small text-decoration-none text-muted border-bottom border-secondary"> Show Schedule Heatmap</a>
-                                </div>
+                                    <div class="col-12 mt-2 text-end">
+                                        <a href="#" id="toggleVisualizer" class="small text-decoration-none text-muted border-bottom border-secondary"> Show Schedule Heatmap</a>
+                                    </div>
 
-                                <div class="col-12 mt-2" id="scheduleVisualizer" style="display:none;">
-                                    <div class="border rounded p-2 bg-white">
-                                        <div class="d-flex justify-content-between align-items-center mb-2">
-                                            <label class="form-label small fw-bold text-muted mb-0">Weekly Schedule Heatmap (24h x 7d)</label>
-                                            <div class="small d-flex align-items-center flex-wrap">
-                                                <strong class="me-2 text-muted">Legend:</strong>
-                                                <span class="badge bg-light text-dark border me-1">0 Jobs</span>
-                                                <span class="badge bg-success-subtle text-dark border me-1">1-2 Jobs</span>
-                                                <span class="badge bg-warning text-dark border me-1">3-5 Jobs</span>
-                                                <span class="badge bg-danger text-white border me-1">6+ Jobs</span>
-                                                <span class="badge bg-transparent text-dark border border-primary border-2">Your Selection</span>
+                                    <div class="col-12 mt-2" id="scheduleVisualizer" style="display:none;">
+                                        <div class="border rounded p-2 bg-white">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <label class="form-label small fw-bold text-muted mb-0">Weekly Schedule Heatmap (24h x 7d)</label>
+                                                <div class="small d-flex align-items-center flex-wrap">
+                                                    <strong class="me-2 text-muted">Legend:</strong>
+                                                    <span class="badge bg-light text-dark border me-1">0 Jobs</span>
+                                                    <span class="badge bg-success-subtle text-dark border me-1">1-2 Jobs</span>
+                                                    <span class="badge bg-warning text-dark border me-1">3-5 Jobs</span>
+                                                    <span class="badge bg-danger text-white border me-1">6+ Jobs</span>
+                                                    <span class="badge bg-transparent text-dark border border-primary border-2">Your Selection</span>
+                                                </div>
                                             </div>
-                                        </div>
-                                        
-                                        <div id="scheduleGrid" style="display: grid; grid-template-columns: 50px repeat(7, 1fr); gap: 2px; font-size: 0.75rem;">
-                                            <div class="text-muted p-3" style="grid-column: 1 / -1;">Loading schedule...</div>
-                                        </div>
-                                        <div class="mt-3 d-flex justify-content-between align-items-center">
-                                            <small class="text-muted fst-italic" id="scheduleMeta">Select a day/time to see conflicts.</small>
-                                            <button type="submit" name="action" value="<?= $isNew ? 'create' : 'update' ?>" class="btn btn-success btn-sm px-3 shadow-sm">
-                                                <i class="bi bi-check-circle me-1"></i> Save Schedule Changes
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="col-12"><hr class="my-2"></div>
-
-                                <div class="col-12 mt-4">
-                                    <div class="card border-warning-subtle shadow-sm">
-                                        <div class="card-header bg-light py-2">
-                                            <h6 class="mb-0 small fw-bold text-muted text-uppercase"><i class="bi bi-bullseye me-2"></i>Audit Mandate & Compliance Target</h6>
-                                        </div>
-                                        <div class="card-body">
-                                            <p class="small text-muted mb-3">Select the WCAG version and level you are legally or contractually required to meet. Failing criteria within this target will penalize your <strong>primary compliance score</strong>. Issues outside this target are tracked as recommended enhancements.</p>
                                             
-                                            <div class="row g-3">
-                                                <div class="col-md-6">
-                                                    <label for="target_version" class="form-label fw-bold small">Target WCAG Version</label>
-                                                    <select name="target_version" id="target_version" class="form-select" aria-label="Target WCAG Version">
-                                                        <option value="2.2" selected>WCAG 2.2 (Current Standard)</option>
-                                                    </select>
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <label for="target_level" class="form-label fw-bold small">Target Compliance Level</label>
-                                                    <select name="target_level" id="target_level" class="form-select" aria-label="Target Compliance Level">
-                                                        <option value="A" <?= ($site['target_level'] ?? '') === 'A' ? 'selected' : '' ?>>WCAG A (Minimum)</option>
-                                                        <option value="AA" <?= ($site['target_level'] ?? 'AA') === 'AA' ? 'selected' : '' ?>>WCAG AA (Standard)</option>
-                                                        <option value="AAA" <?= ($site['target_level'] ?? '') === 'AAA' ? 'selected' : '' ?>>WCAG AAA (Optimal)</option>
-                                                    </select>
+                                            <div id="scheduleGrid" style="display: grid; grid-template-columns: 50px repeat(7, 1fr); gap: 2px; font-size: 0.75rem;">
+                                                <div class="text-muted p-3" style="grid-column: 1 / -1;">Loading schedule...</div>
+                                            </div>
+                                            <div class="mt-3 d-flex justify-content-between align-items-center">
+                                                <small class="text-muted fst-italic" id="scheduleMeta">Select a day/time to see conflicts.</small>
+                                                <button type="submit" name="action" value="<?= $isNew ? 'create' : 'update' ?>" class="btn btn-success btn-sm px-3 shadow-sm">
+                                                    <i class="bi bi-check-circle me-1"></i> Save Schedule Changes
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12"><hr class="my-2"></div>
+
+                                    <div class="col-12 mt-4">
+                                        <div class="card border-warning-subtle shadow-sm">
+                                            <div class="card-header bg-light py-2">
+                                                <h3 class="mb-0 small fw-bold text-muted text-uppercase"><i class="bi bi-bullseye me-2"></i>Audit Mandate & Compliance Target</h3>
+                                            </div>
+                                            <div class="card-body">
+                                                <p class="small text-muted mb-3">Select the WCAG version and level you are legally or contractually required to meet. Failing criteria within this target will penalize your <strong>primary compliance score</strong>. Issues outside this target are tracked as recommended enhancements.</p>
+                                                
+                                                <div class="row g-3">
+                                                    <div class="col-md-6">
+                                                        <label for="target_version" class="form-label fw-bold small">Target WCAG Version</label>
+                                                        <select name="target_version" id="target_version" class="form-select" aria-label="Target WCAG Version">
+                                                            <option value="2.2" selected>WCAG 2.2 (Current Standard)</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label for="target_level" class="form-label fw-bold small">Target Compliance Level</label>
+                                                        <select name="target_level" id="target_level" class="form-select" aria-label="Target Compliance Level">
+                                                            <option value="A" <?= ($site['target_level'] ?? '') === 'A' ? 'selected' : '' ?>>WCAG A (Minimum)</option>
+                                                            <option value="AA" <?= ($site['target_level'] ?? 'AA') === 'AA' ? 'selected' : '' ?>>WCAG AA (Standard)</option>
+                                                            <option value="AAA" <?= ($site['target_level'] ?? '') === 'AAA' ? 'selected' : '' ?>>WCAG AAA (Optimal)</option>
+                                                        </select>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
+                            </fieldset>
                         </div>
 
                         <!-- TAB: DISCOVERY -->
                         <div class="tab-pane fade" id="discovery">
-                            <h5 class="mb-3 text-secondary">Discovery & Crawling</h5>
-                            
-                            <div class="row g-3 mb-4">
-                                <div class="col-md-4">
-                                    <label class="form-label">Discovery Method</label>
-                                    <select name="discovery_mode" class="form-select" id="discoveryModeSelect">
-                                        <option value="sitemap" <?= ($site['discovery_mode'] ?? 'sitemap') === 'sitemap' ? 'selected' : '' ?>>Sitemap XML</option>
-                                        <option value="crawl" <?= ($site['discovery_mode'] ?? 'sitemap') === 'crawl' ? 'selected' : '' ?>>Web Crawler</option>
-                                    </select>
-                                </div>
-                                 <div class="col-md-4 crawl-settings" style="display:none;">
-                                    <label class="form-label">Max Pages</label>
-                                    <input type="number" class="form-control" name="max_pages" value="<?= $site['max_pages'] ?? 100 ?>">
-                                </div>
-                                <div class="col-md-4 crawl-settings" style="display:none;">
-                                    <label class="form-label">Throttle (ms)</label>
-                                    <input type="number" class="form-control" name="crawl_throttle" value="<?= $site['crawl_throttle'] ?? 2000 ?>">
-                                </div>
-                            </div>
-                            <div class="row g-3 mb-4">
-                                <div class="col-12">
-                                    <label for="crawler_headers" class="form-label fw-bold">Custom HTTP Headers (JSON)</label>
-                                    <textarea class="form-control font-monospace" name="crawler_headers" id="crawler_headers" rows="4" placeholder='{"Header-Name": "Header-Value"}'><?= htmlspecialchars($site['crawler_headers'] ?? '') ?></textarea>
-                                    <div class="form-text">Specify JSON headers to be sent by the crawler and scanner (e.g. for Shopify Web Bot Auth: <code>{"Signature-Input": "...", "Signature": "...", "Signature-Agent": "\"https://shopify.com\""}</code>). Invalid JSON is ignored.</div>
-                                </div>
-                            </div>
-                            <div class="row g-3 mb-4 crawl-settings" style="display:none;">
-                                <div class="col-12">
-                                    <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" id="run_crawl_on_import" name="run_crawl_on_import" <?= ($site['run_crawl_on_import'] ?? 0) ? 'checked' : '' ?>>
-                                        <label class="form-check-label" for="run_crawl_on_import"><strong>Auto-Run Discovery on Import</strong></label>
-                                        <div class="form-text">If enabled, the crawler will run automatically during scheduled imports/scans. If disabled, new pages will only be found via Manual Crawl.</div>
+                            <fieldset class="border-0 p-0 m-0">
+                                <legend class="visually-hidden">Discovery and Crawling Settings</legend>
+                                <h2 class="mb-3 h5 text-secondary">Discovery & Crawling</h2>
+                                
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-4">
+                                        <label class="form-label">Discovery Method</label>
+                                        <select name="discovery_mode" class="form-select" id="discoveryModeSelect">
+                                            <option value="sitemap" <?= ($site['discovery_mode'] ?? 'sitemap') === 'sitemap' ? 'selected' : '' ?>>Sitemap XML</option>
+                                            <option value="crawl" <?= ($site['discovery_mode'] ?? 'sitemap') === 'crawl' ? 'selected' : '' ?>>Web Crawler</option>
+                                        </select>
+                                    </div>
+                                     <div class="col-md-4 crawl-settings" style="display:none;">
+                                        <label class="form-label">Max Pages</label>
+                                        <input type="number" class="form-control" name="max_pages" value="<?= $site['max_pages'] ?? 100 ?>">
+                                    </div>
+                                    <div class="col-md-4 crawl-settings" style="display:none;">
+                                        <label class="form-label">Throttle (ms)</label>
+                                        <input type="number" class="form-control" name="crawl_throttle" value="<?= $site['crawl_throttle'] ?? 2000 ?>">
                                     </div>
                                 </div>
-                            </div>
-                            
-                            <?php if (!$isNew): ?>
-                            <div class="card bg-light border-0">
-                                <div class="card-body">
-                                    <div id="crawlActionInfo" style="display:none;">
-                                        <h6 class="fw-bold"><i class="bi bi-robot"></i> Manual Crawl</h6>
-                                        <p class="small text-muted mb-2">Manually trigger the crawler to discover pages immediately.</p>
-                                        <button type="submit" name="action" value="rescan_sitemap" class="btn btn-primary btn-sm" onclick="return confirm('Start a manual crawl? This may take some time.');">
-                                            Run Crawler Now
-                                        </button>
-                                    </div>
-                                    
-                                    <div id="sitemapActionInfo">
-                                        <h6 class="fw-bold"><i class="bi bi-diagram-3"></i> Sync Sitemap</h6>
-                                        <p class="small text-muted mb-2">Sync the database with the current sitemap.xml. Adds new pages and removes missing ones.</p>
-                                        <button type="submit" name="action" value="rescan_sitemap" class="btn btn-primary btn-sm" onclick="return confirm('Sync with sitemap?');">
-                                            Import & Sync Pages
-                                        </button>
+                                <div class="row g-3 mb-4">
+                                    <div class="col-12">
+                                        <label for="crawler_headers" class="form-label fw-bold">Custom HTTP Headers (JSON)</label>
+                                        <textarea class="form-control font-monospace" name="crawler_headers" id="crawler_headers" rows="4" placeholder='{"Header-Name": "Header-Value"}'><?= htmlspecialchars($site['crawler_headers'] ?? '') ?></textarea>
+                                        <div class="form-text">Specify JSON headers to be sent by the crawler and scanner (e.g. for Shopify Web Bot Auth: <code>{"Signature-Input": "...", "Signature": "...", "Signature-Agent": "\"https://shopify.com\""}</code>). Invalid JSON is ignored.</div>
                                     </div>
                                 </div>
-                            </div>
-                            <?php endif; ?>
+                                <div class="row g-3 mb-4 crawl-settings" style="display:none;">
+                                    <div class="col-12">
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" id="run_crawl_on_import" name="run_crawl_on_import" <?= ($site['run_crawl_on_import'] ?? 0) ? 'checked' : '' ?>>
+                                            <label class="form-check-label" for="run_crawl_on_import"><strong>Auto-Run Discovery on Import</strong></label>
+                                            <div class="form-text">If enabled, the crawler will run automatically during scheduled imports/scans. If disabled, new pages will only be found via Manual Crawl.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <?php if (!$isNew): ?>
+                                <div class="card bg-light border-0">
+                                    <div class="card-body">
+                                        <div id="crawlActionInfo" style="display:none;">
+                                            <h3 class="h6 fw-bold"><i class="bi bi-robot"></i> Manual Crawl</h3>
+                                            <p class="small text-muted mb-2">Manually trigger the crawler to discover pages immediately.</p>
+                                            <button type="submit" name="action" value="rescan_sitemap" class="btn btn-primary btn-sm" onclick="return confirm('Start a manual crawl? This may take some time.');">
+                                                Run Crawler Now
+                                            </button>
+                                        </div>
+                                        
+                                        <div id="sitemapActionInfo">
+                                            <h3 class="h6 fw-bold"><i class="bi bi-diagram-3"></i> Sync Sitemap</h3>
+                                            <p class="small text-muted mb-2">Sync the database with the current sitemap.xml. Adds new pages and removes missing ones.</p>
+                                            <button type="submit" name="action" value="rescan_sitemap" class="btn btn-primary btn-sm" onclick="return confirm('Sync with sitemap?');">
+                                                Import & Sync Pages
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <?php endif; ?>
+                            </fieldset>
                         </div>
 
                         <!-- TAB: SCANNER -->
                         <div class="tab-pane fade" id="scanner">
-                            <h5 class="mb-3 text-secondary">Scanning Engine Configuration</h5>
+                            <fieldset class="border-0 p-0 m-0">
+                                <legend class="visually-hidden">Scanning Engine Configuration</legend>
+                                <h2 class="mb-3 h5 text-secondary">Scanning Engine Configuration</h2>
                             
                             <div class="card bg-light border-0 mb-4">
                                 <div class="card-body py-3">
-                                    <h6 class="fw-bold mb-3">Enabled Engines</h6>
+                                    <h3 class="h6 fw-bold mb-3">Enabled Engines</h3>
                                     <div class="row g-3">
                                         <div class="col-md-4">
                                             <div class="form-check form-switch">
@@ -577,7 +585,7 @@
                                     <div id="accordion-values" class="accordion-collapse collapse" data-bs-parent="#scannerAccordion">
                                         <div class="accordion-body">
                                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                                <h6 class="mb-0 fw-bold">Brand Values Dictionary</h6>
+                                                <h3 class="h6 mb-0 fw-bold">Brand Values Dictionary</h3>
                                                 <div class="d-flex gap-2">
                                                     <input type="file" id="importValuesFile" accept=".json" style="display:none;" onchange="window.importDictionary(this.files[0])">
                                                     <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('importValuesFile').click()">
@@ -634,19 +642,20 @@
                                     </div>
                                 </div>
                             </div>
+                            </fieldset>
                         </div>
 
                         <!-- TAB: STORAGE -->
                         <?php if (!$isNew): ?>
                         <div class="tab-pane fade" id="site-storage">
-                            <h5 class="mb-3 text-secondary">Screenshot Storage</h5>
+                            <h2 class="mb-3 h5 text-secondary">Screenshot Storage</h2>
                             <p class="text-muted small">Visual assets captured during scans for this site.</p>
                             
                             <div class="row g-3 mb-4">
                                 <div class="col-md-6">
                                     <div class="card bg-light border-0 shadow-sm">
                                         <div class="card-body">
-                                            <h6 class="text-muted small text-uppercase fw-bold"><i class="bi bi-map me-2"></i>User Journeys</h6>
+                                            <h3 class="text-muted small text-uppercase fw-bold"><i class="bi bi-map me-2"></i>User Journeys</h3>
                                             <div class="d-flex justify-content-between align-items-end">
                                                 <div class="h3 mb-0" id="siteJourneySize">-</div>
                                                 <div class="text-muted small" id="siteJourneyCount">- files</div>
@@ -657,7 +666,7 @@
                                 <div class="col-md-6">
                                     <div class="card bg-light border-0 shadow-sm">
                                         <div class="card-body">
-                                            <h6 class="text-muted small text-uppercase fw-bold"><i class="bi bi-file-earmark-image me-2"></i>Static & Heuristic Pages</h6>
+                                            <h3 class="text-muted small text-uppercase fw-bold"><i class="bi bi-file-earmark-image me-2"></i>Static & Heuristic Pages</h3>
                                             <div class="d-flex justify-content-between align-items-end">
                                                 <div class="h3 mb-0" id="sitePageSize">-</div>
                                                 <div class="text-muted small" id="sitePageCount">- files</div>
@@ -669,7 +678,7 @@
                                     <div class="card border-primary-subtle bg-primary-subtle bg-opacity-10 shadow-sm">
                                         <div class="card-body d-flex justify-content-between align-items-center">
                                             <div>
-                                                <h6 class="text-primary-emphasis small text-uppercase fw-bold mb-1">Total Site Usage</h6>
+                                                <h3 class="text-primary-emphasis small text-uppercase fw-bold mb-1">Total Site Usage</h3>
                                                 <div class="h2 mb-0 text-primary" id="siteTotalSize">-</div>
                                             </div>
                                             <button type="button" class="btn btn-outline-danger" onclick="purgeSiteScreenshots()">
@@ -693,12 +702,12 @@
                         <!-- TAB: DANGER ZONE -->
                         <?php if (!$isNew): ?>
                         <div class="tab-pane fade" id="danger">
-                            <h5 class="mb-3 text-danger">Actions & Danger Zone</h5>
+                            <h2 class="mb-3 h5 text-danger">Actions & Danger Zone</h2>
                             
                             <?php if (isset($site['rate_limited']) && $site['rate_limited'] == 1): ?>
                             <div class="card border-danger mb-4">
                                 <div class="card-body">
-                                    <h6 class="fw-bold text-danger"><i class="bi bi-play-circle-fill"></i> Reactivate Scanning</h6>
+                                    <h3 class="h6 fw-bold text-danger"><i class="bi bi-play-circle-fill"></i> Reactivate Scanning</h3>
                                     <p class="text-muted small">This site's automated scanning is currently suspended because the target host returned an error (<?= htmlspecialchars($site['suspension_reason'] ?? '429') ?>).</p>
                                     <button type="submit" form="reactivateFormDanger" class="btn btn-outline-danger btn-sm">Reactivate Site Scanning</button>
                                 </div>
@@ -707,7 +716,7 @@
                             
                             <div class="card border-warning mb-4">
                                 <div class="card-body">
-                                    <h6 class="fw-bold text-warning-emphasis"><i class="bi bi-tools"></i> Maintenance</h6>
+                                    <h3 class="h6 fw-bold text-warning-emphasis"><i class="bi bi-tools"></i> Maintenance</h3>
                                     <p class="text-muted small">Remove duplicate pages and fix inconsistencies.</p>
                                     <a href="/cleanup_duplicates.php?site_id=<?= $id ?>" class="btn btn-outline-warning text-dark btn-sm" onclick="return confirm('Run cleanup?');">
                                         Fix Duplicates
@@ -717,7 +726,7 @@
 
                             <div class="card border-danger">
                                 <div class="card-body">
-                                    <h6 class="fw-bold text-danger"><i class="bi bi-trash"></i> Delete Site</h6>
+                                    <h3 class="h6 fw-bold text-danger"><i class="bi bi-trash"></i> Delete Site</h3>
                                     <p class="text-muted small">Permanently delete this site, all pages, and scan history.</p>
                                     <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal">
                                         Delete Site...

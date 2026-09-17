@@ -29,7 +29,7 @@ if (!empty($page) && !empty($issues)) {
 <div class="card shadow-sm border-0 mb-4 overflow-hidden">
     <div class="card-header bg-white py-3">
         <div class="d-flex align-items-center justify-content-between">
-            <h5 class="mb-0 fw-bold">Issue occurrence context</h5>
+            <h2 class="mb-0 h5 fw-bold">Issue occurrence context</h2>
             <span class="badge bg-light text-dark border fw-normal"><?= htmlspecialchars($badgeLabel) ?></span>
         </div>
     </div>

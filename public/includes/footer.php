@@ -14,7 +14,8 @@
         <div class="container text-center text-muted">
             <small>
                 Site Audit &copy; <?= date('Y') ?> &bull; 
-                <a href="#" data-bs-toggle="modal" data-bs-target="#categoriesModal" class="text-decoration-none text-muted hover-primary">Categories Glossary</a>
+                <a href="#" data-bs-toggle="modal" data-bs-target="#categoriesModal" class="text-decoration-none text-muted hover-primary">Categories Glossary</a> &bull;
+                <a href="https://github.com/andywestley/site-audit#readme" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-muted hover-primary">Help &amp; Support</a>
             </small>
         </div>
     </footer>

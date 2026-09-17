@@ -1,6 +1,6 @@
 # Site Audit Self-Accessibility Report
 
-**Date:** 2026-09-17T11:07:42.973Z
+**Date:** 2026-09-17T11:19:01.574Z
 **Target Host:** http://localhost:8000
 **Standard Target:** **WCAG 2.2 Level AA** (Priority Highlighted)
 
@@ -16,11 +16,14 @@
 | **#6** | 17/09/2026, 12:05:41 | **25** | 77 | 1177 | **1279** | 🟢 **-30** (-54.5%) |
 | **#7** | 17/09/2026, 12:06:59 | **1** | 77 | 1178 | **1256** | 🟢 **-24** (-96.0%) |
 | **#8** | 17/09/2026, 12:07:42 | **0** | 77 | 1179 | **1256** | 🟢 **-1** (-100.0%) |
+| **#9** | 17/09/2026, 12:13:06 | **0** | 34 | 1156 | **1190** | ⚪ **0** (Unchanged) |
+| **#10** | 17/09/2026, 12:18:02 | **0** | 19 | 1165 | **1184** | ⚪ **0** (Unchanged) |
+| **#11** | 17/09/2026, 12:19:01 | **0** | 17 | 1165 | **1182** | ⚪ **0** (Unchanged) |
 
-### 🎉 Remediation Log (Scan #8)
+### 🎉 Remediation Log (Scan #11)
 
 #### Violations Fixed in This Scan
-- ✅ **`color-contrast`** (WCAG 2.0 § 1.4.3 Contrast (Minimum)) — 🎉 **Fully Resolved to 0** (was 1)
+- ✅ **`COGA_G2_MULTIPLE_H1`** (COGA Cognitive Accessibility Guideline) — 🎉 **Fully Resolved to 0** (was 2)
 
 #### 🌟 100% WCAG 2.2 AA Compliant Views (0 AA Violations)
 - 🏆 **Authentication (Login)**
@@ -36,11 +39,15 @@
 - 🏆 **Occurrence Detail Drilldown**
 
 #### 🏆 All-Time Eliminated Rules (Since Baseline)
+- 🌟 **`COGA_G7_NO_SUPPORT`** (COGA / WCAG 2.2 § 3.2.6 Consistent Help) — **0** remaining (baseline had 7)
 - 🌟 **`focus-invisible`** (WCAG 2.1 § 2.4.7 Focus Visible) — **0** remaining (baseline had 1)
 - 🌟 **`focus-order-visual`** (heuristic) — **0** remaining (baseline had 10)
 - 🌟 **`color-contrast`** (WCAG 2.0 § 1.4.3 Contrast (Minimum)) — **0** remaining (baseline had 88)
+- 🌟 **`COGA_G6_MISSING_AUTOCOMPLETE`** (COGA / WCAG 2.1 § 1.3.5 Identify Input Purpose) — **0** remaining (baseline had 2)
+- 🌟 **`COGA_HEURISTIC_COMPLEX_FORM`** (COGA Cognitive Accessibility Guideline) — **0** remaining (baseline had 5)
 - 🌟 **`color-contrast-image-overlay`** (WCAG 2.0 § 1.4.3 Contrast (Minimum)) — **0** remaining (baseline had 10)
 - 🌟 **`aria-prohibited-attr`** (WCAG 2.0 § 4.1.2 Name, Role, Value) — **0** remaining (baseline had 2)
+- 🌟 **`COGA_HEURISTIC_AMBIGUOUS_LINK`** (COGA Cognitive Accessibility Guideline) — **0** remaining (baseline had 24)
 - 🌟 **`button-name`** (WCAG 2.0 § 4.1.2 Name, Role, Value) — **0** remaining (baseline had 20)
 
 ---
@@ -50,26 +57,26 @@
 | Priority Category | Standards Covered | Total Occurrences | Status |
 | :--- | :--- | :---: | :--- |
 | **🎯 Priority 1: WCAG 2.2 Level A & AA** | WCAG 2.0 / 2.1 / 2.2 (Level A & AA) | **0** | **Action Required for AA Compliance** |
-| **🧠 Priority 2: COGA & Neurodivergence** | Cognitive Accessibility, Readability, Predictability | **77** | Usability & Neuro-Inclusion |
-| **💡 Priority 3: Best Practice & Level AAA** | Enhanced Contrast (1.4.6), Landmark Structure | **1179** | Advisory / Best Practice |
-| **Total Issues Across All Standards** | All Engines | **1256** | |
+| **🧠 Priority 2: COGA & Neurodivergence** | Cognitive Accessibility, Readability, Predictability | **17** | Usability & Neuro-Inclusion |
+| **💡 Priority 3: Best Practice & Level AAA** | Enhanced Contrast (1.4.6), Landmark Structure | **1165** | Advisory / Best Practice |
+| **Total Issues Across All Standards** | All Engines | **1182** | |
 
 ### Per-Page Summary Matrix
 
 | Page | 🎯 WCAG 2.2 AA (Priority 1) | 🧠 COGA / Neuro (Priority 2) | 💡 Best Practice / AAA (Priority 3) | Total Issues |
 | :--- | :---: | :---: | :---: | :---: |
-| **Authentication (Login)** (`/login.php`) | **0** | 2 | 3 | **5** |
-| **Global Dashboard** (`/index.php`) | **0** | 1 | 96 | **97** |
-| **Add Site Form** (`/add_site.php`) | **0** | 4 | 13 | **17** |
-| **Admin & System Logs** (`/admin_logs.php`) | **0** | 1 | 12 | **13** |
+| **Authentication (Login)** (`/login.php`) | **0** | 0 | 3 | **3** |
+| **Global Dashboard** (`/index.php`) | **0** | 1 | 97 | **98** |
+| **Add Site Form** (`/add_site.php`) | **0** | 1 | 15 | **16** |
+| **Admin & System Logs** (`/admin_logs.php`) | **0** | 1 | 13 | **14** |
 | **Journeys Management** (`/journeys.php`) | **0** | 1 | 12 | **13** |
 | **Site Overview Dashboard** (`/site/1/`) | **0** | 2 | 70 | **72** |
-| **Site Settings Form** (`/site/settings.php`) | **0** | 6 | 24 | **30** |
-| **Engine: Neurodivergence & COGA** (`/site/1/neurodivergence/`) | **0** | 2 | 50 | **52** |
-| **Engine: Static & WCAG AA** (`/site/1/static/`) | **0** | 6 | 149 | **155** |
-| **Issue Details Drilldown** (`/site/1/issues/`) | **0** | 6 | 486 | **492** |
-| **Occurrence Detail Drilldown** (`/site/static/occurrence.php`) | **0** | 46 | 264 | **310** |
-| **Total** | **0** | **77** | **1179** | **1256** |
+| **Site Settings Form** (`/site/settings.php`) | **0** | 2 | 24 | **26** |
+| **Engine: Neurodivergence & COGA** (`/site/1/neurodivergence/`) | **0** | 3 | 51 | **54** |
+| **Engine: Static & WCAG AA** (`/site/1/static/`) | **0** | 2 | 150 | **152** |
+| **Issue Details Drilldown** (`/site/1/issues/`) | **0** | 2 | 487 | **489** |
+| **Occurrence Detail Drilldown** (`/site/static/occurrence.php`) | **0** | 2 | 243 | **245** |
+| **Total** | **0** | **17** | **1165** | **1182** |
 
 ---
 
@@ -80,42 +87,8 @@
 
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| 💡 COGA / Neurodivergence | **COGA § 4.3 Ensure Clear Navigation & Landmarks** | `COGA_G2_NO_NAV` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 COGA / Neurodivergence | **COGA / WCAG 2.2 § 3.2.6 Consistent Help** | `COGA_G7_NO_SUPPORT` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 2 |
 | 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA § 4.3 Ensure Clear Navigation & Landmarks</b> — <code>COGA_G2_NO_NAV</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA § 4.3 Ensure Clear Navigation & Landmarks (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** No <nav> landmark found on the page.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   <body></body>
-   ```
-
-</details>
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA / WCAG 2.2 § 3.2.6 Consistent Help</b> — <code>COGA_G7_NO_SUPPORT</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA / WCAG 2.2 § 3.2.6 Consistent Help (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Page contains forms but lacks visible support/help links.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   <body></body>
-   ```
-
-</details>
 
 <details>
 <summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (2 instances - critical)</summary>
@@ -158,30 +131,29 @@
 
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| 💡 COGA / Neurodivergence | **COGA / WCAG 2.2 § 3.2.6 Consistent Help** | `COGA_G7_NO_SUPPORT` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 78 |
-| 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `page-has-heading-one` | **critical** | Static/Axe | 1 |
+| 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_G2_HEADING_SKIP` | **critical** | COGA/Neurodivergence | 1 |
+| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 80 |
 | 💡 Advisory | **heuristic** | `color-dependency` | **moderate** | Heuristics | 16 |
 | 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
-<summary><b>[COGA / Neurodivergence] COGA / WCAG 2.2 § 3.2.6 Consistent Help</b> — <code>COGA_G7_NO_SUPPORT</code> (1 instances - critical)</summary>
+<summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_G2_HEADING_SKIP</code> (1 instances - critical)</summary>
 
-* **WCAG Criterion / Reference:** COGA / WCAG 2.2 § 3.2.6 Consistent Help (Advisory (COGA))
+* **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
 * **Impact Severity:** `critical`
 * **Engine:** COGA/Neurodivergence
-* **Rule Message:** Page contains forms but lacks visible support/help links.
+* **Rule Message:** Skipped heading level. H2 followed directly by H5.
 
 **Sample Selectors & Context:**
-1. `body`
+1. `#categoriesModalLabel`
    ```html
-   <body class="bg-light"></body>
+   <h5 class="modal-title" id="categoriesModalLabel"></h5>
    ```
 
 </details>
 
 <details>
-<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (78 instances - critical)</summary>
+<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (80 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** WCAG 2.0 § 1.4.6 Contrast (Enhanced) (AAA)
 * **Impact Severity:** `critical`
@@ -189,45 +161,28 @@
 * **Rule Message:** Elements must meet enhanced color contrast ratio thresholds (https://dequeuniversity.com/rules/axe/4.11/color-contrast-enhanced?application=axeAPI)
 
 **Sample Selectors & Context:**
-1. `.nav-link`
+1. `.nav-link[target="_blank"][rel="noopener noreferrer"]`
+   ```html
+   <a class="nav-link" href="https://github.com/andywestley/site-audit#readme" target="_blank" rel="noopener noreferrer">
+                            <i class="bi bi-question-circle me-1" aria-hidden="tr
+   ```
+2. `.dropdown-toggle`
    ```html
    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Admin</a>
    ```
-2. `.breadcrumb-item`
+3. `.breadcrumb-item`
    ```html
    <li class="breadcrumb-item active" aria-current="page">Home</li>
    ```
-3. `.btn-primary`
+4. `.btn-primary`
    ```html
    <a href="/add_site.php" class="btn btn-primary btn-sm text-nowrap">Add New Site</a>
    ```
-4. `.border-0.card.shadow-sm:nth-child(1) > .p-4.card-body > .g-4.row.align-items-center > .col-md-3.border-md-end.border-bottom > .mb-3 > .gap-3.justify-content-center.justify-content-md-start > div:nth-child(2) > .text-muted.small`
+5. `.border-0.card.shadow-sm:nth-child(1) > .p-4.card-body > .g-4.row.align-items-center > .col-md-3.border-md-end.border-bottom > .mb-3 > .gap-3.justify-content-center.justify-content-md-start > div:nth-child(2) > .text-muted.small`
    ```html
    <div class="text-muted small">Site Audit unified model</div>
    ```
-5. `.border-0.card.shadow-sm:nth-child(1) > .p-4.card-body > .g-4.row.align-items-center > .col-md-3.border-md-end.border-bottom > .mt-1.text-muted.small`
-   ```html
-   <div class="text-muted small mt-1">
-                                                 <strong>57</strong> Pages Scanned<br>
-                                                 Updated: Mar 15, 15:15      
-   ```
-*...and 73 more instance(s).*
-
-</details>
-
-<details>
-<summary><b>[Best Practice] W3C Best Practice (Usability & Semantics)</b> — <code>page-has-heading-one</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** W3C Best Practice (Usability & Semantics) (Advisory)
-* **Impact Severity:** `critical`
-* **Engine:** Static/Axe
-* **Rule Message:** Page should contain a level-one heading (https://dequeuniversity.com/rules/axe/4.11/page-has-heading-one?application=axeAPI)
-
-**Sample Selectors & Context:**
-1. `html`
-   ```html
-   <html lang="en">
-   ```
+*...and 75 more instance(s).*
 
 </details>
 
@@ -286,10 +241,7 @@
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_G2_HEADING_SKIP` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 COGA / Neurodivergence | **COGA / WCAG 2.1 § 1.3.5 Identify Input Purpose** | `COGA_G6_MISSING_AUTOCOMPLETE` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 COGA / Neurodivergence | **COGA / WCAG 2.2 § 3.2.6 Consistent Help** | `COGA_G7_NO_SUPPORT` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_COMPLEX_FORM` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 11 |
+| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 13 |
 | 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `page-has-heading-one` | **critical** | Static/Axe | 1 |
 | 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
@@ -299,66 +251,18 @@
 * **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
 * **Impact Severity:** `critical`
 * **Engine:** COGA/Neurodivergence
-* **Rule Message:** Skipped heading level. H2 followed directly by H6.
+* **Rule Message:** Skipped heading level. H3 followed directly by H5.
 
 **Sample Selectors & Context:**
-1. `div#accordion-values > div.accordion-body > div.d-flex.justify-content-between > h6.mb-0.fw-bold`
+1. `div#addValueModal > div.modal-dialog.modal-dialog-centered > div.modal-content.border-0 > div.modal-header.bg-primary > h5.modal-title.fw-bold`
    ```html
-   <h6 class="mb-0 fw-bold"></h6>
+   <h5 class="modal-title fw-bold"></h5>
    ```
 
 </details>
 
 <details>
-<summary><b>[COGA / Neurodivergence] COGA / WCAG 2.1 § 1.3.5 Identify Input Purpose</b> — <code>COGA_G6_MISSING_AUTOCOMPLETE</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA / WCAG 2.1 § 1.3.5 Identify Input Purpose (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Personal data field is missing the autocomplete attribute.
-
-**Sample Selectors & Context:**
-1. `#name`
-   ```html
-   <input type="text" class="form-control" id="name" name="name" value="" required="">
-   ```
-
-</details>
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA / WCAG 2.2 § 3.2.6 Consistent Help</b> — <code>COGA_G7_NO_SUPPORT</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA / WCAG 2.2 § 3.2.6 Consistent Help (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Page contains forms but lacks visible support/help links.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   <body class="bg-light"></body>
-   ```
-
-</details>
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_HEURISTIC_COMPLEX_FORM</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Form has more than 7 inputs (52) without fieldset grouping, increasing cognitive load.
-
-**Sample Selectors & Context:**
-1. `#siteForm`
-   ```html
-   <form method="post" action="/add_site.php" id="siteForm"></form>
-   ```
-
-</details>
-
-<details>
-<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (11 instances - critical)</summary>
+<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (13 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** WCAG 2.0 § 1.4.6 Contrast (Enhanced) (AAA)
 * **Impact Severity:** `critical`
@@ -366,29 +270,30 @@
 * **Rule Message:** Elements must meet enhanced color contrast ratio thresholds (https://dequeuniversity.com/rules/axe/4.11/color-contrast-enhanced?application=axeAPI)
 
 **Sample Selectors & Context:**
-1. `.dropdown-toggle`
+1. `.nav-link[target="_blank"][rel="noopener noreferrer"]`
+   ```html
+   <a class="nav-link" href="https://github.com/andywestley/site-audit#readme" target="_blank" rel="noopener noreferrer">
+                            <i class="bi bi-question-circle me-1" aria-hidden="tr
+   ```
+2. `.dropdown-toggle`
    ```html
    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Admin</a>
    ```
-2. `.text-decoration-none[href="/"]`
+3. `.text-decoration-none[href="/"]`
    ```html
    <a href="/" class="text-decoration-none">
                                                                             <i class="bi bi-house-door-fill me-1"></i>
                                        
    ```
-3. `li[aria-current="page"]`
+4. `li[aria-current="page"]`
    ```html
    <li class="breadcrumb-item active" aria-current="page">Add New Site</li>
    ```
-4. `.col-12:nth-child(3) > .form-text`
+5. `.col-12:nth-child(3) > .form-text`
    ```html
    <div class="form-text">Enter the homepage URL or full sitemap XML URL.</div>
    ```
-5. `#toggleVisualizer`
-   ```html
-   <a href="#" id="toggleVisualizer" class="small text-decoration-none text-muted border-bottom border-secondary"> Show Schedule Heatmap</a>
-   ```
-*...and 6 more instance(s).*
+*...and 8 more instance(s).*
 
 </details>
 
@@ -430,8 +335,7 @@
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_G2_HEADING_SKIP` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 10 |
-| 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `page-has-heading-one` | **critical** | Static/Axe | 1 |
+| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 12 |
 | 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
@@ -440,7 +344,7 @@
 * **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
 * **Impact Severity:** `critical`
 * **Engine:** COGA/Neurodivergence
-* **Rule Message:** Skipped heading level. H2 followed directly by H5.
+* **Rule Message:** Skipped heading level. H1 followed directly by H5.
 
 **Sample Selectors & Context:**
 1. `#categoriesModalLabel`
@@ -451,7 +355,7 @@
 </details>
 
 <details>
-<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (10 instances - critical)</summary>
+<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (12 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** WCAG 2.0 § 1.4.6 Contrast (Enhanced) (AAA)
 * **Impact Severity:** `critical`
@@ -459,46 +363,31 @@
 * **Rule Message:** Elements must meet enhanced color contrast ratio thresholds (https://dequeuniversity.com/rules/axe/4.11/color-contrast-enhanced?application=axeAPI)
 
 **Sample Selectors & Context:**
-1. `.nav-link`
+1. `.nav-link[target="_blank"][rel="noopener noreferrer"]`
+   ```html
+   <a class="nav-link" href="https://github.com/andywestley/site-audit#readme" target="_blank" rel="noopener noreferrer">
+                            <i class="bi bi-question-circle me-1" aria-hidden="tr
+   ```
+2. `.dropdown-toggle`
    ```html
    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Admin</a>
    ```
-2. `.text-decoration-none[href="/"]`
+3. `.text-decoration-none[href="/"]`
    ```html
    <a href="/" class="text-decoration-none">
                                                                             <i class="bi bi-house-door-fill me-1"></i>
                                        
    ```
-3. `.text-decoration-none[href="/admin/index.php"]`
+4. `.text-decoration-none[href="/admin/index.php"]`
    ```html
    <a href="/admin/index.php" class="text-decoration-none">
                                                                         Admin Settings                                </a>
    ```
-4. `.active`
+5. `.active`
    ```html
    <li class="breadcrumb-item active" aria-current="page">Server Logs</li>
    ```
-5. `.btn-primary`
-   ```html
-   <a href="?log=worker" class="btn btn-primary">Scanner Log</a>
-   ```
-*...and 5 more instance(s).*
-
-</details>
-
-<details>
-<summary><b>[Best Practice] W3C Best Practice (Usability & Semantics)</b> — <code>page-has-heading-one</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** W3C Best Practice (Usability & Semantics) (Advisory)
-* **Impact Severity:** `critical`
-* **Engine:** Static/Axe
-* **Rule Message:** Page should contain a level-one heading (https://dequeuniversity.com/rules/axe/4.11/page-has-heading-one?application=axeAPI)
-
-**Sample Selectors & Context:**
-1. `html`
-   ```html
-   <html lang="en">
-   ```
+*...and 7 more instance(s).*
 
 </details>
 
@@ -642,9 +531,7 @@
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_G2_HEADING_SKIP` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_OVERLOADED_MENU` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 51 |
-| 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `heading-order` | **critical** | Static/Axe | 1 |
-| 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `page-has-heading-one` | **critical** | Static/Axe | 1 |
+| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 53 |
 | 💡 Advisory | **heuristic** | `motion-unstoppable` | **critical** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `color-dependency` | **moderate** | Heuristics | 15 |
 | 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
@@ -658,9 +545,9 @@
 * **Rule Message:** Skipped heading level. H2 followed directly by H5.
 
 **Sample Selectors & Context:**
-1. `main.container > div.card.shadow-sm > div.card-header.bg-white > h5.mb-0`
+1. `div#compositeScoreModal > div.modal-dialog.modal-lg > div.modal-content > div.modal-header.bg-dark > h5.modal-title`
    ```html
-   <h5 class="mb-0"></h5>
+   <h5 class="modal-title"></h5>
    ```
 
 </details>
@@ -671,7 +558,7 @@
 * **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
 * **Impact Severity:** `critical`
 * **Engine:** COGA/Neurodivergence
-* **Rule Message:** Navigation menu contains more than 9 links (30), which can overload working memory.
+* **Rule Message:** Navigation menu contains more than 9 links (31), which can overload working memory.
 
 **Sample Selectors & Context:**
 1. `nav.navbar.navbar-expand-lg`
@@ -682,7 +569,7 @@
 </details>
 
 <details>
-<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (51 instances - critical)</summary>
+<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (53 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** WCAG 2.0 § 1.4.6 Contrast (Enhanced) (AAA)
 * **Impact Severity:** `critical`
@@ -710,39 +597,7 @@
    ```html
    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Site admin</a>
    ```
-*...and 46 more instance(s).*
-
-</details>
-
-<details>
-<summary><b>[Best Practice] W3C Best Practice (Usability & Semantics)</b> — <code>heading-order</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** W3C Best Practice (Usability & Semantics) (Advisory)
-* **Impact Severity:** `critical`
-* **Engine:** Static/Axe
-* **Rule Message:** Heading levels should only increase by one (https://dequeuniversity.com/rules/axe/4.11/heading-order?application=axeAPI)
-
-**Sample Selectors & Context:**
-1. `.card-header.bg-white > h5`
-   ```html
-   <h5 class="mb-0">Site health overview</h5>
-   ```
-
-</details>
-
-<details>
-<summary><b>[Best Practice] W3C Best Practice (Usability & Semantics)</b> — <code>page-has-heading-one</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** W3C Best Practice (Usability & Semantics) (Advisory)
-* **Impact Severity:** `critical`
-* **Engine:** Static/Axe
-* **Rule Message:** Page should contain a level-one heading (https://dequeuniversity.com/rules/axe/4.11/page-has-heading-one?application=axeAPI)
-
-**Sample Selectors & Context:**
-1. `html`
-   ```html
-   <html lang="en">
-   ```
+*...and 48 more instance(s).*
 
 </details>
 
@@ -816,82 +671,25 @@
 
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_G2_HEADING_SKIP` | **critical** | COGA/Neurodivergence | 2 |
-| 💡 COGA / Neurodivergence | **COGA / WCAG 2.1 § 1.3.5 Identify Input Purpose** | `COGA_G6_MISSING_AUTOCOMPLETE` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 COGA / Neurodivergence | **COGA / WCAG 2.2 § 3.2.6 Consistent Help** | `COGA_G7_NO_SUPPORT` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_COMPLEX_FORM` | **critical** | COGA/Neurodivergence | 1 |
+| 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_G2_HEADING_SKIP` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_OVERLOADED_MENU` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 19 |
-| 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `heading-order` | **critical** | Static/Axe | 1 |
-| 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `page-has-heading-one` | **critical** | Static/Axe | 1 |
+| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 21 |
 | 💡 Advisory | **heuristic** | `motion-unstoppable` | **critical** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `layout-shift` | **moderate** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
-<summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_G2_HEADING_SKIP</code> (2 instances - critical)</summary>
+<summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_G2_HEADING_SKIP</code> (1 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
 * **Impact Severity:** `critical`
 * **Engine:** COGA/Neurodivergence
-* **Rule Message:** Skipped heading level. H2 followed directly by H5.
+* **Rule Message:** Skipped heading level. H3 followed directly by H5.
 
 **Sample Selectors & Context:**
-1. `div#general > h5.mb-3.text-secondary`
+1. `div#deleteModal > div.modal-dialog > div.modal-content > div.modal-header > h5.modal-title`
    ```html
-   <h5 class="mb-3 text-secondary"></h5>
-   ```
-2. `div#accordion-values > div.accordion-body > div.d-flex.justify-content-between > h6.mb-0.fw-bold`
-   ```html
-   <h6 class="mb-0 fw-bold"></h6>
-   ```
-
-</details>
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA / WCAG 2.1 § 1.3.5 Identify Input Purpose</b> — <code>COGA_G6_MISSING_AUTOCOMPLETE</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA / WCAG 2.1 § 1.3.5 Identify Input Purpose (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Personal data field is missing the autocomplete attribute.
-
-**Sample Selectors & Context:**
-1. `#name`
-   ```html
-   <input type="text" class="form-control" id="name" name="name" value="Accessibility testbed" required="">
-   ```
-
-</details>
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA / WCAG 2.2 § 3.2.6 Consistent Help</b> — <code>COGA_G7_NO_SUPPORT</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA / WCAG 2.2 § 3.2.6 Consistent Help (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Page contains forms but lacks visible support/help links.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   <body class="bg-light"></body>
-   ```
-
-</details>
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_HEURISTIC_COMPLEX_FORM</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Form has more than 7 inputs (51) without fieldset grouping, increasing cognitive load.
-
-**Sample Selectors & Context:**
-1. `#siteForm`
-   ```html
-   <form method="post" action="/site/1/settings.php" id="siteForm"></form>
+   <h5 class="modal-title"></h5>
    ```
 
 </details>
@@ -902,7 +700,7 @@
 * **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
 * **Impact Severity:** `critical`
 * **Engine:** COGA/Neurodivergence
-* **Rule Message:** Navigation menu contains more than 9 links (30), which can overload working memory.
+* **Rule Message:** Navigation menu contains more than 9 links (31), which can overload working memory.
 
 **Sample Selectors & Context:**
 1. `nav.navbar.navbar-expand-lg`
@@ -913,7 +711,7 @@
 </details>
 
 <details>
-<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (19 instances - critical)</summary>
+<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (21 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** WCAG 2.0 § 1.4.6 Contrast (Enhanced) (AAA)
 * **Impact Severity:** `critical`
@@ -941,39 +739,7 @@
    ```html
    <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" onclick="ExportManager.markSeen()">
    ```
-*...and 14 more instance(s).*
-
-</details>
-
-<details>
-<summary><b>[Best Practice] W3C Best Practice (Usability & Semantics)</b> — <code>heading-order</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** W3C Best Practice (Usability & Semantics) (Advisory)
-* **Impact Severity:** `critical`
-* **Engine:** Static/Axe
-* **Rule Message:** Heading levels should only increase by one (https://dequeuniversity.com/rules/axe/4.11/heading-order?application=axeAPI)
-
-**Sample Selectors & Context:**
-1. `#general > .text-secondary`
-   ```html
-   <h5 class="mb-3 text-secondary">Edit Site Settings</h5>
-   ```
-
-</details>
-
-<details>
-<summary><b>[Best Practice] W3C Best Practice (Usability & Semantics)</b> — <code>page-has-heading-one</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** W3C Best Practice (Usability & Semantics) (Advisory)
-* **Impact Severity:** `critical`
-* **Engine:** Static/Axe
-* **Rule Message:** Page should contain a level-one heading (https://dequeuniversity.com/rules/axe/4.11/page-has-heading-one?application=axeAPI)
-
-**Sample Selectors & Context:**
-1. `html`
-   ```html
-   <html lang="en">
-   ```
+*...and 16 more instance(s).*
 
 </details>
 
@@ -1030,17 +796,16 @@
 
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_G2_HEADING_SKIP` | **critical** | COGA/Neurodivergence | 1 |
+| 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_G2_HEADING_SKIP` | **critical** | COGA/Neurodivergence | 2 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_OVERLOADED_MENU` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 45 |
+| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 47 |
 | 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `heading-order` | **critical** | Static/Axe | 1 |
-| 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `page-has-heading-one` | **critical** | Static/Axe | 1 |
 | 💡 Advisory | **heuristic** | `motion-unstoppable` | **critical** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `layout-shift` | **moderate** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
-<summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_G2_HEADING_SKIP</code> (1 instances - critical)</summary>
+<summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_G2_HEADING_SKIP</code> (2 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
 * **Impact Severity:** `critical`
@@ -1052,6 +817,10 @@
    ```html
    <h6 class="card-title text-muted text-uppercase small"></h6>
    ```
+2. `div#compositeScoreModal > div.modal-dialog.modal-lg > div.modal-content > div.modal-header.bg-dark > h5.modal-title`
+   ```html
+   <h5 class="modal-title"></h5>
+   ```
 
 </details>
 
@@ -1061,7 +830,7 @@
 * **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
 * **Impact Severity:** `critical`
 * **Engine:** COGA/Neurodivergence
-* **Rule Message:** Navigation menu contains more than 9 links (30), which can overload working memory.
+* **Rule Message:** Navigation menu contains more than 9 links (31), which can overload working memory.
 
 **Sample Selectors & Context:**
 1. `nav.navbar.navbar-expand-lg`
@@ -1072,7 +841,7 @@
 </details>
 
 <details>
-<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (45 instances - critical)</summary>
+<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (47 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** WCAG 2.0 § 1.4.6 Contrast (Enhanced) (AAA)
 * **Impact Severity:** `critical`
@@ -1100,7 +869,7 @@
    ```html
    <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" onclick="ExportManager.markSeen()">
    ```
-*...and 40 more instance(s).*
+*...and 42 more instance(s).*
 
 </details>
 
@@ -1116,22 +885,6 @@
 1. `.border-info.border-4.border-start > .justify-content-center.flex-column.card-body > .card-title`
    ```html
    <h6 class="card-title text-muted text-uppercase small">Pages Affected</h6>
-   ```
-
-</details>
-
-<details>
-<summary><b>[Best Practice] W3C Best Practice (Usability & Semantics)</b> — <code>page-has-heading-one</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** W3C Best Practice (Usability & Semantics) (Advisory)
-* **Impact Severity:** `critical`
-* **Engine:** Static/Axe
-* **Rule Message:** Page should contain a level-one heading (https://dequeuniversity.com/rules/axe/4.11/page-has-heading-one?application=axeAPI)
-
-**Sample Selectors & Context:**
-1. `html`
-   ```html
-   <html lang="en">
    ```
 
 </details>
@@ -1190,12 +943,8 @@
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_G2_HEADING_SKIP` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 COGA / Neurodivergence | **COGA / WCAG 2.2 § 3.2.6 Consistent Help** | `COGA_G7_NO_SUPPORT` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_AMBIGUOUS_LINK` | **critical** | COGA/Neurodivergence | 2 |
-| 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_COMPLEX_FORM` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_OVERLOADED_MENU` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 144 |
-| 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `page-has-heading-one` | **critical** | Static/Axe | 1 |
+| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 146 |
 | 💡 Advisory | **heuristic** | `motion-unstoppable` | **critical** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `color-dependency` | **moderate** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `layout-shift` | **moderate** | Heuristics | 1 |
@@ -1210,61 +959,9 @@
 * **Rule Message:** Skipped heading level. H2 followed directly by H6.
 
 **Sample Selectors & Context:**
-1. `form#[object HTMLInputElement] > div.col-auto > div.dropdown > div.dropdown-menu.p-3 > h6.dropdown-header`
+1. `form#[object HTMLInputElement] > fieldset.border-0.p-0 > div.col-auto > div.dropdown > div.dropdown-menu.p-3 > h6.dropdown-header`
    ```html
    <h6 class="dropdown-header"></h6>
-   ```
-
-</details>
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA / WCAG 2.2 § 3.2.6 Consistent Help</b> — <code>COGA_G7_NO_SUPPORT</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA / WCAG 2.2 § 3.2.6 Consistent Help (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Page contains forms but lacks visible support/help links.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   <body class="bg-light"></body>
-   ```
-
-</details>
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_HEURISTIC_AMBIGUOUS_LINK</code> (2 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Ambiguous link text "pages" used multiple times pointing to different destinations. Add aria-label or aria-describedby context.
-
-**Sample Selectors & Context:**
-1. `div#navbarNav > ul.navbar-nav.me-auto > li.nav-item > a.nav-link`
-   ```html
-   <a class="nav-link " href="/site/1/pages/"></a>
-   ```
-2. `main.container > div.card.shadow-sm > div.card-body.p-0 > table.table.table-hover > thead.table-light > tr > th.text-center > a.text-decoration-none.text-dark`
-   ```html
-   <a href="/site/1/static/index.php?sort=page_count&amp;dir=ASC" class="text-decoration-none text-dark"></a>
-   ```
-
-</details>
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_HEURISTIC_COMPLEX_FORM</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Form has more than 7 inputs (8) without fieldset grouping, increasing cognitive load.
-
-**Sample Selectors & Context:**
-1. `#[object HTMLInputElement]`
-   ```html
-   <form method="get" class="row g-2 align-items-center"></form>
    ```
 
 </details>
@@ -1275,7 +972,7 @@
 * **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
 * **Impact Severity:** `critical`
 * **Engine:** COGA/Neurodivergence
-* **Rule Message:** Navigation menu contains more than 9 links (30), which can overload working memory.
+* **Rule Message:** Navigation menu contains more than 9 links (31), which can overload working memory.
 
 **Sample Selectors & Context:**
 1. `nav.navbar.navbar-expand-lg`
@@ -1286,7 +983,7 @@
 </details>
 
 <details>
-<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (144 instances - critical)</summary>
+<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (146 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** WCAG 2.0 § 1.4.6 Contrast (Enhanced) (AAA)
 * **Impact Severity:** `critical`
@@ -1314,23 +1011,7 @@
    ```html
    <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" onclick="ExportManager.markSeen()">
    ```
-*...and 139 more instance(s).*
-
-</details>
-
-<details>
-<summary><b>[Best Practice] W3C Best Practice (Usability & Semantics)</b> — <code>page-has-heading-one</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** W3C Best Practice (Usability & Semantics) (Advisory)
-* **Impact Severity:** `critical`
-* **Engine:** Static/Axe
-* **Rule Message:** Page should contain a level-one heading (https://dequeuniversity.com/rules/axe/4.11/page-has-heading-one?application=axeAPI)
-
-**Sample Selectors & Context:**
-1. `html`
-   ```html
-   <html lang="en">
-   ```
+*...and 141 more instance(s).*
 
 </details>
 
@@ -1404,12 +1085,8 @@
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_G2_HEADING_SKIP` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 COGA / Neurodivergence | **COGA / WCAG 2.2 § 3.2.6 Consistent Help** | `COGA_G7_NO_SUPPORT` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_AMBIGUOUS_LINK` | **critical** | COGA/Neurodivergence | 2 |
-| 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_COMPLEX_FORM` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_OVERLOADED_MENU` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 481 |
-| 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `page-has-heading-one` | **critical** | Static/Axe | 1 |
+| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 483 |
 | 💡 Advisory | **heuristic** | `motion-unstoppable` | **critical** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `layout-shift` | **moderate** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
@@ -1424,61 +1101,9 @@
 * **Rule Message:** Skipped heading level. H2 followed directly by H6.
 
 **Sample Selectors & Context:**
-1. `form#[object HTMLInputElement] > div.col-auto > div.dropdown > div.dropdown-menu.p-3 > h6.dropdown-header`
+1. `form#[object HTMLInputElement] > fieldset.border-0.p-0 > div.col-auto > div.dropdown > div.dropdown-menu.p-3 > h6.dropdown-header`
    ```html
    <h6 class="dropdown-header"></h6>
-   ```
-
-</details>
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA / WCAG 2.2 § 3.2.6 Consistent Help</b> — <code>COGA_G7_NO_SUPPORT</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA / WCAG 2.2 § 3.2.6 Consistent Help (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Page contains forms but lacks visible support/help links.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   <body class="bg-light"></body>
-   ```
-
-</details>
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_HEURISTIC_AMBIGUOUS_LINK</code> (2 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Ambiguous link text "pages" used multiple times pointing to different destinations. Add aria-label or aria-describedby context.
-
-**Sample Selectors & Context:**
-1. `div#navbarNav > ul.navbar-nav.me-auto > li.nav-item > a.nav-link`
-   ```html
-   <a class="nav-link " href="/site/1/pages/"></a>
-   ```
-2. `main.container > div.card.shadow-sm > div.card-body.p-0 > table.table.table-hover > thead.table-light > tr > th.text-center > a.text-decoration-none.text-dark`
-   ```html
-   <a href="/site/1/issues/index.php?sort=page_count&amp;dir=ASC" class="text-decoration-none text-dark"></a>
-   ```
-
-</details>
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_HEURISTIC_COMPLEX_FORM</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Form has more than 7 inputs (8) without fieldset grouping, increasing cognitive load.
-
-**Sample Selectors & Context:**
-1. `#[object HTMLInputElement]`
-   ```html
-   <form method="get" class="row g-2 align-items-center"></form>
    ```
 
 </details>
@@ -1489,7 +1114,7 @@
 * **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
 * **Impact Severity:** `critical`
 * **Engine:** COGA/Neurodivergence
-* **Rule Message:** Navigation menu contains more than 9 links (30), which can overload working memory.
+* **Rule Message:** Navigation menu contains more than 9 links (31), which can overload working memory.
 
 **Sample Selectors & Context:**
 1. `nav.navbar.navbar-expand-lg`
@@ -1500,7 +1125,7 @@
 </details>
 
 <details>
-<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (481 instances - critical)</summary>
+<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (483 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** WCAG 2.0 § 1.4.6 Contrast (Enhanced) (AAA)
 * **Impact Severity:** `critical`
@@ -1528,23 +1153,7 @@
    ```html
    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Site admin</a>
    ```
-*...and 476 more instance(s).*
-
-</details>
-
-<details>
-<summary><b>[Best Practice] W3C Best Practice (Usability & Semantics)</b> — <code>page-has-heading-one</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** W3C Best Practice (Usability & Semantics) (Advisory)
-* **Impact Severity:** `critical`
-* **Engine:** Static/Axe
-* **Rule Message:** Page should contain a level-one heading (https://dequeuniversity.com/rules/axe/4.11/page-has-heading-one?application=axeAPI)
-
-**Sample Selectors & Context:**
-1. `html`
-   ```html
-   <html lang="en">
-   ```
+*...and 478 more instance(s).*
 
 </details>
 
@@ -1617,113 +1226,26 @@
 
 | Scope | WCAG 2.2 Reference | Rule / Code | Impact | Engine | Occurrences |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_G2_HEADING_SKIP` | **critical** | COGA/Neurodivergence | 23 |
-| 💡 COGA / Neurodivergence | **COGA / WCAG 2.2 § 3.2.6 Consistent Help** | `COGA_G7_NO_SUPPORT` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_AMBIGUOUS_LINK` | **critical** | COGA/Neurodivergence | 20 |
-| 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_COMPLEX_FORM` | **critical** | COGA/Neurodivergence | 1 |
+| 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_G2_HEADING_SKIP` | **critical** | COGA/Neurodivergence | 1 |
 | 💡 COGA / Neurodivergence | **COGA Cognitive Accessibility Guideline** | `COGA_HEURISTIC_OVERLOADED_MENU` | **critical** | COGA/Neurodivergence | 1 |
-| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 215 |
-| 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `heading-order` | **critical** | Static/Axe | 22 |
-| 💡 Best Practice | **W3C Best Practice (Usability & Semantics)** | `page-has-heading-one` | **critical** | Static/Axe | 1 |
+| 💡 WCAG Level AAA | **WCAG 2.0 § 1.4.6 Contrast (Enhanced)** | `color-contrast-enhanced` | **critical** | Static/Axe | 217 |
 | 💡 Advisory | **heuristic** | `motion-unstoppable` | **critical** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `color-dependency` | **moderate** | Heuristics | 23 |
 | 💡 Advisory | **heuristic** | `layout-shift` | **moderate** | Heuristics | 1 |
 | 💡 Advisory | **heuristic** | `missing-reduced-motion` | **moderate** | Heuristics | 1 |
 
 <details>
-<summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_G2_HEADING_SKIP</code> (23 instances - critical)</summary>
+<summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_G2_HEADING_SKIP</code> (1 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
 * **Impact Severity:** `critical`
 * **Engine:** COGA/Neurodivergence
-* **Rule Message:** Skipped heading level. H2 followed directly by H5.
+* **Rule Message:** Skipped heading level. H3 followed directly by H5.
 
 **Sample Selectors & Context:**
-1. `main.container > div.card.shadow-sm > div.card-header.bg-white > div.d-flex.align-items-center > h5.mb-0.fw-bold`
+1. `#agentPromptModalLabel`
    ```html
-   <h5 class="mb-0 fw-bold"></h5>
-   ```
-2. `main.container > div.card.shadow-sm > div.card-body > div.mt-4 > h6.text-uppercase.text-muted`
-   ```html
-   <h6 class="text-uppercase text-muted small fw-bold mb-3"></h6>
-   ```
-3. `div#instance-0 > div.card-body > div.mb-3 > h6.text-muted.small`
-   ```html
-   <h6 class="text-muted small fw-bold text-uppercase mb-2"></h6>
-   ```
-4. `div#instance-1 > div.card-body > div.mb-3 > h6.text-muted.small`
-   ```html
-   <h6 class="text-muted small fw-bold text-uppercase mb-2"></h6>
-   ```
-5. `div#instance-2 > div.card-body > div.mb-3 > h6.text-muted.small`
-   ```html
-   <h6 class="text-muted small fw-bold text-uppercase mb-2"></h6>
-   ```
-*...and 18 more instance(s).*
-
-</details>
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA / WCAG 2.2 § 3.2.6 Consistent Help</b> — <code>COGA_G7_NO_SUPPORT</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA / WCAG 2.2 § 3.2.6 Consistent Help (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Page contains forms but lacks visible support/help links.
-
-**Sample Selectors & Context:**
-1. `body`
-   ```html
-   <body class="bg-light"></body>
-   ```
-
-</details>
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_HEURISTIC_AMBIGUOUS_LINK</code> (20 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Ambiguous link text "inspect in context" used multiple times pointing to different destinations. Add aria-label or aria-describedby context.
-
-**Sample Selectors & Context:**
-1. `div#instance-0 > div.card-header.bg-white > div.d-flex.align-items-center > div.dropdown.d-inline-block > ul.dropdown-menu.shadow > li > a.dropdown-item`
-   ```html
-   <a class="dropdown-item" href="/inspect_in_context.php?url=https%3A%2F%2Finaccessible.andrewwestley.co.uk%2Ftypography.php&amp;selector=a%5Bhref%24%3D%22best_practices.php%22%5D&amp;code=color-contras
-   ```
-2. `div#instance-1 > div.card-header.bg-white > div.d-flex.align-items-center > div.dropdown.d-inline-block > ul.dropdown-menu.shadow > li > a.dropdown-item`
-   ```html
-   <a class="dropdown-item" href="/inspect_in_context.php?url=https%3A%2F%2Finaccessible.andrewwestley.co.uk%2Ftypography.php&amp;selector=a%5Bhref%24%3D%22images.php%22%5D&amp;code=color-contrast&amp;me
-   ```
-3. `div#instance-2 > div.card-header.bg-white > div.d-flex.align-items-center > div.dropdown.d-inline-block > ul.dropdown-menu.shadow > li > a.dropdown-item`
-   ```html
-   <a class="dropdown-item" href="/inspect_in_context.php?url=https%3A%2F%2Finaccessible.andrewwestley.co.uk%2Ftypography.php&amp;selector=a%5Bhref%24%3D%22structure.php%22%5D&amp;code=color-contrast&amp
-   ```
-4. `div#instance-3 > div.card-header.bg-white > div.d-flex.align-items-center > div.dropdown.d-inline-block > ul.dropdown-menu.shadow > li > a.dropdown-item`
-   ```html
-   <a class="dropdown-item" href="/inspect_in_context.php?url=https%3A%2F%2Finaccessible.andrewwestley.co.uk%2Ftypography.php&amp;selector=a%5Bhref%24%3D%22tables.php%22%5D&amp;code=color-contrast&amp;me
-   ```
-5. `div#instance-4 > div.card-header.bg-white > div.d-flex.align-items-center > div.dropdown.d-inline-block > ul.dropdown-menu.shadow > li > a.dropdown-item`
-   ```html
-   <a class="dropdown-item" href="/inspect_in_context.php?url=https%3A%2F%2Finaccessible.andrewwestley.co.uk%2Ftypography.php&amp;selector=a%5Bhref%24%3D%22links.php%22%5D&amp;code=color-contrast&amp;mes
-   ```
-*...and 15 more instance(s).*
-
-</details>
-
-<details>
-<summary><b>[COGA / Neurodivergence] COGA Cognitive Accessibility Guideline</b> — <code>COGA_HEURISTIC_COMPLEX_FORM</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
-* **Impact Severity:** `critical`
-* **Engine:** COGA/Neurodivergence
-* **Rule Message:** Form has more than 7 inputs (15) without fieldset grouping, increasing cognitive load.
-
-**Sample Selectors & Context:**
-1. `#remediationForm`
-   ```html
-   <form id="remediationForm"></form>
+   <h5 class="modal-title d-flex align-items-center" id="agentPromptModalLabel"></h5>
    ```
 
 </details>
@@ -1734,7 +1256,7 @@
 * **WCAG Criterion / Reference:** COGA Cognitive Accessibility Guideline (Advisory (COGA))
 * **Impact Severity:** `critical`
 * **Engine:** COGA/Neurodivergence
-* **Rule Message:** Navigation menu contains more than 9 links (30), which can overload working memory.
+* **Rule Message:** Navigation menu contains more than 9 links (31), which can overload working memory.
 
 **Sample Selectors & Context:**
 1. `nav.navbar.navbar-expand-lg`
@@ -1745,7 +1267,7 @@
 </details>
 
 <details>
-<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (215 instances - critical)</summary>
+<summary><b>[WCAG Level AAA] WCAG 2.0 § 1.4.6 Contrast (Enhanced)</b> — <code>color-contrast-enhanced</code> (217 instances - critical)</summary>
 
 * **WCAG Criterion / Reference:** WCAG 2.0 § 1.4.6 Contrast (Enhanced) (AAA)
 * **Impact Severity:** `critical`
@@ -1773,56 +1295,7 @@
    ```html
    <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" onclick="ExportManager.markSeen()">
    ```
-*...and 210 more instance(s).*
-
-</details>
-
-<details>
-<summary><b>[Best Practice] W3C Best Practice (Usability & Semantics)</b> — <code>heading-order</code> (22 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** W3C Best Practice (Usability & Semantics) (Advisory)
-* **Impact Severity:** `critical`
-* **Engine:** Static/Axe
-* **Rule Message:** Heading levels should only increase by one (https://dequeuniversity.com/rules/axe/4.11/heading-order?application=axeAPI)
-
-**Sample Selectors & Context:**
-1. `.justify-content-between.align-items-center.d-flex > h5`
-   ```html
-   <h5 class="mb-0 fw-bold">Issue occurrence context</h5>
-   ```
-2. `.mt-4 > h6`
-   ```html
-   <h6 class="text-uppercase text-muted small fw-bold mb-3">Helpful Resources</h6>
-   ```
-3. `#instance-0 > .card-body > .mb-3:nth-child(2) > h6`
-   ```html
-   <h6 class="text-muted small fw-bold text-uppercase mb-2">Issue</h6>
-   ```
-4. `#instance-1 > .card-body > .mb-3:nth-child(2) > h6`
-   ```html
-   <h6 class="text-muted small fw-bold text-uppercase mb-2">Issue</h6>
-   ```
-5. `#instance-2 > .card-body > .mb-3:nth-child(2) > h6`
-   ```html
-   <h6 class="text-muted small fw-bold text-uppercase mb-2">Issue</h6>
-   ```
-*...and 17 more instance(s).*
-
-</details>
-
-<details>
-<summary><b>[Best Practice] W3C Best Practice (Usability & Semantics)</b> — <code>page-has-heading-one</code> (1 instances - critical)</summary>
-
-* **WCAG Criterion / Reference:** W3C Best Practice (Usability & Semantics) (Advisory)
-* **Impact Severity:** `critical`
-* **Engine:** Static/Axe
-* **Rule Message:** Page should contain a level-one heading (https://dequeuniversity.com/rules/axe/4.11/page-has-heading-one?application=axeAPI)
-
-**Sample Selectors & Context:**
-1. `html`
-   ```html
-   <html lang="en">
-   ```
+*...and 212 more instance(s).*
 
 </details>
 

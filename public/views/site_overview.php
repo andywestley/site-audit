@@ -10,7 +10,7 @@
  */
 ?>
 <div class="card-header bg-white">
-    <h5 class="mb-0">Site health overview</h5>
+    <h2 class="h5 mb-0">Site health overview</h2>
 </div>
 <div class="card-body p-4">
     <?php if (!empty($activeScanProgress)): ?>
@@ -36,7 +36,7 @@
         <div class="col-12">
             <div class="card border-0 shadow-sm bg-light">
                 <div class="card-header bg-white border-bottom-0 pt-3">
-                    <h6 class="fw-bold mb-0 text-muted small text-uppercase">Scan Quality Summary</h6>
+                    <h2 class="h6 fw-bold mb-0 text-muted small text-uppercase">Scan Quality Summary</h2>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
@@ -148,7 +148,7 @@
         <div class="col-12">
             <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
                 <div class="card-header bg-transparent border-0 pt-3 d-flex justify-content-between align-items-center">
-                    <h6 class="fw-bold mb-0 text-muted small text-uppercase">WCAG 3.0 (Draft) Preview</h6>
+                    <h2 class="h6 fw-bold mb-0 text-muted small text-uppercase">WCAG 3.0 (Draft) Preview</h2>
                     <span class="badge bg-secondary-soft text-secondary border small">EXPERIMENTAL</span>
                 </div>
                 <div class="card-body">
@@ -188,7 +188,7 @@
             <div class="card border shadow-sm h-100">
                 <div class="card-header bg-white border-bottom-0 pb-0 pt-3">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h6 class="fw-bold mb-0 text-muted small text-uppercase"><i class="bi bi-graph-up text-primary me-2"></i>Site History & Progression</h6>
+                        <h2 class="h6 fw-bold mb-0 text-muted small text-uppercase"><i class="bi bi-graph-up text-primary me-2"></i>Site History & Progression</h2>
                         <ul class="nav nav-pills bg-light rounded p-1" id="trendTabs" role="tablist">
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link active btn-sm py-1 px-3 fw-bold text-uppercase rounded" id="scores-tab" data-bs-toggle="pill" data-bs-target="#scores-trend-pane" type="button" role="tab" aria-controls="scores-trend-pane" aria-selected="true" style="font-size: 0.7rem; letter-spacing: 0.05em;">Scores Trend</button>
@@ -230,7 +230,7 @@
         <div class="col-md-4">
             <div class="card border shadow-sm h-100">
                 <div class="card-header bg-white border-bottom-0 pt-3">
-                    <h6 class="fw-bold mb-0"><i class="bi bi-info-circle-fill text-primary me-2"></i>Scoring Algorithm</h6>
+                    <h2 class="h6 fw-bold mb-0"><i class="bi bi-info-circle-fill text-primary me-2"></i>Scoring Algorithm</h2>
                 </div>
                 <div class="card-body small">
                     <div class="mb-3 p-2 bg-light rounded border">

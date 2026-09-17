@@ -7,7 +7,7 @@
  */
 if (!empty($references)): ?>
 <div class="mt-4">
-    <h6 class="text-uppercase text-muted small fw-bold mb-3">Helpful Resources</h6>
+    <h3 class="text-uppercase text-muted small fw-bold mb-3">Helpful Resources</h3>
     <div class="row g-2">
         <?php foreach ($references as $ref): 
             $isExample = (stripos($ref['title'] ?? '', 'example') !== false);

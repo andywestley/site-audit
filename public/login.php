@@ -93,6 +93,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <button type="submit" class="btn btn-primary">Sign In</button>
             </div>
         </form>
+
+        <nav aria-label="Help and Support" class="text-center mt-3 pt-3 border-top">
+            <a href="https://github.com/andywestley/site-audit#readme" target="_blank" rel="noopener noreferrer" class="text-decoration-none small text-secondary">Documentation & Help Support</a>
+        </nav>
     </main>
 
 </body>

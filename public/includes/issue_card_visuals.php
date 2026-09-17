@@ -228,7 +228,7 @@ if ($sharedPageCount >= 2):
 
 <!-- 1. Primary Issue Column -->
 <div class="mb-3">
-    <h6 class="text-muted small fw-bold text-uppercase mb-2">Issue</h6>
+    <h4 class="text-muted small fw-bold text-uppercase mb-2">Issue</h4>
     <?= renderFormattedFailureDetails($failureDetails) ?>
     
     <?php if ($htmlSnippet && !$isHtmlSnippet): 
@@ -522,7 +522,7 @@ if ($mobilePath && ($code === 'meta-viewport' || str_contains($issue['wcag_crite
 ?>
 <div class="card mb-3 border-start border-4 border-success shadow-sm">
     <div class="card-body p-3">
-        <h6 class="text-uppercase text-muted fw-bold small mb-2">Reflow Verification (320px Viewport)</h6>
+        <h4 class="text-uppercase text-muted fw-bold small mb-2">Reflow Verification (320px Viewport)</h4>
         <p class="small text-muted mb-3">Check for horizontal scrolling or cut-off content at 320px width.</p>
         <div class="text-center bg-light p-3 rounded" style="overflow-x: auto;">
             <div style="display: inline-block; border: 8px solid #333; border-radius: 16px; overflow: hidden; max-width: 100%;">
@@ -541,7 +541,7 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 ?>
 <div class="card mb-3 border-start border-4 border-info shadow-sm">
     <div class="card-body p-3">
-        <h6 class="text-uppercase text-muted fw-bold small mb-2">Text Spacing Verification</h6>
+        <h4 class="text-uppercase text-muted fw-bold small mb-2">Text Spacing Verification</h4>
         <div class="row">
             <div class="col-6">
                 <strong class="d-block small text-muted text-uppercase mb-2">Before</strong>
@@ -564,7 +564,7 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 <?php if ($occlusionData && isset($screenshotPath)): ?>
 <div class="card mb-3 border-start border-4 border-danger shadow-sm">
     <div class="card-body p-3">
-        <h6 class="text-uppercase text-danger fw-bold small mb-2"><i class="bi bi-layers-fill me-1"></i> Focus Occlusion Visualization</h6>
+        <h4 class="text-uppercase text-danger fw-bold small mb-2"><i class="bi bi-layers-fill me-1"></i> Focus Occlusion Visualization</h4>
         <div class="position-relative d-inline-block border rounded overflow-hidden shadow-sm" style="max-width: 100%;">
             <img src="<?= $screenshotPath ?>" alt="Screenshot" style="display: block; max-width: 100%; height: auto;">
             <?php
@@ -606,9 +606,9 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
      data-selector="<?= htmlspecialchars((string)($issue['selector'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
     <div class="card-body p-3">
         <div class="d-flex justify-content-between align-items-center mb-2">
-            <h6 class="text-info fw-bold small text-uppercase mb-0">
+            <h4 class="text-info fw-bold small text-uppercase mb-0">
                 <i class="bi bi-sliders me-1"></i> Manual Contrast Verification (Text over Image)
-            </h6>
+            </h4>
             <span class="badge bg-info-subtle text-info border border-info-subtle">Advisory Warning</span>
         </div>
         <p class="small text-muted mb-3">
@@ -681,7 +681,7 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 <?php elseif (($fgColor && $bgColor) || str_contains($code, 'color-contrast')): ?>
 <div class="card mb-3 border-start border-4 border-warning shadow-sm">
     <div class="card-body p-3">
-        <h6 class="text-muted small fw-bold text-uppercase mb-2">Contrast Analysis</h6>
+        <h4 class="text-muted small fw-bold text-uppercase mb-2">Contrast Analysis</h4>
         
         <?php if ($fgColor && $bgColor): 
             $isFailing = ($expected && $ratio !== null && $ratio < $expected);
@@ -732,9 +732,9 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
     <div class="card-body p-3">
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div>
-                <h6 class="text-uppercase text-muted fw-bold small mb-1">
+                <h4 class="text-uppercase text-muted fw-bold small mb-1">
                     <i class="bi bi-eye-slash me-1 text-secondary"></i> Non-Visual / Off-Screen Element
-                </h6>
+                </h4>
                 <p class="small text-muted mb-0">
                     This element has zero visual size or is positioned off-screen (e.g. skip link, sr-only text, or hidden modal component).
                 </p>
@@ -745,7 +745,7 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 <?php else: ?>
 <div class="card mb-3 border-start border-4 border-danger shadow-sm">
     <div class="card-body p-3">
-        <h6 class="text-uppercase text-muted fw-bold small mb-2">Visual Location</h6>
+        <h4 class="text-uppercase text-muted fw-bold small mb-2">Visual Location</h4>
         <?php
             $targetDisplayW = 600; 
             $zoom = 1.0;
@@ -835,7 +835,7 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
     <?php if ($lhDisplayValue): ?>
     <div class="card mb-3 border-start border-4 border-primary shadow-sm">
         <div class="card-body p-3 text-center">
-            <h6 class="text-uppercase text-muted fw-bold small mb-2">Lighthouse Observation</h6>
+            <h4 class="text-uppercase text-muted fw-bold small mb-2">Lighthouse Observation</h4>
             <div class="display-5 fw-bold text-primary"><?= htmlspecialchars($lhDisplayValue) ?></div>
         </div>
     </div>

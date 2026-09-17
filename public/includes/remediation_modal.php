@@ -22,64 +22,67 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Scope of Remediation</label>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="scope" id="scope_instance" value="instance" checked>
-                            <label class="form-check-label" for="scope_instance">
-                                <strong>This Instance Only</strong><br>
-                                <small class="text-muted">Only this specific element on this page.</small>
-                            </label>
-                        </div>
-                        <div class="form-check mt-2">
-                            <input class="form-check-input" type="radio" name="scope" id="scope_page" value="page">
-                            <label class="form-check-label" for="scope_page">
-                                <strong>All Instances on this Page</strong><br>
-                                <small class="text-muted">Every occurrence of this issue type on this URL.</small>
-                            </label>
-                        </div>
-                        <div class="form-check mt-2" id="scope_site_container">
-                            <input class="form-check-input" type="radio" name="scope" id="scope_site" value="site">
-                            <label class="form-check-label" for="scope_site">
-                                <strong>Site-wide (Domain)</strong><br>
-                                <small class="text-muted">Every occurrence across the entire site (Best for shared templates).</small>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div class="mb-3 d-none" id="css_selector_option_container">
-                        <div class="card p-2 bg-light border-0">
-                            <div class="form-check mb-1">
-                                <input class="form-check-input ms-0 me-2" type="checkbox" id="use_css_selector" name="use_css_selector">
-                                <label class="form-check-label ms-4 fw-bold" for="use_css_selector">
-                                    Match by Custom CSS Path
+                    <fieldset class="border-0 p-0 m-0">
+                        <legend class="visually-hidden">Remediation Scope and Justification</legend>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Scope of Remediation</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="scope" id="scope_instance" value="instance" checked>
+                                <label class="form-check-label" for="scope_instance">
+                                    <strong>This Instance Only</strong><br>
+                                    <small class="text-muted">Only this specific element on this page.</small>
                                 </label>
                             </div>
-                            <div class="ms-4">
-                                <input type="text" class="form-control form-control-sm" id="txt_css_selector" placeholder="e.g. .rounded-circle">
-                                <small class="text-muted small">Target all elements matching this CSS selector path (useful for shared template issues).</small>
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="radio" name="scope" id="scope_page" value="page">
+                                <label class="form-check-label" for="scope_page">
+                                    <strong>All Instances on this Page</strong><br>
+                                    <small class="text-muted">Every occurrence of this issue type on this URL.</small>
+                                </label>
+                            </div>
+                            <div class="form-check mt-2" id="scope_site_container">
+                                <input class="form-check-input" type="radio" name="scope" id="scope_site" value="site">
+                                <label class="form-check-label" for="scope_site">
+                                    <strong>Site-wide (Domain)</strong><br>
+                                    <small class="text-muted">Every occurrence across the entire site (Best for shared templates).</small>
+                                </label>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="alert alert-info py-2 small mb-3" id="remediation_preview_alert" style="display:none;"></div>
+                        <div class="mb-3 d-none" id="css_selector_option_container">
+                            <div class="card p-2 bg-light border-0">
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input ms-0 me-2" type="checkbox" id="use_css_selector" name="use_css_selector">
+                                    <label class="form-check-label ms-4 fw-bold" for="use_css_selector">
+                                        Match by Custom CSS Path
+                                    </label>
+                                </div>
+                                <div class="ms-4">
+                                    <input type="text" class="form-control form-control-sm" id="txt_css_selector" placeholder="e.g. .rounded-circle">
+                                    <small class="text-muted small">Target all elements matching this CSS selector path (useful for shared template issues).</small>
+                                </div>
+                            </div>
+                        </div>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Reason / Category</label>
-                        <select class="form-select" name="status" id="rem_status">
-                            <option value="remediated">Remediated / Content Updated</option>
-                            <option value="false_positive">False Positive</option>
-                            <option value="wont_fix">Won't Fix / Strategic Choice / Accepted Risk</option>
-                            <option value="third_party">Third-Party / External Source</option>
-                            <option value="user_generated">User generated content</option>
-                            <option value="misidentified">Misidentified</option>
-                        </select>
-                    </div>
+                        <div class="alert alert-info py-2 small mb-3" id="remediation_preview_alert" style="display:none;"></div>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Justification / Notes</label>
-                        <textarea class="form-control" name="justification" rows="3" placeholder="Why is this being discounted? (Optional)"></textarea>
-                    </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Reason / Category</label>
+                            <select class="form-select" name="status" id="rem_status">
+                                <option value="remediated">Remediated / Content Updated</option>
+                                <option value="false_positive">False Positive</option>
+                                <option value="wont_fix">Won't Fix / Strategic Choice / Accepted Risk</option>
+                                <option value="third_party">Third-Party / External Source</option>
+                                <option value="user_generated">User generated content</option>
+                                <option value="misidentified">Misidentified</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Justification / Notes</label>
+                            <textarea class="form-control" name="justification" rows="3" placeholder="Why is this being discounted? (Optional)"></textarea>
+                        </div>
+                    </fieldset>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>

@@ -287,7 +287,7 @@ $references = $remData['references'] ?? [];
                         </button>
                         <ul class="dropdown-menu shadow border-0">
                             <li>
-                                <a class="dropdown-item" href="<?= htmlspecialchars($inspectInContextUrl) ?>" target="_blank" title="Open Interactive Live Inspector with toolbar in a new tab">
+                                <a class="dropdown-item" href="<?= htmlspecialchars($inspectInContextUrl) ?>" target="_blank" aria-label="Inspect instance <?= $index + 1 ?> in context" title="Open Interactive Live Inspector with toolbar in a new tab">
                                     <i class="bi bi-display text-primary me-2"></i> Inspect in Context
                                 </a>
                             </li>

@@ -191,7 +191,7 @@ if (isset($page) && (!isset($isJourney) || !$isJourney)) {
                             <i class="bi <?= $b['icon'] ?> fs-3"></i>
                         </div>
                         <div>
-                            <div class="h3 mb-0"><?= htmlspecialchars($site['name'] ?? 'Site') ?></div>
+                            <h1 class="h3 mb-0"><?= htmlspecialchars($site['name'] ?? 'Site') ?></h1>
                             <div class="small opacity-75 mb-1"><?= htmlspecialchars(getDisplayHostname($site['base_url'] ?? '')) ?></div>
                             <span class="badge bg-white bg-opacity-25 fw-normal <?= $b['text'] ?>">
                                 Target: WCAG <?= htmlspecialchars($site['target_version'] ?? '2.2') ?> <?= htmlspecialchars($site['target_level'] ?? 'AA') ?>
