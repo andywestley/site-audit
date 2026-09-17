@@ -95,8 +95,8 @@ if ($showFileTabs):
                 $color = '#d4d4d4'; // Default
                 if (strpos($line, '[ERROR]') !== false) $color = '#f8d7da';
                 if (strpos($line, 'Worker started') !== false) $color = '#d1e7dd';
-                if (strpos($line, '[INFO]') !== false) $color = '#81a1c1';
-                if (strpos($line, '[DEBUG]') !== false) $color = '#94a3b8';
+                if (strpos($line, '[INFO]') !== false) $color = '#93c5fd';
+                if (strpos($line, '[DEBUG]') !== false) $color = '#cbd5e1';
                 echo '<span style="display: block; color: ' . $color . ';">' . htmlspecialchars($line) . '</span>';
             endforeach; 
         ?></div>

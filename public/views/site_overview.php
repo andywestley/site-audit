@@ -158,7 +158,7 @@
                             <div class="text-muted small text-uppercase fw-bold">Avg Outcome Score</div>
                             <div class="mt-2">
                                 <?php if($wcag3Data['bronze_eligible']): ?>
-                                    <span class="badge bg-bronze text-white" style="background-color: #cd7f32;">BRONZE ELIGIBLE</span>
+                                    <span class="badge bg-bronze text-white" style="background-color: #8c4f10;">BRONZE ELIGIBLE</span>
                                 <?php else: ?>
                                     <span class="badge bg-light text-muted border">BELOW BRONZE</span>
                                 <?php endif; ?>

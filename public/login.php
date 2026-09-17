@@ -57,6 +57,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             border-radius: 10px;
             box-shadow: 0 4px 6px rgba(0,0,0,0.1);
         }
+        .form-control:focus, .form-check-input:focus, .btn:focus {
+            outline: 2px solid #0a58ca !important;
+            outline-offset: 2px !important;
+            box-shadow: 0 0 0 0.25rem rgba(10, 88, 202, 0.25) !important;
+        }
     </style>
 </head>
 <body>
@@ -74,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <form method="post" action="/login.php">
             <div class="mb-3">
                 <label for="username" class="form-label">Username</label>
-                <input type="text" class="form-control" id="username" name="username" autocomplete="username" required autofocus>
+                <input type="text" class="form-control" id="username" name="username" autocomplete="username" required>
             </div>
             <div class="mb-3">
                 <label for="password" class="form-label">Password</label>

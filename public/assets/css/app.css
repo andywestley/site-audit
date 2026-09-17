@@ -25,17 +25,17 @@ th[aria-sort="descending"]::after { content: '▼'; opacity: 1; color: #0d6efd; 
 .bg-indigo { background-color: #6610f2 !important; }
 .bg-teal   { background-color: #20c997 !important; }
 .bg-orange { background-color: #fd7e14 !important; }
-.bg-pink   { background-color: #e83e8c !important; }
+.bg-pink   { background-color: #9d1756 !important; }
 .text-purple { color: #6f42c1 !important; }
 .text-indigo { color: #6610f2 !important; }
 .text-teal   { color: #20c997 !important; }
-.text-orange { color: #fd7e14 !important; }
-.text-pink   { color: #e83e8c !important; }
+.text-orange { color: #a63e00 !important; }
+.text-pink   { color: #b8206b !important; }
 .border-purple { border-color: #6f42c1 !important; }
 .border-indigo { border-color: #6610f2 !important; }
 .border-teal   { border-color: #20c997 !important; }
 .border-orange { border-color: #fd7e14 !important; }
-.border-pink   { border-color: #e83e8c !important; }
+.border-pink   { border-color: #9d1756 !important; }
 
 /* Global Utilities */
 .hover-lift {
@@ -53,11 +53,19 @@ th[aria-sort="descending"]::after { content: '▼'; opacity: 1; color: #0d6efd; 
 .badge.bg-warning {
     color: #212529 !important; /* Dark text on warning pill for >4.5:1 contrast */
 }
+.badge.bg-info {
+    color: #000000 !important; /* Dark text on cyan badge for >4.5:1 contrast */
+}
 .text-muted {
     color: #555e66 !important; /* Meets 4.5:1 ratio against #ffffff and #f8f9fa */
 }
 .breadcrumb-item a {
-    color: #0d6efd;
+    color: #0a58ca !important;
+    text-decoration: underline !important;
+}
+.breadcrumb-item a:hover,
+.breadcrumb-item a:focus {
+    color: #084298 !important;
 }
 .bg-dark .breadcrumb-item a,
 .bg-dark .breadcrumb-item.active {
@@ -89,6 +97,50 @@ input:focus, select:focus, textarea:focus, button:focus {
 .btn-outline-secondary {
     color: #3b4248;
     border-color: #6c757d;
+}
+.btn-outline-primary {
+    color: #0a58ca !important;
+    border-color: #0a58ca !important;
+}
+.btn-outline-primary:hover,
+.btn-outline-primary:active,
+.btn-outline-primary:focus {
+    background-color: #0a58ca !important;
+    border-color: #0a58ca !important;
+    color: #ffffff !important;
+}
+.btn-outline-success {
+    color: #146c43 !important;
+    border-color: #146c43 !important;
+}
+.btn-outline-success:hover,
+.btn-outline-success:active,
+.btn-outline-success:focus {
+    background-color: #146c43 !important;
+    border-color: #146c43 !important;
+    color: #ffffff !important;
+}
+.btn-outline-danger {
+    color: #b02a37 !important;
+    border-color: #b02a37 !important;
+}
+.btn-outline-danger:hover,
+.btn-outline-danger:active,
+.btn-outline-danger:focus {
+    background-color: #b02a37 !important;
+    border-color: #b02a37 !important;
+    color: #ffffff !important;
+}
+.nav-pills .nav-link:not(.active) {
+    color: #0a58ca !important;
+}
+.nav-pills .nav-link:not(.active):hover {
+    color: #084298 !important;
+}
+.badge.bg-teal,
+.badge.bg-teal.text-white {
+    background-color: #20c997 !important;
+    color: #111111 !important;
 }
 
 /* WCAG 2.2 AA High Contrast Text & Badges */
@@ -145,5 +197,24 @@ a:hover {
 .badge.bg-secondary {
     background-color: #505860 !important;
     color: #ffffff !important;
+}
+
+/* Card Header Target Badges & Contrast */
+.card.bg-warning .badge.bg-white,
+.card.bg-info .badge.bg-white,
+.card.bg-orange .badge.bg-white {
+    background-color: rgba(0, 0, 0, 0.15) !important;
+    color: #1a1e21 !important;
+    border: 1px solid rgba(0, 0, 0, 0.25) !important;
+}
+.card.bg-purple .badge.bg-white,
+.card.bg-danger .badge.bg-white,
+.card.bg-teal .badge.bg-white,
+.card.bg-dark .badge.bg-white,
+.card.bg-secondary .badge.bg-white,
+.card.bg-indigo .badge.bg-white {
+    background-color: rgba(0, 0, 0, 0.3) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
 }
 

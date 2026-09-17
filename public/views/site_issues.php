@@ -145,7 +145,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     <span class="badge bg-secondary rounded-pill ms-1"><?= number_format($totalInstancesCount) ?></span>
                 </th>
                 <th class="text-center" style="width: 10%">
-                    Site Score Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated increase in overall site score across all scanned pages if this issue is resolved everywhere."></i>
+                    Site Score Lift <i class="bi bi-info-circle text-muted ms-1 small" role="img" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated increase in overall site score across all scanned pages if this issue is resolved everywhere." aria-label="Site Score Lift Explanation"></i>
                 </th>
             </tr>
         </thead>
@@ -239,14 +239,14 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                             
                             $lensLabels = [
                                 'static'          => ['label' => 'Static accessibility', 'class' => 'bg-danger'],
-                                'journey'         => ['label' => 'Journey accessibility', 'class' => 'bg-teal text-white'],
+                                'journey'         => ['label' => 'Journey accessibility', 'class' => 'bg-teal text-dark'],
                                 'heuristic'       => ['label' => 'Heuristic accessibility', 'class' => 'bg-warning text-dark'],
                                 'insights'        => ['label' => 'Lighthouse insights', 'class' => 'bg-dark text-white'],
                                 'metadata'        => ['label' => 'Metadata and social insights', 'class' => 'bg-indigo text-white'],
                                 'content'         => ['label' => 'Content insights', 'class' => 'bg-purple text-white'],
                                 'values'          => ['label' => 'Brand Values', 'class' => 'bg-pink text-white'],
-                                'neurodivergence' => ['label' => 'Neurodivergence', 'class' => 'bg-info text-white'],
-                                'coga'            => ['label' => 'Cognitive & COGA', 'class' => 'bg-info text-white']
+                                'neurodivergence' => ['label' => 'Neurodivergence', 'class' => 'bg-info text-dark'],
+                                'coga'            => ['label' => 'Cognitive & COGA', 'class' => 'bg-info text-dark']
                             ];
                             
                             $l = $lensLabels[$engine] ?? ['label' => ucfirst($engine), 'class' => 'bg-secondary'];
@@ -366,14 +366,14 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                                     if (!$engine) continue;
                                     $lensLabels = [
                                         'static'          => ['label' => 'Static accessibility', 'class' => 'bg-danger'],
-                                        'journey'         => ['label' => 'Journey accessibility', 'class' => 'bg-teal text-white'],
+                                        'journey'         => ['label' => 'Journey accessibility', 'class' => 'bg-teal text-dark'],
                                         'heuristic'       => ['label' => 'Heuristic accessibility', 'class' => 'bg-warning text-dark'],
                                         'insights'        => ['label' => 'Lighthouse insights', 'class' => 'bg-dark text-white'],
                                         'metadata'        => ['label' => 'Metadata and social insights', 'class' => 'bg-indigo text-white'],
                                         'content'         => ['label' => 'Content insights', 'class' => 'bg-purple text-white'],
                                         'values'          => ['label' => 'Brand Values', 'class' => 'bg-pink text-white'],
-                                        'neurodivergence' => ['label' => 'Neurodivergence', 'class' => 'bg-info text-white'],
-                                        'coga'            => ['label' => 'Cognitive & COGA', 'class' => 'bg-info text-white']
+                                        'neurodivergence' => ['label' => 'Neurodivergence', 'class' => 'bg-info text-dark'],
+                                        'coga'            => ['label' => 'Cognitive & COGA', 'class' => 'bg-info text-dark']
                                     ];
                                     $l = $lensLabels[$engine] ?? ['label' => ucfirst($engine), 'class' => 'bg-secondary'];
                                     echo "<span class='badge {$l['class']} me-1' style=\"font-size: 0.75rem;\">{$l['label']}</span>";

@@ -170,15 +170,15 @@ if ($metaJson) {
 $engineLabels = [
     'axe' => ['label' => 'Static Accessibility', 'class' => 'bg-danger'],
     'static' => ['label' => 'Static Accessibility', 'class' => 'bg-danger'],
-    'journey' => ['label' => 'Journey Accessibility', 'class' => 'bg-teal text-white'],
+    'journey' => ['label' => 'Journey Accessibility', 'class' => 'bg-teal text-dark'],
     'heuristic' => ['label' => 'Heuristic Accessibility', 'class' => 'bg-warning text-dark'],
     'lighthouse' => ['label' => 'Lighthouse Insights', 'class' => 'bg-dark text-white'],
     'insight' => ['label' => 'Lighthouse Insights', 'class' => 'bg-dark text-white'],
     'metadata' => ['label' => 'Metadata Insights', 'class' => 'bg-indigo text-white'],
     'content' => ['label' => 'Content Insights', 'class' => 'bg-purple text-white'],
     'values' => ['label' => 'Brand Values', 'class' => 'bg-pink text-white'],
-    'neurodivergence' => ['label' => 'Neurodivergence', 'class' => 'bg-info text-white'],
-    'coga' => ['label' => 'Cognitive & COGA', 'class' => 'bg-info text-white']
+    'neurodivergence' => ['label' => 'Neurodivergence', 'class' => 'bg-info text-dark'],
+    'coga' => ['label' => 'Cognitive & COGA', 'class' => 'bg-info text-dark']
 ];
 $st = $issue['source_type'] ?? 'axe';
 $code = $issue['code'] ?? '';

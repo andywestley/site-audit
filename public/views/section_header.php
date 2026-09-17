@@ -33,7 +33,7 @@ $engineBranding = [
     ],
     'issues' => [
         'bg' => 'bg-orange',
-        'text' => 'text-white',
+        'text' => 'text-dark',
         'icon' => 'bi-exclamation-triangle',
         'label' => 'Issues',
         'desc' => 'Detailed breakdown of accessibility failures grouped by WCAG criteria.'
