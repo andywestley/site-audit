@@ -11,10 +11,33 @@ require_once __DIR__ . '/../boot.php';
 $page_id = $_GET['page_id'] ?? null;
 $code = $_GET['code'] ?? null;
 
-if (!$page_id || !$code) die("Page ID and Issue Code required");
+if (!$code) {
+    $code = 'COGA_G1_INTERACTIVE_SEMANTICS';
+}
+
+if (!$page_id) {
+    $pages = $repo->getPagesWithViolation((int)$site['id'], $code, false);
+    if (!empty($pages)) {
+        $page_id = $pages[0]['id'];
+    }
+}
+
+if (!$page_id || !$code) {
+    $view = 'neurodivergence';
+    require_once __DIR__ . '/../../includes/header.php';
+    echo '<div class="alert alert-info mt-4">No occurrences found for this issue.</div>';
+    require_once __DIR__ . '/../../includes/footer.php';
+    exit;
+}
 
 $page = $repo->getPage($page_id);
-if (!$page) die("Page not found");
+if (!$page) {
+    $view = 'neurodivergence';
+    require_once __DIR__ . '/../../includes/header.php';
+    echo '<div class="alert alert-warning mt-4">Page not found.</div>';
+    require_once __DIR__ . '/../../includes/footer.php';
+    exit;
+}
 
 $issues = $repo->getIssueInstances($page_id, $code);
 if (count($issues) === 0) {

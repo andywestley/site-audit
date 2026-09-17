@@ -45,3 +45,49 @@ th[aria-sort="descending"]::after { content: '▼'; opacity: 1; color: #0d6efd; 
     transform: translateY(-3px);
     box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
 }
+
+/* WCAG 2.2 AA Color & Contrast Enhancements */
+.text-warning {
+    color: #855a00 !important; /* Dark amber with >4.5:1 contrast on white */
+}
+.badge.bg-warning {
+    color: #212529 !important; /* Dark text on warning pill for >4.5:1 contrast */
+}
+.text-muted {
+    color: #555e66 !important; /* Meets 4.5:1 ratio against #ffffff and #f8f9fa */
+}
+.breadcrumb-item a {
+    color: #0d6efd;
+}
+.bg-dark .breadcrumb-item a,
+.bg-dark .breadcrumb-item.active {
+    color: rgba(255, 255, 255, 0.95) !important;
+}
+
+/* WCAG 2.4.7 Focus Visible */
+:focus-visible {
+    outline: 2px solid #0d6efd !important;
+    outline-offset: 2px !important;
+}
+input:focus, select:focus, textarea:focus, button:focus {
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+/* Accessible Nav Tabs & Secondary Controls */
+.nav-tabs .nav-link {
+    color: #444c54 !important;
+}
+.nav-tabs .nav-link:hover {
+    color: #0b5ed7 !important;
+}
+.nav-tabs .nav-link.active {
+    color: #1a1e21 !important;
+}
+.text-secondary {
+    color: #495057 !important;
+}
+.btn-outline-secondary {
+    color: #3b4248;
+    border-color: #6c757d;
+}
+

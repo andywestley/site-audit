@@ -257,7 +257,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                     <h5 class="mb-0">Monitored Sites</h5>
                     <div class="d-flex gap-2">
                         <form method="GET" class="d-flex gap-2 align-items-center m-0">
-                            <select name="sort" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                            <select name="sort" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()" aria-label="Sort sites by">
                                 <option value="name" <?= $sort === 'name' ? 'selected' : '' ?>>Site Name</option>
                                 <option value="pages" <?= $sort === 'pages' ? 'selected' : '' ?>>Number of Pages</option>
                                 <option value="last_scan" <?= $sort === 'last_scan' ? 'selected' : '' ?>>Last Scanned</option>
@@ -272,7 +272,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                 <option value="values_score" <?= $sort === 'values_score' ? 'selected' : '' ?>>Brand Resonance Score</option>
                                 <option value="coga_score" <?= $sort === 'coga_score' ? 'selected' : '' ?>>COGA Score</option>
                             </select>
-                            <select name="dir" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                            <select name="dir" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()" aria-label="Sort order direction">
                                 <option value="ASC" <?= $dir === 'ASC' ? 'selected' : '' ?>>Ascending</option>
                                 <option value="DESC" <?= $dir === 'DESC' ? 'selected' : '' ?>>Descending</option>
                             </select>
@@ -307,6 +307,8 @@ require_once __DIR__ . '/includes/header.php'; ?>
                                                      </a>
                                                      <i class="bi bi-info-circle text-muted ms-1" 
                                                         style="font-size: 0.7em; position: relative; z-index: 5;" 
+                                                        role="img"
+                                                        aria-label="Site URL: <?= htmlspecialchars($site['base_url']) ?>"
                                                         data-bs-toggle="tooltip" 
                                                         title="<?= htmlspecialchars($site['base_url']) ?>"></i>
                                                      <?php if (isset($site['rate_limited']) && $site['rate_limited'] == 1): ?>

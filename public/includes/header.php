@@ -44,7 +44,7 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
 <nav class="navbar navbar-expand-lg bg-dark mb-4" data-bs-theme="dark">
         <div class="container">
             <a class="navbar-brand fw-bold" href="/">Site Audit</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
@@ -81,7 +81,7 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
                             </a>
                             <ul class="dropdown-menu shadow-sm">
                                 <li><h6 class="dropdown-header">Website Audit</h6></li>
-                                <li><a class="dropdown-item" href="/site/<?= $site_id ?>/export_wizard.php"><i class="bi bi-magic me-2"></i>Audit Export Wizard</a></li>
+                                <li><a class="dropdown-item" href="/site/<?= $site_id ?>/export_wizard.php"><i class="bi bi-magic me-2" aria-hidden="true"></i>Audit Export Wizard</a></li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li><h6 class="dropdown-header">Compliance Statement</h6></li>
                                 <li><a class="dropdown-item" href="javascript:ExportManager.start('statement', <?= $site_id ?>, 'html')">Web Statement (HTML)</a></li>
@@ -89,31 +89,31 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
                                 <li><a class="dropdown-item" href="javascript:ExportManager.start('statement', <?= $site_id ?>, 'word')">Word Export</a></li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li><h6 class="dropdown-header">Monitoring</h6></li>
-                                <li><a class="dropdown-item" href="/monitor/exports.php"><i class="bi bi-speedometer2 me-2"></i>Global Export Monitor</a></li>
-                                <li><a class="dropdown-item" href="/monitor/crawler.php"><i class="bi bi-robot me-2"></i>Global Crawler Monitor</a></li>
+                                <li><a class="dropdown-item" href="/monitor/exports.php"><i class="bi bi-speedometer2 me-2" aria-hidden="true"></i>Global Export Monitor</a></li>
+                                <li><a class="dropdown-item" href="/monitor/crawler.php"><i class="bi bi-robot me-2" aria-hidden="true"></i>Global Crawler Monitor</a></li>
                             </ul>
                         </li>
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Site admin</a>
                             <ul class="dropdown-menu shadow-sm">
-                                <li><a class="dropdown-item" href="/site/<?= $site_id ?>/settings.php"><i class="bi bi-gear me-2"></i>Site settings</a></li>
-                                <li><a class="dropdown-item <?= $view === 'remediated' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/issues/remediated.php"><i class="bi bi-shield-check me-2"></i>Remediation log</a></li>
+                                <li><a class="dropdown-item" href="/site/<?= $site_id ?>/settings.php"><i class="bi bi-gear me-2" aria-hidden="true"></i>Site settings</a></li>
+                                <li><a class="dropdown-item <?= $view === 'remediated' ? 'active' : '' ?>" href="/site/<?= $site_id ?>/issues/remediated.php"><i class="bi bi-shield-check me-2" aria-hidden="true"></i>Remediation log</a></li>
                             </ul>
                         </li>
                     </ul>
                 <?php endif; ?>
-                <div class="navbar-nav ms-auto">
+                <ul class="navbar-nav ms-auto">
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Admin</a>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                            <li><a class="dropdown-item" href="/monitor/index.php"><i class="bi bi-speedometer2 me-2"></i>Scan queue monitor</a></li>
-                            <li><a class="dropdown-item" href="/monitor/exports.php"><i class="bi bi-file-earmark-pdf me-2"></i>Export Monitor</a></li>
-                            <li><a class="dropdown-item" href="/monitor/crawler.php"><i class="bi bi-robot me-2"></i>Crawler Monitor</a></li>
-                            <li><a class="dropdown-item" href="/admin/remediation/index.php"><i class="bi bi-journal-medical me-2"></i>Remediation Dictionary</a></li>
-                            <li><a class="dropdown-item" href="/admin/index.php"><i class="bi bi-shield-lock me-2"></i>Admin Area</a></li>
+                            <li><a class="dropdown-item" href="/monitor/index.php"><i class="bi bi-speedometer2 me-2" aria-hidden="true"></i>Scan queue monitor</a></li>
+                            <li><a class="dropdown-item" href="/monitor/exports.php"><i class="bi bi-file-earmark-pdf me-2" aria-hidden="true"></i>Export Monitor</a></li>
+                            <li><a class="dropdown-item" href="/monitor/crawler.php"><i class="bi bi-robot me-2" aria-hidden="true"></i>Crawler Monitor</a></li>
+                            <li><a class="dropdown-item" href="/admin/remediation/index.php"><i class="bi bi-journal-medical me-2" aria-hidden="true"></i>Remediation Dictionary</a></li>
+                            <li><a class="dropdown-item" href="/admin/index.php"><i class="bi bi-shield-lock me-2" aria-hidden="true"></i>Admin Area</a></li>
                         </ul>
                     </li>
-                </div>
+                </ul>
             </div>
         </div>
     </nav>

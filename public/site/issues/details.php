@@ -278,10 +278,10 @@ require __DIR__ . '/../../views/section_header.php';
                         <th class="text-center" data-type="numeric">Unique Instances</th>
                         <th class="text-center" data-type="numeric">Total Instances</th>
                         <th class="text-center" data-type="numeric">
-                            Page Score Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated score improvement for this individual page if all instances of this issue on this page are resolved or remediated."></i>
+                            Page Score Lift <i class="bi bi-info-circle text-muted ms-1 small" role="img" aria-label="Page score lift explanation" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated score improvement for this individual page if all instances of this issue on this page are resolved or remediated."></i>
                         </th>
                         <th class="text-center" data-type="numeric">
-                            Site Contribution <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="This page's contribution towards the overall site score lift of +<?= $siteTotalLift ?> pts."></i>
+                            Site Contribution <i class="bi bi-info-circle text-muted ms-1 small" role="img" aria-label="Site contribution explanation" data-bs-toggle="tooltip" data-bs-placement="top" title="This page's contribution towards the overall site score lift of +<?= $siteTotalLift ?> pts."></i>
                         </th>
                     </tr>
                 </thead>
@@ -296,8 +296,8 @@ require __DIR__ . '/../../views/section_header.php';
                             <a href="/site/<?= $id ?>/<?= $engine ?>/<?= urlencode($code) ?>/<?= $p['id'] ?>/" class="text-decoration-none fw-bold text-break">
                                 <?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?>
                             </a>
-                            <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/" class="text-muted ms-2" title="View Page Report">
-                                <i class="bi bi-box-arrow-up-right small"></i>
+                            <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/" class="text-muted ms-2" title="View Page Report" aria-label="View Page Report for <?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?>">
+                                <i class="bi bi-box-arrow-up-right small" aria-hidden="true"></i>
                             </a>
                         </td>
                         <td class="text-center">

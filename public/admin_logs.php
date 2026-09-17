@@ -90,13 +90,13 @@ if ($showFileTabs):
         <a href="admin_logs.php?log=<?= $logType ?>" class="btn btn-sm btn-light">Refresh</a>
     </div>
     <div class="card-body p-0">
-        <div style="height: 600px; overflow-y: auto; padding: 10px; font-family: monospace; white-space: pre-wrap;" id="logContainer"><?php 
+        <div style="height: 600px; overflow-y: auto; padding: 10px; font-family: monospace; white-space: pre-wrap;" id="logContainer" tabindex="0" role="region" aria-label="System Log Output"><?php 
             foreach ($lines as $line):
                 $color = '#d4d4d4'; // Default
                 if (strpos($line, '[ERROR]') !== false) $color = '#f8d7da';
                 if (strpos($line, 'Worker started') !== false) $color = '#d1e7dd';
                 if (strpos($line, '[INFO]') !== false) $color = '#81a1c1';
-                if (strpos($line, '[DEBUG]') !== false) $color = '#6c757d';
+                if (strpos($line, '[DEBUG]') !== false) $color = '#94a3b8';
                 echo '<span style="display: block; color: ' . $color . ';">' . htmlspecialchars($line) . '</span>';
             endforeach; 
         ?></div>

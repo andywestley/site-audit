@@ -22,11 +22,26 @@ $reportRepo = new ReportRepository($db);
 
 $site_id = filter_input(INPUT_GET, 'site_id', FILTER_SANITIZE_NUMBER_INT);
 if (!$site_id) {
-    die("Site ID required");
+    $sites = $reportRepo->getSites();
+    if (!empty($sites)) {
+        $site_id = $sites[0]['id'];
+    } else {
+        $pageTitle = "Journeys";
+        include 'includes/header.php';
+        echo '<div class="alert alert-info mt-4">No sites found. Please <a href="/add_site.php">add a site</a> first.</div>';
+        include 'includes/footer.php';
+        exit;
+    }
 }
 
 $site = $reportRepo->getSite($site_id);
-if (!$site) die("Site not found");
+if (!$site) {
+    $pageTitle = "Journeys";
+    include 'includes/header.php';
+    echo '<div class="alert alert-warning mt-4">Site not found.</div>';
+    include 'includes/footer.php';
+    exit;
+}
 
 // Handle Delete
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {

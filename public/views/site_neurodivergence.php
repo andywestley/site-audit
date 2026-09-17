@@ -49,7 +49,7 @@ $siteTemplateBreakdown = $repo->getSiteTemplateBreakdown((int)$site_id, array_ke
                     <th class="text-center" width="120">Template</th>
                     <th class="text-center" width="120">Total Instances</th>
                     <th class="text-center" width="130">
-                        Site Score Lift <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated increase in overall site score across all scanned pages if this issue is resolved everywhere."></i>
+                        Site Score Lift <i class="bi bi-info-circle text-muted ms-1 small" role="img" aria-label="Estimated score increase" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated increase in overall site score across all scanned pages if this issue is resolved everywhere."></i>
                     </th>
                 </tr>
             </thead>
@@ -66,7 +66,7 @@ $siteTemplateBreakdown = $repo->getSiteTemplateBreakdown((int)$site_id, array_ke
                         <tr class="align-middle">
                             <td>
                                 <a href="/site/<?= $site_id ?>/neurodivergence/<?= htmlspecialchars($code) ?>/" class="text-decoration-none">
-                                    <div class="fw-bold" style="color: #17a2b8;"><?= htmlspecialchars($info['label']) ?></div>
+                                    <div class="fw-bold" style="color: #087990;"><?= htmlspecialchars($info['label']) ?></div>
                                 </a>
                                 <small class="text-muted"><?= htmlspecialchars($info['desc']) ?></small>
                             </td>
@@ -75,9 +75,9 @@ $siteTemplateBreakdown = $repo->getSiteTemplateBreakdown((int)$site_id, array_ke
                             </td>
                             <td class="text-center">
                                 <?php if ($isFail): ?>
-                                    <i class="bi bi-x-circle-fill text-danger fs-5" data-bs-toggle="tooltip" title="Fail: Issues detected in scans."></i>
+                                    <i class="bi bi-x-circle-fill text-danger fs-5" role="img" aria-label="Fail: Issues detected in scans" data-bs-toggle="tooltip" title="Fail: Issues detected in scans."></i>
                                 <?php else: ?>
-                                    <i class="bi bi-check-circle-fill text-success fs-5" data-bs-toggle="tooltip" title="Pass: No issues detected."></i>
+                                    <i class="bi bi-check-circle-fill text-success fs-5" role="img" aria-label="Pass: No issues detected" data-bs-toggle="tooltip" title="Pass: No issues detected."></i>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">

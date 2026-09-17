@@ -107,7 +107,7 @@
                                 <div class="col-12"><hr class="my-2"></div>
                                 
                                 <div class="col-md-4">
-                                    <label class="form-label">Scan Frequency</label>
+                                    <label for="freqSelect" class="form-label">Scan Frequency</label>
                                     <select name="frequency" id="freqSelect" class="form-select">
                                         <option value="hourly" <?= ($site['frequency'] ?? '') === 'hourly' ? 'selected' : '' ?>>Hourly</option>
                                         <option value="daily" <?= ($site['frequency'] ?? '') === 'daily' ? 'selected' : '' ?>>Nightly (Daily)</option>
@@ -116,8 +116,8 @@
                                     </select>
                                 </div>
                                 <div class="col-md-4" id="daySelectGroup" style="display:none;">
-                                    <label class="form-label">Day of Week</label>
-                                    <select name="scan_day" class="form-select">
+                                    <label for="scan_day" class="form-label">Day of Week</label>
+                                    <select name="scan_day" id="scan_day" class="form-select" aria-label="Day of Week">
                                         <option value="1" <?= ($site['scan_day'] ?? 1) == 1 ? 'selected' : '' ?>>Monday</option>
                                         <option value="2" <?= ($site['scan_day'] ?? 1) == 2 ? 'selected' : '' ?>>Tuesday</option>
                                         <option value="3" <?= ($site['scan_day'] ?? 1) == 3 ? 'selected' : '' ?>>Wednesday</option>
@@ -128,8 +128,8 @@
                                     </select>
                                 </div>
                                 <div class="col-md-4" id="timeSelectGroup">
-                                    <label class="form-label">Preferred Scan Time</label>
-                                    <input type="time" name="scan_time" class="form-control" value="<?= htmlspecialchars($site['scan_time'] ?? '00:00') ?>">
+                                    <label for="scan_time" class="form-label">Preferred Scan Time</label>
+                                    <input type="time" id="scan_time" name="scan_time" class="form-control" value="<?= htmlspecialchars($site['scan_time'] ?? '00:00') ?>">
                                 </div>
 
                                 <div class="col-12 mt-2 text-end">
@@ -174,14 +174,14 @@
                                             
                                             <div class="row g-3">
                                                 <div class="col-md-6">
-                                                    <label class="form-label fw-bold small">Target WCAG Version</label>
-                                                    <select name="target_version" class="form-select">
+                                                    <label for="target_version" class="form-label fw-bold small">Target WCAG Version</label>
+                                                    <select name="target_version" id="target_version" class="form-select" aria-label="Target WCAG Version">
                                                         <option value="2.2" selected>WCAG 2.2 (Current Standard)</option>
                                                     </select>
                                                 </div>
                                                 <div class="col-md-6">
-                                                    <label class="form-label fw-bold small">Target Compliance Level</label>
-                                                    <select name="target_level" class="form-select">
+                                                    <label for="target_level" class="form-label fw-bold small">Target Compliance Level</label>
+                                                    <select name="target_level" id="target_level" class="form-select" aria-label="Target Compliance Level">
                                                         <option value="A" <?= ($site['target_level'] ?? '') === 'A' ? 'selected' : '' ?>>WCAG A (Minimum)</option>
                                                         <option value="AA" <?= ($site['target_level'] ?? 'AA') === 'AA' ? 'selected' : '' ?>>WCAG AA (Standard)</option>
                                                         <option value="AAA" <?= ($site['target_level'] ?? '') === 'AAA' ? 'selected' : '' ?>>WCAG AAA (Optimal)</option>
@@ -357,8 +357,8 @@
                                                 <?php endif; ?>
                                             </div>
                                             <div class="mb-3">
-                                                <label class="form-label">Cookie Strategy</label>
-                                                <select name="cookie_strategy" class="form-select">
+                                                <label for="cookie_strategy" class="form-label">Cookie Strategy</label>
+                                                <select name="cookie_strategy" id="cookie_strategy" class="form-select" aria-label="Cookie Strategy">
                                                     <option value="default" <?= ($site['cookie_strategy'] ?? 'default') === 'default' ? 'selected' : '' ?>>Default (Click + Safety Hide)</option>
                                                     <option value="hide" <?= ($site['cookie_strategy'] ?? '') === 'hide' ? 'selected' : '' ?>>Force Hide (CSS injection only)</option>
                                                     <option value="none" <?= ($site['cookie_strategy'] ?? '') === 'none' ? 'selected' : '' ?>>None (Leave visible)</option>
@@ -366,8 +366,8 @@
                                                 <div class="form-text">How the scanner should handle cookie banners.</div>
                                             </div>
                                             <div class="mb-3">
-                                                <label class="form-label">Extra CSS (Hide Elements)</label>
-                                                <textarea class="form-control font-monospace" name="extra_css" rows="4" placeholder="#cookie-banner { display: none !important; }"><?= htmlspecialchars($site['extra_css'] ?? '') ?></textarea>
+                                                <label for="extra_css" class="form-label">Extra CSS (Hide Elements)</label>
+                                                <textarea class="form-control font-monospace" id="extra_css" name="extra_css" rows="4" placeholder="#cookie-banner { display: none !important; }"><?= htmlspecialchars($site['extra_css'] ?? '') ?></textarea>
                                             </div>
                                         </div>
                                     </div>
@@ -467,15 +467,15 @@
                                     <div id="accordion-content" class="accordion-collapse collapse" data-bs-parent="#scannerAccordion">
                                         <div class="accordion-body">
                                             <div class="mb-3">
-                                                <label class="form-label fw-bold">Max Content NLP Issues Saved</label>
-                                                <input type="number" class="form-control" name="content_max_nlp_issues" min="1" max="500" value="<?= htmlspecialchars($site['content_max_nlp_issues'] ?? 20) ?>">
+                                                <label for="content_max_nlp_issues" class="form-label fw-bold">Max Content NLP Issues Saved</label>
+                                                <input type="number" id="content_max_nlp_issues" class="form-control" name="content_max_nlp_issues" min="1" max="500" value="<?= htmlspecialchars($site['content_max_nlp_issues'] ?? 20) ?>">
                                                 <div class="form-text text-muted">Caps the maximum number of content issues saved per page to avoid database bloat.</div>
                                             </div>
                                             <div class="mb-3">
-                                                 <label class="form-label fw-bold">Allowed Terms (Allowlist)</label>
+                                                 <label for="whitelist_input" class="form-label fw-bold">Allowed Terms (Allowlist)</label>
                                                  <div class="input-group mb-2">
                                                      <input type="text" id="whitelist_input" class="form-control" placeholder="Type a word or phrase (e.g. poster, stock, Christian)...">
-                                                     <select id="whitelist_scope_select" class="form-select" style="max-width: 230px;">
+                                                     <select id="whitelist_scope_select" class="form-select" style="max-width: 230px;" aria-label="Rule scope for allowed term">
                                                          <option value="all">All Rules (Global)</option>
                                                          <option value="overuse">Word Overuse</option>
                                                          <option value="equality">Inclusive Language</option>
