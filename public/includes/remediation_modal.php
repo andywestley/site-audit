@@ -18,7 +18,7 @@
                 <input type="hidden" name="action" value="add">
 
                 <div class="modal-header">
-                    <h5 class="modal-title" id="remediationModalLabel">Mark as Remediated</h5>
+                    <h2 class="modal-title h5" id="remediationModalLabel">Mark as Remediated</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">

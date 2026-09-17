@@ -12,7 +12,7 @@
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header bg-light">
-        <h5 class="modal-title" id="categoriesModalLabel"><i class="bi bi-tags ms-1 me-2 text-primary"></i> Issue Categories Glossary</h5>
+        <h2 class="modal-title h5" id="categoriesModalLabel"><i class="bi bi-tags ms-1 me-2 text-primary"></i> Issue Categories Glossary</h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
@@ -21,63 +21,63 @@
         <div class="list-group list-group-flush mb-4">
             <div class="list-group-item">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h6 class="mb-1"><span class="badge bg-danger me-2">WCAG A</span> WCAG Level A</h6>
+                    <h3 class="mb-1 h6"><span class="badge bg-danger me-2">WCAG A</span> WCAG Level A</h3>
                 </div>
                 <p class="mb-1 small">Critical accessibility barriers that prevent many assistive technology users from accessing content. These issues are identified during Static scans via <code>axe-core</code> and during Heuristic/Journey scans where severe interaction failures occur.</p>
             </div>
             
             <div class="list-group-item">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h6 class="mb-1"><span class="badge bg-warning text-dark me-2">WCAG AA</span> WCAG Level AA</h6>
+                    <h3 class="mb-1 h6"><span class="badge bg-warning text-dark me-2">WCAG AA</span> WCAG Level AA</h3>
                 </div>
                 <p class="mb-1 small">Significant barriers that impact usability. This is the standard compliance target for most modern web applications. Detected largely by <code>axe-core</code> static analysis and custom heuristics.</p>
             </div>
             
             <div class="list-group-item">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h6 class="mb-1"><span class="badge bg-primary me-2">WCAG AAA</span> WCAG Level AAA</h6>
+                    <h3 class="mb-1 h6"><span class="badge bg-primary me-2">WCAG AAA</span> WCAG Level AAA</h3>
                 </div>
                 <p class="mb-1 small">The highest standard of accessibility. While not required for most sites, these issues represent excellent enhancements for cognitive and sensory limitations.</p>
             </div>
             
             <div class="list-group-item">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h6 class="mb-1"><span class="badge bg-success me-2">Best Practice</span> Industry Best Practices</h6>
+                    <h3 class="mb-1 h6"><span class="badge bg-success me-2">Best Practice</span> Industry Best Practices</h3>
                 </div>
                 <p class="mb-1 small">Recommendations that go beyond strict WCAG conformance but significantly improve the user experience. These include semantic HTML improvements and proactive ARIA implementations.</p>
             </div>
             
             <div class="list-group-item">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h6 class="mb-1"><span class="badge bg-secondary me-2">Section 508</span> Section 508</h6>
+                    <h3 class="mb-1 h6"><span class="badge bg-secondary me-2">Section 508</span> Section 508</h3>
                 </div>
                 <p class="mb-1 small">Rules specifically mapped to US Federal Government accessibility requirements, often overlapping with WCAG A/AA.</p>
             </div>
             
             <div class="list-group-item">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h6 class="mb-1"><span class="badge bg-warning text-dark border border-dark me-2">Needs Review</span> Manual Review Required</h6>
+                    <h3 class="mb-1 h6"><span class="badge bg-warning text-dark border border-dark me-2">Needs Review</span> Manual Review Required</h3>
                 </div>
                 <p class="mb-1 small">Issues where automated tools cannot definitively determine pass/fail (e.g., assessing the quality of alt text or color contrast on complex backgrounds). These require human validation.</p>
             </div>
             
             <div class="list-group-item">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h6 class="mb-1"><span class="badge bg-info text-dark me-2">Visual Stability</span> Layout Shifts / CLS</h6>
+                    <h3 class="mb-1 h6"><span class="badge bg-info text-dark me-2">Visual Stability</span> Layout Shifts / CLS</h3>
                 </div>
                 <p class="mb-1 small">Generated by our <strong>Heuristics Engine</strong> during dynamic interactions. These issues identify unexpected visual movement (Cumulative Layout Shift) when content updates synchronously without warning, which can disorient users with cognitive disabilities.</p>
             </div>
             
             <div class="list-group-item">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h6 class="mb-1"><span class="badge bg-info text-dark me-2">Interaction Problem</span> Interaction Dynamics</h6>
+                    <h3 class="mb-1 h6"><span class="badge bg-info text-dark me-2">Interaction Problem</span> Interaction Dynamics</h3>
                 </div>
                 <p class="mb-1 small">Identified by the <strong>Heuristics Engine</strong> during deep application interactions. Covers issues like focus management failures, keyboard traps, unstoppable motion, vanishing content, and ARIA state mismatches.</p>
             </div>
             
             <div class="list-group-item">
                 <div class="d-flex justify-content-between align-items-center">
-                    <h6 class="mb-1"><span class="badge bg-danger me-2">Journey Error</span> Critical Flow Failure</h6>
+                    <h3 class="mb-1 h6"><span class="badge bg-danger me-2">Journey Error</span> Critical Flow Failure</h3>
                 </div>
                 <p class="mb-1 small">Logged during <strong>User Journey</strong> simulations when the scanner is entirely blocked from progressing (e.g., unable to find an expected button, or a critical popup breaks the application flow). These indicate severe functional blockers.</p>
             </div>

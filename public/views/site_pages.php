@@ -633,10 +633,10 @@ if (!($isAjax ?? false)): ?>
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content border-0 shadow">
             <div class="modal-header bg-light">
-                <h5 class="modal-title d-flex align-items-center gap-2" id="addPagesModalLabel">
+                <h2 class="modal-title h5 d-flex align-items-center gap-2" id="addPagesModalLabel">
                     <i class="bi bi-plus-circle-fill text-primary"></i>
                     <span>Add Pages to Audit Queue</span>
-                </h5>
+                </h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="addPagesForm" method="post" action="./">

@@ -797,7 +797,7 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
             <div class="modal-dialog modal-xl modal-dialog-centered">
                 <div class="modal-content border-0 shadow-lg">
                     <div class="modal-header bg-dark text-white border-bottom-0">
-                        <h5 class="modal-title h6 text-uppercase fw-bold"><i class="bi bi-eye me-2"></i> Full Visual Context</h5>
+                        <h2 class="modal-title h6 text-uppercase fw-bold"><i class="bi bi-eye me-2"></i> Full Visual Context</h2>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body p-0 bg-light">

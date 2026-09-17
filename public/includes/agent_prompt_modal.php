@@ -3,9 +3,9 @@
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content border-0 shadow">
       <div class="modal-header bg-light">
-        <h5 class="modal-title d-flex align-items-center" id="agentPromptModalLabel">
+        <h2 class="modal-title h5 d-flex align-items-center" id="agentPromptModalLabel">
             <i class="bi bi-cpu text-primary me-2"></i> AI Remediation Prompt (JSON)
-        </h5>
+        </h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">

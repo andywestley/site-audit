@@ -90,7 +90,7 @@ if ($view === 'pages') {
                     <?php if (isset($item['divider'])): ?>
                         <li><hr class="dropdown-divider"></li>
                     <?php elseif (isset($item['header'])): ?>
-                        <li><h6 class="dropdown-header"><?= $item['header'] ?></h6></li>
+                        <li><span class="dropdown-header"><?= $item['header'] ?></span></li>
                     <?php else: ?>
                         <li>
                             <<?= isset($item['href']) ? 'a' : 'button' ?> 

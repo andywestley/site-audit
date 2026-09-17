@@ -22,7 +22,7 @@ $reportRepo = new ReportRepository($db);
 
 $site_id = filter_input(INPUT_GET, 'site_id', FILTER_SANITIZE_NUMBER_INT);
 if (!$site_id) {
-    $sites = $reportRepo->getSites();
+    $sites = $reportRepo->getAllSites();
     if (!empty($sites)) {
         $site_id = $sites[0]['id'];
     } else {
@@ -147,11 +147,11 @@ include 'includes/header.php';
                         ?>
                             <tr>
                                 <td>
-                                    <h5 class="mb-0">
+                                    <h2 class="h5 mb-0">
                                         <a href="journey_report.php?id=<?= $j['id'] ?>" class="text-decoration-none text-dark">
                                             <?= htmlspecialchars($j['name']) ?>
                                         </a>
-                                    </h5>
+                                    </h2>
                                     <small class="text-muted d-block text-truncate" style="max-width: 300px;">
                                         <?= htmlspecialchars($j['description'] ?? '') ?>
                                     </small>
@@ -211,28 +211,28 @@ include 'includes/header.php';
                                 </td>
                                 <td class="text-end">
                                     <div class="dropdown">
-                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-label="Actions for <?= htmlspecialchars($j['name']) ?>">
                                             Actions
                                         </button>
                                         <ul class="dropdown-menu">
                                             <li>
-                                                <a class="dropdown-item btn-scan-journey" href="#" data-id="<?= $j['id'] ?>">
+                                                <a class="dropdown-item btn-scan-journey" href="#" data-id="<?= $j['id'] ?>" aria-label="Scan now for <?= htmlspecialchars($j['name']) ?>">
                                                     <i class="bi bi-play-circle me-2"></i> Scan Now
                                                 </a>
                                             </li>
                                             <li>
-                                                <a class="dropdown-item" href="journey_report.php?id=<?= $j['id'] ?>">
+                                                <a class="dropdown-item" href="journey_report.php?id=<?= $j['id'] ?>" aria-label="View report for <?= htmlspecialchars($j['name']) ?>">
                                                     <i class="bi bi-bar-chart me-2"></i> View Report
                                                 </a>
                                             </li>
                                             <li><hr class="dropdown-divider"></li>
                                             <li>
-                                                <a class="dropdown-item" href="edit_journey.php?id=<?= $j['id'] ?>&site_id=<?= $site_id ?>">
+                                                <a class="dropdown-item" href="edit_journey.php?id=<?= $j['id'] ?>&site_id=<?= $site_id ?>" aria-label="Edit <?= htmlspecialchars($j['name']) ?>">
                                                     <i class="bi bi-pencil me-2"></i> Edit
                                                 </a>
                                             </li>
                                             <li>
-                                                <a class="dropdown-item text-danger" href="#" onclick="if(confirm('Delete journey?')) { var f = document.createElement('form'); f.method='POST'; f.innerHTML='<input type=hidden name=delete_id value=<?= $j['id'] ?>>'; document.body.appendChild(f); f.submit(); return false; }">
+                                                <a class="dropdown-item text-danger" href="#" aria-label="Delete <?= htmlspecialchars($j['name']) ?>" onclick="if(confirm('Delete journey?')) { var f = document.createElement('form'); f.method='POST'; f.innerHTML='<input type=hidden name=delete_id value=<?= $j['id'] ?>>'; document.body.appendChild(f); f.submit(); return false; }">
                                                     <i class="bi bi-trash me-2"></i> Delete
                                                 </a>
                                             </li>

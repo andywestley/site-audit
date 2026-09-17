@@ -17,6 +17,12 @@
 ?>
 <div class="row">
     <link rel="stylesheet" href="/assets/css/site_form.css">
+    <?php if ($isNew): ?>
+    <div class="col-12 mb-3">
+        <h1 class="h3 mb-1">Add New Site</h1>
+        <p class="text-muted small mb-0">Configure crawling, scheduled scans, and compliance targets for a new site.</p>
+    </div>
+    <?php endif; ?>
     <div class="col-12">
         <div class="card shadow-sm">
             <div class="card-header bg-white p-0">
@@ -65,7 +71,7 @@
                 ?>
                     <div class="alert alert-danger shadow-sm mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3" role="alert">
                         <div>
-                            <h6 class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i> Automated Scanning Suspended</h6>
+                            <h2 class="h6 fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i> Automated Scanning Suspended</h2>
                             <p class="mb-1 small"><strong>Reason:</strong> <?= htmlspecialchars($reason) ?></p>
                             <p class="mb-0 small text-muted"><?= $advice ?></p>
                         </div>
@@ -760,7 +766,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Confirm Deletion</h5>
+                <h2 class="modal-title h5">Confirm Deletion</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
@@ -787,7 +793,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg">
             <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title fw-bold"><i class="bi bi-patch-plus me-2"></i>Add Brand Value</h5>
+                <h2 class="modal-title h5 fw-bold"><i class="bi bi-patch-plus me-2"></i>Add Brand Value</h2>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
@@ -813,7 +819,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg">
             <div class="modal-header bg-dark text-white">
-                <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2"></i>Edit Brand Value</h5>
+                <h2 class="modal-title h5 fw-bold"><i class="bi bi-pencil-square me-2"></i>Edit Brand Value</h2>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">

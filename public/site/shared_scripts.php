@@ -13,9 +13,9 @@
 <?php if (!empty($siteScanHistory)): ?>
 <div class="card shadow-sm mt-4">
     <div class="card-body">
-        <h6 class="text-muted text-uppercase small mb-3">
+        <h3 class="text-muted text-uppercase small mb-3 h6">
             Site-wide Average <?= $view === 'journeys' ? 'Journey ' : 'Page ' ?> Scan Duration (Last 30 Days)
-        </h6>
+        </h3>
         <div style="height: 150px;">
             <canvas id="siteDurationChart"></canvas>
         </div>
@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header bg-dark text-white">
-        <h5 class="modal-title"><i class="bi bi-cpu me-2"></i>Site Audit Analysis Engine</h5>
+        <h2 class="modal-title h5"><i class="bi bi-cpu me-2"></i>Site Audit Analysis Engine</h2>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
@@ -70,14 +70,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
         <div class="card bg-light border-0 mb-4">
             <div class="card-body py-3 text-center">
-                <h6 class="text-uppercase text-muted small fw-bold mb-2"><i class="bi bi-calculator-fill me-2"></i>Site Score Computation</h6>
+                <h3 class="text-uppercase text-muted small fw-bold mb-2 h6"><i class="bi bi-calculator-fill me-2"></i>Site Score Computation</h3>
                 <div class="font-monospace small">
                     OmniScore = (Static × 0.20) + (Heuristic × 0.10) + (Journey × 0.15) + (Metadata × 0.10) + (Content × 0.15) + (Neuro × 0.10) + (Values × 0.10) + (Insights × 0.10) + (COGA × 0.10)
                 </div>
             </div>
         </div>
 
-        <h6 class="border-bottom pb-2 mb-3">Engine Performance</h6>
+        <h3 class="border-bottom pb-2 mb-3 h6">Engine Performance</h3>
         <div class="row g-3 text-center mb-4">
             <div class="col-md-3">
                 <div class="card bg-white border-danger h-100">
@@ -154,7 +154,7 @@ document.addEventListener('DOMContentLoaded', function() {
         </div>
 
         <div class="bg-white border rounded p-3">
-            <h6 class="text-uppercase text-muted small fw-bold mb-3">Individual Engine Algorithm</h6>
+            <h3 class="text-uppercase text-muted small fw-bold mb-3 h6">Individual Engine Algorithm</h3>
             <div class="row align-items-center">
                 <div class="col-md-7">
                     <div class="font-monospace small p-2 bg-light rounded text-center mb-2">
@@ -203,7 +203,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header bg-danger text-white">
-        <h5 class="modal-title"><i class="bi bi-file-earmark-text me-2"></i>Static Audit Breakdown</h5>
+        <h2 class="modal-title h5"><i class="bi bi-file-earmark-text me-2"></i>Static Audit Breakdown</h2>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
@@ -222,8 +222,8 @@ document.addEventListener('DOMContentLoaded', function() {
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header bg-warning text-dark">
-        <h5 class="modal-title"><i class="bi bi-eye me-2"></i>Heuristic Analysis Breakdown</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <h2 class="modal-title h5"><i class="bi bi-eye me-2"></i>Heuristic Analysis Breakdown</h2>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
          <div class="text-center mb-4">
@@ -241,7 +241,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header bg-success text-white">
-        <h5 class="modal-title"><i class="bi bi-diagram-3 me-2"></i>User Journey Breakdown</h5>
+        <h2 class="modal-title h5"><i class="bi bi-diagram-3 me-2"></i>User Journey Breakdown</h2>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
@@ -260,7 +260,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header bg-dark text-white">
-        <h5 class="modal-title"><i class="bi bi-lightbulb me-2"></i>Lighthouse Insights Breakdown</h5>
+        <h2 class="modal-title h5"><i class="bi bi-lightbulb me-2"></i>Lighthouse Insights Breakdown</h2>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
@@ -279,8 +279,8 @@ document.addEventListener('DOMContentLoaded', function() {
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header bg-info text-dark">
-        <h5 class="modal-title"><i class="bi bi-search me-2"></i>Metadata & Social Breakdown</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <h2 class="modal-title h5"><i class="bi bi-search me-2"></i>Metadata & Social Breakdown</h2>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
          <div class="text-center mb-4">
@@ -298,7 +298,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header bg-primary text-white">
-        <h5 class="modal-title"><i class="bi bi-fonts me-2"></i>Content Insights Breakdown</h5>
+        <h2 class="modal-title h5"><i class="bi bi-fonts me-2"></i>Content Insights Breakdown</h2>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">
@@ -317,9 +317,10 @@ document.addEventListener('DOMContentLoaded', function() {
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header bg-pink text-white">
-        <h5 class="modal-title"><i class="bi bi-heart me-2"></i>Brand Values Resonance</h5>
+        <h2 class="modal-title h5"><i class="bi bi-heart me-2"></i>Brand Values Resonance</h2>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
+      <div class="modal-body p-4">
          <div class="row g-3 mb-4">
              <div class="col-md-6">
                  <div class="card bg-light border-0 text-center p-3">
@@ -338,7 +339,7 @@ document.addEventListener('DOMContentLoaded', function() {
          </div>
 
          <div class="card bg-white border rounded p-3 mb-4">
-             <h6 class="text-uppercase text-muted small fw-bold mb-3">Formula Verification</h6>
+             <h3 class="text-uppercase text-muted small fw-bold mb-3 h6">Formula Verification</h3>
              <div class="font-monospace small p-2 bg-light rounded text-center mb-0">
                  EngineScore = (AvgResonance % × 2) [Capped at 100]
              </div>
@@ -386,7 +387,7 @@ document.addEventListener('DOMContentLoaded', function() {
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header text-white" style="background-color: #17a2b8;">
-        <h5 class="modal-title"><i class="bi bi-brain me-2"></i>Neurodivergent Accessibility Breakdown</h5>
+        <h2 class="modal-title h5"><i class="bi bi-brain me-2"></i>Neurodivergent Accessibility Breakdown</h2>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4">

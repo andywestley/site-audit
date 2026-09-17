@@ -50,7 +50,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         ?>
                     </button>
                     <div class="dropdown-menu p-3" aria-labelledby="filterDropdown" style="min-width: 300px; max-height: 400px; overflow-y: auto;">
-                        <h6 class="dropdown-header">Select Tags</h6>
+                        <span class="dropdown-header">Select Tags</span>
                         <?php foreach ($wcagTags as $tag): ?>
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="wcag_filter[]" 

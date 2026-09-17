@@ -16,7 +16,7 @@
 </div>
 
 <div class="card bg-white border rounded p-3 mb-4">
-    <h6 class="text-uppercase text-muted small fw-bold mb-3">Formula Verification</h6>
+    <h3 class="text-uppercase text-muted small fw-bold mb-3 h6">Formula Verification</h3>
     <div class="font-monospace small p-2 bg-light rounded text-center mb-0">
         EngineScore = (Density × 0.6) + (Breadth × 0.2) + (Excellence × 0.2)
     </div>

@@ -133,7 +133,7 @@ require __DIR__ . '/../../views/section_header.php';
     <div class="col-md-3">
         <div class="card h-100 shadow-sm border-0 border-start border-4 border-info">
             <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h6 class="card-title text-muted text-uppercase small">Pages Affected</h6>
+                <h3 class="card-title text-muted text-uppercase small h6">Pages Affected</h3>
                 <div class="display-4 fw-bold text-dark my-2"><?= number_format($neuroOverview['pages_affected'] ?? 0) ?></div>
                 <small class="text-muted">Pages with Cognitive Obstacles</small>
             </div>
@@ -144,7 +144,7 @@ require __DIR__ . '/../../views/section_header.php';
     <div class="col-md-3">
         <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
             <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h6 class="card-title text-muted text-uppercase small">Total Instances</h6>
+                <h3 class="card-title text-muted text-uppercase small h6">Total Instances</h3>
                 <div class="display-4 fw-bold text-dark my-2"><?= number_format($neuroOverview['total_instances'] ?? 0) ?></div>
                 <small class="text-muted">Total Barriers Found</small>
             </div>
@@ -155,7 +155,7 @@ require __DIR__ . '/../../views/section_header.php';
     <div class="col-md-3">
         <div class="card h-100 shadow-sm border-0 border-start border-4 border-success">
             <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h6 class="card-title text-muted text-uppercase small">Criteria Passed</h6>
+                <h3 class="card-title text-muted text-uppercase small h6">Criteria Passed</h3>
                 <div class="display-4 fw-bold text-dark my-2">
                     <?= $neuroOverview['passed_count'] ?? 0 ?> <span class="fs-4 text-muted">of <?= $neuroOverview['total_count'] ?? 0 ?></span>
                 </div>
@@ -168,7 +168,7 @@ require __DIR__ . '/../../views/section_header.php';
     <div class="col-md-3">
         <div class="card h-100 shadow-sm border-0 border-start border-4 border-primary">
             <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h6 class="card-title text-muted text-uppercase small">Compliance Rate</h6>
+                <h3 class="card-title text-muted text-uppercase small h6">Compliance Rate</h3>
                 <div class="display-4 fw-bold text-dark my-2"><?= $neuroOverview['pass_rate'] ?? 0 ?>%</div>
                 <small class="text-muted">Overall Heuristic Success</small>
             </div>
