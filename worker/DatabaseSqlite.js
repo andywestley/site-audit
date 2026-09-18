@@ -554,7 +554,7 @@ class Database {
 
             rows.forEach(row => {
                 const code = row.code;
-                const signature = `${row.code}|${row.message}`;
+                const signature = row.code;
                 globalUniqueTracker.add(signature);
                 
                 codeCounts[code] = (codeCounts[code] || 0) + 1;

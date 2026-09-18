@@ -135,7 +135,9 @@ require __DIR__ . '/../../views/section_header.php';
             <div class="card-body text-center d-flex flex-column justify-content-center">
                 <h3 class="card-title text-muted text-uppercase small h6">Pages Affected</h3>
                 <div class="display-4 fw-bold text-dark my-2"><?= number_format($neuroOverview['pages_affected'] ?? 0) ?></div>
-                <small class="text-muted">Pages with Cognitive Obstacles</small>
+                <small class="text-muted">
+                    <?= (!empty($countValue) && $countValue > 0) ? (number_format($neuroOverview['pages_affected'] ?? 0) . ' of ' . number_format($countValue) . ' scanned pages') : 'Pages with Cognitive Obstacles' ?>
+                </small>
             </div>
         </div>
     </div>

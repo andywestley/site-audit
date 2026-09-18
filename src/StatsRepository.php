@@ -237,7 +237,7 @@ class StatsRepository {
 
         foreach ($rowsAll as $row) {
             $tags = explode(',', $row['wcag_criteria'] ?? '');
-            $signature = $row['code'] . '|' . $row['message'];
+            $signature = $row['code'];
             
             // For heuristics, we ALSO track the heuristic code itself in the breakdown
             if ($sourceType === 'heuristic') {
@@ -364,7 +364,7 @@ class StatsRepository {
 
         foreach ($allIssues as $row) {
              $tags = explode(',', $row['wcag_criteria'] ?? '');
-             $signature = $row['code'] . '|' . $row['message'];
+             $signature = $row['code'];
              
              foreach ($tags as $tag) {
                  $t = trim($tag);

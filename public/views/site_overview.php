@@ -46,7 +46,7 @@
                                     <th class="ps-4 border-0">Scanning Engine</th>
                                     <th class="text-center border-0">Unique Issues</th>
                                     <th class="text-center border-0">Total Instances</th>
-                                    <th class="text-center border-0">Coverage</th>
+                                    <th class="text-center border-0">Coverage <i class="bi bi-info-circle text-muted small ms-1" role="img" aria-label="Coverage Info" data-bs-toggle="tooltip" title="Total scanned scope (pages or journeys) evaluated by this engine."></i></th>
                                     <th class="text-center border-0 pe-4">Score</th>
                                 </tr>
                             </thead>
