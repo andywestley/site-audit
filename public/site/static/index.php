@@ -53,7 +53,7 @@ if (!empty($historyData)) {
 
 if (!empty($historyData)) {
     $chartDatasets = [
-        ['label' => 'Score', 'data' => $dataScore, 'borderColor' => '#20c997', 'backgroundColor' => 'rgba(32, 201, 151, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 3, 'pointRadius' => 0],
+        ['label' => 'Compliance Score', 'data' => $dataScore, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 3, 'pointRadius' => 0],
         ['label' => 'Total Instances', 'data' => $dataTotal, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => true],
         ['label' => 'Unique Issues', 'data' => $dataUnique, 'borderColor' => '#fd7e14', 'borderDash' => [5, 5], 'tension' => 0.1, 'yAxisID' => 'y1']
     ];
@@ -69,6 +69,21 @@ require __DIR__ . '/../../views/section_header.php';
 ?>
 
 <?php require __DIR__ . '/../../includes/site_header.php'; ?>
+
+<?php
+// Overview Cards Data
+$cardPagesAffected = $staticSnapshot['pages_affected'] ?? (count($siteIssues) > 0 ? max(array_column($siteIssues, 'page_count')) : 0);
+$cardTotalPages = $staticSnapshot['total_pages'] ?? 0;
+$cardTotalInstances = $dashInstances;
+$cardUniqueIssues = $dashUnique;
+$cardUniqueSubtitle = 'Unique WCAG Rules Failed';
+$cardScore = $currentStats['score'] ?? '--';
+$cardScoreLabel = 'Static Compliance Score';
+$cardScoreSubtext = 'WCAG ' . htmlspecialchars($targetV) . ' ' . htmlspecialchars($targetL) . ' Target';
+$cardScoreClass = ($cardScore !== '--' && (int)$cardScore >= 80) ? 'text-success' : (($cardScore !== '--' && (int)$cardScore >= 50) ? 'text-warning' : 'text-danger');
+$cardScoreModal = '#staticScoreModal';
+require __DIR__ . '/../../includes/engine_overview_cards.php';
+?>
 
 <div class="card shadow-sm mb-4">
     <?php 

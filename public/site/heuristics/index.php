@@ -111,11 +111,10 @@ if (!empty($historyData)) {
 $chartPageLabel = 'Total Pages';
 if (!empty($historyData)) {
     $chartDatasets = [
-        ['label' => 'Heuristic Pass Rate %', 'data' => $dataHeuristicPassRate, 'borderColor' => '#0d6efd', 'backgroundColor' => 'rgba(13, 110, 253, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 4, 'pointRadius' => 4, 'fill' => true],
+        ['label' => 'Heuristic Pass Rate %', 'data' => $dataHeuristicPassRate, 'borderColor' => '#fd7e14', 'backgroundColor' => 'rgba(253, 126, 20, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 3, 'pointRadius' => 0, 'fill' => true],
         ['label' => 'Total Instances', 'data' => $dataHeuristicInstances, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => true, 'borderWidth' => 2]
     ];
 }
-
 
 $breadcrumbs[] = ['label' => 'Heuristic accessibility'];
 
@@ -128,54 +127,21 @@ require __DIR__ . '/../../views/section_header.php';
 
 <?php require __DIR__ . '/../../includes/site_header.php'; ?>
 
-<!-- Heuristics Overview Cards -->
-<div class="row g-3 mb-4">
-    <!-- 1. PAGES AFFECTED -->
-    <div class="col-md-3">
-        <div class="card h-100 shadow-sm border-0 border-start border-4 border-info">
-            <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h6 class="card-title text-muted text-uppercase small">Pages Affected</h6>
-                <div class="display-4 fw-bold text-dark my-2"><?= number_format($heuristicOverview['pages_affected'] ?? 0) ?></div>
-                <small class="text-muted">Pages with Interaction Friction</small>
-            </div>
-        </div>
-    </div>
-
-    <!-- 2. TOTAL INSTANCES -->
-    <div class="col-md-3">
-        <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
-            <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h6 class="card-title text-muted text-uppercase small">Total Instances</h6>
-                <div class="display-4 fw-bold text-dark my-2"><?= number_format($heuristicOverview['total_instances'] ?? 0) ?></div>
-                <small class="text-muted">Total Occurrences Found</small>
-            </div>
-        </div>
-    </div>
-
-    <!-- 3. HEURISTICS PASSED -->
-    <div class="col-md-3">
-        <div class="card h-100 shadow-sm border-0 border-start border-4 border-success">
-            <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h6 class="card-title text-muted text-uppercase small">Criteria Passed</h6>
-                <div class="display-4 fw-bold text-dark my-2">
-                    <?= $heuristicOverview['passed_count'] ?? 0 ?> <span class="fs-4 text-muted">of <?= $heuristicOverview['total_count'] ?? 0 ?></span>
-                </div>
-                <small class="text-muted">Heuristics Meeting Target</small>
-            </div>
-        </div>
-    </div>
-
-    <!-- 4. COMPLIANCE RATE -->
-    <div class="col-md-3">
-        <div class="card h-100 shadow-sm border-0 border-start border-4 border-primary">
-            <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h6 class="card-title text-muted text-uppercase small">Compliance Rate</h6>
-                <div class="display-4 fw-bold text-dark my-2"><?= $heuristicOverview['pass_rate'] ?? 0 ?>%</div>
-                <small class="text-muted">Overall Heuristic Success</small>
-            </div>
-        </div>
-    </div>
-</div>
+<?php
+// Standardized Overview Cards Data
+$cardPagesAffected = $heuristicOverview['pages_affected'] ?? 0;
+$cardTotalPages = $countValue ?? 0;
+$cardTotalInstances = $heuristicOverview['total_instances'] ?? 0;
+$cardUniqueIssues = ($heuristicOverview['passed_count'] ?? 0) . ' <span class="fs-4 text-muted">of ' . ($heuristicOverview['total_count'] ?? 0) . '</span>';
+$cardUniqueLabel = 'Criteria Passed';
+$cardUniqueSubtitle = 'Standard Checks Meeting Target';
+$cardScore = ($heuristicOverview['pass_rate'] ?? 0) . '%';
+$cardScoreLabel = 'Compliance Rate';
+$cardScoreSubtext = 'Overall Heuristic Success';
+$cardScoreClass = 'text-primary';
+$cardScoreModal = '#heuristicScoreModal';
+require __DIR__ . '/../../includes/engine_overview_cards.php';
+?>
 
 <div class="mb-4">
     <p class="lead-sm text-muted">

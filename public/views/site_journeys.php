@@ -24,7 +24,7 @@
     <?php else: ?>
         <form method="POST" id="bulkJourneyForm" action="index.php">
             <!-- BULK ACTIONS TOOLBAR -->
-            <div class="d-flex align-items-center justify-content-between bg-light p-2 mb-3 rounded border">
+            <div class="d-flex align-items-center justify-content-between bg-light p-2 mb-3 rounded border flex-wrap gap-2">
                 <div class="d-flex align-items-center gap-3">
                     <div class="form-check ms-2">
                         <input class="form-check-input" type="checkbox" id="selectAllJourneys">
@@ -51,6 +51,14 @@
                                 </button>
                             </li>
                         </ul>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small" id="journeyRowCountLabel"><?= count($journeys) ?> journeys</span>
+                    <div class="input-group input-group-sm" style="width: 250px;">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="journeyTableFilterInput" class="form-control" placeholder="Filter journeys... (regex supported)">
+                        <button class="btn btn-outline-secondary d-none" type="button" id="journeyTableFilterClear"><i class="bi bi-x"></i></button>
                     </div>
                 </div>
             </div>
@@ -116,7 +124,7 @@
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-light text-dark border"><?= $stepCount ?></span>
+                                <?= $stepCount ?>
                             </td>
                             <td class="text-center" data-sort="<?= $hasData ? $score : -1 ?>">
                                 <?php if ($isError): ?>
@@ -338,6 +346,16 @@
                     else if (Array.from(checkboxes).every(c => c.checked)) selectAll.checked = true;
                 });
             });
+
+            if (typeof initTableIssueFilter === 'function') {
+                initTableIssueFilter({
+                    input: '#journeyTableFilterInput',
+                    tbody: '.table tbody',
+                    colIndex: 1,
+                    counter: '#journeyRowCountLabel',
+                    clearBtn: '#journeyTableFilterClear'
+                });
+            }
         });
         </script>
     <?php endif; ?>

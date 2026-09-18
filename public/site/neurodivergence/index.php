@@ -111,8 +111,8 @@ if (!empty($historyData)) {
 $chartPageLabel = 'Total Pages';
 if (!empty($historyData)) {
     $chartDatasets = [
-        ['label' => 'Neurodivergent Pass Rate %', 'data' => $dataNeuroPassRate, 'borderColor' => '#17a2b8', 'backgroundColor' => 'rgba(23, 162, 184, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 4, 'pointRadius' => 4, 'fill' => true],
-        ['label' => 'Total Instances', 'data' => $dataNeuroInstances, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => true, 'borderWidth' => 2]
+        ['label' => 'Compliance Rate', 'data' => $dataNeuroPassRate, 'borderColor' => '#17a2b8', 'backgroundColor' => 'rgba(23, 162, 184, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 3, 'pointRadius' => 0],
+        ['label' => 'Total Instances', 'data' => $dataNeuroInstances, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => true]
     ];
 }
 
@@ -127,56 +127,20 @@ require __DIR__ . '/../../views/section_header.php';
 
 <?php require __DIR__ . '/../../includes/site_header.php'; ?>
 
-<!-- Neurodivergence Overview Cards -->
-<div class="row g-3 mb-4">
-    <!-- 1. PAGES AFFECTED -->
-    <div class="col-md-3">
-        <div class="card h-100 shadow-sm border-0 border-start border-4 border-info">
-            <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h3 class="card-title text-muted text-uppercase small h6">Pages Affected</h3>
-                <div class="display-4 fw-bold text-dark my-2"><?= number_format($neuroOverview['pages_affected'] ?? 0) ?></div>
-                <small class="text-muted">
-                    <?= (!empty($countValue) && $countValue > 0) ? (number_format($neuroOverview['pages_affected'] ?? 0) . ' of ' . number_format($countValue) . ' scanned pages') : 'Pages with Cognitive Obstacles' ?>
-                </small>
-            </div>
-        </div>
-    </div>
-
-    <!-- 2. TOTAL INSTANCES -->
-    <div class="col-md-3">
-        <div class="card h-100 shadow-sm border-0 border-start border-4 border-danger">
-            <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h3 class="card-title text-muted text-uppercase small h6">Total Instances</h3>
-                <div class="display-4 fw-bold text-dark my-2"><?= number_format($neuroOverview['total_instances'] ?? 0) ?></div>
-                <small class="text-muted">Total Barriers Found</small>
-            </div>
-        </div>
-    </div>
-
-    <!-- 3. HEURISTICS PASSED -->
-    <div class="col-md-3">
-        <div class="card h-100 shadow-sm border-0 border-start border-4 border-success">
-            <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h3 class="card-title text-muted text-uppercase small h6">Criteria Passed</h3>
-                <div class="display-4 fw-bold text-dark my-2">
-                    <?= $neuroOverview['passed_count'] ?? 0 ?> <span class="fs-4 text-muted">of <?= $neuroOverview['total_count'] ?? 0 ?></span>
-                </div>
-                <small class="text-muted">Standard Checks Meeting Target</small>
-            </div>
-        </div>
-    </div>
-
-    <!-- 4. COMPLIANCE RATE -->
-    <div class="col-md-3">
-        <div class="card h-100 shadow-sm border-0 border-start border-4 border-primary">
-            <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h3 class="card-title text-muted text-uppercase small h6">Compliance Rate</h3>
-                <div class="display-4 fw-bold text-dark my-2"><?= $neuroOverview['pass_rate'] ?? 0 ?>%</div>
-                <small class="text-muted">Overall Heuristic Success</small>
-            </div>
-        </div>
-    </div>
-</div>
+<?php
+// Overview Cards Data
+$cardPagesAffected = $neuroOverview['pages_affected'] ?? (count($siteIssues) > 0 ? max(array_column($siteIssues, 'page_count')) : 0);
+$cardTotalPages = $countValue ?? 0;
+$cardTotalInstances = $totalInstances;
+$cardUniqueIssues = $failedNeurodivergence;
+$cardUniqueSubtitle = 'Unique Criteria Failed';
+$cardScore = $passRate . '%';
+$cardScoreLabel = 'Compliance Rate';
+$cardScoreSubtext = ($neuroOverview['passed_count'] ?? 0) . ' of ' . ($neuroOverview['total_count'] ?? 0) . ' Criteria Passed';
+$cardScoreClass = ($passRate >= 80) ? 'text-success' : (($passRate >= 50) ? 'text-warning' : 'text-danger');
+$cardScoreModal = '#neuroScoreModal';
+require __DIR__ . '/../../includes/engine_overview_cards.php';
+?>
 
 <div class="mb-4">
     <p class="lead-sm text-muted">

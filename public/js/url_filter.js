@@ -131,3 +131,94 @@ function initTableUrlFilter(config) {
         applyFilter();
     }
 }
+
+/**
+ * Initializes interactive live issue/heuristic filtering on an HTML table.
+ * 
+ * @param {Object} config
+ * @param {HTMLInputElement|string} config.input Filter input element or CSS selector
+ * @param {HTMLTableSectionElement|string} config.tbody Table tbody element or CSS selector
+ * @param {number} [config.colIndex=0] 0-based index of column containing issue title
+ * @param {HTMLElement|string} [config.counter] Optional element to update issue count
+ * @param {HTMLElement|string} [config.clearBtn] Optional button to clear filter
+ * @param {Function} [config.onFilter] Optional callback after filtering runs
+ */
+function initTableIssueFilter(config) {
+    const input = typeof config.input === 'string' ? document.querySelector(config.input) : config.input;
+    const tbody = typeof config.tbody === 'string' ? document.querySelector(config.tbody) : config.tbody;
+    if (!input || !tbody) return;
+
+    const colIndex = config.colIndex ?? 0;
+    const counter = typeof config.counter === 'string' ? document.querySelector(config.counter) : config.counter;
+    const clearBtn = typeof config.clearBtn === 'string' ? document.querySelector(config.clearBtn) : config.clearBtn;
+
+    function escapeHtmlHelper(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function applyFilter() {
+        const query = input.value.trim();
+        const rows = Array.from(tbody.querySelectorAll('tr')).filter(r => !r.classList.contains('js-no-filter-match-row'));
+        let visibleCount = 0;
+
+        const existingNoMatch = tbody.querySelector('.js-no-filter-match-row');
+        if (existingNoMatch) existingNoMatch.remove();
+
+        rows.forEach(row => {
+            const cell = row.cells[colIndex];
+            const text = cell ? cell.textContent.trim() : '';
+            const matches = matchUrlFilter(text, query);
+
+            if (matches) {
+                row.style.display = '';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        if (visibleCount === 0 && rows.length > 0) {
+            const colCount = tbody.closest('table')?.querySelectorAll('thead th')?.length || 6;
+            const noMatchRow = document.createElement('tr');
+            noMatchRow.className = 'js-no-filter-match-row text-center text-muted';
+            noMatchRow.innerHTML = `<td colspan="${colCount}" class="py-4 bg-light"><i class="bi bi-funnel me-2"></i>No issues match the filter "<strong>${escapeHtmlHelper(query)}</strong>"</td>`;
+            tbody.appendChild(noMatchRow);
+        }
+
+        if (counter) {
+            if (query) {
+                counter.innerHTML = `Showing <strong>${visibleCount}</strong> of ${rows.length} issues`;
+            } else {
+                counter.innerHTML = `${rows.length} issues`;
+            }
+        }
+
+        if (clearBtn) {
+            clearBtn.classList.toggle('d-none', !query);
+        }
+
+        if (typeof config.onFilter === 'function') {
+            config.onFilter({ query, visibleCount, totalCount: rows.length });
+        }
+    }
+
+    input.addEventListener('input', applyFilter);
+
+    if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+            input.value = '';
+            input.focus();
+            applyFilter();
+        });
+    }
+
+    if (input.value) {
+        applyFilter();
+    }
+}

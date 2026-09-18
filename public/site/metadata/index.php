@@ -57,9 +57,9 @@ if (!empty($historyData)) {
 
 if (!empty($historyData)) {
     $chartDatasets = [
-        ['label' => 'Score', 'data' => $dataScore, 'borderColor' => '#6610f2', 'backgroundColor' => 'rgba(102, 16, 242, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 3, 'pointRadius' => 0],
-        ['label' => 'Instances', 'data' => $dataTotal, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => true],
-        ['label' => 'Unique', 'data' => $dataUnique, 'borderColor' => '#fd7e14', 'borderDash' => [5, 5], 'tension' => 0.1, 'yAxisID' => 'y1']
+        ['label' => 'Quality Score', 'data' => $dataScore, 'borderColor' => '#0dcaf0', 'backgroundColor' => 'rgba(13, 202, 240, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 3, 'pointRadius' => 0],
+        ['label' => 'Total Instances', 'data' => $dataTotal, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => true],
+        ['label' => 'Unique Issues', 'data' => $dataUnique, 'borderColor' => '#fd7e14', 'borderDash' => [5, 5], 'tension' => 0.1, 'yAxisID' => 'y1']
     ];
 }
 
@@ -72,6 +72,21 @@ require __DIR__ . '/../../views/section_header.php';
 ?>
 
 <?php require __DIR__ . '/../../includes/site_header.php'; ?>
+
+<?php
+// Overview Cards Data
+$cardPagesAffected = $metadataSnapshot['pages_affected'] ?? (count($siteIssues) > 0 ? max(array_column($siteIssues, 'page_count')) : 0);
+$cardTotalPages = $metadataSnapshot['total_pages'] ?? 0;
+$cardTotalInstances = $dashInstances;
+$cardUniqueIssues = $dashUnique;
+$cardUniqueSubtitle = 'Unique Metadata Issues';
+$cardScore = $currentStats['score'] ?? '--';
+$cardScoreLabel = 'Metadata Quality Score';
+$cardScoreSubtext = 'Social & Technical Metadata';
+$cardScoreClass = ($cardScore !== '--' && (int)$cardScore >= 80) ? 'text-success' : (($cardScore !== '--' && (int)$cardScore >= 50) ? 'text-warning' : 'text-danger');
+$cardScoreModal = '#metadataScoreModal';
+require __DIR__ . '/../../includes/engine_overview_cards.php';
+?>
 
 <div class="card shadow-sm mb-4">
     <?php 

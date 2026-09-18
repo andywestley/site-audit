@@ -200,8 +200,18 @@ require __DIR__ . '/../../views/section_header.php';
 </style>
 
 <div class="card shadow-sm mb-4">
-    <div class="card-header bg-white">
-        <h5 class="mb-0">Brand Values Summary</h5>
+    <div class="card-header bg-white py-3">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h5 class="mb-0">Brand Values Summary</h5>
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-muted small" id="valuesRowCountLabel"><?= count($valueAggregates) ?> values</span>
+                <div class="input-group input-group-sm" style="width: 250px;">
+                    <span class="input-group-text bg-light"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" id="valuesTableFilterInput" class="form-control" placeholder="Filter values... (regex supported)">
+                    <button class="btn btn-outline-secondary d-none" type="button" id="valuesTableFilterClear"><i class="bi bi-x"></i></button>
+                </div>
+            </div>
+        </div>
     </div>
     <div class="card-body p-0">
         <!-- Desktop Table View -->
@@ -370,4 +380,17 @@ require __DIR__ . '/../../views/section_header.php';
 </div>
 
 <?php require __DIR__ . '/../shared_scripts.php'; ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof initTableIssueFilter === 'function') {
+        initTableIssueFilter({
+            input: '#valuesTableFilterInput',
+            tbody: '.table tbody',
+            colIndex: 0,
+            counter: '#valuesRowCountLabel',
+            clearBtn: '#valuesTableFilterClear'
+        });
+    }
+});
+</script>
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

@@ -69,15 +69,11 @@ foreach ($historyData as $h) {
     $bd = json_decode($h['issue_breakdown'] ?? '{}', true);
     $dataUnique[] = is_array($bd) ? count($bd) : 0;
 }
-$chartPageLabel = 'Total Journeys';
 if (!empty($historyData)) {
     $chartDatasets = [
-        ['label' => 'Accessibility Score', 'data' => $dataScore, 'borderColor' => '#20c997', 'backgroundColor' => 'rgba(32, 201, 151, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 3, 'pointRadius' => 0, 'pointHoverRadius' => 6],
-        ['label' => $chartPageLabel, 'data' => $dataPages, 'borderColor' => '#212529', 'backgroundColor' => '#212529', 'borderWidth' => 2, 'tension' => 0.1, 'yAxisID' => 'y1', 'pointStyle' => 'circle'],
-        ['label' => 'Total Issues', 'data' => $dataTotal, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => true],
-        ['label' => 'WCAG A', 'data' => $dataA, 'borderColor' => '#dc3545', 'tension' => 0.4, 'yAxisID' => 'y'],
-        ['label' => 'WCAG AA', 'data' => $dataAA, 'borderColor' => '#ffc107', 'tension' => 0.4, 'yAxisID' => 'y'],
-        ['label' => 'Unique Issues', 'data' => $dataUnique, 'borderColor' => '#fd7e14', 'borderDash' => [5, 5], 'tension' => 0.1, 'yAxisID' => 'y1', 'pointStyle' => 'rectRot']
+        ['label' => 'Compliance Score', 'data' => $dataScore, 'borderColor' => '#198754', 'backgroundColor' => 'rgba(25, 135, 84, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 3, 'pointRadius' => 0],
+        ['label' => 'Total Instances', 'data' => $dataTotal, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => true],
+        ['label' => 'Unique Issues', 'data' => $dataUnique, 'borderColor' => '#fd7e14', 'borderDash' => [5, 5], 'tension' => 0.1, 'yAxisID' => 'y1']
     ];
 }
 
@@ -91,6 +87,26 @@ require __DIR__ . '/../../views/section_header.php';
 ?>
 
 <?php require __DIR__ . '/../../includes/site_header.php'; ?>
+
+<?php
+// Overview Cards Data
+$cardPagesAffected = count(array_filter($journeys, function($j) use ($repo, $site_id) {
+    $st = $repo->getJourneyRunStats($site_id, $j['id']);
+    return !empty($st) && ($st['score'] < 100 || ($st['counts']['Total'] ?? 0) > 0);
+}));
+$cardTotalPages = count($journeys);
+$cardPagesAffectedLabel = 'Journeys Affected';
+$cardPagesAffectedSubtext = count($journeys) > 0 ? (number_format($cardPagesAffected) . ' of ' . number_format($cardTotalPages) . ' journeys') : '0 total journeys';
+$cardTotalInstances = $dashInstances;
+$cardUniqueIssues = $dashUnique;
+$cardUniqueSubtitle = 'Unique Interactive Violations';
+$cardScore = $score ?? '--';
+$cardScoreLabel = 'Journey Compliance Score';
+$cardScoreSubtext = 'WCAG ' . htmlspecialchars($targetV) . ' ' . htmlspecialchars($targetL) . ' Target';
+$cardScoreClass = ($cardScore !== '--' && (int)$cardScore >= 80) ? 'text-success' : (($cardScore !== '--' && (int)$cardScore >= 50) ? 'text-warning' : 'text-danger');
+$cardScoreModal = '#journeyScoreModal';
+require __DIR__ . '/../../includes/engine_overview_cards.php';
+?>
 
 <div class="card shadow-sm mb-4">
     <?php require __DIR__ . '/../../views/site_journeys.php'; ?>

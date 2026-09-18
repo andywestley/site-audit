@@ -33,8 +33,13 @@ $siteTemplateBreakdown = $repo->getSiteTemplateBreakdown((int)$site_id, array_ke
 
 <!-- VIEW HEADER -->
 <div class="card-header bg-light">
-    <div class="d-flex align-items-center">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
         <h6 class="mb-0 fw-bold">Heuristic Accessibility Engine</h6>
+        <div class="input-group input-group-sm" style="max-width: 240px;">
+            <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+            <input type="text" id="heuristicFilterInput" class="form-control border-start-0 ps-0" placeholder="Filter heuristics (text or /regex/)..." aria-label="Filter heuristics">
+            <button class="btn btn-outline-secondary d-none" type="button" id="heuristicFilterClear" title="Clear filter">&times;</button>
+        </div>
     </div>
 </div>
 
@@ -85,30 +90,28 @@ $siteTemplateBreakdown = $repo->getSiteTemplateBreakdown((int)$site_id, array_ke
                             </td>
                             <td class="text-center">
                                 <?php if ($isFail): ?>
-                                    <div class="fs-5 fw-bold"><?= number_format($issue['page_count']) ?></div>
+                                    <span class="text-dark fw-semibold"><?= number_format($issue['page_count']) ?></span>
                                 <?php else: ?>
                                     <span class="text-muted">-</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
                                 <?php if ($isFail && $tplCount > 0): ?>
-                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2.5 py-1" data-bs-toggle="tooltip" data-bs-placement="top" title="<?= number_format($tplCount) ?> instances across <?= $tplStats['max_shared_pages'] ?> pages share this template component.">
-                                        <i class="bi bi-grid-1x2-fill me-1"></i><?= number_format($tplCount) ?>
-                                    </span>
+                                    <span class="text-primary fw-semibold" title="<?= number_format($tplCount) ?> instances across <?= $tplStats['max_shared_pages'] ?> pages share this template component."><?= number_format($tplCount) ?></span>
                                 <?php else: ?>
                                     <span class="text-muted">-</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
                                 <?php if ($isFail): ?>
-                                    <div class="fs-5 fw-bold"><?= number_format($issue['total_count']) ?></div>
+                                    <span class="text-dark fw-semibold"><?= number_format($issue['total_count']) ?></span>
                                 <?php else: ?>
                                     <span class="text-muted">-</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
                                 <?php if ($isFail && $lift > 0): ?>
-                                    <span class="text-success fw-bold">+<?= $lift ?></span> <span class="small text-muted">pts</span>
+                                    <span class="text-success fw-semibold">+<?= $lift ?> pts</span>
                                 <?php else: ?>
                                     <span class="text-muted small">-</span>
                                 <?php endif; ?>
@@ -168,3 +171,16 @@ $siteTemplateBreakdown = $repo->getSiteTemplateBreakdown((int)$site_id, array_ke
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof initTableIssueFilter === 'function') {
+        initTableIssueFilter({
+            input: '#heuristicFilterInput',
+            tbody: 'table tbody',
+            colIndex: 0,
+            clearBtn: '#heuristicFilterClear'
+        });
+    }
+});
+</script>

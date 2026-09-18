@@ -137,6 +137,15 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
+
+            <!-- Instant Issue / Keyword Search Filter Box -->
+            <div class="col-auto ms-auto">
+                <div class="input-group input-group-sm" style="min-width: 240px;">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" id="issueFilterInput" class="form-control border-start-0 ps-0" placeholder="Filter issues (text or /regex/)..." aria-label="Filter issues">
+                    <button class="btn btn-outline-secondary d-none" type="button" id="issueFilterClear" title="Clear filter">&times;</button>
+                </div>
+            </div>
         </fieldset>
     </form>
 </div>
@@ -172,14 +181,13 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
     <table class="table table-hover mb-0 d-none d-md-table align-middle">
         <thead class="table-light">
             <tr>
-                <th style="width: 26%">
+                <th style="width: 28%">
                     <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'message', $sort, $dir, $customTagFilter ?? []) ?>" class="text-decoration-none text-dark" aria-label="Sort by Issue Description">
                         Issue Description <?= getSortIcon('message', $sort, $dir) ?>
                     </a>
-                    <span class="badge bg-secondary rounded-pill ms-1"><?= $uniqueIssuesCount ?></span>
                 </th>
                 <?php if (!($hideCategory ?? false)): ?>
-                <th style="width: 12%">Category</th>
+                <th style="width: 14%">Category</th>
                 <?php endif; ?>
 
                 <?php if (!($hideEngine ?? false)): ?>
@@ -197,17 +205,15 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         Pages <?= getSortIcon('page_count', $sort, $dir) ?>
                     </a>
                 </th>
-                <th class="text-center" style="width: 10%">
+                <th class="text-center" style="width: 8%">
                     <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'template_instances', $sort, $dir, $customTagFilter ?? []) ?>" class="text-decoration-none text-dark" title="Issues that appear in shared template components across multiple pages" aria-label="Sort by Template Instances">
                         Template <?= getSortIcon('template_instances', $sort, $dir) ?>
                     </a>
-                    <span class="badge bg-primary rounded-pill ms-1" title="Total shared template instances"><?= number_format($totalTemplateInstances) ?></span>
                 </th>
-                <th class="text-center" style="width: 10%">
+                <th class="text-center" style="width: 8%">
                     <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'total_count', $sort, $dir, $customTagFilter ?? []) ?>" class="text-decoration-none text-dark" aria-label="Sort by Total Instances">
                         Instances <?= getSortIcon('total_count', $sort, $dir) ?>
                     </a>
-                    <span class="badge bg-secondary rounded-pill ms-1"><?= number_format($totalInstancesCount) ?></span>
                 </th>
                 <th class="text-center" style="width: 10%">
                     Site Score Lift <i class="bi bi-info-circle text-muted ms-1 small" role="img" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated increase in overall site score across all scanned pages if this issue is resolved everywhere." aria-label="Site Score Lift Explanation"></i>
@@ -264,6 +270,18 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         elseif ($t === 'Performance') { $label = 'Performance'; $badgeClass = 'bg-info text-dark'; }
                         elseif ($t === 'Best Practices') { $label = 'Best Practices'; $badgeClass = 'bg-success'; }
                         elseif ($t === 'SEO') { $label = 'SEO'; $badgeClass = 'bg-primary'; }
+                        elseif (str_starts_with($t, 'coga-')) {
+                            $cogaMap = [
+                                'coga-readability' => 'Readability & Language',
+                                'coga-navigation'  => 'Navigation & Flow',
+                                'coga-clarity'     => 'Visual Clarity',
+                                'coga-structure'   => 'Structure & Headings',
+                                'coga-attention'   => 'Focus & Attention'
+                            ];
+                            $label = $cogaMap[$t] ?? ucfirst(str_replace('coga-', '', $t));
+                            $badgeClass = 'bg-info text-dark';
+                        }
+                        elseif ($t === 'neurodivergence') { $label = 'Cognitive'; $badgeClass = 'bg-info text-dark'; }
                         elseif ($t === 'level-page') { $levels[] = '<span class="badge bg-light text-dark border small">Page</span>'; continue; }
                         elseif ($t === 'level-element') { $levels[] = '<span class="badge bg-light text-dark border small">Element</span>'; continue; }
                         elseif ($t === 'section508') { $label = 'Section 508'; }
@@ -276,12 +294,13 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         $displayBadges[$label] = $badgeClass;
                     }
 
-                    $desiredOrder = ["Performance", "Brand Values", "Best Practices", "SEO", "WCAG A", "WCAG AA", "WCAG AAA", "Section 508", "Needs Review", "Visual Stability", "Interaction Problem", "Journey Error"];
+                    $desiredOrder = ["Performance", "SEO", "Brand Values", "Readability & Language", "Navigation & Flow", "Visual Clarity", "Structure & Headings", "Focus & Attention", "Cognitive", "Best Practices", "WCAG A", "WCAG AA", "WCAG AAA", "Section 508", "Needs Review", "Visual Stability", "Interaction Problem", "Journey Error"];
                     $found = false;
                     foreach ($desiredOrder as $lbl) {
                             if (isset($displayBadges[$lbl])) {
                                 echo "<span class=\"badge {$displayBadges[$lbl]} me-1\">" . htmlspecialchars($lbl) . "</span>";
                                 $found = true;
+                                break; // Show primary category badge cleanly
                             }
                         }
                         
@@ -383,32 +402,22 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         </div>
                     </td>
                     <td class="text-center">
-                        <div class="fs-5 fw-bold"><?= number_format($issue['page_count']) ?></div>
-                        <div class="small text-muted">avg</div>
+                        <span class="text-dark fw-semibold"><?= number_format($issue['page_count']) ?></span>
                     </td>
                     <td class="text-center">
                         <?php if ($tplCount > 0): ?>
-                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2.5 py-1" data-bs-toggle="tooltip" data-bs-placement="top" title="<?= number_format($tplCount) ?> instances across <?= $tplStats['max_shared_pages'] ?> pages share this template component. Resolving in the template fixes all <?= number_format($tplCount) ?> instances.">
-                                <i class="bi bi-grid-1x2-fill me-1"></i><?= number_format($tplCount) ?>
-                            </span>
+                            <span class="text-primary fw-semibold" title="<?= number_format($tplCount) ?> instances across <?= $tplStats['max_shared_pages'] ?> pages share this template component."><?= number_format($tplCount) ?></span>
                         <?php else: ?>
                             <span class="text-muted small">-</span>
                         <?php endif; ?>
                     </td>
                     <td class="text-center">
-                        <div class="fs-5 fw-bold"><?= number_format($issue['total_count']) ?></div>
-                        <?php if ($tplCount > 0 && $uniqCount > 0): ?>
-                            <div class="small text-muted" style="font-size: 0.75rem;" title="<?= number_format($tplCount) ?> template / <?= number_format($uniqCount) ?> unique"><?= number_format($tplCount) ?> tpl &bull; <?= number_format($uniqCount) ?> uniq</div>
-                        <?php elseif ($tplCount > 0): ?>
-                            <div class="small text-primary" style="font-size: 0.75rem;">all template</div>
-                        <?php else: ?>
-                            <div class="small text-muted" style="font-size: 0.75rem;">all unique</div>
-                        <?php endif; ?>
+                        <span class="text-dark fw-semibold"><?= number_format($issue['total_count']) ?></span>
                     </td>
                     <td class="text-center">
                         <?php $lift = $siteLifts[$issue['code']] ?? 0; ?>
                         <?php if ($lift > 0): ?>
-                            <span class="text-success fw-bold">+<?= $lift ?></span> <span class="small text-muted">pts</span>
+                            <span class="text-success fw-semibold">+<?= $lift ?> pts</span>
                         <?php else: ?>
                             <span class="text-muted small">-</span>
                         <?php endif; ?>
@@ -579,3 +588,16 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
         <?php endif; ?>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof initTableIssueFilter === 'function') {
+        initTableIssueFilter({
+            input: '#issueFilterInput',
+            tbody: 'table.d-none.d-md-table tbody',
+            colIndex: 0,
+            clearBtn: '#issueFilterClear'
+        });
+    }
+});
+</script>
