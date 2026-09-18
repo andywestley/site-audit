@@ -53,6 +53,8 @@ $tables = [
     'export_jobs',
     'pages',
     'issues',
+    'site_custom_tags',
+    'issue_tag_rules',
     'scan_history',
     'sessions'
 ];

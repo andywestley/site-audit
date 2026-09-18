@@ -43,9 +43,20 @@ $pdo = $db->getPdo();
 
 // Check command line arguments
 $initMode = false;
-if (isset($argv[1]) && $argv[1] === '--init') {
-    $initMode = true;
+$forceFile = null;
+$resetFile = null;
+
+for ($i = 1; $i < $argc; $i++) {
+    if ($argv[$i] === '--init') {
+        $initMode = true;
+    } elseif (($argv[$i] === '--force' || $argv[$i] === '--file') && isset($argv[$i + 1])) {
+        $forceFile = basename($argv[++$i]);
+    } elseif ($argv[$i] === '--reset' && isset($argv[$i + 1])) {
+        $resetFile = basename($argv[++$i]);
+    }
 }
+
+$driver = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
 
 // Ensure backups directory exists
 $backupDir = $dbDir . '/backups';
@@ -64,13 +75,40 @@ if (file_exists($dbPath) && filesize($dbPath) > 0) {
     }
 }
 
+// Check if migrations table exists, if not, create it
+if ($driver === 'mysql') {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS migrations (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        filename VARCHAR(255) UNIQUE NOT NULL,
+        executed_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )");
+} else {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS migrations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        filename TEXT UNIQUE NOT NULL,
+        executed_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )");
+}
+
+// Handle --reset command
+if ($resetFile) {
+    $delStmt = $pdo->prepare("DELETE FROM migrations WHERE filename = ?");
+    $delStmt->execute([$resetFile]);
+    echo "Migration '$resetFile' has been reset to pending status.\n";
+    exit(0);
+}
+
 // Check if DB is initialized (has critical tables like 'pages')
-$pagesTableExists = $pdo->query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='pages'")->fetchColumn() > 0;
+if ($driver === 'mysql') {
+    $pagesTableExists = $pdo->query("SELECT count(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'pages'")->fetchColumn() > 0;
+} else {
+    $pagesTableExists = $pdo->query("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='pages'")->fetchColumn() > 0;
+}
 $isFreshInstall = !$pagesTableExists;
 
 // If this is a fresh install but there are some other tables (half-initialized/broken database),
-// wipe the broken file and recreate it to avoid "table already exists" errors during initialization.
-if ($isFreshInstall && !$initMode) {
+// wipe the broken file and recreate it to avoid "table already exists" errors during initialization (SQLite only).
+if ($isFreshInstall && !$initMode && $driver !== 'mysql') {
     $totalTables = $pdo->query("SELECT count(*) FROM sqlite_master WHERE type='table'")->fetchColumn();
     if ($totalTables > 0) {
         echo "Database is in a partially initialized state ($totalTables tables found, but 'pages' is missing). Wiping and rebuilding clean database...\n";
@@ -97,13 +135,16 @@ if ($initMode || $isFreshInstall) {
     } else {
         echo "Initializing base database schema (forced)...\n";
     }
-    $schemaFile = __DIR__ . '/../db/schema.sql';
+    $schemaFile = $driver === 'mysql' && file_exists(__DIR__ . '/../db/schema.mysql.sql') 
+        ? __DIR__ . '/../db/schema.mysql.sql' 
+        : __DIR__ . '/../db/schema.sql';
+        
     if (file_exists($schemaFile)) {
         $sql = file_get_contents($schemaFile);
         try {
             $pdo->exec($sql);
             echo "Base schema applied successfully.\n";
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             fwrite(STDERR, "Schema Error: " . $e->getMessage() . "\n");
             exit(1);
         }
@@ -112,14 +153,7 @@ if ($initMode || $isFreshInstall) {
     }
 }
 
-// Check if migrations table exists, if not, create it
-$pdo->exec("CREATE TABLE IF NOT EXISTS migrations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    filename TEXT UNIQUE NOT NULL,
-    executed_at DATETIME DEFAULT CURRENT_TIMESTAMP
-)");
-
-// Locate pending update scripts in db/updates
+// Locate update scripts in db/updates
 $updatesDir = __DIR__ . '/../db/updates';
 $files = glob($updatesDir . '/update_db_v*.php');
 if ($files === false) {
@@ -131,56 +165,95 @@ natsort($files); // Natural sort
 $executedFiles = $pdo->query("SELECT filename FROM migrations")->fetchAll(PDO::FETCH_COLUMN);
 $executedMap = array_flip($executedFiles);
 
-$pendingMigrations = [];
-foreach ($files as $f) {
-    $basename = basename($f);
-    if (!isset($executedMap[$basename])) {
-        $pendingMigrations[] = [
-            'filename' => $basename,
-            'path' => $f
+$targetMigrations = [];
+
+if ($forceFile) {
+    $foundPath = $updatesDir . '/' . $forceFile;
+    if (file_exists($foundPath)) {
+        $targetMigrations[] = [
+            'filename' => $forceFile,
+            'path' => $foundPath
         ];
+    } else {
+        fwrite(STDERR, "Error: Migration file not found: $forceFile\n");
+        exit(1);
+    }
+} else {
+    foreach ($files as $f) {
+        $basename = basename($f);
+        if (!isset($executedMap[$basename])) {
+            $targetMigrations[] = [
+                'filename' => $basename,
+                'path' => $f
+            ];
+        }
     }
 }
 
-$pendingCount = count($pendingMigrations);
+$pendingCount = count($targetMigrations);
 if ($pendingCount === 0) {
     echo "No pending migrations. Database is up to date.\n";
     exit(0);
 }
 
-echo "Found $pendingCount pending migration(s).\n";
+echo "Found $pendingCount migration(s) to process.\n";
 
-// Execute pending migrations
-foreach ($pendingMigrations as $migration) {
+// Execute migrations
+foreach ($targetMigrations as $migration) {
     $filename = $migration['filename'];
     $path = $migration['path'];
     
     echo "Running migration: $filename ...\n";
     
     ob_start();
+    $caughtException = null;
     try {
-        // Include migration file (executes inside this scope/process)
-        // Ensure $pdo is available in scope just in case the migration scripts use it
         include $path;
-        $output = ob_get_clean();
-        
-        if ($output) {
-            echo "Output:\n" . trim($output) . "\n";
-        }
-        
-        // Record success in migrations table
-        $insertCmd = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? 'INSERT IGNORE' : 'INSERT OR IGNORE';
-        $stmt = $pdo->prepare("$insertCmd INTO migrations (filename) VALUES (?)");
-        $stmt->execute([$filename]);
-        
-        echo "Migration $filename executed successfully!\n\n";
     } catch (Throwable $e) {
-        ob_end_clean();
-        fwrite(STDERR, "Error in migration $filename: " . $e->getMessage() . "\n");
-        fwrite(STDERR, $e->getTraceAsString() . "\n");
+        $caughtException = $e;
+    }
+    $output = ob_get_clean();
+    
+    if ($output) {
+        echo "Output:\n" . trim($output) . "\n";
+    }
+
+    $lowerOutput = strtolower($output ?? '');
+    
+    // Smart error detection:
+    $hasExplicitError = (
+        preg_match('/(sqlstate\[|syntax error|uncaught exception|fatal error|\berror:|\bfailed:)/i', $output ?? '') ||
+        preg_match('/migration\s+v?\d+\s+error/i', $output ?? '')
+    );
+    
+    $isIdempotentNotice = (
+        str_contains($lowerOutput, 'duplicate column') || 
+        str_contains($lowerOutput, 'already exists')
+    );
+
+    if ($caughtException !== null || ($hasExplicitError && !$isIdempotentNotice)) {
+        // Ensure failed migration is NOT recorded in migrations table
+        $delStmt = $pdo->prepare("DELETE FROM migrations WHERE filename = ?");
+        $delStmt->execute([$filename]);
+
+        $errMsg = $caughtException ? $caughtException->getMessage() : "Migration reported an error in output.";
+        fwrite(STDERR, "Error in migration $filename: " . $errMsg . "\n");
+        if ($caughtException) {
+            fwrite(STDERR, $caughtException->getTraceAsString() . "\n");
+        }
         exit(1);
     }
+
+    // Record success in migrations table
+    if ($driver === 'mysql') {
+        $stmt = $pdo->prepare("INSERT INTO migrations (filename, executed_at) VALUES (?, NOW()) ON DUPLICATE KEY UPDATE executed_at = NOW()");
+    } else {
+        $stmt = $pdo->prepare("INSERT OR REPLACE INTO migrations (filename, executed_at) VALUES (?, CURRENT_TIMESTAMP)");
+    }
+    $stmt->execute([$filename]);
+    
+    echo "Migration $filename executed successfully!\n\n";
 }
 
-echo "All migrations completed successfully!\n";
+echo "All requested migrations processed successfully!\n";
 exit(0);

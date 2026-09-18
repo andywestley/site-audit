@@ -79,6 +79,7 @@ $status = "";
 // Handle Execution
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $script = $_POST['script'] ?? '';
+    $action = $_POST['action'] ?? 'run';
 
     // ALWAYS Backup before any migration action (schema or script)
     $dbPath = realpath(__DIR__ . '/../db/database.sqlite');
@@ -98,18 +99,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    if ($script === 'schema') {
+    if ($action === 'reset' && $script) {
+        // Reset migration status: remove from migrations table so it becomes pending
+        $delStmt = $pdo->prepare("DELETE FROM migrations WHERE filename = ?");
+        $delStmt->execute([$script]);
+        $output = "Migration '{$script}' has been reset to Pending status.";
+        $status = "info";
+    } elseif ($script === 'schema') {
         // Run Base Schema
         $schemaFile = $rootDir . '/db/schema.sql';
         if (file_exists($schemaFile)) {
             $sql = file_get_contents($schemaFile);
             try {
                 // Execute schema safely (split by semicolon if needed, or just exec)
-                // SQLite PDO exec supports multiple statements usually
                 $pdo->exec($sql);
                 $output = $backupStatus . "Base schema applied successfully.";
                 $status = "success";
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 $output = $backupStatus . "Schema Error: " . $e->getMessage();
                 $status = "danger";
             }
@@ -129,64 +135,84 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($targetScript && file_exists($targetScript)) {
-            // Execute via include() to avoid environment/PATH issues
-            // This runs the script within the current PHP process, ensuring database access works
+            // Execute via include() within output buffering
             ob_start();
+            $caughtException = null;
             try {
                 echo $backupStatus;
-                // Helper message to distinguish output
                 echo "Executing $script ...\n\n";
                 
-                // Include the script
-                // We assume the script uses top-level code or functions we can call.
-                // update_db_v*.php are usually immediate execution scripts.
                 include $targetScript;
-                
-                $status = "success";
             } catch (Throwable $e) {
-                // Catch generic Errors and Exceptions
+                $caughtException = $e;
                 echo "\nError: " . $e->getMessage();
                 echo "\nTrace: " . $e->getTraceAsString();
-                $status = "danger";
             }
             $output = ob_get_clean();
             
-            // Check output for success/info/danger
-            if (!$status) {
-                $lowerOutput = strtolower($output);
-                
-                // Idempotency check: If it's just a "duplicate column" or "already exists" error, it's actually a success/info
-                if (str_contains($lowerOutput, 'duplicate column name') || str_contains($lowerOutput, 'already exists')) {
-                    $status = "info";
-                } elseif (str_contains($lowerOutput, 'complete') || str_contains($lowerOutput, 'success')) {
-                    $status = "success";
-                } elseif (str_contains($lowerOutput, 'error') || str_contains($lowerOutput, 'fail')) {
-                    $status = "danger";
-                } else {
-                    $status = "info";
-                }
+            $lowerOutput = strtolower($output ?? '');
+            
+            // Smart error detection:
+            // Check for explicit error patterns in output or caught exception
+            $hasExplicitError = (
+                preg_match('/(sqlstate\[|syntax error|uncaught exception|fatal error|\berror:|\bfailed:)/i', $output) ||
+                preg_match('/migration\s+v?\d+\s+error/i', $output)
+            );
+            
+            // Harmless idempotency notices (e.g. column already added)
+            $isIdempotentNotice = (
+                str_contains($lowerOutput, 'duplicate column') || 
+                str_contains($lowerOutput, 'already exists')
+            );
+
+            if ($caughtException !== null || ($hasExplicitError && !$isIdempotentNotice)) {
+                $status = "danger";
+                // CRITICAL: A failed migration MUST NOT remain or be recorded as executed!
+                $delStmt = $pdo->prepare("DELETE FROM migrations WHERE filename = ?");
+                $delStmt->execute([$script]);
+            } elseif ($isIdempotentNotice) {
+                $status = "info";
+            } else {
+                $status = "success";
             }
 
-            // Record execution on success
+            // Only record execution in migrations table if it genuinely succeeded or was an idempotent notice
             if ($status === "success" || $status === "info") {
-                $insertCmd = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? 'INSERT IGNORE' : 'INSERT OR IGNORE';
-                $stmt = $pdo->prepare("$insertCmd INTO migrations (filename) VALUES (?)");
-                $stmt->execute([$script]);
-                
-                // Move from pending to executed in the current request cycle so UI updates immediately
-                foreach ($pendingMigrations as $k => $m) {
-                    if ($m['filename'] === $script) {
-                        $m['executed_at'] = date('Y-m-d H:i:s');
-                        $executedMigrations[] = $m;
-                        unset($pendingMigrations[$k]);
-                        break;
-                    }
+                if ($driver === 'mysql') {
+                    $stmt = $pdo->prepare("INSERT INTO migrations (filename, executed_at) VALUES (?, NOW()) ON DUPLICATE KEY UPDATE executed_at = NOW()");
+                } else {
+                    $stmt = $pdo->prepare("INSERT OR REPLACE INTO migrations (filename, executed_at) VALUES (?, CURRENT_TIMESTAMP)");
                 }
+                $stmt->execute([$script]);
             }
 
         } else {
             $output = $backupStatus . "Invalid or missing script selected.";
             $status = "danger";
+        }
+    }
+
+    // Refresh migration states after POST processing
+    $executedFiles = $pdo->query("SELECT filename, executed_at FROM migrations")->fetchAll(PDO::FETCH_ASSOC);
+    $executedMap = [];
+    foreach ($executedFiles as $row) {
+        $executedMap[$row['filename']] = $row['executed_at'];
+    }
+
+    $pendingMigrations = [];
+    $executedMigrations = [];
+
+    foreach ($files as $f) {
+        $basename = basename($f);
+        $migration = [
+            'filename' => $basename,
+            'path' => $f,
+            'executed_at' => $executedMap[$basename] ?? null
+        ];
+        if (isset($executedMap[$basename])) {
+            $executedMigrations[] = $migration;
+        } else {
+            $pendingMigrations[] = $migration;
         }
     }
 }
@@ -245,6 +271,7 @@ require_once __DIR__ . '/includes/header.php';
                                         </div>
                                         <form method="post" onsubmit="return confirm('Execute <?= htmlspecialchars($m['filename']) ?>?');">
                                             <input type="hidden" name="script" value="<?= htmlspecialchars($m['filename']) ?>">
+                                            <input type="hidden" name="action" value="run">
                                             <button class="btn btn-primary btn-sm rounded-pill"><i class="bi bi-play-fill"></i> Run</button>
                                         </form>
                                     </div>
@@ -261,12 +288,27 @@ require_once __DIR__ . '/includes/header.php';
                         <?php else: ?>
                             <div class="list-group">
                                 <?php foreach (array_reverse($executedMigrations) as $m): ?>
-                                    <div class="list-group-item d-flex justify-content-between align-items-center bg-light mb-1 border-0">
-                                        <div class="text-truncate" style="max-width: 250px;">
-                                            <code class="small text-muted"><?= htmlspecialchars($m['filename']) ?></code>
-                                            <div class="small text-muted" style="font-size: 0.7em;">Ran: <?= $m['executed_at'] ?></div>
+                                    <div class="list-group-item d-flex justify-content-between align-items-center bg-light mb-1">
+                                        <div class="text-truncate me-2" style="max-width: 190px;">
+                                            <code class="small text-dark fw-semibold"><?= htmlspecialchars($m['filename']) ?></code>
+                                            <div class="text-muted" style="font-size: 0.72rem;"><i class="bi bi-clock me-1"></i><?= $m['executed_at'] ?></div>
                                         </div>
-                                        <i class="bi bi-check-lg text-success fs-5"></i>
+                                        <div class="d-flex gap-1">
+                                            <form method="post" class="d-inline" onsubmit="return confirm('Re-run <?= htmlspecialchars($m['filename']) ?>?');">
+                                                <input type="hidden" name="script" value="<?= htmlspecialchars($m['filename']) ?>">
+                                                <input type="hidden" name="action" value="run">
+                                                <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-2 py-0" title="Re-run this migration" style="font-size: 0.75rem; line-height: 1.5;">
+                                                    <i class="bi bi-arrow-repeat"></i> Re-run
+                                                </button>
+                                            </form>
+                                            <form method="post" class="d-inline" onsubmit="return confirm('Reset <?= htmlspecialchars($m['filename']) ?> back to Pending list?');">
+                                                <input type="hidden" name="script" value="<?= htmlspecialchars($m['filename']) ?>">
+                                                <input type="hidden" name="action" value="reset">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-2 py-0" title="Unmark as executed (Move to Pending)" style="font-size: 0.75rem; line-height: 1.5;">
+                                                    <i class="bi bi-arrow-counterclockwise"></i> Reset
+                                                </button>
+                                            </form>
+                                        </div>
                                     </div>
                                 <?php endforeach; ?>
                             </div>
