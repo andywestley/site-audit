@@ -275,10 +275,25 @@ require __DIR__ . '/../../views/section_header.php';
     </div>
 
     <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white">
-            <h5 class="mb-0">Pages with this Issue</h5>
+        <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h5 class="mb-0">Pages with this Issue</h5>
+                <small class="text-muted" id="issuePagesCount">Showing <?= count($pages) ?> pages</small>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <div class="input-group input-group-sm position-relative" style="min-width: 260px; max-width: 360px;">
+                    <span class="input-group-text bg-light text-muted border-end-0">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input type="text" id="issueUrlFilter" class="form-control form-control-sm border-start-0 pe-4" placeholder="Filter by URL or /regex/..." aria-label="Filter pages by URL or regular expression">
+                    <button type="button" id="btnClearIssueUrlFilter" class="btn btn-link text-muted position-absolute end-0 top-50 translate-middle-y me-1 p-0 text-decoration-none d-none" style="z-index: 5;" aria-label="Clear filter">
+                        <i class="bi bi-x-circle-fill"></i>
+                    </button>
+                </div>
+            </div>
         </div>
-            <table class="table table-hover mb-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="issuePagesTable">
                 <thead class="table-light">
                     <tr>
                         <th data-type="text">Page URL</th>
@@ -293,7 +308,7 @@ require __DIR__ . '/../../views/section_header.php';
                         </th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="issuePagesTableBody">
                     <?php foreach ($pages as $p): 
                         $breakdown = $pageBreakdowns[$p['id']] ?? ['template' => 0, 'unique' => 0];
                         $lift = $pageLifts[$p['id']] ?? 0;
@@ -335,6 +350,7 @@ require __DIR__ . '/../../views/section_header.php';
                     <?php endforeach; ?>
                 </tbody>
             </table>
+        </div>
     </div>
 
     <div class="row mt-4">
@@ -347,6 +363,19 @@ require __DIR__ . '/../../views/section_header.php';
         </div>
     </div>
 
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof initTableUrlFilter === 'function') {
+            initTableUrlFilter({
+                input: '#issueUrlFilter',
+                tbody: '#issuePagesTableBody',
+                colIndex: 0,
+                counter: '#issuePagesCount',
+                clearBtn: '#btnClearIssueUrlFilter'
+            });
+        }
+    });
+    </script>
     <script src="/assets/js/issue_occurrence.js?v=<?= file_exists(__DIR__ . '/../../assets/js/issue_occurrence.js') ? filemtime(__DIR__ . '/../../assets/js/issue_occurrence.js') : time() ?>"></script>
 <?php require_once __DIR__ . '/../../includes/tag_modal.php'; ?>
 <?php require_once __DIR__ . '/../../includes/remediation_modal.php'; ?>

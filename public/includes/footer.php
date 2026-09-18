@@ -22,6 +22,7 @@
     <?php include_once __DIR__ . '/categories_modal.php'; ?>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/js/table_sort.js"></script>
+    <script src="/js/url_filter.js?v=<?= filemtime(__DIR__ . '/../js/url_filter.js') ?>"></script>
     <script src="/js/site_actions.js?v=<?= filemtime(__DIR__ . '/../js/site_actions.js') ?>"></script>
 </body>
 </html>

@@ -75,12 +75,15 @@ if (!($isAjax ?? false)): ?>
                     <div class="vr mx-2"></div>
                 <?php endif; ?>
                 
-                <div class="input-group input-group-sm" style="width: 250px;">
+                <div class="input-group input-group-sm position-relative" style="width: 260px;">
                     <span class="input-group-text" id="searchIconContainer">
                         <i class="bi bi-search" id="searchIcon"></i>
                         <span class="spinner-border spinner-border-sm d-none" id="searchSpinner"></span>
                     </span>
-                    <input type="text" id="pathFilter" name="search" class="form-control" placeholder="Filter by path (use /regex/)..." value="<?= htmlspecialchars($search ?? '') ?>">
+                    <input type="text" id="pathFilter" name="search" class="form-control pe-4" placeholder="Filter URL (plain or /regex/)..." value="<?= htmlspecialchars($search ?? '') ?>">
+                    <button type="button" id="btnClearPathFilter" class="btn btn-link text-muted position-absolute end-0 top-50 translate-middle-y me-1 p-0 text-decoration-none <?= empty($search) ? 'd-none' : '' ?>" style="z-index: 5;" aria-label="Clear filter">
+                        <i class="bi bi-x-circle-fill"></i>
+                    </button>
                 </div>
 
                 <div class="vr mx-2"></div>
@@ -512,7 +515,28 @@ if (!($isAjax ?? false)): ?>
     document.addEventListener('keydown', function(e) {
         if (e.target.id === 'pathFilter' && (e.key === 'Enter' || e.keyCode === 13)) {
             e.preventDefault();
-            refreshPages({ search: e.target.value, page: 1 });
+            refreshPages({ search: e.target.value.trim(), page: 1 });
+        }
+    });
+
+    document.addEventListener('input', function(e) {
+        if (e.target.id === 'pathFilter') {
+            const clearBtn = document.getElementById('btnClearPathFilter');
+            if (clearBtn) {
+                clearBtn.classList.toggle('d-none', !e.target.value.trim());
+            }
+        }
+    });
+
+    document.addEventListener('click', function(e) {
+        const clearBtn = e.target.closest('#btnClearPathFilter');
+        if (clearBtn) {
+            const input = document.getElementById('pathFilter');
+            if (input) {
+                input.value = '';
+                clearBtn.classList.add('d-none');
+                refreshPages({ search: '', page: 1 });
+            }
         }
     });
 

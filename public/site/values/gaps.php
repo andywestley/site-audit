@@ -91,9 +91,9 @@ require __DIR__ . '/../../includes/site_header.php';
 
 <div class="card shadow-sm border-0">
     <div class="card-body p-0">
-        <div class="p-3 border-bottom d-flex align-items-center justify-content-between bg-white">
+        <div class="p-3 border-bottom d-flex flex-wrap align-items-center justify-content-between bg-white gap-2">
             <h6 class="mb-0 fw-bold">Pages to Review</h6>
-            <div class="small text-muted">
+            <div class="small text-muted" id="gapsPagesCounter">
                 Showing <?= count($gapPagesPaged) ?> of <?= number_format($gapCount) ?> pages
             </div>
         </div>
@@ -105,8 +105,18 @@ require __DIR__ . '/../../includes/site_header.php';
                 <p>No gaps found. Every scanned page resonates with at least one Brand Value.</p>
             </div>
         <?php else: ?>
-            <div class="p-2 bg-light border-bottom d-flex align-items-center justify-content-between gap-2">
+            <div class="p-2 bg-light border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2 ps-3">
+                    <div class="input-group input-group-sm position-relative" style="width: 260px;">
+                        <span class="input-group-text bg-white text-muted border-end-0">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" id="gapsUrlFilter" class="form-control form-control-sm border-start-0 pe-4" placeholder="Filter URL (plain or /regex/)..." aria-label="Filter pages by URL">
+                        <button type="button" id="btnClearGapsUrlFilter" class="btn btn-link text-muted position-absolute end-0 top-50 translate-middle-y me-1 p-0 text-decoration-none d-none" style="z-index: 5;" aria-label="Clear filter">
+                            <i class="bi bi-x-circle-fill"></i>
+                        </button>
+                    </div>
+                    <div class="vr mx-1"></div>
                     <span class="small text-muted text-nowrap">Rows:</span>
                     <select class="form-select form-select-sm" style="width: auto;" onchange="window.location.href='?limit='+this.value">
                         <?php foreach ([10, 25, 50, 100, 250] as $l): ?>
@@ -167,7 +177,7 @@ require __DIR__ . '/../../includes/site_header.php';
                             <th class="text-end pe-4">Action</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="gapsTableBody">
                         <?php foreach ($gapPagesPaged as $ps): ?>
                         <tr>
                             <td class="ps-4">
@@ -202,7 +212,6 @@ require __DIR__ . '/../../includes/site_header.php';
             <div class="p-3 border-top d-flex justify-content-end">
                 <nav aria-label="Page navigation bottom">
                     <ul class="pagination pagination-sm mb-0">
-                        <!-- Bottom Pagination mirroring the top -->
                         <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
                             <a class="page-link" href="?page=<?= $currentPage - 1 ?>&limit=<?= $limit ?>" aria-label="Previous">
                                 <span aria-hidden="true">&laquo;</span>
@@ -218,6 +227,11 @@ require __DIR__ . '/../../includes/site_header.php';
                                 <span aria-hidden="true">&raquo;</span>
                             </a>
                         </li>
+                        <li class="page-item <?= $currentPage >= $totalPagesCount ? 'disabled' : '' ?>">
+                            <a class="page-link" href="?page=<?= $totalPagesCount ?>&limit=<?= $limit ?>" aria-label="Last">
+                                <span aria-hidden="true">&raquo;&raquo;</span>
+                            </a>
+                        </li>
                     </ul>
                 </nav>
             </div>
@@ -225,5 +239,19 @@ require __DIR__ . '/../../includes/site_header.php';
         <?php endif; ?>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof initTableUrlFilter === 'function') {
+        initTableUrlFilter({
+            input: '#gapsUrlFilter',
+            tbody: '#gapsTableBody',
+            colIndex: 0,
+            counter: '#gapsPagesCounter',
+            clearBtn: '#btnClearGapsUrlFilter'
+        });
+    }
+});
+</script>
 
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

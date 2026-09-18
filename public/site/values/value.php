@@ -266,8 +266,18 @@ require __DIR__ . '/../../includes/site_header.php';
                 </div>
             <?php endif; ?>
 
-            <div class="p-2 bg-light border-bottom d-flex align-items-center justify-content-between gap-2">
+            <div class="p-2 bg-light border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2 ps-3">
+                    <div class="input-group input-group-sm position-relative" style="width: 260px;">
+                        <span class="input-group-text bg-white text-muted border-end-0">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" id="valueUrlFilter" class="form-control form-control-sm border-start-0 pe-4" placeholder="Filter URL (plain or /regex/)..." aria-label="Filter pages by URL">
+                        <button type="button" id="btnClearValueUrlFilter" class="btn btn-link text-muted position-absolute end-0 top-50 translate-middle-y me-1 p-0 text-decoration-none d-none" style="z-index: 5;" aria-label="Clear filter">
+                            <i class="bi bi-x-circle-fill"></i>
+                        </button>
+                    </div>
+                    <div class="vr mx-1"></div>
                     <span class="small text-muted text-nowrap">Rows:</span>
                     <select class="form-select form-select-sm" style="width: auto;" id="js-rows-limit" onchange="changeLimit(this.value)">
                         <?php foreach ([10, 25, 50, 100, 250] as $l): ?>
@@ -276,9 +286,11 @@ require __DIR__ . '/../../includes/site_header.php';
                     </select>
                 </div>
 
-                <nav aria-label="Page navigation" class="pe-3" id="js-pagination-top">
-                    <!-- Dynamic -->
-                </nav>
+                <div class="d-flex align-items-center gap-2 pe-3">
+                    <nav aria-label="Page navigation" id="js-pagination-top">
+                        <!-- Dynamic -->
+                    </nav>
+                </div>
             </div>
 
             <div class="table-responsive">
@@ -316,6 +328,7 @@ require __DIR__ . '/../../includes/site_header.php';
                 let currentDir = 'desc';
                 let currentPage = 1;
                 let currentLimit = <?= $limit ?>;
+                let searchQuery = '';
 
                 function getUrlPath(url) {
                     if (url.startsWith('JOURNEY:')) return url;
@@ -326,9 +339,21 @@ require __DIR__ . '/../../includes/site_header.php';
                     }
                 }
 
+                function getFilteredData() {
+                    if (!searchQuery) return pageScores;
+                    return pageScores.filter(ps => {
+                        const path = getUrlPath(ps.url);
+                        return (typeof matchUrlFilter === 'function')
+                            ? (matchUrlFilter(path, searchQuery) || matchUrlFilter(ps.url, searchQuery))
+                            : (path.toLowerCase().includes(searchQuery.toLowerCase()) || ps.url.toLowerCase().includes(searchQuery.toLowerCase()));
+                    });
+                }
+
                 function renderTable() {
-                    // Sort complete recordset
-                    pageScores.sort((a, b) => {
+                    const activeRecords = getFilteredData();
+
+                    // Sort filtered recordset
+                    activeRecords.sort((a, b) => {
                         let valA, valB;
                         if (currentSort === 'url') {
                             valA = getUrlPath(a.url);
@@ -350,19 +375,69 @@ require __DIR__ . '/../../includes/site_header.php';
                     });
 
                     // Slice for pagination
-                    const totalCount = pageScores.length;
+                    const totalCount = activeRecords.length;
                     const totalPages = Math.ceil(totalCount / currentLimit);
                     if (currentPage > totalPages && totalPages > 0) currentPage = totalPages;
+                    if (currentPage < 1) currentPage = 1;
                     const offset = (currentPage - 1) * currentLimit;
-                    const pagedData = pageScores.slice(offset, offset + currentLimit);
+                    const pagedData = activeRecords.slice(offset, offset + currentLimit);
 
                     // Render rows
                     const tbody = document.getElementById('js-table-body');
                     tbody.innerHTML = '';
 
-                    pagedData.forEach(ps => {
-                        const vScore = ps.score;
-                        const vClass = vScore > 75 ? 'text-success' : (vScore > 40 ? 'text-warning text-dark' : 'text-danger');
+                    if (pagedData.length === 0) {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `<td colspan="7" class="text-center py-4 text-muted bg-light"><i class="bi bi-funnel me-2"></i>No pages match the filter "${escapeHtml(searchQuery)}"</td>`;
+                        tbody.appendChild(tr);
+                    } else {
+                        pagedData.forEach(ps => {
+                            const vScore = ps.score;
+                            const vClass = vScore > 75 ? 'text-success' : (vScore > 40 ? 'text-warning text-dark' : 'text-danger');
+                            const vBg = vScore > 75 ? 'bg-success' : (vScore > 40 ? 'bg-warning' : 'bg-danger');
+
+                            const cMatches = ps.matches_core || 0;
+                            const eMatches = ps.matches_expanded || 0;
+                            const tooltipTxt = `Coverage formula: (${cMatches} Keywords + (${eMatches} Synonyms * 0.5)) / ${totalPossible} Dictionary Words`;
+
+                            const isJourney = ps.url.startsWith('JOURNEY:');
+                            const displayPath = getUrlPath(ps.url);
+
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td class="ps-4">
+                                    <a href="/site/${siteId}/values/${encodeURIComponent(valueTarget)}/${ps.id}/" class="text-decoration-none fw-bold text-dark">
+                                        ${escapeHtml(displayPath)}
+                                    </a>
+                                    ${isJourney ? '<span class="badge bg-teal ms-2 pb-1">Journey</span>' : ''}
+                                </td>
+                                <td class="text-center">
+                                    ${ps.occurrences_core.toLocaleString()}
+                                </td>
+                                <td class="text-center">
+                                    <span class="text-info">${ps.occurrences_expanded.toLocaleString()}</span>
+                                </td>
+                                <td class="text-center">
+                                    <span data-bs-toggle="tooltip" title="${escapeHtml(tooltipTxt)}">
+                                        ${ps.coverage_pct.toFixed(1)}%
+                                    </span>
+                                </td>
+                                <td class="text-center">${ps.occurrences.toLocaleString()}</td>
+                                <td class="text-center" style="width: 180px;">
+                                    <div class="d-flex align-items-center justify-content-center">
+                                        <span class="fw-bold ${vClass} me-2" style="min-width: 45px;">${vScore}%</span>
+                                        <div class="progress flex-grow-1" style="height: 6px;">
+                                            <div class="progress-bar ${vBg}" style="width: ${Math.min(vScore, 100)}%"></div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    ${ps.potential_lift > 0 ? `<span class="text-success fw-bold">+${ps.potential_lift}%</span>` : '<span class="text-muted small">-</span>'}
+                                </td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                    }
                         const vBg = vScore > 75 ? 'bg-success' : (vScore > 40 ? 'bg-warning' : 'bg-danger');
 
                         const cMatches = ps.matches_core || 0;
@@ -536,6 +611,34 @@ require __DIR__ . '/../../includes/site_header.php';
                             iconEl.style.opacity = '0.5';
                         }
                     }
+                }
+
+                // Wire up URL search & regex filter
+                const urlFilterInput = document.getElementById('valueUrlFilter');
+                const clearFilterBtn = document.getElementById('btnClearValueUrlFilter');
+
+                if (urlFilterInput) {
+                    urlFilterInput.addEventListener('input', function(e) {
+                        searchQuery = e.target.value.trim();
+                        currentPage = 1;
+                        if (clearFilterBtn) {
+                            clearFilterBtn.classList.toggle('d-none', !searchQuery);
+                        }
+                        renderTable();
+                    });
+                }
+
+                if (clearFilterBtn) {
+                    clearFilterBtn.addEventListener('click', function() {
+                        if (urlFilterInput) {
+                            urlFilterInput.value = '';
+                            urlFilterInput.focus();
+                        }
+                        searchQuery = '';
+                        currentPage = 1;
+                        clearFilterBtn.classList.add('d-none');
+                        renderTable();
+                    });
                 }
 
                 // Initial render

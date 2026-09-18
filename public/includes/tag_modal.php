@@ -141,16 +141,37 @@
 <script>
 window.siteCustomTags = window.siteCustomTags || [];
 
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
 function loadSiteCustomTags(siteId, callback) {
-    fetch(`/api/tags.php?action=list&site_id=${encodeURIComponent(siteId)}`)
-        .then(res => res.json())
+    const container = document.getElementById('tagOptionsContainer');
+    fetch(`/api/tags.php?action=list&site_id=${encodeURIComponent(siteId || '')}`)
+        .then(res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+            return res.json();
+        })
         .then(data => {
-            if (data.success) {
+            if (data.success && Array.isArray(data.tags)) {
                 window.siteCustomTags = data.tags;
                 if (callback) callback(data.tags);
+            } else {
+                throw new Error(data.error || 'Failed to load tags');
             }
         })
-        .catch(err => console.error('Error fetching tags:', err));
+        .catch(err => {
+            console.error('Error fetching tags:', err);
+            if (container) {
+                container.innerHTML = `<div class="alert alert-danger py-2 px-3 small mb-0"><i class="bi bi-exclamation-triangle me-1"></i>Error loading tags: ${escapeHtml(err.message)}</div>`;
+            }
+        });
 }
 
 function renderTagOptions(tags, selectedSlug) {
@@ -158,7 +179,7 @@ function renderTagOptions(tags, selectedSlug) {
     if (!container) return;
 
     if (!tags || tags.length === 0) {
-        container.innerHTML = '<div class="text-muted small p-2">No tags available. Click "+ New Tag" to create one.</div>';
+        container.innerHTML = '<div class="text-muted small p-3 text-center bg-light rounded">No tags available. Click "+ New Tag" above to create one.</div>';
         return;
     }
 
@@ -463,6 +484,15 @@ function openTagModal(siteId, pageId, code, hash, url, scope = 'instance', insta
 
     const scopeRadio = document.getElementById(`tag_scope_${scope}`) || document.getElementById('tag_scope_instance');
     if (scopeRadio) scopeRadio.checked = true;
+
+    const container = document.getElementById('tagOptionsContainer');
+    if (container) {
+        container.innerHTML = `
+            <div class="text-center text-muted py-3">
+                <span class="spinner-border spinner-border-sm me-1" role="status"></span> Loading tags...
+            </div>
+        `;
+    }
 
     loadSiteCustomTags(siteId, (tags) => {
         renderTagOptions(tags);

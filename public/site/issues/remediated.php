@@ -61,29 +61,40 @@ require __DIR__ . '/../../views/section_header.php';
 </div>
 
 <div class="card shadow-sm mb-4 border-0">
-    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h5 class="mb-0">Remediated & Ignored Issues</h5>
+            <h5 class="mb-0">Remediated &amp; Ignored Issues</h5>
             <p class="text-muted small mb-0">The following issues have been manually discounted for this site.</p>
         </div>
-        <div class="dropdown">
-            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" id="engineFilterDropdown" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside">
-                <i class="bi bi-funnel"></i> Filter by Engine
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="engineFilterDropdown">
-                <?php foreach ($uniqueEngines as $engine): ?>
-                    <li>
-                        <div class="dropdown-item">
-                            <div class="form-check m-0">
-                                <input class="form-check-input engine-filter-cb" type="checkbox" value="<?= htmlspecialchars($engine) ?>" id="filter_<?= htmlspecialchars($engine) ?>" checked>
-                                <label class="form-check-label w-100" style="cursor: pointer;" for="filter_<?= htmlspecialchars($engine) ?>">
-                                    <?= htmlspecialchars($engine) ?>
-                                </label>
+        <div class="d-flex align-items-center gap-2">
+            <div class="input-group input-group-sm position-relative" style="min-width: 240px; max-width: 320px;">
+                <span class="input-group-text bg-light text-muted border-end-0">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" id="remediatedUrlFilter" class="form-control form-control-sm border-start-0 pe-4" placeholder="Filter URL (plain or /regex/)..." aria-label="Filter by URL or regular expression">
+                <button type="button" id="btnClearRemediatedUrlFilter" class="btn btn-link text-muted position-absolute end-0 top-50 translate-middle-y me-1 p-0 text-decoration-none d-none" style="z-index: 5;" aria-label="Clear filter">
+                    <i class="bi bi-x-circle-fill"></i>
+                </button>
+            </div>
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" id="engineFilterDropdown" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside">
+                    <i class="bi bi-funnel"></i> Filter by Engine
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="engineFilterDropdown">
+                    <?php foreach ($uniqueEngines as $engine): ?>
+                        <li>
+                            <div class="dropdown-item">
+                                <div class="form-check m-0">
+                                    <input class="form-check-input engine-filter-cb" type="checkbox" value="<?= htmlspecialchars($engine) ?>" id="filter_<?= htmlspecialchars($engine) ?>" checked>
+                                    <label class="form-check-label w-100" style="cursor: pointer;" for="filter_<?= htmlspecialchars($engine) ?>">
+                                        <?= htmlspecialchars($engine) ?>
+                                    </label>
+                                </div>
                             </div>
-                        </div>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
         </div>
     </div>
     <div class="card-body p-0">
@@ -138,19 +149,11 @@ require __DIR__ . '/../../views/section_header.php';
                                     $scopeLabels = [
                                         'site' => 'Site-wide',
                                         'page' => 'Page-wide',
-                                        'instance' => 'Instance Only'
+                                        'instance' => 'Instance'
                                     ];
                                     $scopeLbl = $scopeLabels[$issue['rule_scope']] ?? ucfirst($issue['rule_scope']);
-                                    $scopeClass = 'bg-light text-secondary border';
-                                    if ($issue['rule_scope'] === 'site') {
-                                        $scopeClass = 'bg-secondary text-white';
-                                    } elseif ($issue['rule_scope'] === 'page') {
-                                        $scopeClass = 'bg-light text-dark border';
-                                    }
                                 ?>
-                                <div class="mt-1">
-                                    <span class="badge <?= $scopeClass ?>" style="font-size: 0.75rem; font-weight: normal;"><?= $scopeLbl ?></span>
-                                </div>
+                                <span class="badge bg-light text-dark border ms-1" style="font-size: 0.75rem;"><?= $scopeLbl ?></span>
                             <?php endif; ?>
                             <?php 
                                 $violationRepo = new \App\ViolationRepository($db);
@@ -164,19 +167,28 @@ require __DIR__ . '/../../views/section_header.php';
                                 </div>
                             <?php endif; ?>
                         </td>
-                        <td class="small">
-                            <?= htmlspecialchars($issue['justification'] ?: '-') ?>
+                        <td>
+                            <span class="small text-muted">
+                                <?= !empty($issue['justification']) ? htmlspecialchars($issue['justification']) : '<em class="text-muted opacity-50">None provided</em>' ?>
+                            </span>
                         </td>
                         <td class="text-end">
-                            <button class="btn btn-sm btn-outline-danger" 
-                                    onclick="restoreIssue('<?= $site['id'] ?>', '<?= addslashes($issue['match_hash']) ?>', '<?= addslashes($issue['url']) ?>')">
+                            <button type="button" class="btn btn-sm btn-outline-danger" 
+                                    onclick="restoreIssue(<?= $site_id ?>, '<?= htmlspecialchars($issue['match_hash']) ?>', '<?= htmlspecialchars($issue['url']) ?>')"
+                                    title="Restore issue to active status">
                                 <i class="bi bi-arrow-counterclockwise"></i> Restore
                             </button>
                         </td>
                     </tr>
                     <?php endforeach; ?>
                 <?php else: ?>
-                    <tr id="no-issues-row"><td colspan="6" class="text-center py-5 text-muted">No remediated issues found.</td></tr>
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="bi bi-shield-slash fs-1 d-block mb-3 text-muted opacity-50"></i>
+                            <h5 class="fw-bold">No Remediated Issues</h5>
+                            <p class="mb-0">You have not marked any issues as remediated or false positives yet.</p>
+                        </td>
+                    </tr>
                 <?php endif; ?>
             </tbody>
         </table>
@@ -187,15 +199,31 @@ require __DIR__ . '/../../views/section_header.php';
 document.addEventListener('DOMContentLoaded', function() {
     const checkboxes = document.querySelectorAll('.engine-filter-cb');
     const rows = document.querySelectorAll('.issue-row');
+    const urlFilterInput = document.getElementById('remediatedUrlFilter');
+    const clearUrlBtn = document.getElementById('btnClearRemediatedUrlFilter');
 
     function filterRows() {
         const selectedEngines = Array.from(checkboxes)
             .filter(cb => cb.checked)
             .map(cb => cb.value);
+        
+        const urlQuery = urlFilterInput ? urlFilterInput.value.trim() : '';
+        if (clearUrlBtn) {
+            clearUrlBtn.classList.toggle('d-none', !urlQuery);
+        }
 
         let visibleCount = 0;
         rows.forEach(row => {
-            if (selectedEngines.includes(row.dataset.engine)) {
+            const engine = row.getAttribute('data-engine');
+            const urlCell = row.cells[1];
+            const urlText = urlCell ? urlCell.textContent.trim() : '';
+
+            const matchesEngine = selectedEngines.includes(engine);
+            const matchesUrl = (typeof matchUrlFilter === 'function')
+                ? matchUrlFilter(urlText, urlQuery)
+                : urlText.toLowerCase().includes(urlQuery.toLowerCase());
+
+            if (matchesEngine && matchesUrl) {
                 row.style.display = '';
                 visibleCount++;
             } else {
@@ -209,7 +237,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const tbody = document.querySelector('tbody');
                 emptyRow = document.createElement('tr');
                 emptyRow.id = 'no-issues-row';
-                emptyRow.innerHTML = '<td colspan="6" class="text-center py-5 text-muted">No issues match the selected filters.</td>';
+                emptyRow.innerHTML = '<td colspan="6" class="text-center py-5 text-muted"><i class="bi bi-funnel me-2"></i>No issues match the selected filters.</td>';
                 tbody.appendChild(emptyRow);
             }
             emptyRow.style.display = '';
@@ -221,6 +249,21 @@ document.addEventListener('DOMContentLoaded', function() {
     checkboxes.forEach(cb => {
         cb.addEventListener('change', filterRows);
     });
+
+    if (urlFilterInput) {
+        urlFilterInput.addEventListener('input', filterRows);
+    }
+
+    if (clearUrlBtn) {
+        clearUrlBtn.addEventListener('click', function() {
+            if (urlFilterInput) {
+                urlFilterInput.value = '';
+                urlFilterInput.focus();
+            }
+            clearUrlBtn.classList.add('d-none');
+            filterRows();
+        });
+    }
 });
 
 function restoreIssue(siteId, hash, url) {
