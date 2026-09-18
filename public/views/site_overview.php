@@ -46,7 +46,7 @@
                                     <th class="ps-4 border-0">Scanning Engine</th>
                                     <th class="text-center border-0">Unique Issues</th>
                                     <th class="text-center border-0">Total Instances</th>
-                                    <th class="text-center border-0">Coverage <i class="bi bi-info-circle text-muted small ms-1" role="img" aria-label="Coverage Info" data-bs-toggle="tooltip" title="Total scanned scope (pages or journeys) evaluated by this engine."></i></th>
+                                    <th class="text-center border-0">Pages Affected</th>
                                     <th class="text-center border-0 pe-4">Score</th>
                                 </tr>
                             </thead>
@@ -109,7 +109,7 @@
                                     <td class="text-center text-muted"><?= $e['id'] === 'values' ? number_format($stats['total_occurrences'] ?? 0) : number_format($instanceCount) ?></td>
                                     <td class="text-center">
                                         <span class="small text-muted">
-                                            <?= ($e['id'] === 'journey' ? ($snap['total_pages'] ?? 0) . ' Journeys' : ($snap['total_pages'] ?? 0) . ' Pages') ?>
+                                            <?= ($e['id'] === 'journey' ? number_format($snap['pages_affected'] ?? 0) . ' Journeys' : number_format($e['id'] === 'values' ? ($stats['resonating_pages'] ?? ($snap['pages_affected'] ?? 0)) : ($snap['pages_affected'] ?? 0)) . ' Pages') ?>
                                         </span>
                                     </td>
                                     <td class="text-center pe-4">
@@ -126,7 +126,7 @@
                                     <td class="text-center h3 mb-0 py-3"><?= $grandTotalUnique ?></td>
                                     <td class="text-center text-muted py-3"><?= number_format($grandTotalInstances) ?></td>
                                     <td class="text-center py-3">
-                                        <?= $totalPages ?> Pages / <?= $journeySnapshot['total_pages'] ?? 0 ?> Journeys
+                                        <?= number_format($totalAffectedPages ?? 0) ?> Pages / <?= number_format($journeySnapshot['pages_affected'] ?? 0) ?> Journeys
                                     </td>
                                     <td class="text-center pe-4 py-3">
                                         <div class="d-flex flex-column align-items-center">

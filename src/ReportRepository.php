@@ -451,6 +451,10 @@ class ReportRepository {
     public function getSitePageCount(int $siteId, string $filter = 'all', ?string $search = null, bool $includeJourneys = true): int {
         return $this->pageRepo->getSitePageCount($siteId, $filter, $search, $includeJourneys);
     }
+
+    public function getSiteAffectedPageCount(int $siteId): int {
+        return $this->statsRepo->getSiteAffectedPageCount($siteId);
+    }
     public function getPageScanHistory(int $pageId, int $limit = 30): array {
         return $this->statsRepo->getPageScanHistory($pageId, $limit);
     }

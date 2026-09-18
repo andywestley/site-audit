@@ -220,12 +220,13 @@ class StatsRepository {
         $tagCounts = [];
         $uniqueTagCounts = []; 
         
-        $uniqueTracker = []; // [tag][code+message] = boolean
-        $globalUniqueTracker = []; // [code+message] = boolean
+        $uniqueTracker = []; // [tag][code] = boolean
+        $globalUniqueTracker = []; // [code] = boolean
+        $affectedPageTracker = [];
         
         // Fetch all issues to calculate unique breakdown strictly
         $stmtAll = $this->pdo->prepare("
-             SELECT i.wcag_criteria, i.code, i.message
+             SELECT i.wcag_criteria, i.code, i.message, i.page_id
              FROM issues i 
              JOIN pages p ON i.page_id = p.id 
              JOIN sites s ON p.site_id = s.id
@@ -238,6 +239,9 @@ class StatsRepository {
         foreach ($rowsAll as $row) {
             $tags = explode(',', $row['wcag_criteria'] ?? '');
             $signature = $row['code'];
+            if (!empty($row['page_id'])) {
+                $affectedPageTracker[$row['page_id']] = true;
+            }
             
             // For heuristics, we ALSO track the heuristic code itself in the breakdown
             if ($sourceType === 'heuristic') {
@@ -275,6 +279,7 @@ class StatsRepository {
             'source_type' => $sourceType,
             'total_issues' => $total_issues,
             'total_pages' => $total_pages,
+            'pages_affected' => count($affectedPageTracker),
             'total_unique_issues' => count($globalUniqueTracker),
             'issue_breakdown' => json_encode($tagCounts),
             'unique_breakdown' => json_encode($uniqueTagCounts), 
@@ -347,7 +352,7 @@ class StatsRepository {
 
         // Get Total Issues (Include ALL source types on journey pages)
         $stmtIssue = $this->pdo->prepare("
-            SELECT i.wcag_criteria, i.code, i.message
+            SELECT i.wcag_criteria, i.code, i.message, i.page_id
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
             WHERE p.site_id = ? AND $pageScannedCond AND p.url LIKE 'JOURNEY:%'
@@ -359,12 +364,16 @@ class StatsRepository {
         // 2. Breakdown
         $tagCounts = [];
         $uniqueTagCounts = [];
-        $uniqueTracker = []; // [tag][code+msg] = true
-        $globalUniqueTracker = []; // [code+msg] = true
+        $uniqueTracker = []; // [tag][code] = true
+        $globalUniqueTracker = []; // [code] = true
+        $affectedJourneyTracker = [];
 
         foreach ($allIssues as $row) {
              $tags = explode(',', $row['wcag_criteria'] ?? '');
              $signature = $row['code'];
+             if (!empty($row['page_id'])) {
+                 $affectedJourneyTracker[$row['page_id']] = true;
+             }
              
              foreach ($tags as $tag) {
                  $t = trim($tag);
@@ -389,12 +398,29 @@ class StatsRepository {
             'site_id' => $siteId,
             'total_issues' => $total_issues,
             'total_pages' => $total_pages,
+            'pages_affected' => count($affectedJourneyTracker),
             'total_unique_issues' => count($globalUniqueTracker),
             'issue_breakdown' => json_encode($tagCounts),
             'unique_breakdown' => json_encode($uniqueTagCounts),
             'site_wide_issues' => 0, 
             'recorded_at' => date('Y-m-d H:i:s')
         ];
+    }
+
+    public function getSiteAffectedPageCount(int $siteId): int {
+        $pageScannedCond = "(p.status = 'scanned' OR (p.status IN ('queued', 'processing') AND p.last_checked IS NOT NULL))";
+        $stmt = $this->pdo->prepare("
+            SELECT COUNT(DISTINCT i.page_id) 
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ? 
+              AND $pageScannedCond
+              AND p.url NOT LIKE 'JOURNEY:%'
+              AND i.status IN ('active', 'needs_review')
+              AND i.code NOT LIKE 'METRIC_%'
+        ");
+        $stmt->execute([$siteId]);
+        return (int)$stmt->fetchColumn();
     }
 
     public function getLiveValuesSnapshot(int $siteId): array {
@@ -441,6 +467,7 @@ class StatsRepository {
             'source_type' => 'values',
             'total_issues' => $totalIssues,
             'total_pages' => $totalResonatingPages,
+            'pages_affected' => $totalResonatingPages,
             'total_unique_issues' => count($aggregates),
             'site_wide_issues' => 0,
             'issue_breakdown' => json_encode($issueBreakdown),

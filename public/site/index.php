@@ -14,6 +14,7 @@ require_once __DIR__ . '/boot.php';
 $view = 'overview';
 $allStats = $repo->getSiteViolations($site_id, null);
 $totalPages = $repo->getSitePageCount($site_id);
+$totalAffectedPages = $repo->getSiteAffectedPageCount($site_id);
 
 
 // 1. Fetch History for all engines
