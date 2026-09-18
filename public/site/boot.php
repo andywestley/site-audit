@@ -42,6 +42,16 @@ $wcagTags = [
 $tagLabelMap = [];
 foreach ($wcagTags as $tag) $tagLabelMap[$tag['value']] = $tag['label'];
 
+// Custom Tags
+$tagRepo = $repo->getTagRepository();
+$siteCustomTags = $tagRepo->getTagsForSite((int)$site_id);
+$customTagMap = $tagRepo->getTagMap((int)$site_id);
+$customTagFilter = $_GET['custom_tag_filter'] ?? [];
+if (is_string($customTagFilter)) {
+    $customTagFilter = explode(',', $customTagFilter);
+}
+$customTagFilter = array_filter(array_map('trim', (array)$customTagFilter));
+
 $targetV = $site['target_version'] ?? '2.2';
 $targetL = $site['target_level'] ?? 'AA';
 

@@ -29,8 +29,29 @@ if (!$site) die("Site not found");
 
 $wcagFilter = $_GET['wcag_filter'] ?? '';
 
+// Custom Tags initialization
+$tagRepo = new \App\TagRepository($db);
+$siteCustomTags = $tagRepo->getTagsForSite((int)$page['site_id']);
+$customTagMap = $tagRepo->getTagMap((int)$page['site_id']);
+$pageTagBreakdown = $tagRepo->getPageIssueTagBreakdown((int)$page_id);
+$customTagFilter = $_GET['custom_tag_filter'] ?? [];
+if (is_string($customTagFilter)) $customTagFilter = explode(',', $customTagFilter);
+$customTagFilter = array_filter(array_map('trim', (array)$customTagFilter));
+
 // Fetch Issues Summary (Grouped)
 $groupedIssues = $repo->getPageIssuesSummary($page_id, $wcagFilter);
+
+// If custom tag filter is applied, filter grouped issues in PHP
+if (!empty($customTagFilter)) {
+    $groupedIssues = array_filter($groupedIssues, function($g) use ($pageTagBreakdown, $customTagFilter) {
+        $b = $pageTagBreakdown[$g['code']] ?? [];
+        foreach ($customTagFilter as $cf) {
+            if ($cf === '_untagged' && !empty($b['_untagged'])) return true;
+            if (!empty($b[$cf])) return true;
+        }
+        return false;
+    });
+}
 
 $promptExportService = new \App\PromptExportService();
 $stmtRawIssues = $db->getPdo()->prepare("SELECT * FROM issues WHERE page_id = ? AND status IN ('active', 'needs_review') AND code NOT LIKE 'METRIC_%'");
@@ -40,9 +61,7 @@ $rawIssues = $stmtRawIssues->fetchAll(PDO::FETCH_ASSOC);
 $fullPagePrompt = $promptExportService->buildPagePrompt($page, $groupedIssues, $site, $rawIssues);
 $fullPagePromptJson = htmlspecialchars(json_encode($fullPagePrompt, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
 
-// Get tags for dropdown (from the whole site, so users know what's available globally, or just this page? 
-// Probably best to show tags relevant to the site or just unique tags on this page. 
-// Let's reuse getUniqueWcagTags from site, which is technically broader but fine.)
+// Get tags for dropdown
 $wcagTags = $repo->getUniqueWcagTags($page['site_id']);
 // Fetch Scan History and Average
 $scanHistory = $repo->getPageScanHistory($page_id);
@@ -542,7 +561,7 @@ require __DIR__ . '/../../views/section_header.php';
                     <label class="col-form-label fw-bold">Filter by Tag:</label>
                 </div>
                 <div class="col-auto">
-                    <!-- Multi-select Dropdown -->
+                    <!-- WCAG Multi-select Dropdown -->
                     <div class="dropdown">
                         <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                             <?php 
@@ -555,7 +574,7 @@ require __DIR__ . '/../../views/section_header.php';
                                 else echo "$count Tags Selected";
                             ?>
                         </button>
-                        <div class="dropdown-menu p-3" aria-labelledby="filterDropdown" style="min-width: 300px; max-height: 400px; overflow-y: auto;">
+                        <div class="dropdown-menu p-3 shadow-sm border-0" aria-labelledby="filterDropdown" style="min-width: 280px; max-height: 400px; overflow-y: auto;">
                             <?php
                             // Create Label Map
                             $tagLabelMap = [];
@@ -563,7 +582,7 @@ require __DIR__ . '/../../views/section_header.php';
                                 $tagLabelMap[$tag['value']] = $tag['label'];
                             }
                             ?>
-                            <h6 class="dropdown-header">Select Tags</h6>
+                            <h6 class="dropdown-header">Select WCAG Criteria</h6>
                             <?php foreach ($wcagTags as $tag): ?>
                                 <div class="form-check">
                                     <input class="form-check-input" type="checkbox" name="wcag_filter[]" 
@@ -583,11 +602,67 @@ require __DIR__ . '/../../views/section_header.php';
                         </div>
                     </div>
                 </div>
+
+                <!-- Custom Classification Filter Dropdown -->
+                <div class="col-auto ms-lg-2">
+                    <label class="col-form-label fw-bold">Classification:</label>
+                </div>
+                <div class="col-auto">
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="customTagDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <?php 
+                                $cCount = count($customTagFilter ?? []);
+                                if ($cCount === 0) echo "All Classifications";
+                                elseif ($cCount === 1) {
+                                    $selectedSlug = reset($customTagFilter);
+                                    echo htmlspecialchars($customTagMap[$selectedSlug]['name'] ?? ($selectedSlug === '_untagged' ? 'Untagged' : $selectedSlug));
+                                }
+                                else echo "$cCount Selected";
+                            ?>
+                        </button>
+                        <div class="dropdown-menu p-3 shadow-sm border-0" aria-labelledby="customTagDropdown" style="min-width: 260px; max-height: 400px; overflow-y: auto;">
+                            <span class="dropdown-header">Filter by Team / Tag</span>
+                            <?php foreach (($siteCustomTags ?? []) as $cTag): ?>
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input" type="checkbox" name="custom_tag_filter[]" 
+                                           value="<?= htmlspecialchars($cTag['slug']) ?>" 
+                                           id="ctag_<?= htmlspecialchars($cTag['slug']) ?>"
+                                           <?= in_array($cTag['slug'], $customTagFilter ?? []) ? 'checked' : '' ?>>
+                                    <label class="form-check-label small d-flex align-items-center gap-1" for="ctag_<?= htmlspecialchars($cTag['slug']) ?>">
+                                        <span class="badge" style="background-color: <?= htmlspecialchars($cTag['color']) ?>; color: #fff; font-size: 0.75rem;">
+                                            <?= htmlspecialchars($cTag['name']) ?>
+                                        </span>
+                                    </label>
+                                </div>
+                            <?php endforeach; ?>
+                            <div class="form-check mb-1">
+                                <input class="form-check-input" type="checkbox" name="custom_tag_filter[]" 
+                                       value="_untagged" 
+                                       id="ctag_untagged"
+                                       <?= in_array('_untagged', $customTagFilter ?? []) ? 'checked' : '' ?>>
+                                <label class="form-check-label small" for="ctag_untagged">
+                                    <span class="badge bg-secondary-subtle text-secondary border" style="font-size: 0.75rem;">Untagged / Unclassified</span>
+                                </label>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-sm btn-primary">Apply Filters</button>
+                                <a href="?" class="btn btn-sm btn-light">Reset</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 
-                <?php if(!empty($wcagFilter)): ?>
+                <?php if(!empty($wcagFilter) || !empty($customTagFilter)): ?>
                     <div class="col-auto">
                         <?php foreach($wcagFilter as $f): ?>
                             <span class="badge bg-secondary me-1"><?= htmlspecialchars($tagLabelMap[$f] ?? $f) ?> <a href="#" onclick="this.parentNode.remove(); document.forms[0].submit(); return false;" class="text-white text-decoration-none ms-1">&times;</a></span>
+                        <?php endforeach; ?>
+                        <?php foreach(($customTagFilter ?? []) as $cf): 
+                            $cfName = $customTagMap[$cf]['name'] ?? ($cf === '_untagged' ? 'Untagged' : $cf);
+                            $cfColor = $customTagMap[$cf]['color'] ?? '#6c757d';
+                        ?>
+                            <span class="badge me-1" style="background-color: <?= htmlspecialchars($cfColor) ?>; color: #fff;"><?= htmlspecialchars($cfName) ?> <a href="#" onclick="this.parentNode.remove(); document.forms[0].submit(); return false;" class="text-white text-decoration-none ms-1">&times;</a></span>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
@@ -627,6 +702,7 @@ require __DIR__ . '/../../views/section_header.php';
                             <th>Issue</th>
                             <th>Engine</th>
                             <th>Category</th>
+                            <th style="width: 140px;">Workload</th>
                             <th class="text-center">Score Lift</th>
                             <th class="text-center">Count</th>
                         </tr>
@@ -694,6 +770,67 @@ require __DIR__ . '/../../views/section_header.php';
                                     <span class="text-muted">-</span>
                                 <?php endif; ?>
                             </td>
+                            <?php
+                            // Workload distribution calculation for page issue
+                            $bData = $pageTagBreakdown[$group['code']] ?? ['_total' => (int)$group['count'], '_untagged' => (int)$group['count']];
+                            $tot = max(1, (int)($bData['_total'] ?? $group['count']));
+                            $tooltipParts = [];
+                            $segments = [];
+
+                            foreach (($siteCustomTags ?? []) as $st) {
+                                $cVal = (int)($bData[$st['slug']] ?? 0);
+                                if ($cVal > 0) {
+                                    $pct = round(($cVal / $tot) * 100, 1);
+                                    $tooltipParts[] = htmlspecialchars($st['name']) . ": {$cVal} ({$pct}%)";
+                                    $segments[] = [
+                                        'name' => $st['name'],
+                                        'color' => $st['color'],
+                                        'count' => $cVal,
+                                        'pct' => $pct
+                                    ];
+                                }
+                            }
+                            $untaggedVal = (int)($bData['_untagged'] ?? 0);
+                            if ($untaggedVal > 0) {
+                                $pct = round(($untaggedVal / $tot) * 100, 1);
+                                $tooltipParts[] = "Untagged: {$untaggedVal} ({$pct}%)";
+                                $segments[] = [
+                                    'name' => 'Untagged',
+                                    'color' => '#dee2e6',
+                                    'count' => $untaggedVal,
+                                    'pct' => $pct
+                                ];
+                            }
+                            $fullTooltip = !empty($tooltipParts) ? implode(' &bull; ', $tooltipParts) : "Untagged: {$tot}";
+                            ?>
+                            <td>
+                                <div class="d-flex flex-column gap-1" style="min-width: 110px;">
+                                    <div class="progress" style="height: 8px; border-radius: 6px; overflow: hidden; background-color: #dee2e6; cursor: pointer;" data-bs-toggle="tooltip" data-bs-html="true" data-bs-placement="top" title="<?= $fullTooltip ?>">
+                                        <?php foreach ($segments as $seg): ?>
+                                            <div class="progress-bar" role="progressbar" style="width: <?= $seg['pct'] ?>%; background-color: <?= htmlspecialchars($seg['color']) ?>;" aria-valuenow="<?= $seg['count'] ?>" aria-valuemin="0" aria-valuemax="<?= $tot ?>"></div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center small text-muted" style="font-size: 0.72rem;">
+                                        <span class="text-truncate" style="max-width: 85px;" title="<?= $fullTooltip ?>">
+                                            <?php 
+                                            if (count($segments) === 1 && $segments[0]['name'] === 'Untagged') {
+                                                echo '<span class="text-muted opacity-75">Untagged</span>';
+                                            } elseif (!empty($segments)) {
+                                                $primarySeg = null;
+                                                foreach ($segments as $s) {
+                                                    if ($s['name'] !== 'Untagged') { $primarySeg = $s; break; }
+                                                }
+                                                if ($primarySeg) {
+                                                    echo '<span style="color:' . htmlspecialchars($primarySeg['color']) . '; font-weight:600;">' . htmlspecialchars($primarySeg['name']) . '</span>';
+                                                }
+                                            }
+                                            ?>
+                                        </span>
+                                        <span class="badge bg-light text-dark border p-1" style="font-size: 0.65rem;" title="<?= $tot ?> total"><?= $tot ?></span>
+                                    </div>
+                                    <span class="visually-hidden"><?= $fullTooltip ?></span>
+                                </div>
+                            </td>
                             <td class="text-center">
                                 <?php if ($rowImpact > 0): ?>
                                     <span class="badge bg-success-subtle text-success border border-success-subtle">+<?= $rowImpact ?> pts</span>
@@ -715,6 +852,36 @@ require __DIR__ . '/../../views/section_header.php';
                         <?php foreach ($groupedIssues as $group): 
                             $info = resolveIssueEngineAndLens($group, $page);
                             $rowImpact = $repo->calculatePageIssueImpact((int)$page['id'], (string)$group['code']);
+                            $bData = $pageTagBreakdown[$group['code']] ?? ['_total' => (int)$group['count'], '_untagged' => (int)$group['count']];
+                            $tot = max(1, (int)($bData['_total'] ?? $group['count']));
+                            $tooltipParts = [];
+                            $segments = [];
+
+                            foreach (($siteCustomTags ?? []) as $st) {
+                                $cVal = (int)($bData[$st['slug']] ?? 0);
+                                if ($cVal > 0) {
+                                    $pct = round(($cVal / $tot) * 100, 1);
+                                    $tooltipParts[] = htmlspecialchars($st['name']) . ": {$cVal} ({$pct}%)";
+                                    $segments[] = [
+                                        'name' => $st['name'],
+                                        'color' => $st['color'],
+                                        'count' => $cVal,
+                                        'pct' => $pct
+                                    ];
+                                }
+                            }
+                            $untaggedVal = (int)($bData['_untagged'] ?? 0);
+                            if ($untaggedVal > 0) {
+                                $pct = round(($untaggedVal / $tot) * 100, 1);
+                                $tooltipParts[] = "Untagged: {$untaggedVal} ({$pct}%)";
+                                $segments[] = [
+                                    'name' => 'Untagged',
+                                    'color' => '#dee2e6',
+                                    'count' => $untaggedVal,
+                                    'pct' => $pct
+                                ];
+                            }
+                            $fullTooltip = !empty($tooltipParts) ? implode(' &bull; ', $tooltipParts) : "Untagged: {$tot}";
                         ?>
                             <div class="list-group-item p-3">
                                 <div class="mb-2">
@@ -763,6 +930,19 @@ require __DIR__ . '/../../views/section_header.php';
                                         }
                                     }
                                     ?>
+                                </div>
+
+                                <!-- Workload Progress Bar on Mobile -->
+                                <div class="mb-2">
+                                    <div class="d-flex justify-content-between align-items-center small text-muted mb-1" style="font-size: 0.75rem;">
+                                        <span>Workload</span>
+                                        <span><?= $fullTooltip ?></span>
+                                    </div>
+                                    <div class="progress" style="height: 6px; border-radius: 4px; overflow: hidden; background-color: #dee2e6;">
+                                        <?php foreach ($segments as $seg): ?>
+                                            <div class="progress-bar" role="progressbar" style="width: <?= $seg['pct'] ?>%; background-color: <?= htmlspecialchars($seg['color']) ?>;" aria-valuenow="<?= $seg['count'] ?>" aria-valuemin="0" aria-valuemax="<?= $tot ?>"></div>
+                                        <?php endforeach; ?>
+                                    </div>
                                 </div>
 
                                 <div class="text-muted small pt-2 border-top d-flex justify-content-between align-items-center">
@@ -1317,10 +1497,12 @@ require __DIR__ . '/../../views/section_header.php';
                     }
                     this.classList.remove('disabled');
                     this.innerHTML = originalHtml;
-                });
             });
         }
     });
+    </script>
     <script src="/assets/js/issue_occurrence.js?v=<?= file_exists(__DIR__ . '/../../assets/js/issue_occurrence.js') ? filemtime(__DIR__ . '/../../assets/js/issue_occurrence.js') : time() ?>"></script>
+<?php require_once __DIR__ . '/../../includes/tag_modal.php'; ?>
 <?php require_once __DIR__ . '/../../includes/agent_prompt_modal.php'; ?>
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>
+

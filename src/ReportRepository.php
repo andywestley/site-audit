@@ -31,6 +31,8 @@ class ReportRepository {
     public $scoringService;
     /** @var RemediationService */
     private $remediationService;
+    /** @var TagRepository */
+    private $tagRepo;
 
     /**
      * ReportRepository constructor.
@@ -46,10 +48,15 @@ class ReportRepository {
         $this->violationRepo = new ViolationRepository($this->db);
         $this->pageRepo = new PageRepository($this->db);
         $this->remediationService = new RemediationService();
+        $this->tagRepo = new TagRepository($this->db);
     }
 
     public function getViolationRepository(): ViolationRepository {
         return $this->violationRepo;
+    }
+
+    public function getTagRepository(): TagRepository {
+        return $this->tagRepo;
     }
 
     public function getStatsRepository(): StatsRepository {
@@ -151,8 +158,8 @@ class ReportRepository {
         return $this->violationRepo->getStaticViolations($siteId, $wcagFilter, $sort, $dir);
     }
     
-    public function getAllViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
-        return $this->violationRepo->getAllViolations($siteId, $wcagFilter, $sort, $dir);
+    public function getAllViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC', $customTagFilter = null): array {
+        return $this->violationRepo->getAllViolations($siteId, $wcagFilter, $sort, $dir, $customTagFilter);
     }
 
     public function getJourneyViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {

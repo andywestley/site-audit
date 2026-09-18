@@ -252,7 +252,15 @@ require __DIR__ . '/../../views/section_header.php';
                     </div>
                 <?php endif; ?>
             </div>
-            <div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-secondary"
+                        data-tag-btn="1"
+                        data-site-id="<?= htmlspecialchars((string)$site['id']) ?>"
+                        data-code="<?= htmlspecialchars((string)$code) ?>"
+                        data-hash="<?= htmlspecialchars((string)($meta['match_hash'] ?? '')) ?>"
+                        data-scope="site">
+                    <i class="bi bi-tag me-1"></i> Tag Site-wide
+                </button>
                 <button type="button" class="btn btn-outline-primary" 
                         data-remediate-btn="1"
                         data-site-id="<?= htmlspecialchars((string)$site['id']) ?>"
@@ -339,5 +347,7 @@ require __DIR__ . '/../../views/section_header.php';
         </div>
     </div>
 
+    <script src="/assets/js/issue_occurrence.js?v=<?= file_exists(__DIR__ . '/../../assets/js/issue_occurrence.js') ? filemtime(__DIR__ . '/../../assets/js/issue_occurrence.js') : time() ?>"></script>
+<?php require_once __DIR__ . '/../../includes/tag_modal.php'; ?>
 <?php require_once __DIR__ . '/../../includes/remediation_modal.php'; ?>
 <?php require_once __DIR__ . '/../../includes/footer.php'; ?>

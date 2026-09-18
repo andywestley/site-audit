@@ -230,7 +230,33 @@ CREATE TABLE issues (
     status VARCHAR(50) DEFAULT 'active',
     match_hash VARCHAR(255),
     source_type VARCHAR(50) DEFAULT 'static',
+    tags TEXT NULL,
     FOREIGN KEY(page_id) REFERENCES pages(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE site_custom_tags (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    site_id INT NULL,
+    name VARCHAR(255) NOT NULL,
+    slug VARCHAR(100) NOT NULL,
+    color VARCHAR(50) NOT NULL,
+    description TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE issue_tag_rules (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    site_id INT NOT NULL,
+    tag_slug VARCHAR(100) NOT NULL,
+    scope VARCHAR(50) NOT NULL,
+    match_hash VARCHAR(255) NOT NULL,
+    page_url TEXT,
+    issue_code VARCHAR(255),
+    css_selector TEXT,
+    user_id INT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE scan_history (
@@ -292,4 +318,14 @@ CREATE TABLE crawler_runs (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE INDEX idx_crawler_runs_site_id ON crawler_runs(site_id);
+CREATE INDEX idx_tag_rules_hash ON issue_tag_rules(match_hash);
+CREATE INDEX idx_tag_rules_site_slug ON issue_tag_rules(site_id, tag_slug);
+CREATE INDEX idx_custom_tags_site ON site_custom_tags(site_id);
+CREATE INDEX idx_custom_tags_slug ON site_custom_tags(slug);
+
+INSERT INTO site_custom_tags (site_id, name, slug, color, description) VALUES (NULL, 'Editorial', 'editorial', '#0d6efd', 'Content, copy, alt text, and heading hierarchy');
+INSERT INTO site_custom_tags (site_id, name, slug, color, description) VALUES (NULL, 'Software Development', 'dev', '#6f42c1', 'Code, ARIA attributes, semantic markup, and DOM structure');
+INSERT INTO site_custom_tags (site_id, name, slug, color, description) VALUES (NULL, 'Design / UX', 'design', '#fd7e14', 'Color contrast, visual focus indicators, and responsive layouts');
+INSERT INTO site_custom_tags (site_id, name, slug, color, description) VALUES (NULL, 'Third-Party / Vendor', 'vendor', '#6c757d', 'External widgets, embeds, analytics, and cookie banners');
+
 

@@ -10,11 +10,14 @@
 $sort = $_GET['sort'] ?? 'total_count';
 $dir = $_GET['dir'] ?? 'DESC';
 
-function getSortUrl($site_id, $view, $wcagFilter, $targetSort, $currentSort, $currentDir) {
+function getSortUrl($site_id, $view, $wcagFilter, $targetSort, $currentSort, $currentDir, $customTagFilter = []) {
     $newDir = ($targetSort === $currentSort && strtoupper($currentDir) === 'ASC') ? 'DESC' : 'ASC';
     $url = "/site/$site_id/$view/index.php?sort=$targetSort&dir=$newDir";
     foreach ($wcagFilter as $f) {
         $url .= "&wcag_filter[]=" . urlencode($f);
+    }
+    foreach ($customTagFilter as $cf) {
+        $url .= "&custom_tag_filter[]=" . urlencode($cf);
     }
     return $url;
 }
@@ -39,18 +42,18 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                 <label class="col-form-label fw-bold">Filter by Tag:</label>
             </div>
             <div class="col-auto">
-                <!-- Multi-select Dropdown -->
+                <!-- WCAG Multi-select Dropdown -->
                 <div class="dropdown">
                     <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="filterDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                         <?php 
                             $count = count($wcagFilter);
                             if ($count === 0) echo "All Criteria";
-                            elseif ($count === 1) echo "1 Tag Selected";
-                            else echo "$count Tags Selected";
+                            elseif ($count === 1) echo "1 Criteria Selected";
+                            else echo "$count Criteria Selected";
                         ?>
                     </button>
-                    <div class="dropdown-menu p-3" aria-labelledby="filterDropdown" style="min-width: 300px; max-height: 400px; overflow-y: auto;">
-                        <span class="dropdown-header">Select Tags</span>
+                    <div class="dropdown-menu p-3 shadow-sm border-0" aria-labelledby="filterDropdown" style="min-width: 280px; max-height: 400px; overflow-y: auto;">
+                        <span class="dropdown-header">Select WCAG Criteria</span>
                         <?php foreach ($wcagTags as $tag): ?>
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="wcag_filter[]" 
@@ -70,11 +73,67 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     </div>
                 </div>
             </div>
+
+            <!-- Custom Classification Filter Dropdown -->
+            <div class="col-auto ms-lg-2">
+                <label class="col-form-label fw-bold">Classification:</label>
+            </div>
+            <div class="col-auto">
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="customTagDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <?php 
+                            $cCount = count($customTagFilter ?? []);
+                            if ($cCount === 0) echo "All Classifications";
+                            elseif ($cCount === 1) {
+                                $selectedSlug = reset($customTagFilter);
+                                echo htmlspecialchars($customTagMap[$selectedSlug]['name'] ?? ($selectedSlug === '_untagged' ? 'Untagged' : $selectedSlug));
+                            }
+                            else echo "$cCount Selected";
+                        ?>
+                    </button>
+                    <div class="dropdown-menu p-3 shadow-sm border-0" aria-labelledby="customTagDropdown" style="min-width: 260px; max-height: 400px; overflow-y: auto;">
+                        <span class="dropdown-header">Filter by Team / Tag</span>
+                        <?php foreach (($siteCustomTags ?? []) as $cTag): ?>
+                            <div class="form-check mb-1">
+                                <input class="form-check-input" type="checkbox" name="custom_tag_filter[]" 
+                                       value="<?= htmlspecialchars($cTag['slug']) ?>" 
+                                       id="ctag_<?= htmlspecialchars($cTag['slug']) ?>"
+                                       <?= in_array($cTag['slug'], $customTagFilter ?? []) ? 'checked' : '' ?>>
+                                <label class="form-check-label small d-flex align-items-center gap-1" for="ctag_<?= htmlspecialchars($cTag['slug']) ?>">
+                                    <span class="badge" style="background-color: <?= htmlspecialchars($cTag['color']) ?>; color: #fff; font-size: 0.75rem;">
+                                        <?= htmlspecialchars($cTag['name']) ?>
+                                    </span>
+                                </label>
+                            </div>
+                        <?php endforeach; ?>
+                        <div class="form-check mb-1">
+                            <input class="form-check-input" type="checkbox" name="custom_tag_filter[]" 
+                                   value="_untagged" 
+                                   id="ctag_untagged"
+                                   <?= in_array('_untagged', $customTagFilter ?? []) ? 'checked' : '' ?>>
+                            <label class="form-check-label small" for="ctag_untagged">
+                                <span class="badge bg-secondary-subtle text-secondary border" style="font-size: 0.75rem;">Untagged / Unclassified</span>
+                            </label>
+                        </div>
+                        <div class="dropdown-divider"></div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-sm btn-primary">Apply Filters</button>
+                            <a href="index.php" class="btn btn-sm btn-light">Reset</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
             
-            <?php if(!empty($wcagFilter)): ?>
+            <?php if(!empty($wcagFilter) || !empty($customTagFilter)): ?>
                 <div class="col-auto">
                     <?php foreach($wcagFilter as $f): ?>
                         <span class="badge bg-secondary me-1"><?= htmlspecialchars($tagLabelMap[$f] ?? $f) ?> <a href="#" onclick="this.parentNode.remove(); document.forms[0].submit(); return false;" class="text-white text-decoration-none ms-1" aria-label="Remove filter <?= htmlspecialchars($tagLabelMap[$f] ?? $f) ?>">&times;</a></span>
+                    <?php endforeach; ?>
+                    <?php foreach(($customTagFilter ?? []) as $cf): 
+                        $cfName = $customTagMap[$cf]['name'] ?? ($cf === '_untagged' ? 'Untagged' : $cf);
+                        $cfColor = $customTagMap[$cf]['color'] ?? '#6c757d';
+                    ?>
+                        <span class="badge me-1" style="background-color: <?= htmlspecialchars($cfColor) ?>; color: #fff;"><?= htmlspecialchars($cfName) ?> <a href="#" onclick="this.parentNode.remove(); document.forms[0].submit(); return false;" class="text-white text-decoration-none ms-1" aria-label="Remove filter <?= htmlspecialchars($cfName) ?>">&times;</a></span>
                     <?php endforeach; ?>
                 </div>
             <?php endif; ?>
@@ -110,39 +169,42 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
     $siteLifts = $repo->calculateSiteIssuesImpacts((int)$site['id'], array_column($siteIssues, 'code'), $targetV, $targetL, $view ?? 'issues');
     ?>
     <!-- Desktop Table View -->
-    <table class="table table-hover mb-0 d-none d-md-table">
+    <table class="table table-hover mb-0 d-none d-md-table align-middle">
         <thead class="table-light">
             <tr>
-                <th style="width: 30%">
-                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'message', $sort, $dir) ?>" class="text-decoration-none text-dark" aria-label="Sort by Issue Description">
+                <th style="width: 26%">
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'message', $sort, $dir, $customTagFilter ?? []) ?>" class="text-decoration-none text-dark" aria-label="Sort by Issue Description">
                         Issue Description <?= getSortIcon('message', $sort, $dir) ?>
                     </a>
                     <span class="badge bg-secondary rounded-pill ms-1"><?= $uniqueIssuesCount ?></span>
                 </th>
                 <?php if (!($hideCategory ?? false)): ?>
-                <th style="width: 14%">Category</th>
+                <th style="width: 12%">Category</th>
                 <?php endif; ?>
 
                 <?php if (!($hideEngine ?? false)): ?>
                 <th style="width: 10%">
-                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'source_engines', $sort, $dir) ?>" class="text-decoration-none text-dark" aria-label="Sort by Engine">
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'source_engines', $sort, $dir, $customTagFilter ?? []) ?>" class="text-decoration-none text-dark" aria-label="Sort by Engine">
                         Engine <?= getSortIcon('source_engines', $sort, $dir) ?>
                     </a>
                 </th>
                 <?php endif; ?>
-                <th class="text-center" style="width: 9%">
-                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'page_count', $sort, $dir) ?>" class="text-decoration-none text-dark" aria-label="Sort by Pages">
+                <th style="width: 14%">
+                    Workload Allocation <i class="bi bi-info-circle text-muted ms-1 small" data-bs-toggle="tooltip" data-bs-placement="top" title="Breakdown of occurrences by team classification tag (Editorial, Software Dev, Design, etc.)."></i>
+                </th>
+                <th class="text-center" style="width: 8%">
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'page_count', $sort, $dir, $customTagFilter ?? []) ?>" class="text-decoration-none text-dark" aria-label="Sort by Pages">
                         Pages <?= getSortIcon('page_count', $sort, $dir) ?>
                     </a>
                 </th>
-                <th class="text-center" style="width: 11%">
-                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'template_instances', $sort, $dir) ?>" class="text-decoration-none text-dark" title="Issues that appear in shared template components across multiple pages" aria-label="Sort by Template Instances">
+                <th class="text-center" style="width: 10%">
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'template_instances', $sort, $dir, $customTagFilter ?? []) ?>" class="text-decoration-none text-dark" title="Issues that appear in shared template components across multiple pages" aria-label="Sort by Template Instances">
                         Template <?= getSortIcon('template_instances', $sort, $dir) ?>
                     </a>
                     <span class="badge bg-primary rounded-pill ms-1" title="Total shared template instances"><?= number_format($totalTemplateInstances) ?></span>
                 </th>
-                <th class="text-center" style="width: 11%">
-                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'total_count', $sort, $dir) ?>" class="text-decoration-none text-dark" aria-label="Sort by Total Instances">
+                <th class="text-center" style="width: 10%">
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'total_count', $sort, $dir, $customTagFilter ?? []) ?>" class="text-decoration-none text-dark" aria-label="Sort by Total Instances">
                         Instances <?= getSortIcon('total_count', $sort, $dir) ?>
                     </a>
                     <span class="badge bg-secondary rounded-pill ms-1"><?= number_format($totalInstancesCount) ?></span>
@@ -258,6 +320,68 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         ?>
                     </td>
                     <?php endif; ?>
+                    <?php
+                    // Workload distribution calculation
+                    $bData = $issueTagBreakdown[$issue['code']] ?? ['_total' => (int)$issue['total_count'], '_untagged' => (int)$issue['total_count']];
+                    $tot = max(1, (int)($bData['_total'] ?? $issue['total_count']));
+                    $tooltipParts = [];
+                    $segments = [];
+
+                    foreach (($siteCustomTags ?? []) as $st) {
+                        $cVal = (int)($bData[$st['slug']] ?? 0);
+                        if ($cVal > 0) {
+                            $pct = round(($cVal / $tot) * 100, 1);
+                            $tooltipParts[] = htmlspecialchars($st['name']) . ": {$cVal} ({$pct}%)";
+                            $segments[] = [
+                                'name' => $st['name'],
+                                'color' => $st['color'],
+                                'count' => $cVal,
+                                'pct' => $pct
+                            ];
+                        }
+                    }
+                    $untaggedVal = (int)($bData['_untagged'] ?? 0);
+                    if ($untaggedVal > 0) {
+                        $pct = round(($untaggedVal / $tot) * 100, 1);
+                        $tooltipParts[] = "Untagged: {$untaggedVal} ({$pct}%)";
+                        $segments[] = [
+                            'name' => 'Untagged',
+                            'color' => '#dee2e6',
+                            'count' => $untaggedVal,
+                            'pct' => $pct
+                        ];
+                    }
+                    $fullTooltip = !empty($tooltipParts) ? implode(' &bull; ', $tooltipParts) : "Untagged: {$tot}";
+                    ?>
+                    <td>
+                        <div class="d-flex flex-column gap-1" style="min-width: 120px;">
+                            <!-- GitHub-style Segmented Horizontal Distribution Bar -->
+                            <div class="progress" style="height: 8px; border-radius: 6px; overflow: hidden; background-color: #dee2e6; cursor: pointer;" data-bs-toggle="tooltip" data-bs-html="true" data-bs-placement="top" title="<?= $fullTooltip ?>">
+                                <?php foreach ($segments as $seg): ?>
+                                    <div class="progress-bar" role="progressbar" style="width: <?= $seg['pct'] ?>%; background-color: <?= htmlspecialchars($seg['color']) ?>;" aria-valuenow="<?= $seg['count'] ?>" aria-valuemin="0" aria-valuemax="<?= $tot ?>"></div>
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center small text-muted" style="font-size: 0.72rem;">
+                                <span class="text-truncate" style="max-width: 95px;" title="<?= $fullTooltip ?>">
+                                    <?php 
+                                    if (count($segments) === 1 && $segments[0]['name'] === 'Untagged') {
+                                        echo '<span class="text-muted opacity-75">Untagged</span>';
+                                    } elseif (!empty($segments)) {
+                                        $primarySeg = null;
+                                        foreach ($segments as $s) {
+                                            if ($s['name'] !== 'Untagged') { $primarySeg = $s; break; }
+                                        }
+                                        if ($primarySeg) {
+                                            echo '<span style="color:' . htmlspecialchars($primarySeg['color']) . '; font-weight:600;">' . htmlspecialchars($primarySeg['name']) . ' (' . $primarySeg['count'] . ')</span>';
+                                        }
+                                    }
+                                    ?>
+                                </span>
+                                <span class="badge bg-light text-dark border p-1" style="font-size: 0.65rem;" title="<?= $tot ?> total instances"><?= $tot ?></span>
+                            </div>
+                            <span class="visually-hidden"><?= $fullTooltip ?></span>
+                        </div>
+                    </td>
                     <td class="text-center">
                         <div class="fs-5 fw-bold"><?= number_format($issue['page_count']) ?></div>
                         <div class="small text-muted">avg</div>
@@ -292,7 +416,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                 </tr>
                 <?php endforeach; ?>
             <?php else: ?>
-                <tr><td colspan="7" class="text-center py-5 text-success">No issues found! Great job.</td></tr>
+                <tr><td colspan="8" class="text-center py-5 text-success">No issues found! Great job.</td></tr>
             <?php endif; ?>
         </tbody>
     </table>
@@ -305,6 +429,37 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     $tplStats = $siteTemplateBreakdown[$issue['code']] ?? ['template_instances' => 0, 'unique_instances' => (int)($issue['total_count'] ?? 0), 'template_fingerprints' => 0, 'max_shared_pages' => 0];
                     $tplCount = $tplStats['template_instances'];
                     $uniqCount = $tplStats['unique_instances'];
+
+                    $bData = $issueTagBreakdown[$issue['code']] ?? ['_total' => (int)$issue['total_count'], '_untagged' => (int)$issue['total_count']];
+                    $tot = max(1, (int)($bData['_total'] ?? $issue['total_count']));
+                    $tooltipParts = [];
+                    $segments = [];
+
+                    foreach (($siteCustomTags ?? []) as $st) {
+                        $cVal = (int)($bData[$st['slug']] ?? 0);
+                        if ($cVal > 0) {
+                            $pct = round(($cVal / $tot) * 100, 1);
+                            $tooltipParts[] = htmlspecialchars($st['name']) . ": {$cVal}";
+                            $segments[] = [
+                                'name' => $st['name'],
+                                'color' => $st['color'],
+                                'count' => $cVal,
+                                'pct' => $pct
+                            ];
+                        }
+                    }
+                    $untaggedVal = (int)($bData['_untagged'] ?? 0);
+                    if ($untaggedVal > 0) {
+                        $pct = round(($untaggedVal / $tot) * 100, 1);
+                        $tooltipParts[] = "Untagged: {$untaggedVal}";
+                        $segments[] = [
+                            'name' => 'Untagged',
+                            'color' => '#dee2e6',
+                            'count' => $untaggedVal,
+                            'pct' => $pct
+                        ];
+                    }
+                    $fullTooltip = implode(' &bull; ', $tooltipParts);
                 ?>
                     <?php 
                         $baseUrl = "/site/{$site['id']}";
@@ -320,7 +475,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                             </a>
                         </div>
                         
-                        <div class="d-flex flex-wrap gap-1 align-items-center mb-3">
+                        <div class="d-flex flex-wrap gap-1 align-items-center mb-2">
                             <?php if (!($hideCategory ?? false)): ?>
                                 <?php
                                 $rawTags = explode(',', $issue['wcag_criteria']);
@@ -383,6 +538,18 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                                 }
                                 ?>
                             <?php endif; ?>
+                        </div>
+
+                        <!-- Mobile Workload Distribution Bar -->
+                        <div class="mb-3">
+                            <div class="progress" style="height: 6px; border-radius: 4px; overflow: hidden; background-color: #dee2e6;">
+                                <?php foreach ($segments as $seg): ?>
+                                    <div class="progress-bar" role="progressbar" style="width: <?= $seg['pct'] ?>%; background-color: <?= htmlspecialchars($seg['color']) ?>;"></div>
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="small text-muted mt-1" style="font-size: 0.75rem;">
+                                <?= $fullTooltip ?>
+                            </div>
                         </div>
 
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted pt-2 border-top">

@@ -199,10 +199,12 @@ class Scanner {
 
         // Pre-fetch all rules for this site to avoid N+1 queries
         $rules = $this->getSiteRemediationRules($siteId);
+        $tagRepo = new TagRepository($this->db);
+        $tagRules = $tagRepo->getSiteTagRules($siteId);
 
         $stmt = $pdo->prepare("
-            INSERT INTO issues (page_id, code, message, selector, context, type, wcag_criteria, status, match_hash, source_type) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO issues (page_id, code, message, selector, context, type, wcag_criteria, status, match_hash, source_type, tags) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
 
         foreach ($issues as $issue) {
@@ -265,6 +267,10 @@ class Scanner {
                 }
             }
 
+            // Resolve persistent tags based on tag rules
+            $assignedTags = TagRepository::resolveTagsForOccurrence($tagRules, $pageUrl, $hash, $selector, $code);
+            $tagsStr = !empty($assignedTags) ? implode(',', $assignedTags) : null;
+
             $stmt->execute([
                 $pageId, 
                 $code, 
@@ -275,7 +281,8 @@ class Scanner {
                 $this->getWcagCriteria($code),
                 $status,
                 $hash,
-                $issue['source_type'] ?? $sourceType
+                $issue['source_type'] ?? $sourceType,
+                $tagsStr
             ]);
         }
     }

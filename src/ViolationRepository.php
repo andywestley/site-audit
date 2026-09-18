@@ -324,7 +324,7 @@ class ViolationRepository {
      * @param string $dir
      * @return array
      */
-    public function getAllViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+    public function getAllViolations(int $siteId, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC', $customTagFilter = null): array {
         // Union of all nine engines
         $params = [$siteId, $siteId, $siteId, $siteId, $siteId, $siteId, $siteId, $siteId, $siteId];
         $filterClause = "";
@@ -341,7 +341,26 @@ class ViolationRepository {
                     }
                 }
                 if (!empty($clauses)) {
-                    $filterClause = " AND (" . implode(' OR ', $clauses) . ") ";
+                    $filterClause .= " AND (" . implode(' OR ', $clauses) . ") ";
+                }
+            }
+        }
+
+        if ($customTagFilter) {
+            if (is_string($customTagFilter)) $customTagFilter = explode(',', $customTagFilter);
+            if (is_array($customTagFilter) && !empty($customTagFilter)) {
+                $tagClauses = [];
+                foreach ($customTagFilter as $ctag) {
+                    $ctag = trim($ctag);
+                    if ($ctag === '_untagged' || $ctag === 'untagged') {
+                        $tagClauses[] = "(tags IS NULL OR tags = '')";
+                    } elseif ($ctag) {
+                        $tagClauses[] = "tags LIKE ?";
+                        $params[] = "%$ctag%";
+                    }
+                }
+                if (!empty($tagClauses)) {
+                    $filterClause .= " AND (" . implode(' OR ', $tagClauses) . ") ";
                 }
             }
         }
@@ -355,7 +374,7 @@ class ViolationRepository {
             SELECT code, MIN(message) as message, type, wcag_criteria, GROUP_CONCAT(DISTINCT source_engine) as source_engines, COUNT(*) as total_count, COUNT(DISTINCT page_id) as page_count 
             FROM (
                 -- Engine 1: Static
-                SELECT i.code, i.message, i.type, i.wcag_criteria, 'static' as source_engine, i.page_id
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'static' as source_engine, i.page_id, i.tags
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 JOIN sites s ON p.site_id = s.id
@@ -364,7 +383,7 @@ class ViolationRepository {
                 UNION ALL
                 
                 -- Engine 2: Journey
-                SELECT i.code, i.message, i.type, i.wcag_criteria, 'journey' as source_engine, i.page_id
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'journey' as source_engine, i.page_id, i.tags
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 WHERE p.site_id = ? AND (i.source_type = 'journey' OR p.url LIKE 'JOURNEY:%') AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
@@ -372,7 +391,7 @@ class ViolationRepository {
                 UNION ALL
                 
                 -- Engine 3: Heuristic
-                SELECT i.code, i.message, i.type, i.wcag_criteria, 'heuristic' as source_engine, i.page_id
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'heuristic' as source_engine, i.page_id, i.tags
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 JOIN sites s ON p.site_id = s.id
@@ -381,7 +400,7 @@ class ViolationRepository {
                 UNION ALL
 
                 -- Engine 4: Insights
-                SELECT i.code, i.message, i.type, i.wcag_criteria, 'insights' as source_engine, i.page_id
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'insights' as source_engine, i.page_id, i.tags
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 JOIN sites s ON p.site_id = s.id
@@ -390,7 +409,7 @@ class ViolationRepository {
                 UNION ALL
 
                 -- Engine 5: Metadata
-                SELECT i.code, i.message, i.type, i.wcag_criteria, 'metadata' as source_engine, i.page_id
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'metadata' as source_engine, i.page_id, i.tags
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 JOIN sites s ON p.site_id = s.id
@@ -399,7 +418,7 @@ class ViolationRepository {
                 UNION ALL
 
                 -- Engine 6: Content
-                SELECT i.code, i.message, i.type, i.wcag_criteria, 'content' as source_engine, i.page_id
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'content' as source_engine, i.page_id, i.tags
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 JOIN sites s ON p.site_id = s.id
@@ -408,7 +427,7 @@ class ViolationRepository {
                 UNION ALL
 
                 -- Engine 7: Neurodivergence
-                SELECT i.code, i.message, i.type, i.wcag_criteria, 'neurodivergence' as source_engine, i.page_id
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'neurodivergence' as source_engine, i.page_id, i.tags
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 WHERE p.site_id = ? AND i.source_type = 'neurodivergence' AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
@@ -416,7 +435,7 @@ class ViolationRepository {
                 UNION ALL
 
                 -- Engine 8: Brand Values
-                SELECT i.code, i.message, i.type, i.wcag_criteria, 'values' as source_engine, i.page_id
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'values' as source_engine, i.page_id, i.tags
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 JOIN sites s ON p.site_id = s.id
@@ -425,7 +444,7 @@ class ViolationRepository {
                 UNION ALL
 
                 -- Engine 9: COGA
-                SELECT i.code, i.message, i.type, i.wcag_criteria, 'coga' as source_engine, i.page_id
+                SELECT i.code, i.message, i.type, i.wcag_criteria, 'coga' as source_engine, i.page_id, i.tags
                 FROM issues i 
                 JOIN pages p ON i.page_id = p.id 
                 JOIN sites s ON p.site_id = s.id

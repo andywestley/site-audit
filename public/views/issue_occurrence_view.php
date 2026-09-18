@@ -50,6 +50,8 @@ $displayMessage = $repo->formatIssueTitle((string)($firstIssue['message'] ?? '')
 $remediationService = new \App\RemediationService();
 $promptExportService = new \App\PromptExportService($remediationService);
 $remData = $remediationService->getRemediation((string)($view ?? ''), (string)$code);
+$tagRepo = new \App\TagRepository($db);
+$siteTagMap = $tagRepo->getTagMap((int)($page['site_id'] ?? 0));
 
 $issueDesc = $remData['description'] ?? null;
 $issueHelp = $remData['remediation'] ?? null;
@@ -249,12 +251,22 @@ $references = $remData['references'] ?? [];
                     <?php 
                     $sharedPageCount = (int)($issue['shared_page_count'] ?? 0);
                     $sharedInstanceCount = (int)($issue['shared_instance_count'] ?? $sharedPageCount);
+                    $activeTags = \App\TagRepository::parseTags($issue['tags'] ?? '');
                     ?>
                     <?php if ($sharedPageCount >= 2): ?>
                         <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 me-1" title="Shared element appearing on <?= $sharedPageCount ?> pages (<?= $sharedInstanceCount ?> total instances).">
                             <i class="bi bi-grid-1x2-fill me-1"></i>Template Element &bull; <?= $sharedPageCount ?> Pages
                         </span>
                     <?php endif; ?>
+                    <div class="js-instance-tag-container d-inline-flex gap-1 align-items-center flex-wrap">
+                        <?php foreach ($activeTags as $tSlug): 
+                            $tagInfo = $siteTagMap[$tSlug] ?? ['name' => ucfirst($tSlug), 'color' => '#0d6efd'];
+                        ?>
+                            <span class="badge" style="background-color: <?= htmlspecialchars($tagInfo['color']) ?>; color: #fff;">
+                                <i class="bi bi-tag-fill me-1"></i><?= htmlspecialchars($tagInfo['name']) ?>
+                            </span>
+                        <?php endforeach; ?>
+                    </div>
                     <?php 
                     $mHash = $issue['match_hash'] ?? '';
                     if (empty($mHash)) {
@@ -280,6 +292,20 @@ $references = $remData['references'] ?? [];
                     $promptData = $promptExportService->buildPrompt($page, $issue, (string)($view ?? 'static'), $site ?? null);
                     $promptJson = htmlspecialchars(json_encode($promptData, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
                     ?>
+                    <!-- Quick Tag Button -->
+                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                            data-tag-btn="1"
+                            data-site-id="<?= htmlspecialchars((string)($page['site_id'] ?? '')) ?>"
+                            data-page-id="<?= htmlspecialchars((string)($page['id'] ?? '')) ?>"
+                            data-code="<?= htmlspecialchars((string)$code) ?>"
+                            data-hash="<?= htmlspecialchars((string)$mHash) ?>"
+                            data-url="<?= htmlspecialchars((string)($page['url'] ?? '')) ?>"
+                            data-scope="instance"
+                            data-index="<?= (int)$index ?>"
+                            data-selector="<?= htmlspecialchars((string)($issue['selector'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                            title="Classify or Tag Instance">
+                        <i class="bi bi-tag me-1"></i>Tag
+                    </button>
                     <!-- Actions Dropdown -->
                     <div class="dropdown d-inline-block">
                         <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Instance <?= $index + 1 ?> actions">
@@ -290,6 +316,20 @@ $references = $remData['references'] ?? [];
                                 <a class="dropdown-item" href="<?= htmlspecialchars($inspectInContextUrl) ?>" target="_blank" aria-label="Inspect instance <?= $index + 1 ?> in context" title="Open Interactive Live Inspector with toolbar in a new tab">
                                     <i class="bi bi-display text-primary me-2"></i> Inspect in Context
                                 </a>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item d-flex align-items-center justify-content-between"
+                                        data-tag-btn="1"
+                                        data-site-id="<?= htmlspecialchars((string)($page['site_id'] ?? '')) ?>"
+                                        data-page-id="<?= htmlspecialchars((string)($page['id'] ?? '')) ?>"
+                                        data-code="<?= htmlspecialchars((string)$code) ?>"
+                                        data-hash="<?= htmlspecialchars((string)$mHash) ?>"
+                                        data-url="<?= htmlspecialchars((string)($page['url'] ?? '')) ?>"
+                                        data-scope="instance"
+                                        data-index="<?= (int)$index ?>"
+                                        data-selector="<?= htmlspecialchars((string)($issue['selector'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                                    <span><i class="bi bi-tag-fill text-primary me-2"></i> Classify / Tag Instance</span>
+                                </button>
                             </li>
                             <?php if (($view ?? '') !== 'values' || ($issue['type'] ?? '') === 'recommendation'): ?>
                             <li>
@@ -450,5 +490,6 @@ $references = $remData['references'] ?? [];
 </div>
 
 <?php require_once __DIR__ . '/../includes/agent_prompt_modal.php'; ?>
+<?php require_once __DIR__ . '/../includes/tag_modal.php'; ?>
 
 

@@ -213,7 +213,33 @@ CREATE TABLE issues (
     status TEXT DEFAULT 'active',
     match_hash TEXT,
     source_type TEXT DEFAULT 'static',
+    tags TEXT DEFAULT NULL,
     FOREIGN KEY(page_id) REFERENCES pages(id) ON DELETE CASCADE
+);
+
+CREATE TABLE site_custom_tags (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    site_id INTEGER NULL,
+    name TEXT NOT NULL,
+    slug TEXT NOT NULL,
+    color TEXT NOT NULL,
+    description TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
+);
+
+CREATE TABLE issue_tag_rules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    site_id INTEGER NOT NULL,
+    tag_slug TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    match_hash TEXT NOT NULL,
+    page_url TEXT,
+    issue_code TEXT,
+    css_selector TEXT,
+    user_id INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(site_id) REFERENCES sites(id) ON DELETE CASCADE
 );
 
 CREATE TABLE scan_history (
@@ -275,4 +301,14 @@ CREATE INDEX idx_issues_page_id ON issues(page_id);
 CREATE INDEX idx_issues_code ON issues(code);
 CREATE INDEX idx_issues_source_status ON issues(source_type, status);
 CREATE INDEX idx_crawler_runs_site_id ON crawler_runs(site_id);
+CREATE INDEX idx_tag_rules_hash ON issue_tag_rules(match_hash);
+CREATE INDEX idx_tag_rules_site_slug ON issue_tag_rules(site_id, tag_slug);
+CREATE INDEX idx_custom_tags_site ON site_custom_tags(site_id);
+CREATE INDEX idx_custom_tags_slug ON site_custom_tags(slug);
+
+INSERT INTO site_custom_tags (site_id, name, slug, color, description) VALUES (NULL, 'Editorial', 'editorial', '#0d6efd', 'Content, copy, alt text, and heading hierarchy');
+INSERT INTO site_custom_tags (site_id, name, slug, color, description) VALUES (NULL, 'Software Development', 'dev', '#6f42c1', 'Code, ARIA attributes, semantic markup, and DOM structure');
+INSERT INTO site_custom_tags (site_id, name, slug, color, description) VALUES (NULL, 'Design / UX', 'design', '#fd7e14', 'Color contrast, visual focus indicators, and responsive layouts');
+INSERT INTO site_custom_tags (site_id, name, slug, color, description) VALUES (NULL, 'Third-Party / Vendor', 'vendor', '#6c757d', 'External widgets, embeds, analytics, and cookie banners');
+
 

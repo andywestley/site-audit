@@ -322,6 +322,44 @@ class DatabaseMysql {
         return null;
     }
 
+    matchTagRules(issue, hash, pageUrl, tagRules) {
+        if (!tagRules || !tagRules.length) return [];
+        const matchedTags = new Set();
+
+        // 1. Selector-based rules
+        for (const rule of tagRules) {
+            if (rule.css_selector && issue.selector) {
+                if (this.matchSelector(issue.selector, rule.css_selector)) {
+                    if (rule.scope === 'site') {
+                        matchedTags.add(rule.tag_slug);
+                    } else if (rule.scope === 'page' && rule.page_url === pageUrl) {
+                        matchedTags.add(rule.tag_slug);
+                    } else if (rule.scope === 'instance' && rule.page_url === pageUrl && rule.match_hash === hash) {
+                        matchedTags.add(rule.tag_slug);
+                    }
+                }
+            }
+        }
+
+        // 2. Hash / Code based rules
+        for (const rule of tagRules) {
+            if (!rule.css_selector) {
+                const hashMatch = rule.match_hash && rule.match_hash === hash;
+                const codeMatch = rule.issue_code && rule.issue_code === issue.code;
+
+                if (rule.scope === 'site') {
+                    if (hashMatch || codeMatch) matchedTags.add(rule.tag_slug);
+                } else if (rule.scope === 'page' && rule.page_url === pageUrl) {
+                    if (hashMatch || codeMatch) matchedTags.add(rule.tag_slug);
+                } else if (rule.scope === 'instance' && rule.page_url === pageUrl) {
+                    if (hashMatch) matchedTags.add(rule.tag_slug);
+                }
+            }
+        }
+
+        return Array.from(matchedTags);
+    }
+
     async saveIssues(pageId, issues) {
         const conn = await this.pool.getConnection();
         try {
@@ -330,14 +368,17 @@ class DatabaseMysql {
             const [pageRows] = await conn.execute(`SELECT site_id, url FROM pages WHERE id = ?`, [pageId]);
             const pageInfo = pageRows && pageRows[0] ? pageRows[0] : null;
             let rules = [];
+            let tagRules = [];
             if (pageInfo && pageInfo.site_id) {
                 const [ruleRows] = await conn.execute(`SELECT scope, match_hash, page_url, issue_code, new_status, css_selector FROM remediation_rules WHERE site_id = ?`, [pageInfo.site_id]);
                 rules = ruleRows || [];
+                const [tagRuleRows] = await conn.execute(`SELECT scope, match_hash, page_url, issue_code, tag_slug, css_selector FROM issue_tag_rules WHERE site_id = ?`, [pageInfo.site_id]);
+                tagRules = tagRuleRows || [];
             }
 
             await conn.execute(`DELETE FROM issues WHERE page_id = ?`, [pageId]);
             
-            const insertSql = `INSERT INTO issues (page_id, code, message, context, selector, type, wcag_criteria, line_number, source_type, status, match_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+            const insertSql = `INSERT INTO issues (page_id, code, message, context, selector, type, wcag_criteria, line_number, source_type, status, match_hash, tags) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
             
             const codeCounts = {};
             for (const issue of issues) {
@@ -353,6 +394,12 @@ class DatabaseMysql {
                         status = matchedRule.new_status;
                     }
                 }
+
+                let tagList = [];
+                if (tagRules.length > 0 && pageInfo) {
+                    tagList = this.matchTagRules(issue, hash, pageInfo.url, tagRules);
+                }
+                const tagStr = tagList.length > 0 ? tagList.join(',') : null;
                 
                 const valCode = issue.code !== undefined ? issue.code : null;
                 const valMessage = issue.message !== undefined ? issue.message : null;
@@ -363,7 +410,7 @@ class DatabaseMysql {
                 const valLineNumber = (issue.lineNumber !== undefined ? issue.lineNumber : (issue.line_number !== undefined ? issue.line_number : null));
                 const valSourceType = issue.source_type !== undefined ? issue.source_type : 'static';
 
-                await conn.execute(insertSql, [pageId, valCode, valMessage, valContext, valSelector, valType, valWcag, valLineNumber, valSourceType, status, hash || null]);
+                await conn.execute(insertSql, [pageId, valCode, valMessage, valContext, valSelector, valType, valWcag, valLineNumber, valSourceType, status, hash || null, tagStr]);
 
                 if (valCode && status === 'active') {
                     codeCounts[valCode] = (codeCounts[valCode] || 0) + 1;

@@ -13,7 +13,8 @@ require_once __DIR__ . '/../boot.php';
 $view = 'issues';
 $sort = $_GET['sort'] ?? 'total_count';
 $dir = $_GET['dir'] ?? 'DESC';
-$siteIssues = $repo->getAllViolations($site_id, $wcagFilter, $sort, $dir);
+$siteIssues = $repo->getAllViolations($site_id, $wcagFilter, $sort, $dir, $customTagFilter);
+$issueTagBreakdown = $tagRepo->getSiteIssueTagBreakdown((int)$site_id);
 $allStats = $repo->getSiteViolations($site_id, null);
 
 // Dashboard data (Static/General)
