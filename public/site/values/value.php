@@ -438,49 +438,6 @@ require __DIR__ . '/../../includes/site_header.php';
                             tbody.appendChild(tr);
                         });
                     }
-                        const vBg = vScore > 75 ? 'bg-success' : (vScore > 40 ? 'bg-warning' : 'bg-danger');
-
-                        const cMatches = ps.matches_core || 0;
-                        const eMatches = ps.matches_expanded || 0;
-                        const tooltipTxt = `Coverage formula: (${cMatches} Keywords + (${eMatches} Synonyms * 0.5)) / ${totalPossible} Dictionary Words`;
-
-                        const isJourney = ps.url.startsWith('JOURNEY:');
-                        const displayPath = getUrlPath(ps.url);
-
-                        const tr = document.createElement('tr');
-                        tr.innerHTML = `
-                            <td class="ps-4">
-                                <a href="/site/${siteId}/values/${encodeURIComponent(valueTarget)}/${ps.id}/" class="text-decoration-none fw-bold text-dark">
-                                    ${escapeHtml(displayPath)}
-                                </a>
-                                ${isJourney ? '<span class="badge bg-teal ms-2 pb-1">Journey</span>' : ''}
-                            </td>
-                            <td class="text-center">
-                                ${ps.occurrences_core.toLocaleString()}
-                            </td>
-                            <td class="text-center">
-                                <span class="text-info">${ps.occurrences_expanded.toLocaleString()}</span>
-                            </td>
-                            <td class="text-center">
-                                <span data-bs-toggle="tooltip" title="${escapeHtml(tooltipTxt)}">
-                                    ${ps.coverage_pct.toFixed(1)}%
-                                </span>
-                            </td>
-                            <td class="text-center">${ps.occurrences.toLocaleString()}</td>
-                            <td class="text-center" style="width: 180px;">
-                                <div class="d-flex align-items-center justify-content-center">
-                                    <span class="fw-bold ${vClass} me-2" style="min-width: 45px;">${vScore}%</span>
-                                    <div class="progress flex-grow-1" style="height: 6px;">
-                                        <div class="progress-bar ${vBg}" style="width: ${Math.min(vScore, 100)}%"></div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="text-center">
-                                ${ps.potential_lift > 0 ? `<span class="text-success fw-bold">+${ps.potential_lift}%</span>` : '<span class="text-muted small">-</span>'}
-                            </td>
-                        `;
-                        tbody.appendChild(tr);
-                    });
 
                     // Reinitialize tooltips
                     if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
