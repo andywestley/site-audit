@@ -107,14 +107,10 @@ require __DIR__ . '/../../includes/site_header.php';
         <?php else: ?>
             <div class="p-2 bg-light border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2 ps-3">
-                    <div class="input-group input-group-sm position-relative" style="width: 260px;">
-                        <span class="input-group-text bg-white text-muted border-end-0">
-                            <i class="bi bi-search"></i>
-                        </span>
-                        <input type="text" id="gapsUrlFilter" class="form-control form-control-sm border-start-0 pe-4" placeholder="Filter URL (plain or /regex/)..." aria-label="Filter pages by URL">
-                        <button type="button" id="btnClearGapsUrlFilter" class="btn btn-link text-muted position-absolute end-0 top-50 translate-middle-y me-1 p-0 text-decoration-none d-none" style="z-index: 5;" aria-label="Clear filter">
-                            <i class="bi bi-x-circle-fill"></i>
-                        </button>
+                    <div class="input-group input-group-sm" style="min-width: 250px; max-width: 320px;">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="gapsUrlFilter" class="form-control border-start-0 ps-0" placeholder="Filter URL (text or /regex/)..." aria-label="Filter pages by URL">
+                        <button class="btn btn-outline-secondary d-none" type="button" id="btnClearGapsUrlFilter" title="Clear filter">&times;</button>
                     </div>
                     <div class="vr mx-1"></div>
                     <span class="small text-muted text-nowrap">Rows:</span>
@@ -188,11 +184,11 @@ require __DIR__ . '/../../includes/site_header.php';
                                     <span class="badge bg-teal ms-2 pb-1">Journey</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="text-center">
-                                <span class="badge bg-danger text-white">0</span>
+                            <td class="text-center text-muted">
+                                0
                             </td>
-                            <td class="text-center">
-                                <span class="badge bg-danger text-white">0%</span>
+                            <td class="text-center text-muted">
+                                0%
                             </td>
                             <td class="text-center">
                                 <span class="text-success fw-bold">+100%</span>

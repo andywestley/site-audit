@@ -238,7 +238,7 @@ require __DIR__ . '/../../includes/site_header.php';
                     Gap Analysis (<?= $gapPercentage ?>%)
                 </a>
             </div>
-            <div class="small text-muted">
+            <div class="small text-muted" id="showingCountBadge">
                 Showing <?= count($pageScores) ?> <?= $filter === 'gaps' ? 'non-matching' : 'matching' ?> pages.
             </div>
         </div>
@@ -268,14 +268,10 @@ require __DIR__ . '/../../includes/site_header.php';
 
             <div class="p-2 bg-light border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="d-flex align-items-center gap-2 ps-3">
-                    <div class="input-group input-group-sm position-relative" style="width: 260px;">
-                        <span class="input-group-text bg-white text-muted border-end-0">
-                            <i class="bi bi-search"></i>
-                        </span>
-                        <input type="text" id="valueUrlFilter" class="form-control form-control-sm border-start-0 pe-4" placeholder="Filter URL (plain or /regex/)..." aria-label="Filter pages by URL">
-                        <button type="button" id="btnClearValueUrlFilter" class="btn btn-link text-muted position-absolute end-0 top-50 translate-middle-y me-1 p-0 text-decoration-none d-none" style="z-index: 5;" aria-label="Clear filter">
-                            <i class="bi bi-x-circle-fill"></i>
-                        </button>
+                    <div class="input-group input-group-sm" style="min-width: 250px; max-width: 320px;">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                        <input type="text" id="valueUrlFilter" class="form-control border-start-0 ps-0" placeholder="Filter URL (text or /regex/)..." aria-label="Filter pages by URL">
+                        <button class="btn btn-outline-secondary d-none" type="button" id="btnClearValueUrlFilter" title="Clear filter">&times;</button>
                     </div>
                     <div class="vr mx-1"></div>
                     <span class="small text-muted text-nowrap">Rows:</span>
@@ -448,9 +444,13 @@ require __DIR__ . '/../../includes/site_header.php';
                     }
 
                     // Render showing text
-                    const showingText = document.querySelector('.btn-group.btn-group-sm').parentElement.nextElementSibling;
+                    const showingText = document.getElementById('showingCountBadge');
                     if (showingText) {
-                        showingText.textContent = `Showing ${totalCount} ${filter === 'gaps' ? 'non-matching' : 'matching'} pages.`;
+                        if (searchQuery) {
+                            showingText.innerHTML = `Showing <strong>${totalCount}</strong> of ${pageScores.length} ${filter === 'gaps' ? 'non-matching' : 'matching'} pages`;
+                        } else {
+                            showingText.textContent = `Showing ${totalCount} ${filter === 'gaps' ? 'non-matching' : 'matching'} pages.`;
+                        }
                     }
 
                     // Render paginations
