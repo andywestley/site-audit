@@ -10,6 +10,17 @@
 $sort = $_GET['sort'] ?? 'total_count';
 $dir = $_GET['dir'] ?? 'DESC';
 
+if (!isset($issueTagBreakdown)) {
+    $tRepo = isset($tagRepo) ? $tagRepo : (isset($repo) ? $repo->getTagRepository() : (isset($db) ? new \App\TagRepository($db) : null));
+    $sId = (int)($site['id'] ?? $site_id ?? 0);
+    $issueTagBreakdown = ($tRepo && $sId > 0) ? $tRepo->getSiteIssueTagBreakdown($sId) : [];
+}
+if (!isset($siteCustomTags)) {
+    $tRepo = isset($tagRepo) ? $tagRepo : (isset($repo) ? $repo->getTagRepository() : (isset($db) ? new \App\TagRepository($db) : null));
+    $sId = (int)($site['id'] ?? $site_id ?? 0);
+    $siteCustomTags = ($tRepo && $sId > 0) ? $tRepo->getTagsForSite($sId) : [];
+}
+
 function getSortUrl($site_id, $view, $wcagFilter, $targetSort, $currentSort, $currentDir, $customTagFilter = []) {
     $newDir = ($targetSort === $currentSort && strtoupper($currentDir) === 'ASC') ? 'DESC' : 'ASC';
     $url = "/site/$site_id/$view/index.php?sort=$targetSort&dir=$newDir";

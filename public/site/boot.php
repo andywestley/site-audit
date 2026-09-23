@@ -51,6 +51,7 @@ if (is_string($customTagFilter)) {
     $customTagFilter = explode(',', $customTagFilter);
 }
 $customTagFilter = array_filter(array_map('trim', (array)$customTagFilter));
+$issueTagBreakdown = $tagRepo->getSiteIssueTagBreakdown((int)$site_id);
 
 $targetV = $site['target_version'] ?? '2.2';
 $targetL = $site['target_level'] ?? 'AA';
