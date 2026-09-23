@@ -84,8 +84,25 @@ if (!empty($chartLabels)) {
     $chartDatasets = [['label' => 'Total Instances (Page-Level)', 'data' => $dataInstances, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'fill' => true]];
 }
 
-$view = 'issues';
-$lensLabel = 'Issues';
+$view = $_GET['lens'] ?? $_GET['engine'] ?? 'issues';
+
+$lensConfigMap = [
+    'static'          => ['label' => 'Static accessibility', 'color' => 'text-danger', 'engine' => 'Static Accessibility Engine'],
+    'heuristics'      => ['label' => 'Heuristic accessibility', 'color' => 'text-warning', 'engine' => 'Heuristic Accessibility Engine'],
+    'heuristic'       => ['label' => 'Heuristic accessibility', 'color' => 'text-warning', 'engine' => 'Heuristic Accessibility Engine'],
+    'insights'        => ['label' => 'Lighthouse insights', 'color' => 'text-dark', 'engine' => 'Lighthouse Insights Engine'],
+    'metadata'        => ['label' => 'Metadata and social insights', 'color' => 'text-info', 'engine' => 'Metadata Engine'],
+    'content'         => ['label' => 'Content insights', 'color' => 'text-purple', 'engine' => 'Content Insights Engine'],
+    'values'          => ['label' => 'Brand Values', 'color' => 'text-pink', 'engine' => 'Brand Values Engine'],
+    'neurodivergence' => ['label' => 'Neurodivergent accessibility', 'color' => 'text-info', 'engine' => 'Neurodivergent Accessibility Engine'],
+    'coga'            => ['label' => 'Cognitive & COGA', 'color' => 'text-info', 'engine' => 'Cognitive & COGA Engine'],
+    'issues'          => ['label' => 'Issues', 'color' => 'text-orange', 'engine' => 'Compliance Engine']
+];
+
+$cfg = $lensConfigMap[$view] ?? $lensConfigMap['issues'];
+$lensLabel = $cfg['label'];
+$themeColorClass = $cfg['color'];
+$engineName = $cfg['engine'];
 
 $backUrl = "/site/" . $site['id'] . "/" . $view . "/" . urlencode($code) . "/";
 
@@ -100,14 +117,13 @@ require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../views/section_header.php';
 
 // Prepare variables for the shared header component
-$themeColorClass = 'text-orange';
 $iconClass = 'bi-geo-alt';
 $badgeLabel = $code;
 $targetLabel = 'Target Page';
 $targetHtml = '<a href="' . htmlspecialchars($page['url']) . '" target="_blank" class="text-decoration-none">' . htmlspecialchars($page['url']) . ' <i class="bi bi-box-arrow-up-right small ms-1"></i></a>';
 $matchLabel = 'Accessibility Match';
 $matchIconClass = 'bi-exclamation-triangle-fill';
-$matchHtml = 'Identified in Compliance Engine: <span class="text-orange fw-bold">' . htmlspecialchars($lensLabel) . ' (' . htmlspecialchars($code) . ')</span>';
+$matchHtml = 'Identified in ' . htmlspecialchars($engineName) . ': <span class="' . htmlspecialchars($themeColorClass) . ' fw-bold">' . htmlspecialchars($lensLabel) . ' (' . htmlspecialchars($code) . ')</span>';
 
 require __DIR__ . '/../../views/issue_occurrence_header.php';
 

@@ -128,7 +128,7 @@ if (preg_match('#^/site/([0-9]+)/values/([^/]+)/(index\.php)?$#', $uri, $matches
 }
 
 // /site/[SID]/[LENS]/[CODE]/[PID]/
-if (preg_match('#^/site/([0-9]+)/(issues|heuristics|insights|metadata|content|static|neurodivergence)/([^/]+)/([0-9]+)/(index\.php)?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/(issues|heuristics|insights|metadata|content|static|neurodivergence|coga)/([^/]+)/([0-9]+)/(index\.php)?$#', $uri, $matches)) {
     $_GET['id'] = $matches[1];
     $_GET['code'] = $matches[3];
     $_GET['page_id'] = $matches[4];
@@ -136,10 +136,10 @@ if (preg_match('#^/site/([0-9]+)/(issues|heuristics|insights|metadata|content|st
     // Choose occurrence handler
     $lens = $matches[2];
     $_GET['lens'] = $lens;
-    if (in_array($lens, ['metadata', 'static', 'heuristics'])) {
-        require __DIR__ . '/public/site/issues/occurrence.php';
-    } else {
+    if (file_exists(__DIR__ . '/public/site/' . $lens . '/occurrence.php')) {
         require __DIR__ . '/public/site/' . $lens . '/occurrence.php';
+    } else {
+        require __DIR__ . '/public/site/issues/occurrence.php';
     }
     exit;
 }

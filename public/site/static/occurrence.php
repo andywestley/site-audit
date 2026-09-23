@@ -123,14 +123,14 @@ require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../views/section_header.php';
 
 // Prepare variables for the shared header component
-$themeColorClass = 'text-orange';
+$themeColorClass = 'text-danger';
 $iconClass = 'bi-geo-alt';
 $badgeLabel = $code;
 $targetLabel = 'Target Page';
 $targetHtml = '<a href="' . htmlspecialchars($page['url']) . '" target="_blank" class="text-decoration-none">' . htmlspecialchars($page['url']) . ' <i class="bi bi-box-arrow-up-right small ms-1"></i></a>';
 $matchLabel = 'Accessibility Match';
 $matchIconClass = 'bi-exclamation-triangle-fill';
-$matchHtml = 'Identified in Static Accessibility Engine: <span class="text-orange fw-bold">' . htmlspecialchars($lensLabel) . ' (' . htmlspecialchars($code) . ')</span>';
+$matchHtml = 'Identified in Static Accessibility Engine: <span class="text-danger fw-bold">' . htmlspecialchars($lensLabel) . ' (' . htmlspecialchars($code) . ')</span>';
 
 require __DIR__ . '/../../views/issue_occurrence_header.php';
 

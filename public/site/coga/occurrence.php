@@ -49,10 +49,10 @@ if (!empty($chartLabels)) {
 }
 
 $view = 'coga';
-$lensLabel = 'Cognitive Accessibility';
+$lensLabel = 'Cognitive & COGA';
 $backUrl = "/site/" . $site['id'] . "/coga/" . urlencode($code) . "/";
 
-$breadcrumbs[] = ['label' => 'Cognitive Accessibility', 'url' => "/site/" . $site['id'] . "/coga/"];
+$breadcrumbs[] = ['label' => 'Cognitive & COGA', 'url' => "/site/" . $site['id'] . "/coga/"];
 $breadcrumbs[] = ['label' => 'Issue Detail', 'url' => $backUrl];
 $breadcrumbs[] = ['label' => 'Occurrence'];
 
@@ -63,14 +63,14 @@ require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../views/section_header.php';
 
 // Prepare variables for the shared header component
-$themeColorClass = 'text-primary';
+$themeColorClass = 'text-info';
 $iconClass = 'bi-geo-alt';
 $badgeLabel = $code;
 $targetLabel = 'Target Page';
 $targetHtml = '<a href="' . htmlspecialchars($page['url']) . '" target="_blank" class="text-decoration-none">' . htmlspecialchars($page['url']) . ' <i class="bi bi-box-arrow-up-right small ms-1"></i></a>';
-$matchLabel = 'Insight match';
+$matchLabel = 'Insight Match';
 $matchIconClass = 'bi-lightbulb-fill';
-$matchHtml = 'Identified in Content Insight: <span class="text-primary fw-bold">' . htmlspecialchars($lensLabel) . ' (' . htmlspecialchars($code) . ')</span>';
+$matchHtml = 'Identified in Cognitive & COGA Engine: <span class="text-info fw-bold">' . htmlspecialchars($lensLabel) . ' (' . htmlspecialchars($code) . ')</span>';
 
 require __DIR__ . '/../../views/issue_occurrence_header.php';
 

@@ -50,10 +50,10 @@ if (!empty($chartLabels)) {
 }
 
 $view = 'insights';
-$lensLabel = 'Insights';
+$lensLabel = 'Lighthouse insights';
 $backUrl = "/site/" . $site['id'] . "/insights/" . urlencode($code) . "/";
 
-$breadcrumbs[] = ['label' => 'Best Practice Insights', 'url' => "/site/" . $site['id'] . "/insights/"];
+$breadcrumbs[] = ['label' => 'Lighthouse insights', 'url' => "/site/" . $site['id'] . "/insights/"];
 $breadcrumbs[] = ['label' => 'Audit Detail', 'url' => $backUrl];
 $breadcrumbs[] = ['label' => 'Occurrence'];
 
@@ -71,7 +71,7 @@ $targetLabel = 'Target Page';
 $targetHtml = '<a href="' . htmlspecialchars($page['url']) . '" target="_blank" class="text-decoration-none">' . htmlspecialchars($page['url']) . ' <i class="bi bi-box-arrow-up-right small ms-1"></i></a>';
 $matchLabel = 'Audit Match';
 $matchIconClass = 'bi-lightbulb-fill';
-$matchHtml = 'Identified in Performance Engine: <span class="text-dark fw-bold">' . htmlspecialchars($lensLabel) . ' (' . htmlspecialchars($code) . ')</span>';
+$matchHtml = 'Identified in Lighthouse Insights Engine: <span class="text-dark fw-bold">' . htmlspecialchars($lensLabel) . ' (' . htmlspecialchars($code) . ')</span>';
 
 require __DIR__ . '/../../views/issue_occurrence_header.php';
 
