@@ -144,6 +144,38 @@ class TagRepositoryTest extends DatabaseTestCase
         $this->assertContains('design', $tagsInstance);
     }
 
+    public function testSiteWideTaggingByIssueCodeAppliesToAllInstances(): void
+    {
+        $this->pdo->exec("INSERT INTO pages (id, site_id, url) VALUES (101, 1, 'https://example.com/p1')");
+        $this->pdo->exec("INSERT INTO pages (id, site_id, url) VALUES (102, 1, 'https://example.com/p2')");
+
+        $hash1 = hash('sha256', 'link-name|a.btn1|Link text 1');
+        $hash2 = hash('sha256', 'link-name|a.btn2|Link text 2');
+
+        $this->pdo->exec("INSERT INTO issues (id, page_id, code, match_hash, selector, message, status) 
+                          VALUES (201, 101, 'link-name', '{$hash1}', 'a.btn1', 'Discernible text', 'active')");
+        $this->pdo->exec("INSERT INTO issues (id, page_id, code, match_hash, selector, message, status) 
+                          VALUES (202, 102, 'link-name', '{$hash2}', 'a.btn2', 'Discernible text', 'active')");
+
+        // Add site-wide rule by issue code
+        $success = $this->tagRepo->addTagRule([
+            'site_id' => 1,
+            'issue_code' => 'link-name',
+            'tag_slug' => 'editorial',
+            'scope' => 'site',
+            'match_hash' => $hash1
+        ]);
+
+        $this->assertTrue($success);
+
+        // Both issues across different pages and with different hashes should now have 'editorial' tag
+        $stmt1 = $this->pdo->query("SELECT tags FROM issues WHERE id = 201");
+        $this->assertEquals('editorial', $stmt1->fetchColumn());
+
+        $stmt2 = $this->pdo->query("SELECT tags FROM issues WHERE id = 202");
+        $this->assertEquals('editorial', $stmt2->fetchColumn());
+    }
+
     public function testBreakdownCalculations(): void
     {
         $this->pdo->exec("INSERT INTO pages (id, site_id, url) VALUES (10, 1, 'https://example.com/p1')");

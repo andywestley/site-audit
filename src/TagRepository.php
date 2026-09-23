@@ -268,7 +268,7 @@ class TagRepository {
         ?string $cssSelector,
         ?int $pageId = null
     ): void {
-        $issuesSql = "SELECT i.id, i.selector, i.match_hash, i.tags, i.page_id FROM issues i JOIN pages p ON i.page_id = p.id WHERE p.site_id = ?";
+        $issuesSql = "SELECT i.id, i.code, i.selector, i.match_hash, i.tags, i.page_id FROM issues i JOIN pages p ON i.page_id = p.id WHERE p.site_id = ?";
         $issuesParams = [$siteId];
 
         if ($scope === 'page' || $scope === 'instance') {
@@ -336,6 +336,10 @@ class TagRepository {
             'instance' => [],
             'page' => [],
             'site' => [],
+            'code' => [
+                'site' => [],
+                'page' => []
+            ],
             'selector' => [
                 'instance' => [],
                 'page' => [],
@@ -349,6 +353,7 @@ class TagRepository {
             $url = $row['page_url'];
             $tag = $row['tag_slug'];
             $cssSelector = $row['css_selector'];
+            $issueCode = $row['issue_code'];
 
             if (!empty($cssSelector)) {
                 if ($scope === 'site') {
@@ -358,9 +363,19 @@ class TagRepository {
                 }
             } else {
                 if ($scope === 'site') {
-                    $rules['site'][$hash][] = $tag;
+                    if ($hash) {
+                        $rules['site'][$hash][] = $tag;
+                    }
+                    if ($issueCode) {
+                        $rules['code']['site'][$issueCode][] = $tag;
+                    }
                 } elseif ($url) {
-                    $rules[$scope][$url][$hash][] = $tag;
+                    if ($hash) {
+                        $rules[$scope][$url][$hash][] = $tag;
+                    }
+                    if ($issueCode && $scope === 'page') {
+                        $rules['code']['page'][$url][$issueCode][] = $tag;
+                    }
                 }
             }
         }
@@ -396,7 +411,17 @@ class TagRepository {
             $assigned = array_merge($assigned, (array)$rules['site'][$matchHash]);
         }
 
-        // 4. Selector matches
+        // 4. Site / Page match by issue code
+        if ($issueCode) {
+            if (!empty($rules['code']['site'][$issueCode])) {
+                $assigned = array_merge($assigned, (array)$rules['code']['site'][$issueCode]);
+            }
+            if (!empty($rules['code']['page'][$pageUrl][$issueCode])) {
+                $assigned = array_merge($assigned, (array)$rules['code']['page'][$pageUrl][$issueCode]);
+            }
+        }
+
+        // 5. Selector matches
         if ($selector) {
             // Site-wide selector rules
             if (!empty($rules['selector']['site'])) {
