@@ -18,11 +18,12 @@
 // 1. Environment & Logic
 require_once __DIR__ . '/env_loader.php';
 
-// 1. Error Reporting & Logging
+// 1. Error Reporting & Logging & Memory Limit
 ini_set('display_errors', 0);
 ini_set('display_startup_errors', 0);
 ini_set('log_errors', 1);
 error_reporting(E_ALL);
+@ini_set('memory_limit', '512M');
 
 // Resolve log file path ensuring we hit the root 'logs' directory
 // __DIR__ is public/includes. root is ../../

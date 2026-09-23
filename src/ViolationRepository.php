@@ -1135,11 +1135,11 @@ class ViolationRepository {
               AND i.status IN ('active', 'needs_review')
         ");
         $stmt->execute([$siteId, $code]);
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $snippetPages = [];
         $issueSnippet = [];
-        foreach ($rows as $row) {
+        $rowList = [];
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
             $parts = explode('|||', $row['context'] ?? '');
             
             $snippet = trim($parts[0] ?? '');
@@ -1156,24 +1156,26 @@ class ViolationRepository {
             $selector = trim($row['selector'] ?? '');
             $rowCode = trim($row['code'] ?? $code);
             $rawSignature = "{$rowCode}|{$selector}|{$contentSig}|{$msg}";
-            $signature = strtolower(preg_replace('/\s+/', ' ', $rawSignature));
+            $signature = md5(strtolower(preg_replace('/\s+/', ' ', $rawSignature)));
             
             $issueSnippet[$row['issue_id']] = $signature;
             if (!isset($snippetPages[$signature])) {
                 $snippetPages[$signature] = [];
             }
-            $snippetPages[$signature][] = $row['page_id'];
+            $snippetPages[$signature][$row['page_id']] = true;
+            $rowList[] = ['page_id' => $row['page_id'], 'issue_id' => $row['issue_id']];
         }
 
         $sharedSnippets = [];
         foreach ($snippetPages as $sig => $pIds) {
-            if (count(array_unique($pIds)) >= 2) {
+            if (count($pIds) >= 2) {
                 $sharedSnippets[$sig] = true;
             }
         }
+        unset($snippetPages);
 
         $counts = [];
-        foreach ($rows as $row) {
+        foreach ($rowList as $row) {
             $pId = $row['page_id'];
             if (!isset($counts[$pId])) {
                 $counts[$pId] = [
@@ -1224,10 +1226,9 @@ class ViolationRepository {
               AND i.code NOT LIKE 'METRIC_%'
         ");
         $stmt->execute($params);
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $codeSignatures = [];
-        foreach ($rows as $row) {
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
             $c = $row['code'];
             $parts = explode('|||', $row['context'] ?? '');
             $snippet = trim($parts[0] ?? '');
@@ -1243,7 +1244,7 @@ class ViolationRepository {
             $contentSig = $metaHtml ?: $snippet;
             $selector = trim($row['selector'] ?? '');
             $rawSignature = "{$c}|{$selector}|{$contentSig}|{$msg}";
-            $sig = strtolower(preg_replace('/\s+/', ' ', $rawSignature));
+            $sig = md5(strtolower(preg_replace('/\s+/', ' ', $rawSignature)));
 
             if (!isset($codeSignatures[$c])) {
                 $codeSignatures[$c] = [];
