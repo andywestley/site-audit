@@ -307,7 +307,8 @@ class CogaScanner {
                     }
 
                     try {
-                        const url = new URL(trimmed, baseLocation || window.location.href);
+                        const base = baseLocation || window.location.href;
+                        const url = new URL(trimmed, base);
 
                         // Special schemes
                         if (url.protocol === 'mailto:') {
@@ -338,18 +339,34 @@ class CogaScanner {
                             pathname = pathname.slice(0, -1);
                         }
 
-                        // Sorted query parameters
+                        // Filter tracking, recommendation and analytics query parameters
                         let search = '';
                         if (url.search) {
                             const params = new URLSearchParams(url.search);
-                            params.sort();
-                            const qs = params.toString();
+                            const trackingPrefixes = ['utm_', 'pr_', 'mc_', 'ga_', 'hsa_', 'ad_', 'igshid'];
+                            const trackingKeys = new Set([
+                                'gclid', 'fbclid', 'msclkid', 'twclid', 'dclid', '_ga', '_gl', 'ref', 'source',
+                                'preview_theme_id', 'variant', 'v', 'pr_prod_strat', 'pr_rec_id', 'pr_rec_pid',
+                                'pr_ref_pid', 'pr_seq'
+                            ]);
+
+                            const cleanParams = new URLSearchParams();
+                            params.forEach((val, key) => {
+                                const lowerKey = key.toLowerCase();
+                                const isTracking = trackingKeys.has(lowerKey) || trackingPrefixes.some(prefix => lowerKey.startsWith(prefix));
+                                if (!isTracking) {
+                                    cleanParams.append(lowerKey, val);
+                                }
+                            });
+
+                            cleanParams.sort();
+                            const qs = cleanParams.toString();
                             if (qs) search = `?${qs}`;
                         }
 
                         // Hash normalization (ignore trivial/empty jump anchors)
                         let hash = '';
-                        if (url.hash && url.hash !== '#' && url.hash !== '#top' && url.hash !== '#main' && url.hash !== '#content' && url.hash !== '#!') {
+                        if (url.hash && !['#', '#top', '#main', '#content', '#!', '#root', '#app'].includes(url.hash.toLowerCase())) {
                             hash = url.hash.toLowerCase();
                         }
 
@@ -364,14 +381,58 @@ class CogaScanner {
                     }
                 };
 
+                // Helper to resolve accessible link name
+                const getAccessibleLinkText = (a) => {
+                    // 1. aria-label
+                    const ariaLabel = (a.getAttribute('aria-label') || '').trim();
+                    if (ariaLabel) return { text: ariaLabel.toLowerCase().replace(/\s+/g, ' '), isDisambiguated: true };
+
+                    // 2. aria-labelledby
+                    const ariaLabelledBy = a.getAttribute('aria-labelledby');
+                    if (ariaLabelledBy) {
+                        const parts = ariaLabelledBy.trim().split(/\s+/).map(id => {
+                            const el = document.getElementById(id);
+                            return el ? (el.innerText || el.textContent || '').trim() : '';
+                        }).filter(Boolean);
+                        if (parts.length > 0) {
+                            return { text: parts.join(' ').toLowerCase().replace(/\s+/g, ' '), isDisambiguated: true };
+                        }
+                    }
+
+                    // 3. aria-describedby
+                    const ariaDescribedBy = a.getAttribute('aria-describedby');
+                    if (ariaDescribedBy) {
+                        return { text: '', isDisambiguated: true };
+                    }
+
+                    // 4. Inner text / textContent
+                    let text = (a.innerText || a.textContent || '').trim();
+
+                    // 5. Image alt if link text is empty
+                    if (!text) {
+                        const imgs = a.querySelectorAll('img[alt]');
+                        if (imgs.length > 0) {
+                            text = Array.from(imgs).map(img => (img.getAttribute('alt') || '').trim()).filter(Boolean).join(' ');
+                        }
+                    }
+
+                    // 6. Title attribute
+                    if (!text && a.getAttribute('title')) {
+                        text = a.getAttribute('title').trim();
+                    }
+
+                    return { text: text.toLowerCase().replace(/\s+/g, ' '), isDisambiguated: false };
+                };
+
                 const linkTexts = {};
                 document.querySelectorAll('a[href]').forEach(a => {
-                    const text = (a.innerText || a.textContent || '').trim().toLowerCase().replace(/\s+/g, ' ');
-                    const ariaLabel = a.getAttribute('aria-label');
-                    const ariaDescribedBy = a.getAttribute('aria-describedby');
                     const rawHref = a.getAttribute('href');
-                    
-                    if (text && !ariaLabel && !ariaDescribedBy && rawHref && rawHref.trim() !== '#' && !rawHref.startsWith('javascript:')) {
+                    if (!rawHref || rawHref.trim() === '#' || rawHref.startsWith('javascript:')) {
+                        return;
+                    }
+
+                    const { text, isDisambiguated } = getAccessibleLinkText(a);
+                    if (text && !isDisambiguated) {
                         if (!linkTexts[text]) {
                             linkTexts[text] = [];
                         }
@@ -396,14 +457,21 @@ class CogaScanner {
 
                         // Only report if there are actually 2 or more distinct destination targets
                         if (destinationsMap.size > 1) {
-                            const destinations = links.map(a => ({
-                                href: a.getAttribute('href') || '',
-                                selector: getSelector(a)
-                            }));
+                            const destinations = links.map(a => {
+                                const rawHref = a.getAttribute('href') || '';
+                                const canonical = normalizeUrl(a.href || rawHref, window.location.href);
+                                return {
+                                    href: rawHref,
+                                    resolvedHref: a.href || '',
+                                    canonicalDestination: canonical,
+                                    selector: getSelector(a)
+                                };
+                            });
                             links.forEach(a => {
                                 addIssue('COGA_HEURISTIC_AMBIGUOUS_LINK', `Ambiguous link text "${text}" used multiple times pointing to different destinations. Add aria-label or aria-describedby context.`, a, 'coga-readability', {
                                     text,
                                     destinations,
+                                    distinctDestinations: Array.from(destinationsMap.keys()),
                                     distinctDestinationsCount: destinationsMap.size,
                                     count: links.length
                                 });
