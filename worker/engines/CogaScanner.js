@@ -75,21 +75,51 @@ class CogaScanner {
 
                 // G1: Ambiguous or Unlabelled Icons
                 document.querySelectorAll('button, a[href]').forEach(el => {
-                    const textContent = el.innerText.trim();
-                    const ariaLabel = el.getAttribute('aria-label');
+                    const textContent = (el.innerText || el.textContent || '').trim();
+                    const ariaLabel = (el.getAttribute('aria-label') || '').trim();
                     const ariaLabelledby = el.getAttribute('aria-labelledby');
+                    const title = (el.getAttribute('title') || '').trim();
+
+                    // If it has accessible text directly or via aria/title attributes, it is not unlabelled
+                    if (textContent || ariaLabel || title) {
+                        return;
+                    }
+
+                    if (ariaLabelledby) {
+                        const parts = ariaLabelledby.trim().split(/\s+/).map(id => {
+                            const ref = document.getElementById(id);
+                            return ref ? (ref.innerText || ref.textContent || '').trim() : '';
+                        }).filter(Boolean);
+                        if (parts.length > 0) {
+                            return;
+                        }
+                    }
                     
                     // Check if it only contains icons
                     const icons = el.querySelectorAll('svg, img, i.fa, i.fas, i.far, i.fal, i.fab, span.material-icons');
                     const hasIcon = icons.length > 0;
                     
-                    if (hasIcon && !textContent && !ariaLabel && !ariaLabelledby) {
+                    if (hasIcon) {
                         let hasAlt = false;
                         icons.forEach(icon => {
-                            if (icon.tagName.toLowerCase() === 'img' && icon.hasAttribute('alt') && icon.getAttribute('alt').trim() !== '') {
-                                hasAlt = true;
+                            if (icon.tagName.toLowerCase() === 'img') {
+                                if (icon.hasAttribute('alt') && icon.getAttribute('alt').trim() !== '') {
+                                    hasAlt = true;
+                                }
+                                if (icon.hasAttribute('title') && icon.getAttribute('title').trim() !== '') {
+                                    hasAlt = true;
+                                }
                             }
-                            if (icon.tagName.toLowerCase() === 'svg' && icon.querySelector('title')) {
+                            if (icon.tagName.toLowerCase() === 'svg') {
+                                const svgTitle = icon.querySelector('title');
+                                if (svgTitle && (svgTitle.textContent || '').trim() !== '') {
+                                    hasAlt = true;
+                                }
+                                if (icon.getAttribute('aria-label') && icon.getAttribute('aria-label').trim() !== '') {
+                                    hasAlt = true;
+                                }
+                            }
+                            if (icon.getAttribute('aria-label') && icon.getAttribute('aria-label').trim() !== '') {
                                 hasAlt = true;
                             }
                         });
