@@ -498,7 +498,7 @@ class CogaScanner {
                                 };
                             });
                             links.forEach(a => {
-                                addIssue('COGA_HEURISTIC_AMBIGUOUS_LINK', `Ambiguous link text "${text}" used multiple times pointing to different destinations. Add aria-label or aria-describedby context.`, a, 'coga-readability', {
+                                addIssue('COGA_HEURISTIC_AMBIGUOUS_LINK', 'Ambiguous link text used multiple times pointing to different destinations. Add aria-label or aria-describedby context.', a, 'coga-readability', {
                                     text,
                                     destinations,
                                     distinctDestinations: Array.from(destinationsMap.keys()),

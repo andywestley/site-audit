@@ -695,6 +695,10 @@ class ViolationRepository {
      * @return string
      */
     public function enrichMessage(string $message, string $criteriaStr, string $code = ''): string {
+        if ($code === 'COGA_HEURISTIC_AMBIGUOUS_LINK' || preg_match('/^Ambiguous link text (?:".*?"\s+)?used multiple times/i', $message)) {
+            $message = 'Ambiguous link text used multiple times pointing to different destinations. Add aria-label or aria-describedby context.';
+        }
+
         if (($code === 'focus-occlusion') && (empty($criteriaStr) || strpos($criteriaStr, 'wcag2411') === false)) {
             $criteriaStr = ($criteriaStr ? $criteriaStr . ',' : '') . 'wcag2411';
         }

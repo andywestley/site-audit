@@ -48,6 +48,11 @@ class ViolationRepositoryTest extends DatabaseTestCase {
         $enriched = $this->repository->enrichMessage($message, $criteria);
         
         $this->assertEquals("WCAG 1.4.3: Elements must have sufficient color contrast", $enriched);
+
+        // Test COGA ambiguous link normalization
+        $cogaMessageWithSpecificText = 'Ambiguous link text "facebook" used multiple times pointing to different destinations. Add aria-label or aria-describedby context.';
+        $normalized = $this->repository->enrichMessage($cogaMessageWithSpecificText, 'coga-readability', 'COGA_HEURISTIC_AMBIGUOUS_LINK');
+        $this->assertEquals("Ambiguous link text used multiple times pointing to different destinations. Add aria-label or aria-describedby context.", $normalized);
     }
 
     public function testAddRemediationRule() {
