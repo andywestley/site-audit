@@ -73,8 +73,13 @@ else
     echo "⚠️  Warning: 'node' binary could not be found in PATH."
 fi
 
-# 1. Relax/Fix permissions on existing node_modules for Admin UI compatibility
-# This ensures that the web server user can always write to, modify, or reinstall dependencies.
+# 1. Install / update Node.js dependencies
+if command -v npm &> /dev/null && [ -f "package.json" ]; then
+    echo "📦 Installing / updating Node.js dependencies..."
+    npm install --omit=dev --no-audit || npm install --omit=dev || true
+fi
+
+# Relax/Fix permissions on node_modules for Admin UI compatibility
 if [ -d "node_modules" ]; then
     echo "🔓 Relaxing/fixing permissions on node_modules recursively to 777 for web server Admin UI..."
     chmod -R 777 node_modules || true
