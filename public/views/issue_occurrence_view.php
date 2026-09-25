@@ -72,26 +72,51 @@ $references = $remData['references'] ?? [];
 
 <?php if ($issueImpact || $issueHelp || !empty($references)): ?>
 <div class="card shadow-sm border-0 mb-4 bg-light">
-    <div class="card-body">
-        <h2 class="text-uppercase text-muted small fw-bold mb-3"><i class="bi bi-shield-check me-1 text-primary"></i>Remediation Guidance</h2>
-        
-        <?php if ($issueImpact): ?>
-            <div class="mb-3">
-                <div class="text-secondary small fw-bold text-uppercase mb-1"><i class="bi bi-info-circle me-1"></i>Why This Matters (User Impact)</div>
-                <p class="mb-0 text-dark"><?= htmlspecialchars($issueImpact) ?></p>
+    <div class="card-body p-3.5">
+        <div class="row g-3 align-items-start <?= ($issueHelp) ? 'mb-3' : '' ?>">
+            <!-- WHY THIS MATTERS (USER IMPACT) -->
+            <?php 
+                $hasImpactText = (bool)($issueImpact || ($issueDesc && $issueDesc !== $displayMessage));
+                $impactColClass = (!empty($references) && $hasImpactText) ? 'col-lg-7 col-md-6' : 'col-12';
+            ?>
+            <?php if ($hasImpactText): ?>
+            <div class="<?= $impactColClass ?>">
+                <div class="text-secondary small fw-bold text-uppercase mb-1">
+                    <i class="bi bi-info-circle me-1 text-primary"></i>Why This Matters (User Impact)
+                </div>
+                <p class="mb-0 text-dark"><?= htmlspecialchars($issueImpact ?: $issueDesc) ?></p>
             </div>
-        <?php elseif ($issueDesc && $issueDesc !== $displayMessage): ?>
-            <div class="mb-3">
-                <p class="mb-0 text-dark"><?= htmlspecialchars($issueDesc) ?></p>
+            <?php endif; ?>
+            
+            <!-- HELPFUL RESOURCES (Alongside Why This Matters) -->
+            <?php if (!empty($references)): ?>
+            <div class="<?= $hasImpactText ? 'col-lg-5 col-md-6' : 'col-12' ?>">
+                <div class="text-secondary small fw-bold text-uppercase mb-1">
+                    <i class="bi bi-book me-1 text-primary"></i>Helpful Resources
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <?php foreach ($references as $ref): 
+                        $isExample = (stripos($ref['title'] ?? '', 'example') !== false);
+                        $icon = $isExample ? 'bi-play-circle' : 'bi-box-arrow-up-right';
+                        $btnClass = $isExample ? 'btn-outline-success' : 'btn-outline-primary';
+                    ?>
+                        <a href="<?= htmlspecialchars($ref['url']) ?>" target="_blank" class="btn <?= $btnClass ?> btn-sm d-inline-flex align-items-center gap-1.5 shadow-sm bg-white">
+                            <span class="text-truncate" style="max-width: 230px;"><?= htmlspecialchars($ref['title']) ?></span>
+                            <i class="bi <?= $icon ?>" style="font-size: 0.75rem;"></i>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
             </div>
-        <?php endif; ?>
-        
+            <?php endif; ?>
+        </div>
+
+        <!-- RECOMMENDED SOLUTION -->
         <?php if ($issueHelp): ?>
             <div class="alert alert-info border-0 d-flex align-items-start mb-0 shadow-sm">
-                <i class="bi bi-lightbulb text-info fs-3 me-3 mt-1 flex-shrink-0"></i>
+                <i class="bi bi-lightbulb text-info fs-4 me-3 mt-0.5 flex-shrink-0"></i>
                 <div>
                     <strong class="d-block mb-1">Recommended Solution:</strong>
-                    <div>
+                    <div class="text-dark">
                         <?php 
                         $safeHelp = htmlspecialchars($issueHelp);
                         echo preg_replace('/`(.*?)`/', '<code class="bg-white px-1.5 py-0.5 rounded text-dark border border-info border-opacity-25">$1</code>', $safeHelp);
@@ -99,10 +124,6 @@ $references = $remData['references'] ?? [];
                     </div>
                 </div>
             </div>
-        <?php endif; ?>
-        
-        <?php if (!empty($references)): ?>
-            <?php require __DIR__ . '/remediation_references.php'; ?>
         <?php endif; ?>
     </div>
 </div>
