@@ -130,17 +130,11 @@ if (preg_match('#^/site/([0-9]+)/values/([^/]+)/(index\.php)?$#', $uri, $matches
 // /site/[SID]/[LENS]/[CODE]/[PID]/
 if (preg_match('#^/site/([0-9]+)/(issues|heuristics|insights|metadata|content|static|neurodivergence|coga)/([^/]+)/([0-9]+)/(index\.php)?$#', $uri, $matches)) {
     $_GET['id'] = $matches[1];
+    $_GET['site_id'] = $matches[1];
     $_GET['code'] = $matches[3];
     $_GET['page_id'] = $matches[4];
-    
-    // Choose occurrence handler
-    $lens = $matches[2];
-    $_GET['lens'] = $lens;
-    if (file_exists(__DIR__ . '/public/site/' . $lens . '/occurrence.php')) {
-        require __DIR__ . '/public/site/' . $lens . '/occurrence.php';
-    } else {
-        require __DIR__ . '/public/site/issues/occurrence.php';
-    }
+    $_GET['lens'] = $matches[2];
+    require __DIR__ . '/public/site/issues/occurrence.php';
     exit;
 }
 
@@ -153,7 +147,7 @@ if (preg_match('#^/site/([0-9]+)/(issues)/([^/]+)/(index\.php)?$#', $uri, $match
 }
 
 // Specialized lenses mapping to issues/details.php
-if (preg_match('#^/site/([0-9]+)/(insights|metadata|content|static|heuristics|neurodivergence)/([^/]+)/(index\.php)?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/(insights|metadata|content|static|heuristics|neurodivergence|coga)/([^/]+)/(index\.php)?$#', $uri, $matches)) {
     $_GET['site_id'] = $matches[1];
     $_GET['code'] = $matches[3];
     $_GET['lens'] = $matches[2];

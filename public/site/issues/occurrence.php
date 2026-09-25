@@ -80,29 +80,30 @@ if (!empty($historyData)) {
     $dataInstances[] = (int)$currentInstanceCount;
 }
 
-if (!empty($chartLabels)) {
-    $chartDatasets = [['label' => 'Total Instances (Page-Level)', 'data' => $dataInstances, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'fill' => true]];
-}
-
 $view = $_GET['lens'] ?? $_GET['engine'] ?? 'issues';
 
 $lensConfigMap = [
-    'static'          => ['label' => 'Static accessibility', 'color' => 'text-danger', 'engine' => 'Static Accessibility Engine'],
-    'heuristics'      => ['label' => 'Heuristic accessibility', 'color' => 'text-warning', 'engine' => 'Heuristic Accessibility Engine'],
-    'heuristic'       => ['label' => 'Heuristic accessibility', 'color' => 'text-warning', 'engine' => 'Heuristic Accessibility Engine'],
-    'insights'        => ['label' => 'Lighthouse insights', 'color' => 'text-dark', 'engine' => 'Lighthouse Insights Engine'],
-    'metadata'        => ['label' => 'Metadata and social insights', 'color' => 'text-info', 'engine' => 'Metadata Engine'],
-    'content'         => ['label' => 'Content insights', 'color' => 'text-purple', 'engine' => 'Content Insights Engine'],
-    'values'          => ['label' => 'Brand Values', 'color' => 'text-pink', 'engine' => 'Brand Values Engine'],
-    'neurodivergence' => ['label' => 'Neurodivergent accessibility', 'color' => 'text-info', 'engine' => 'Neurodivergent Accessibility Engine'],
-    'coga'            => ['label' => 'Cognitive & COGA', 'color' => 'text-info', 'engine' => 'Cognitive & COGA Engine'],
-    'issues'          => ['label' => 'Issues', 'color' => 'text-orange', 'engine' => 'Compliance Engine']
+    'static'          => ['label' => 'Static accessibility', 'color' => 'text-danger', 'borderColor' => '#dc3545', 'engine' => 'Static Accessibility Engine'],
+    'heuristics'      => ['label' => 'Heuristic accessibility', 'color' => 'text-warning', 'borderColor' => '#ffc107', 'engine' => 'Heuristic Accessibility Engine'],
+    'heuristic'       => ['label' => 'Heuristic accessibility', 'color' => 'text-warning', 'borderColor' => '#ffc107', 'engine' => 'Heuristic Accessibility Engine'],
+    'insights'        => ['label' => 'Lighthouse insights', 'color' => 'text-dark', 'borderColor' => '#212529', 'engine' => 'Lighthouse Insights Engine'],
+    'metadata'        => ['label' => 'Metadata and social insights', 'color' => 'text-info', 'borderColor' => '#0dc5d8', 'engine' => 'Metadata Engine'],
+    'content'         => ['label' => 'Content insights', 'color' => 'text-purple', 'borderColor' => '#6f42c1', 'engine' => 'Content Insights Engine'],
+    'values'          => ['label' => 'Brand Values', 'color' => 'text-pink', 'borderColor' => '#d63384', 'engine' => 'Brand Values Engine'],
+    'neurodivergence' => ['label' => 'Neurodivergent accessibility', 'color' => 'text-info', 'borderColor' => '#0dcaf0', 'engine' => 'Neurodivergent Accessibility Engine'],
+    'coga'            => ['label' => 'Cognitive & COGA', 'color' => 'text-purple', 'borderColor' => '#6f42c1', 'engine' => 'Cognitive & COGA Engine'],
+    'issues'          => ['label' => 'Issues', 'color' => 'text-orange', 'borderColor' => '#fd7e14', 'engine' => 'Compliance Engine']
 ];
 
 $cfg = $lensConfigMap[$view] ?? $lensConfigMap['issues'];
 $lensLabel = $cfg['label'];
 $themeColorClass = $cfg['color'];
 $engineName = $cfg['engine'];
+$borderColor = $cfg['borderColor'] ?? '#dc3545';
+
+if (!empty($chartLabels)) {
+    $chartDatasets = [['label' => 'Total Instances (Page-Level)', 'data' => $dataInstances, 'borderColor' => $borderColor, 'backgroundColor' => 'rgba(220, 53, 69, 0.05)', 'tension' => 0.4, 'fill' => true]];
+}
 
 $backUrl = "/site/" . $site['id'] . "/" . $view . "/" . urlencode($code) . "/";
 
