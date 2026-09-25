@@ -1586,4 +1586,121 @@ class ViolationRepository {
         $res = $this->calculateSiteIssuesImpacts($siteId, [$code], $targetVersion, $targetLevel, $engine);
         return $res[$code] ?? 0.0;
     }
+
+    /**
+     * Categorize all active site issues automatically by the nature/discipline of the work required.
+     *
+     * @param int $siteId
+     * @return array
+     */
+    public function getSiteWorkNatureBreakdown(int $siteId): array {
+        $stmt = $this->pdo->prepare("
+            SELECT i.code, i.type, i.selector, i.shared_page_count, COUNT(*) as count 
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ? 
+            GROUP BY i.code, i.type, i.selector, i.shared_page_count
+        ");
+        $stmt->execute([$siteId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $categories = [
+            'content' => [
+                'label' => 'Content & Editorial Work',
+                'description' => 'Image alt text, heading hierarchy, link text clarity, readability, and plain language',
+                'icon' => 'bi-file-earmark-text',
+                'color' => '#0d6efd',
+                'instances' => 0,
+                'unique_rules' => []
+            ],
+            'design' => [
+                'label' => 'Design & Visual Styling Work',
+                'description' => 'Color contrast ratios, focus indicator outlines, touch target sizes, and layout reflow',
+                'icon' => 'bi-palette',
+                'color' => '#fd7e14',
+                'instances' => 0,
+                'unique_rules' => []
+            ],
+            'engineering' => [
+                'label' => 'Code & Markup Engineering Work',
+                'description' => 'ARIA states/roles, landmark structure, form control labels, duplicate IDs, and keyboard traps',
+                'icon' => 'bi-code-slash',
+                'color' => '#6f42c1',
+                'instances' => 0,
+                'unique_rules' => []
+            ],
+            'vendor' => [
+                'label' => 'Third-Party & Embeds Work',
+                'description' => 'Cookie banners, analytics widgets, external iframes, and vendor scripts',
+                'icon' => 'bi-plugin',
+                'color' => '#6c757d',
+                'instances' => 0,
+                'unique_rules' => []
+            ]
+        ];
+
+        $templateInstances = 0;
+        $pageInstances = 0;
+        $totalInstances = 0;
+
+        foreach ($rows as $row) {
+            $code = strtolower($row['code'] ?? '');
+            $cnt = (int)$row['count'];
+            $totalInstances += $cnt;
+
+            $shared = (int)($row['shared_page_count'] ?? 1);
+            if ($shared >= 2) {
+                $templateInstances += $cnt;
+            } else {
+                $pageInstances += $cnt;
+            }
+
+            if (
+                str_starts_with($code, 'coga-') || 
+                str_starts_with($code, 'content-') || 
+                str_starts_with($code, 'readability-') ||
+                str_starts_with($code, 'sentiment-') ||
+                in_array($code, ['image-alt', 'image-redundant-alt', 'link-name', 'heading-order', 'empty-heading', 'p-as-heading', 'label-title-only', 'document-title', 'html-has-lang', 'valid-lang'])
+            ) {
+                $cat = 'content';
+            } elseif (
+                str_contains($code, 'contrast') ||
+                str_contains($code, 'target-size') ||
+                str_contains($code, 'focus') ||
+                str_contains($code, 'motion') ||
+                in_array($code, ['link-in-text-block', 'orientation', 'reflow', 'text-spacing'])
+            ) {
+                $cat = 'design';
+            } elseif (
+                str_starts_with($code, 'cookie-') ||
+                str_starts_with($code, 'tracker') ||
+                str_contains($code, 'vendor') ||
+                str_contains($code, 'iframe')
+            ) {
+                $cat = 'vendor';
+            } else {
+                $cat = 'engineering';
+            }
+
+            $categories[$cat]['instances'] += $cnt;
+            $categories[$cat]['unique_rules'][$code] = true;
+        }
+
+        $resultCategories = [];
+        foreach ($categories as $key => $cat) {
+            $cat['unique_count'] = count($cat['unique_rules']);
+            unset($cat['unique_rules']);
+            $cat['percent'] = $totalInstances > 0 ? round(($cat['instances'] / $totalInstances) * 100, 1) : 0;
+            $resultCategories[$key] = $cat;
+        }
+
+        return [
+            'total_instances' => $totalInstances,
+            'template_instances' => $templateInstances,
+            'template_percent' => $totalInstances > 0 ? round(($templateInstances / $totalInstances) * 100, 1) : 0,
+            'page_instances' => $pageInstances,
+            'page_percent' => $totalInstances > 0 ? round(($pageInstances / $totalInstances) * 100, 1) : 0,
+            'categories' => $resultCategories
+        ];
+    }
 }

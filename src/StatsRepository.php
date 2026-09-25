@@ -39,31 +39,59 @@ class StatsRepository {
      * @param int $limit
      * @return array
      */
-    public function getSiteHistory(int $siteId, string $sourceType = 'static', int $limit = 30): array {
+    public function getSiteHistory(int $siteId, string $sourceType = 'static', int $limit = 30, ?string $fromDate = null, ?string $toDate = null): array {
+        $where = "site_id = ? AND source_type = ?";
+        $params = [$siteId, $sourceType];
+
+        if ($fromDate) {
+            $where .= " AND recorded_at >= ?";
+            $params[] = $fromDate . ' 00:00:00';
+        }
+        if ($toDate) {
+            $where .= " AND recorded_at <= ?";
+            $params[] = $toDate . ' 23:59:59';
+        }
+
+        $params[] = $limit;
+
         $stmt = $this->pdo->prepare("
             SELECT * FROM (
                 SELECT * FROM site_stats_history 
-                WHERE site_id = ? AND source_type = ?
+                WHERE {$where}
                 ORDER BY recorded_at DESC 
                 LIMIT ?
             ) sub
             ORDER BY recorded_at ASC
         ");
-        $stmt->execute([$siteId, $sourceType, $limit]);
+        $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
     
-    public function getJourneyHistory(int $siteId, int $limit = 30): array {
+    public function getJourneyHistory(int $siteId, int $limit = 30, ?string $fromDate = null, ?string $toDate = null): array {
+        $where = "site_id = ?";
+        $params = [$siteId];
+
+        if ($fromDate) {
+            $where .= " AND recorded_at >= ?";
+            $params[] = $fromDate . ' 00:00:00';
+        }
+        if ($toDate) {
+            $where .= " AND recorded_at <= ?";
+            $params[] = $toDate . ' 23:59:59';
+        }
+
+        $params[] = $limit;
+
         $stmt = $this->pdo->prepare("
             SELECT * FROM (
                 SELECT * FROM journey_stats_history 
-                WHERE site_id = ? 
+                WHERE {$where}
                 ORDER BY recorded_at DESC 
                 LIMIT ?
             ) sub
             ORDER BY recorded_at ASC
         ");
-        $stmt->execute([$siteId, $limit]);
+        $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 

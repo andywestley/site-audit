@@ -526,4 +526,74 @@ class TagRepository {
 
         return $breakdown;
     }
+
+    /**
+     * Aggregate human-classified tag counts and untagged backlog across the entire site.
+     *
+     * @param int $siteId
+     * @return array
+     */
+    public function getSiteTagBreakdown(int $siteId): array {
+        $tags = $this->getTagsForSite($siteId);
+        $tagMap = [];
+        foreach ($tags as $t) {
+            $tagMap[$t['slug']] = [
+                'name' => $t['name'],
+                'slug' => $t['slug'],
+                'color' => $t['color'] ?: '#0d6efd',
+                'description' => $t['description'] ?? '',
+                'instances' => 0,
+                'unique_rules' => []
+            ];
+        }
+
+        $stmt = $this->pdo->prepare("
+            SELECT i.id, i.code, i.tags 
+            FROM issues i 
+            JOIN pages p ON i.page_id = p.id 
+            WHERE p.site_id = ? AND i.code NOT LIKE 'METRIC_%'
+        ");
+        $stmt->execute([$siteId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $totalIssues = count($rows);
+        $taggedCount = 0;
+        $untaggedCount = 0;
+
+        foreach ($rows as $row) {
+            $code = strtolower($row['code'] ?? '');
+            $parsed = self::parseTags($row['tags'] ?? '');
+            if (empty($parsed)) {
+                $untaggedCount++;
+            } else {
+                $taggedCount++;
+                foreach ($parsed as $slug) {
+                    if (isset($tagMap[$slug])) {
+                        $tagMap[$slug]['instances']++;
+                        $tagMap[$slug]['unique_rules'][$code] = true;
+                    }
+                }
+            }
+        }
+
+        $resultTags = [];
+        foreach ($tagMap as $slug => $t) {
+            $t['unique_count'] = count($t['unique_rules']);
+            unset($t['unique_rules']);
+            $t['percent'] = $totalIssues > 0 ? round(($t['instances'] / $totalIssues) * 100, 1) : 0;
+            $resultTags[] = $t;
+        }
+
+        // Sort tags by instance count DESC
+        usort($resultTags, fn($a, $b) => $b['instances'] <=> $a['instances']);
+
+        return [
+            'total_instances' => $totalIssues,
+            'tagged_instances' => $taggedCount,
+            'untagged_instances' => $untaggedCount,
+            'tagged_percent' => $totalIssues > 0 ? round(($taggedCount / $totalIssues) * 100, 1) : 0,
+            'untagged_percent' => $totalIssues > 0 ? round(($untaggedCount / $totalIssues) * 100, 1) : 0,
+            'tags' => $resultTags
+        ];
+    }
 }

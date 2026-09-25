@@ -229,6 +229,18 @@ class ReportRepository {
         return array_slice($all, 0, $limit);
     }
     
+    public function getSiteWorkNatureBreakdown(int $siteId): array {
+        return $this->violationRepo->getSiteWorkNatureBreakdown($siteId);
+    }
+
+    public function getSiteTagBreakdown(int $siteId): array {
+        return $this->tagRepo->getSiteTagBreakdown($siteId);
+    }
+
+    public function getSitePageHealthDistribution(int $siteId): array {
+        return $this->pageRepo->getSitePageHealthDistribution($siteId);
+    }
+
     public function getAllIssuesIterator(int $siteId) {
         return $this->violationRepo->getAllIssuesIterator($siteId);
     }
@@ -312,8 +324,8 @@ class ReportRepository {
         return $this->violationRepo->calculateSiteIssueImpact($siteId, $code, $targetVersion, $targetLevel, $engine);
     }
 
-    public function getSiteHistory(int $siteId, string $sourceType = 'static', int $limit = 30): array {
-        return $this->statsRepo->getSiteHistory($siteId, $sourceType, $limit);
+    public function getSiteHistory(int $siteId, string $sourceType = 'static', int $limit = 30, ?string $fromDate = null, ?string $toDate = null): array {
+        return $this->statsRepo->getSiteHistory($siteId, $sourceType, $limit, $fromDate, $toDate);
     }
 
     /**
@@ -415,8 +427,8 @@ class ReportRepository {
         ];
     }
     
-    public function getJourneyHistory(int $siteId, int $limit = 30): array {
-        return $this->statsRepo->getJourneyHistory($siteId, $limit);
+    public function getJourneyHistory(int $siteId, int $limit = 30, ?string $fromDate = null, ?string $toDate = null): array {
+        return $this->statsRepo->getJourneyHistory($siteId, $limit, $fromDate, $toDate);
     }
 
     public function getLatestSnapshot(int $siteId): ?array {

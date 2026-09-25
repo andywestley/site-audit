@@ -3,7 +3,7 @@
  * Site Overview Dashboard.
  *
  * Main site-specific dashboard view. Displays compliance scores, 
- * historical trends, and summary metrics for the selected site.
+ * historical trends, work allocation, and summary metrics for the selected site.
  * 
  * @package Site Audit\UI\Site
  * @namespace Site Audit\UI\Site
@@ -16,23 +16,47 @@ $allStats = $repo->getSiteViolations($site_id, null);
 $totalPages = $repo->getSitePageCount($site_id);
 $totalAffectedPages = $repo->getSiteAffectedPageCount($site_id);
 
+// 1. Date Interval & Range Filter for History
+$selectedRange = $_GET['range'] ?? '30d';
+$fromDate = null;
+$toDate = date('Y-m-d');
+$limit = 100;
 
-// 1. Fetch History for all engines
-$limit = 30;
-$hStatic = $repo->getSiteHistory($site_id, 'static', $limit);
-$hHeuristic = $repo->getSiteHistory($site_id, 'heuristic', $limit);
-$hInsights = $repo->getSiteHistory($site_id, 'insights', $limit);
-$hMetadata = $repo->getSiteHistory($site_id, 'metadata', $limit);
-$hContent = $repo->getSiteHistory($site_id, 'content', $limit);
-$hJourney = $repo->getJourneyHistory($site_id, $limit);
-$hValues = $repo->getSiteHistory($site_id, 'values', $limit);
-$hNeuro = $repo->getSiteHistory($site_id, 'neurodivergence', $limit);
-$hCoga = $repo->getSiteHistory($site_id, 'coga', $limit);
+if ($selectedRange === '7d') {
+    $fromDate = date('Y-m-d', strtotime('-7 days'));
+} elseif ($selectedRange === '14d') {
+    $fromDate = date('Y-m-d', strtotime('-14 days'));
+} elseif ($selectedRange === '30d') {
+    $fromDate = date('Y-m-d', strtotime('-30 days'));
+} elseif ($selectedRange === '180d') {
+    $fromDate = date('Y-m-d', strtotime('-180 days'));
+} elseif ($selectedRange === 'custom') {
+    $fromDate = !empty($_GET['from']) ? date('Y-m-d', strtotime($_GET['from'])) : null;
+    $toDate = !empty($_GET['to']) ? date('Y-m-d', strtotime($_GET['to'])) : date('Y-m-d');
+} elseif ($selectedRange === 'all') {
+    $fromDate = null;
+    $limit = 365;
+}
 
+// 2. Fetch History with Date Filtering for all active engines
+$hStatic = $repo->getSiteHistory($site_id, 'static', $limit, $fromDate, $toDate);
+$hHeuristic = $repo->getSiteHistory($site_id, 'heuristic', $limit, $fromDate, $toDate);
+$hInsights = $repo->getSiteHistory($site_id, 'insights', $limit, $fromDate, $toDate);
+$hMetadata = $repo->getSiteHistory($site_id, 'metadata', $limit, $fromDate, $toDate);
+$hContent = $repo->getSiteHistory($site_id, 'content', $limit, $fromDate, $toDate);
+$hJourney = $repo->getJourneyHistory($site_id, $limit, $fromDate, $toDate);
+$hValues = $repo->getSiteHistory($site_id, 'values', $limit, $fromDate, $toDate);
+$hNeuro = $repo->getSiteHistory($site_id, 'neurodivergence', $limit, $fromDate, $toDate);
+$hCoga = $repo->getSiteHistory($site_id, 'coga', $limit, $fromDate, $toDate);
 
-// 1c. Fetch WCAG 3.0 Preview Data
+// 3. Fetch WCAG 3.0 Preview Data
 $staticSnapshot = $repo->getLiveSnapshot($site_id, 'static');
 $wcag3Data = $repo->scoringService->calculateWcag3Preview($staticSnapshot);
+
+// 4. Fetch Work Allocation & Page Health Data
+$workNatureBreakdown = $repo->getSiteWorkNatureBreakdown($site_id);
+$tagBreakdown = $repo->getSiteTagBreakdown($site_id);
+$pageHealthDistribution = $repo->getSitePageHealthDistribution($site_id);
 
 // Collect all unique dates chronologically across all histories
 $allDates = [];
@@ -58,9 +82,6 @@ foreach ($historiesList as $hArr) {
 }
 ksort($allDates);
 $uniqueDates = array_keys($allDates);
-if (count($uniqueDates) > $limit) {
-    $uniqueDates = array_slice($uniqueDates, -$limit);
-}
 
 if (!function_exists('getRecordForDate')) {
     function getRecordForDate(array $history, string $day) {
@@ -134,7 +155,7 @@ foreach ($engines as $key => $conf) {
 foreach ($uniqueDates as $day) {
     $chartLabels[] = date('M d', strtotime($day));
     
-    // Find active records for each engine using look-back
+    // Find active records for each engine
     $staticRec = getRecordForDate($hStatic, $day);
     $heuristicRec = getRecordForDate($hHeuristic, $day);
     $journeyRec = getRecordForDate($hJourney, $day);
@@ -199,7 +220,7 @@ $chartDatasets[] = [
     'borderWidth' => 2,
     'fill' => false,
     'yAxisID' => 'y1',
-    'pointRadius' => 0
+    'pointRadius' => 2
 ];
 $chartDatasets[] = [
     'label' => 'Total Journeys',
@@ -209,7 +230,7 @@ $chartDatasets[] = [
     'borderWidth' => 2,
     'fill' => false,
     'yAxisID' => 'y1',
-    'pointRadius' => 0
+    'pointRadius' => 2
 ];
 
 foreach ($engines as $key => $conf) {
@@ -218,21 +239,23 @@ foreach ($engines as $key => $conf) {
         'data' => $datasetMap[$key . '_unique'],
         'borderColor' => $conf['color'],
         'borderWidth' => 3,
-        'tension' => 0.4,
-        'yAxisID' => 'y'
+        'tension' => 0.35,
+        'yAxisID' => 'y',
+        'pointRadius' => 3
     ];
     $chartDatasets[] = [
         'label' => $conf['label'] . ' Instances',
         'data' => $datasetMap[$key . '_instances'],
         'borderColor' => $conf['color'],
         'borderDash' => [5, 5],
-        'borderWidth' => 1,
-        'tension' => 0.4,
-        'yAxisID' => 'y'
+        'borderWidth' => 1.5,
+        'tension' => 0.35,
+        'yAxisID' => 'y',
+        'pointRadius' => 2
     ];
 }
 
-// Build premium 0-100 Score Datasets
+// Build 0-100 Score Datasets
 $scoreChartDatasets = [];
 $scoreChartDatasets[] = [
     'label' => 'Omni-Score',
@@ -242,7 +265,8 @@ $scoreChartDatasets[] = [
     'borderWidth' => 4,
     'tension' => 0.35,
     'fill' => true,
-    'yAxisID' => 'y'
+    'yAxisID' => 'y',
+    'pointRadius' => 3
 ];
 
 foreach ($engines as $key => $conf) {
@@ -253,9 +277,58 @@ foreach ($engines as $key => $conf) {
         'borderWidth' => 2,
         'tension' => 0.35,
         'fill' => false,
-        'yAxisID' => 'y'
+        'yAxisID' => 'y',
+        'pointRadius' => 3
     ];
 }
+
+// 5. Compute Engine Deductions & Point Drag for Scoring Algorithm Display
+$baseWeights = [
+    'static'          => ['label' => 'Static Compliance', 'weight' => 0.20, 'color' => '#dc3545', 'stats' => $staticStats, 'snap' => $staticSnapshot],
+    'heuristic'       => ['label' => 'Interactive Heuristics', 'weight' => 0.10, 'color' => '#fd7e14', 'stats' => $heuristicStats, 'snap' => $heuristicSnapshot],
+    'journey'         => ['label' => 'User Journeys', 'weight' => 0.15, 'color' => '#198754', 'stats' => $journeyStats, 'snap' => $journeySnapshot],
+    'metadata'        => ['label' => 'Metadata & Social', 'weight' => 0.10, 'color' => '#0dcaf0', 'stats' => $metadataStats, 'snap' => $metadataSnapshot],
+    'content'         => ['label' => 'Content Insights', 'weight' => 0.15, 'color' => '#6610f2', 'stats' => $contentStats, 'snap' => $contentSnapshot],
+    'coga'            => ['label' => 'Cognitive Accessibility', 'weight' => 0.10, 'color' => '#0dcaf0', 'stats' => $cogaStats, 'snap' => $cogaSnapshot],
+    'neurodivergence' => ['label' => 'Neurodivergence', 'weight' => 0.10, 'color' => '#17a2b8', 'stats' => $neurodivergenceStats, 'snap' => $neurodivergenceSnapshot],
+    'values'          => ['label' => 'Brand Resonance', 'weight' => 0.10, 'color' => '#d63384', 'stats' => $valuesStats, 'snap' => $valuesSnapshot ?? []],
+    'insights'        => ['label' => 'Lighthouse Insights', 'weight' => 0.10, 'color' => '#212529', 'stats' => $insightStats, 'snap' => $insightSnapshot]
+];
+
+$activeEngineBreakdowns = [];
+$totalActiveWeight = 0;
+
+foreach ($baseWeights as $engKey => $info) {
+    if (isset($engines[$engKey])) {
+        $scoreVal = is_numeric($info['stats']['score'] ?? null) ? (float)$info['stats']['score'] : null;
+        $info['score'] = $scoreVal;
+        $activeEngineBreakdowns[$engKey] = $info;
+        if ($scoreVal !== null) {
+            $totalActiveWeight += $info['weight'];
+        }
+    }
+}
+
+$totalScoreLoss = 0;
+foreach ($activeEngineBreakdowns as $engKey => &$info) {
+    if ($info['score'] !== null && $totalActiveWeight > 0) {
+        $normWeight = ($info['weight'] / $totalActiveWeight);
+        $maxPoints = $normWeight * 100;
+        $actualPoints = $normWeight * $info['score'];
+        $lostPoints = max(0, $maxPoints - $actualPoints);
+        $info['norm_weight_pct'] = round($normWeight * 100, 1);
+        $info['max_points'] = round($maxPoints, 1);
+        $info['actual_points'] = round($actualPoints, 1);
+        $info['lost_points'] = round($lostPoints, 1);
+        $totalScoreLoss += $lostPoints;
+    } else {
+        $info['norm_weight_pct'] = 0;
+        $info['max_points'] = 0;
+        $info['actual_points'] = 0;
+        $info['lost_points'] = 0;
+    }
+}
+unset($info);
 
 $breadcrumbs[] = ['label' => 'Overview'];
 

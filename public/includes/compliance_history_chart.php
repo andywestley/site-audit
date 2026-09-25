@@ -146,10 +146,9 @@ document.addEventListener('DOMContentLoaded', function() {
 <?php
 // Clean up variables to prevent global state pollution across multiple includes in the same request.
 unset($passedDatasets);
-
-unset($chartLabels);
 unset($chartId);
 unset($chartTitle);
+unset($chartDescription);
 unset($isScoreChart);
 unset($noCard);
 ?>
