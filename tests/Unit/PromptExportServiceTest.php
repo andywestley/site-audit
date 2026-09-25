@@ -200,4 +200,32 @@ class PromptExportServiceTest extends TestCase {
         $this->assertEquals('heading-order', $prompt['issues'][0]['ruleId']);
         $this->assertEquals('image-redundant-alt', $prompt['issues'][1]['ruleId']);
     }
+
+    public function testToMarkdownAndToPlainText() {
+        $page = ['id' => 10, 'site_id' => 2, 'url' => 'https://example.com/contact', 'title' => 'Contact Us'];
+        $issue = [
+            'id' => 101,
+            'code' => 'color-contrast',
+            'message' => 'Element has insufficient color contrast',
+            'selector' => 'p.subtext',
+            'type' => 'error',
+            'wcag_criteria' => '1.4.3',
+            'line_number' => 14,
+            'source_type' => 'static',
+            'context' => '<p class="subtext">Call us</p>|||Insufficient contrast|||{}'
+        ];
+
+        $prompt = $this->service->buildPrompt($page, $issue, 'static');
+        
+        $md = $this->service->toMarkdown($prompt);
+        $this->assertStringContainsString('# [SERIOUS] Element has insufficient color contrast', $md);
+        $this->assertStringContainsString('**Rule ID**: `color-contrast`', $md);
+        $this->assertStringContainsString('https://example.com/contact', $md);
+        $this->assertStringContainsString('```html', $md);
+
+        $plain = $this->service->toPlainText($prompt);
+        $this->assertStringContainsString('ACCESSIBILITY ISSUE REPORT', $plain);
+        $this->assertStringContainsString('Rule ID:     color-contrast', $plain);
+        $this->assertStringContainsString('https://example.com/contact', $plain);
+    }
 }

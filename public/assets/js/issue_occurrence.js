@@ -24,39 +24,265 @@ window.loadSource = function(index, urlEncoded, lineNumber, snippetEncoded) {
     }
 };
 
-window.copyAgentPrompt = function(btn) {
-    try {
-        let data = JSON.parse(btn.dataset.prompt);
-        if (data && typeof data === 'object') {
-            if (data.audit) {
-                data.audit.exportedAt = new Date().toISOString();
+let currentExportFormat = 'markdown';
+
+window.promptToMarkdown = function(data) {
+    if (!data || typeof data !== 'object') return data || '';
+    const issue = data.issue || {};
+    const audit = data.audit || {};
+    const page = data.page || {};
+    const scope = data.scope || {};
+    const remediation = data.remediation || {};
+
+    const title = issue.title || issue.ruleId || 'Accessibility Issue';
+    const ruleId = issue.ruleId || 'N/A';
+    const severity = (issue.severity || 'SERIOUS').toUpperCase();
+    const wcag = (issue.wcagCriteria || ['N/A']).join(', ');
+    const wcagLevel = issue.wcagLevel || 'N/A';
+    const engineLabel = audit.engineLabel || 'Accessibility Engine';
+    const pageUrl = page.url || 'N/A';
+    const pageTitle = page.title ? ` (*${page.title}*)` : '';
+
+    const md = [];
+    md.push(`# [${severity}] ${title}\n`);
+    md.push(`**Rule ID**: \`${ruleId}\` | **Severity**: ${severity} | **WCAG**: ${wcag} (${wcagLevel})`);
+    md.push(`**Engine**: ${engineLabel} | **URL**: ${pageUrl}${pageTitle}`);
+
+    if (scope.classification) {
+        const scopeLabel = scope.classification === 'SHARED_TEMPLATE' ? 'Shared Template' : 'Page Specific';
+        const sharedCount = scope.sharedPageCount || 1;
+        md.push(`**Scope**: ${scopeLabel}${sharedCount > 1 ? ` (Affects ~${sharedCount} pages site-wide)` : ''}`);
+    }
+
+    md.push('\n---\n');
+
+    if (remediation.impactExplanation) {
+        md.push('### 🔍 User Impact & Context');
+        md.push(remediation.impactExplanation + '\n');
+    }
+
+    if (Array.isArray(data.instances) && data.instances.length > 0) {
+        md.push(`### 📍 Affected Occurrences (${data.instances.length})`);
+        data.instances.forEach((inst, idx) => {
+            const num = idx + 1;
+            const sel = inst.selector || 'N/A';
+            const line = inst.lineNumber ? ` (Line ${inst.lineNumber})` : '';
+            md.push(`#### Instance #${num}${line}`);
+            md.push(`- **Selector**: \`${sel}\``);
+            if (inst.html && inst.html !== 'N/A') {
+                md.push(`\`\`\`html\n${inst.html}\n\`\`\``);
             }
-            document.getElementById('agentPromptTextarea').value = JSON.stringify(data, null, 2);
-        } else {
-            document.getElementById('agentPromptTextarea').value = btn.dataset.prompt;
+            md.push('');
+        });
+    } else if (data.target) {
+        const target = data.target;
+        const sel = target.selector || 'N/A';
+        const line = issue.lineNumber ? ` (Line ${issue.lineNumber})` : '';
+        md.push('### 📍 Element Location');
+        md.push(`- **CSS Selector**: \`${sel}\`${line}`);
+        if (target.html && target.html !== 'N/A') {
+            md.push(`\`\`\`html\n${target.html}\n\`\`\``);
         }
-        
-        const modal = new bootstrap.Modal(document.getElementById('agentPromptModal'));
-        modal.show();
+        md.push('');
+    }
+
+    if (Array.isArray(remediation.suggestedFixes) && remediation.suggestedFixes.length > 0) {
+        md.push('### 🛠️ Remediation Steps');
+        remediation.suggestedFixes.forEach(fix => {
+            md.push(`- ${fix}`);
+        });
+        md.push('');
+    }
+
+    if (Array.isArray(remediation.codeExamples) && remediation.codeExamples.length > 0) {
+        md.push('### 💻 Code Example');
+        remediation.codeExamples.forEach(ex => {
+            if (ex.description) md.push(`**${ex.description}**`);
+            if (ex.bad) md.push(`\`\`\`html\n<!-- Non-compliant -->\n${ex.bad}\n\`\`\``);
+            if (ex.good) md.push(`\`\`\`html\n<!-- Compliant -->\n${ex.good}\n\`\`\``);
+        });
+        md.push('');
+    }
+
+    if (Array.isArray(remediation.acceptanceCriteria) && remediation.acceptanceCriteria.length > 0) {
+        md.push('### ✅ Acceptance Criteria');
+        remediation.acceptanceCriteria.forEach(ac => {
+            md.push(`- [ ] ${ac}`);
+        });
+        md.push('');
+    }
+
+    if (Array.isArray(remediation.references) && remediation.references.length > 0) {
+        md.push('### 📚 References & Guidelines');
+        remediation.references.forEach(ref => {
+            md.push(`- [${ref.title || 'Documentation'}](${ref.url})`);
+        });
+        md.push('');
+    }
+
+    return md.join('\n');
+};
+
+window.promptToPlainText = function(data) {
+    if (!data || typeof data !== 'object') return data || '';
+    const issue = data.issue || {};
+    const audit = data.audit || {};
+    const page = data.page || {};
+    const scope = data.scope || {};
+    const remediation = data.remediation || {};
+
+    const title = issue.title || issue.ruleId || 'Accessibility Issue';
+    const ruleId = issue.ruleId || 'N/A';
+    const severity = (issue.severity || 'SERIOUS').toUpperCase();
+    const wcag = (issue.wcagCriteria || ['N/A']).join(', ');
+    const wcagLevel = issue.wcagLevel || 'N/A';
+    const engineLabel = audit.engineLabel || 'Accessibility Engine';
+    const pageUrl = page.url || 'N/A';
+
+    const lines = [];
+    lines.push('ACCESSIBILITY ISSUE REPORT');
+    lines.push('='.repeat(78));
+    lines.push(`Rule ID:     ${ruleId} (${title})`);
+    lines.push(`Severity:    ${severity} | Conformance: ${wcag} (${wcagLevel})`);
+    lines.push(`Engine:      ${engineLabel}`);
+    lines.push(`Page URL:    ${pageUrl}`);
+
+    if (scope.classification) {
+        const scopeLabel = scope.classification === 'SHARED_TEMPLATE' ? 'Shared Template' : 'Page Specific';
+        const sharedCount = scope.sharedPageCount || 1;
+        lines.push(`Scope:       ${scopeLabel}${sharedCount > 1 ? ` (Affects ~${sharedCount} pages)` : ''}`);
+    }
+    lines.push('='.repeat(78));
+    lines.push('');
+
+    if (remediation.impactExplanation) {
+        lines.push('USER IMPACT & CONTEXT:');
+        lines.push(remediation.impactExplanation);
+        lines.push('');
+    }
+
+    if (Array.isArray(data.instances) && data.instances.length > 0) {
+        lines.push(`AFFECTED INSTANCES (${data.instances.length}):`);
+        data.instances.forEach((inst, idx) => {
+            const num = idx + 1;
+            const sel = inst.selector || 'N/A';
+            const line = inst.lineNumber ? ` | Line ${inst.lineNumber}` : '';
+            lines.push(`  Instance #${num}${line}: ${sel}`);
+            if (inst.html && inst.html !== 'N/A') {
+                lines.push(`  Code: ${inst.html}`);
+            }
+        });
+        lines.push('');
+    } else if (data.target) {
+        const target = data.target;
+        lines.push('LOCATION & CODE:');
+        lines.push(`  Selector: ${target.selector || 'N/A'}`);
+        if (issue.lineNumber) {
+            lines.push(`  Line:     ${issue.lineNumber}`);
+        }
+        if (target.html && target.html !== 'N/A') {
+            lines.push(`  Snippet:  ${target.html}`);
+        }
+        lines.push('');
+    }
+
+    if (Array.isArray(remediation.suggestedFixes) && remediation.suggestedFixes.length > 0) {
+        lines.push('RECOMMENDED ACTION:');
+        remediation.suggestedFixes.forEach((fix, idx) => {
+            lines.push(`  ${idx + 1}. ${fix}`);
+        });
+        lines.push('');
+    }
+
+    if (Array.isArray(remediation.references) && remediation.references.length > 0) {
+        lines.push('DOCUMENTATION:');
+        remediation.references.forEach(ref => {
+            lines.push(`  - ${ref.title || 'Ref'}: ${ref.url}`);
+        });
+        lines.push('');
+    }
+
+    return lines.join('\n');
+};
+
+window.onExportTabChanged = function(format) {
+    currentExportFormat = format;
+    const btn = document.getElementById('exportCopyBtn');
+    if (!btn) return;
+    const labelMap = {
+        'markdown': '<i class="bi bi-clipboard me-1"></i> Copy Markdown',
+        'plain': '<i class="bi bi-clipboard me-1"></i> Copy Plain Text',
+        'json': '<i class="bi bi-clipboard me-1"></i> Copy JSON'
+    };
+    btn.innerHTML = labelMap[format] || '<i class="bi bi-clipboard me-1"></i> Copy to Clipboard';
+};
+
+window.copyAgentPrompt = function(btn, initialFormat = 'markdown') {
+    try {
+        let rawData = btn.dataset.prompt;
+        let data = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
+        if (data && typeof data === 'object' && data.audit) {
+            data.audit.exportedAt = new Date().toISOString();
+        }
+
+        const jsonStr = JSON.stringify(data, null, 2);
+        const mdStr = window.promptToMarkdown(data);
+        const plainStr = window.promptToPlainText(data);
+
+        const jsonEl = document.getElementById('agentPromptTextarea');
+        const mdEl = document.getElementById('exportMarkdownTextarea');
+        const plainEl = document.getElementById('exportPlainTextarea');
+
+        if (jsonEl) jsonEl.value = jsonStr;
+        if (mdEl) mdEl.value = mdStr;
+        if (plainEl) plainEl.value = plainStr;
+
+        // Switch to the requested tab
+        const tabBtnId = initialFormat === 'json' ? 'tab-btn-json' : (initialFormat === 'plain' ? 'tab-btn-plain' : 'tab-btn-markdown');
+        const tabBtn = document.getElementById(tabBtnId);
+        if (tabBtn && window.bootstrap && bootstrap.Tab) {
+            const tabInstance = bootstrap.Tab.getOrCreateInstance(tabBtn);
+            tabInstance.show();
+        }
+        window.onExportTabChanged(initialFormat);
+
+        const modalEl = document.getElementById('agentPromptModal');
+        if (modalEl) {
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modal.show();
+        }
     } catch (e) {
         console.error('Failed to parse prompt data', e);
-        alert('Could not generate prompt data.');
+        alert('Could not generate export data.');
     }
 };
 
 window.executeCopyPrompt = function() {
-    const textarea = document.getElementById('agentPromptTextarea');
+    let textarea = document.getElementById('exportMarkdownTextarea');
+    let formatLabel = 'Markdown';
+
+    if (currentExportFormat === 'plain') {
+        textarea = document.getElementById('exportPlainTextarea');
+        formatLabel = 'Plain Text';
+    } else if (currentExportFormat === 'json') {
+        textarea = document.getElementById('agentPromptTextarea');
+        formatLabel = 'JSON';
+    }
+
+    if (!textarea) return;
     const text = textarea.value;
-    const btn = document.querySelector('#agentPromptModal .btn-primary');
-    const originalHtml = btn.innerHTML;
+    const btn = document.getElementById('exportCopyBtn');
+    const originalHtml = btn ? btn.innerHTML : '';
 
     const onCopied = () => {
-        btn.innerHTML = '<i class="bi bi-check2"></i> Copied JSON!';
-        btn.classList.replace('btn-primary', 'btn-success');
-        setTimeout(() => {
-            btn.innerHTML = originalHtml;
-            btn.classList.replace('btn-success', 'btn-primary');
-        }, 2000);
+        if (btn) {
+            btn.innerHTML = `<i class="bi bi-check2"></i> Copied ${formatLabel}!`;
+            btn.classList.replace('btn-primary', 'btn-success');
+            setTimeout(() => {
+                btn.innerHTML = originalHtml;
+                btn.classList.replace('btn-success', 'btn-primary');
+            }, 2000);
+        }
     };
 
     if (navigator.clipboard && navigator.clipboard.writeText) {

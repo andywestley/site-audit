@@ -443,9 +443,25 @@ $references = $remData['references'] ?? [];
                             <li>
                                 <button type="button" class="dropdown-item" 
                                         data-prompt="<?= $promptJson ?>"
-                                        onclick="copyAgentPrompt(this)"
+                                        onclick="copyAgentPrompt(this, 'markdown')"
+                                        title="Export Markdown ticket, Email plain text, or AI diagnostic prompt">
+                                    <i class="bi bi-box-arrow-up-right text-primary me-2"></i> Export Issue Report...
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item" 
+                                        data-prompt="<?= $promptJson ?>"
+                                        onclick="copyAgentPrompt(this, 'plain')"
+                                        title="Export human-readable summary for Email or Slack">
+                                    <i class="bi bi-envelope-paper text-success me-2"></i> Export for Email / Slack
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item" 
+                                        data-prompt="<?= $promptJson ?>"
+                                        onclick="copyAgentPrompt(this, 'json')"
                                         title="Export structured JSON diagnostic prompt for AI coding assistants">
-                                    <i class="bi bi-cpu text-primary me-2"></i> Export AI Fix Prompt (JSON)
+                                    <i class="bi bi-cpu text-info me-2"></i> Export AI Prompt (JSON)
                                 </button>
                             </li>
 

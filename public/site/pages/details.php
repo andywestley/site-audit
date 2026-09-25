@@ -676,12 +676,28 @@ require __DIR__ . '/../../views/section_header.php';
             <h5 class="mb-0 fw-bold">Issues by Rule</h5>
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <?php if (!empty($groupedIssues)): ?>
-                    <button type="button" class="btn btn-sm btn-primary shadow-sm"
-                            data-prompt="<?= $fullPagePromptJson ?>"
-                            onclick="copyAgentPrompt(this)"
-                            title="Export all issues on this page as a structured JSON prompt for AI coding assistants">
-                        <i class="bi bi-cpu me-1"></i> Export Full Page AI Prompt (JSON)
-                    </button>
+                    <div class="dropdown d-inline-block">
+                        <button class="btn btn-sm btn-primary dropdown-toggle shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Export full page audit report">
+                            <i class="bi bi-box-arrow-up-right me-1"></i> Export Page Report
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                            <li>
+                                <button type="button" class="dropdown-item" data-prompt="<?= $fullPagePromptJson ?>" onclick="copyAgentPrompt(this, 'markdown')">
+                                    <i class="bi bi-markdown text-primary me-2"></i> Markdown Ticket
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item" data-prompt="<?= $fullPagePromptJson ?>" onclick="copyAgentPrompt(this, 'plain')">
+                                    <i class="bi bi-envelope-paper text-success me-2"></i> Plain Text (Email / Slack)
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item" data-prompt="<?= $fullPagePromptJson ?>" onclick="copyAgentPrompt(this, 'json')">
+                                    <i class="bi bi-cpu text-info me-2"></i> AI Prompt (JSON)
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
                 <?php endif; ?>
                 <?php 
                 $pageCmsEdit = getCmsEditInfo($page);

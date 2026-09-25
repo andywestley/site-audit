@@ -761,4 +761,210 @@ class PromptExportService {
         if ($type === 'recommendation') return 'minor';
         return 'moderate';
     }
+
+    /**
+     * Converts a structured prompt payload to a developer-friendly Markdown Ticket.
+     *
+     * @param array $payload
+     * @return string
+     */
+    public function toMarkdown(array $payload): string {
+        $issue = $payload['issue'] ?? [];
+        $audit = $payload['audit'] ?? [];
+        $page = $payload['page'] ?? [];
+        $scope = $payload['scope'] ?? [];
+        $remediation = $payload['remediation'] ?? [];
+        
+        $title = $issue['title'] ?? ($issue['ruleId'] ?? 'Accessibility Issue');
+        $ruleId = $issue['ruleId'] ?? 'N/A';
+        $severity = strtoupper($issue['severity'] ?? 'SERIOUS');
+        $wcag = implode(', ', $issue['wcagCriteria'] ?? ['N/A']);
+        $wcagLevel = $issue['wcagLevel'] ?? 'N/A';
+        $engineLabel = $audit['engineLabel'] ?? 'Accessibility Engine';
+        $pageUrl = $page['url'] ?? 'N/A';
+        $pageTitle = $page['title'] ?? '';
+        
+        $md = [];
+        $md[] = "# [{$severity}] {$title}";
+        $md[] = "";
+        $md[] = "**Rule ID**: `{$ruleId}` | **Severity**: {$severity} | **WCAG**: {$wcag} ({$wcagLevel})";
+        $md[] = "**Engine**: {$engineLabel} | **URL**: {$pageUrl}" . ($pageTitle ? " (*{$pageTitle}*)" : "");
+        
+        if (!empty($scope['classification'])) {
+            $scopeLabel = $scope['classification'] === 'SHARED_TEMPLATE' ? 'Shared Template' : 'Page Specific';
+            $sharedCount = $scope['sharedPageCount'] ?? 1;
+            $md[] = "**Scope**: {$scopeLabel}" . ($sharedCount > 1 ? " (Affects ~{$sharedCount} pages site-wide)" : "");
+        }
+        
+        $md[] = "";
+        $md[] = "---";
+        $md[] = "";
+        
+        // Problem / User Impact
+        if (!empty($remediation['impactExplanation'])) {
+            $md[] = "### 🔍 User Impact & Context";
+            $md[] = $remediation['impactExplanation'];
+            $md[] = "";
+        }
+        
+        // Single Target or Multiple Instances
+        if (!empty($payload['instances']) && is_array($payload['instances'])) {
+            $count = count($payload['instances']);
+            $md[] = "### 📍 Affected Occurrences ({$count})";
+            foreach ($payload['instances'] as $idx => $inst) {
+                $num = $idx + 1;
+                $sel = $inst['selector'] ?? 'N/A';
+                $line = !empty($inst['lineNumber']) ? " (Line {$inst['lineNumber']})" : "";
+                $html = $inst['html'] ?? '';
+                $md[] = "#### Instance #{$num}{$line}";
+                $md[] = "- **Selector**: `{$sel}`";
+                if ($html && $html !== 'N/A') {
+                    $md[] = "```html\n{$html}\n```";
+                }
+                $md[] = "";
+            }
+        } elseif (!empty($payload['target'])) {
+            $target = $payload['target'];
+            $sel = $target['selector'] ?? 'N/A';
+            $line = !empty($issue['lineNumber']) ? " (Line {$issue['lineNumber']})" : "";
+            $html = $target['html'] ?? '';
+            $md[] = "### 📍 Element Location";
+            $md[] = "- **CSS Selector**: `{$sel}`{$line}";
+            if ($html && $html !== 'N/A') {
+                $md[] = "```html\n{$html}\n```";
+            }
+            $md[] = "";
+        }
+        
+        // Remediation / How to Fix
+        if (!empty($remediation['suggestedFixes'])) {
+            $md[] = "### 🛠️ Remediation Steps";
+            foreach ($remediation['suggestedFixes'] as $fix) {
+                $md[] = "- " . $fix;
+            }
+            $md[] = "";
+        }
+        
+        if (!empty($remediation['codeExamples'])) {
+            $md[] = "### 💻 Code Example";
+            foreach ($remediation['codeExamples'] as $ex) {
+                if (!empty($ex['description'])) $md[] = "**" . $ex['description'] . "**";
+                if (!empty($ex['bad'])) {
+                    $md[] = "```html\n<!-- Non-compliant -->\n" . $ex['bad'] . "\n```";
+                }
+                if (!empty($ex['good'])) {
+                    $md[] = "```html\n<!-- Compliant -->\n" . $ex['good'] . "\n```";
+                }
+            }
+            $md[] = "";
+        }
+        
+        // Acceptance Criteria
+        if (!empty($remediation['acceptanceCriteria'])) {
+            $md[] = "### ✅ Acceptance Criteria";
+            foreach ($remediation['acceptanceCriteria'] as $ac) {
+                $md[] = "- [ ] " . $ac;
+            }
+            $md[] = "";
+        }
+        
+        // References
+        if (!empty($remediation['references'])) {
+            $md[] = "### 📚 References & Guidelines";
+            foreach ($remediation['references'] as $ref) {
+                $md[] = "- [" . ($ref['title'] ?? 'Documentation') . "](" . $ref['url'] . ")";
+            }
+            $md[] = "";
+        }
+        
+        return implode("\n", $md);
+    }
+
+    /**
+     * Converts a structured prompt payload to Plain Text for Email, Slack, or Notes.
+     *
+     * @param array $payload
+     * @return string
+     */
+    public function toPlainText(array $payload): string {
+        $issue = $payload['issue'] ?? [];
+        $audit = $payload['audit'] ?? [];
+        $page = $payload['page'] ?? [];
+        $scope = $payload['scope'] ?? [];
+        $remediation = $payload['remediation'] ?? [];
+        
+        $title = $issue['title'] ?? ($issue['ruleId'] ?? 'Accessibility Issue');
+        $ruleId = $issue['ruleId'] ?? 'N/A';
+        $severity = strtoupper($issue['severity'] ?? 'SERIOUS');
+        $wcag = implode(', ', $issue['wcagCriteria'] ?? ['N/A']);
+        $wcagLevel = $issue['wcagLevel'] ?? 'N/A';
+        $engineLabel = $audit['engineLabel'] ?? 'Accessibility Engine';
+        $pageUrl = $page['url'] ?? 'N/A';
+        
+        $lines = [];
+        $lines[] = "ACCESSIBILITY ISSUE REPORT";
+        $lines[] = str_repeat("=", 78);
+        $lines[] = "Rule ID:     " . $ruleId . " (" . $title . ")";
+        $lines[] = "Severity:    " . $severity . " | Conformance: " . $wcag . " (" . $wcagLevel . ")";
+        $lines[] = "Engine:      " . $engineLabel;
+        $lines[] = "Page URL:    " . $pageUrl;
+        
+        if (!empty($scope['classification'])) {
+            $scopeLabel = $scope['classification'] === 'SHARED_TEMPLATE' ? 'Shared Template' : 'Page Specific';
+            $sharedCount = $scope['sharedPageCount'] ?? 1;
+            $lines[] = "Scope:       " . $scopeLabel . ($sharedCount > 1 ? " (Affects ~{$sharedCount} pages)" : "");
+        }
+        $lines[] = str_repeat("=", 78);
+        $lines[] = "";
+        
+        if (!empty($remediation['impactExplanation'])) {
+            $lines[] = "USER IMPACT & CONTEXT:";
+            $lines[] = wordwrap($remediation['impactExplanation'], 78);
+            $lines[] = "";
+        }
+        
+        if (!empty($payload['instances']) && is_array($payload['instances'])) {
+            $count = count($payload['instances']);
+            $lines[] = "AFFECTED INSTANCES ({$count}):";
+            foreach ($payload['instances'] as $idx => $inst) {
+                $num = $idx + 1;
+                $sel = $inst['selector'] ?? 'N/A';
+                $line = !empty($inst['lineNumber']) ? " | Line {$inst['lineNumber']}" : "";
+                $lines[] = "  Instance #{$num}{$line}: {$sel}";
+                if (!empty($inst['html']) && $inst['html'] !== 'N/A') {
+                    $lines[] = "  Code: " . $inst['html'];
+                }
+            }
+            $lines[] = "";
+        } elseif (!empty($payload['target'])) {
+            $target = $payload['target'];
+            $lines[] = "LOCATION & CODE:";
+            $lines[] = "  Selector: " . ($target['selector'] ?? 'N/A');
+            if (!empty($issue['lineNumber'])) {
+                $lines[] = "  Line:     " . $issue['lineNumber'];
+            }
+            if (!empty($target['html']) && $target['html'] !== 'N/A') {
+                $lines[] = "  Snippet:  " . $target['html'];
+            }
+            $lines[] = "";
+        }
+        
+        if (!empty($remediation['suggestedFixes'])) {
+            $lines[] = "RECOMMENDED ACTION:";
+            foreach ($remediation['suggestedFixes'] as $idx => $fix) {
+                $lines[] = "  " . ($idx + 1) . ". " . $fix;
+            }
+            $lines[] = "";
+        }
+        
+        if (!empty($remediation['references'])) {
+            $lines[] = "DOCUMENTATION:";
+            foreach ($remediation['references'] as $ref) {
+                $lines[] = "  - " . ($ref['title'] ?? 'Ref') . ": " . $ref['url'];
+            }
+            $lines[] = "";
+        }
+        
+        return implode("\n", $lines);
+    }
 }
