@@ -41,7 +41,7 @@
     "unist-util-visit-parents": "^6.0.2"
   },
   "scripts": {
-    "test": "node worker/test_axe.js",
+    "test": "vitest run",
     "lint": "eslint worker/",
     "worker": "node worker/index.js",
     "audit:self": "node scripts/audit_self.js",

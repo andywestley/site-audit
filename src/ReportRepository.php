@@ -190,6 +190,10 @@ class ReportRepository {
         return $this->violationRepo->getNeurodivergenceViolations($siteId, $wcagFilter, $sort, $dir);
     }
 
+    public function getEngineViolations(int $siteId, string $engine, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
+        return $this->violationRepo->getEngineViolations($siteId, $engine, $wcagFilter, $sort, $dir);
+    }
+
     public function getLiveValuesSnapshot(int $siteId): array {
         return $this->statsRepo->getLiveValuesSnapshot($siteId);
     }
@@ -310,6 +314,105 @@ class ReportRepository {
 
     public function getSiteHistory(int $siteId, string $sourceType = 'static', int $limit = 30): array {
         return $this->statsRepo->getSiteHistory($siteId, $sourceType, $limit);
+    }
+
+    /**
+     * Prepares standardized Chart.js time-series data with live snapshot injection.
+     *
+     * @param int $siteId
+     * @param string $engine
+     * @param array $currentStats
+     * @param int $dashInstances
+     * @param int $dashUnique
+     * @param string $scoreLabel
+     * @param string $primaryColor
+     * @param int $limit
+     * @return array
+     */
+    public function getEngineHistoryChartData(
+        int $siteId,
+        string $engine,
+        array $currentStats,
+        int $dashInstances,
+        int $dashUnique,
+        string $scoreLabel = 'Compliance Score',
+        string $primaryColor = '#dc3545',
+        int $limit = 30
+    ): array {
+        $historyData = $this->getSiteHistory($siteId, $engine, $limit);
+        $chartLabels = [];
+        $dataTotal = [];
+        $dataScore = [];
+        $dataUnique = [];
+        $dataPages = [];
+
+        foreach ($historyData as $h) {
+            if (empty($h['recorded_at'])) continue;
+            $chartLabels[] = date('M d', strtotime($h['recorded_at']));
+            $dataTotal[] = (int)($h['total_issues'] ?? 0);
+            $dataPages[] = (int)($h['total_pages'] ?? 0);
+
+            $histStats = $this->calculateScore($h);
+            $dataScore[] = (int)($histStats['score'] ?? 0);
+            $dataUnique[] = (int)($h['total_unique_issues'] ?? 0);
+        }
+
+        if (!empty($historyData)) {
+            $lastH = end($historyData);
+            $lastInstances = (int)($lastH['total_issues'] ?? 0);
+            $lastUnique = (int)($lastH['total_unique_issues'] ?? 0);
+            $lastScore = (int)($this->calculateScore($lastH)['score'] ?? 0);
+
+            if ($dashInstances !== $lastInstances || $dashUnique !== $lastUnique || ($currentStats['score'] ?? 0) !== $lastScore) {
+                $chartLabels[] = 'Live';
+                $dataTotal[] = (int)$dashInstances;
+                $dataUnique[] = (int)$dashUnique;
+                $dataScore[] = (int)($currentStats['score'] ?? 0);
+            }
+        }
+
+        $chartDatasets = [];
+        if (!empty($historyData) || !empty($chartLabels)) {
+            $chartDatasets = [
+                [
+                    'label' => $scoreLabel,
+                    'data' => $dataScore,
+                    'borderColor' => $primaryColor,
+                    'backgroundColor' => 'rgba(220, 53, 69, 0.1)',
+                    'tension' => 0.4,
+                    'yAxisID' => 'y1',
+                    'borderWidth' => 3,
+                    'pointRadius' => 0
+                ],
+                [
+                    'label' => 'Total Instances',
+                    'data' => $dataTotal,
+                    'borderColor' => $primaryColor,
+                    'backgroundColor' => 'rgba(220, 53, 69, 0.05)',
+                    'tension' => 0.4,
+                    'yAxisID' => 'y',
+                    'fill' => true
+                ],
+                [
+                    'label' => 'Unique Issues',
+                    'data' => $dataUnique,
+                    'borderColor' => '#fd7e14',
+                    'borderDash' => [5, 5],
+                    'tension' => 0.1,
+                    'yAxisID' => 'y1'
+                ]
+            ];
+        }
+
+        return [
+            'historyData' => $historyData,
+            'chartLabels' => $chartLabels,
+            'chartDatasets' => $chartDatasets,
+            'dataTotal' => $dataTotal,
+            'dataScore' => $dataScore,
+            'dataUnique' => $dataUnique,
+            'dataPages' => $dataPages
+        ];
     }
     
     public function getJourneyHistory(int $siteId, int $limit = 30): array {

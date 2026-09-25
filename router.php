@@ -22,7 +22,7 @@ if ($uri === '/' || $uri === '') {
 }
 
 // Matches /site/123/pages/ -> site/pages.php?id=123 (Check if it's a file or index in dir)
-if (preg_match('#^/site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content|export_wizard|neurodivergence)/?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content|export_wizard|neurodivergence|coga|values)/?$#', $uri, $matches)) {
     $_GET['id'] = $matches[1];
     $target = $matches[2];
     
@@ -51,7 +51,7 @@ foreach ($topLevelFiles as $tlf) {
 }
 
 // Matches /site/123/pages/page/2/ -> site/pages/index.php?id=123&page=$3
-if (preg_match('#^/site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content|neurodivergence)/page/([0-9]+)/?$#', $uri, $matches)) {
+if (preg_match('#^/site/([0-9]+)/(issues|pages|journeys|heuristics|insights|static|metadata|content|neurodivergence|coga|values)/page/([0-9]+)/?$#', $uri, $matches)) {
     $_GET['id'] = $matches[1];
     $_GET['page'] = $matches[3];
     require __DIR__ . '/public/site/' . $matches[2] . '/index.php';

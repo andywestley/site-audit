@@ -227,7 +227,7 @@ class ViolationRepository {
         }
     }
 
-    private function getEngineViolations(int $siteId, string $engine, $wcagFilter, string $sort, string $dir): array {
+    public function getEngineViolations(int $siteId, string $engine, $wcagFilter = null, string $sort = 'total_count', string $dir = 'DESC'): array {
         $stmtSite = $this->pdo->prepare("SELECT engines_static, engines_heuristics, engines_metadata, engines_content, engines_lighthouse, engines_journey, values_enabled, engines_neurodivergence FROM sites WHERE id = ?");
         $stmtSite->execute([$siteId]);
         $siteConfig = $stmtSite->fetch(PDO::FETCH_ASSOC) ?: [];
