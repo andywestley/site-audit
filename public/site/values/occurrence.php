@@ -96,36 +96,17 @@ $breadcrumbs[] = ['label' => 'Occurrence Detail'];
 $isJourney = false;
 $journeyId = null;
 
+$title = "Brand Value: " . htmlspecialchars($valueTarget);
+$subtitle = "Engine: Brand Values  •  Target: " . htmlspecialchars($valueTarget);
+
 require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../views/section_header.php';
 
 // Prepare variables for the shared header component
 $themeColorClass = 'text-pink';
-$iconClass = 'bi-geo-alt';
-$badgeLabel = $valueTarget;
+$iconClass = 'bi-link-45deg';
 $targetLabel = 'Target Page';
-$targetHtml = '<a href="' . htmlspecialchars($page['url']) . '" target="_blank" class="text-decoration-none">' . htmlspecialchars($page['url']) . ' <i class="bi bi-box-arrow-up-right small ms-1"></i></a>';
-$matchLabel = 'Resonance match';
-$matchIconClass = 'bi-heart-fill';
-
-ob_start();
-if (!empty($issues)) {
-    $coreCount = $valMetrics['occurrences_core'] ?? 0;
-    $recCount = $valMetrics['occurrences_expanded'] ?? 0;
-    $totalInstances = count($issues);
-    ?>
-    Brand Value Target: <span class="text-pink fw-bold"><?= htmlspecialchars($valueTarget) ?></span>
-    <span class="ms-2 text-muted fw-normal">
-        (<?= $coreCount ?> core match<?= $coreCount !== 1 ? 'es' : '' ?><?= $recCount > 0 ? ", $recCount upgrade opportunit" . ($recCount !== 1 ? 'ies' : 'y') : '' ?>)
-    </span>
-    <?php
-} else {
-    ?>
-    Brand Value Target: <span class="text-pink fw-bold"><?= htmlspecialchars($valueTarget) ?></span>
-    <span class="ms-2 text-muted fw-normal">(Contextual match via related terms and synonyms)</span>
-    <?php
-}
-$matchHtml = ob_get_clean();
+$targetHtml = '<a href="' . htmlspecialchars($page['url']) . '" target="_blank" class="text-decoration-none fw-semibold">' . htmlspecialchars($page['url']) . ' <i class="bi bi-box-arrow-up-right small ms-1" style="font-size: 0.75rem;"></i></a>';
 
 require __DIR__ . '/../../views/issue_occurrence_header.php';
 

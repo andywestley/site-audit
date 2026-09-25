@@ -85,18 +85,29 @@ $breadcrumbs[] = ['label' => 'Issue Detail'];
 $isJourney = true;
 $journeyId = (int)$journey_id;
 
+$issueName = $repo->getIssueMessage($code);
+$title = $issueName ?: $code;
+
+$subtitleParts = [];
+$subtitleParts[] = "Journey Step " . $step;
+$subtitleParts[] = "Rule: " . $code;
+$firstWcag = $issues[0]['wcag_criteria'] ?? '';
+if (!empty($firstWcag)) {
+    $wcagRefs = $repo->mapIssueToCriteria($firstWcag);
+    if (!empty($wcagRefs)) {
+        $subtitleParts[] = "WCAG " . implode(', ', $wcagRefs);
+    }
+}
+$subtitle = implode('  •  ', $subtitleParts);
+
 require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../views/section_header.php';
 
 // Prepare variables for the shared header component
 $themeColorClass = 'text-teal';
-$iconClass = 'bi-geo-alt';
-$badgeLabel = $code;
-$targetLabel = 'Journey Source';
+$iconClass = 'bi-diagram-3-fill';
+$targetLabel = 'Journey Step';
 $targetHtml = '<a href="/site/' . htmlspecialchars($site_id) . '/journeys/' . htmlspecialchars($journeyId) . '/" class="text-decoration-none fw-bold">Journey ID: ' . htmlspecialchars($journeyId) . ' (Step ' . htmlspecialchars($step) . ')</a>';
-$matchLabel = 'Journey Match';
-$matchIconClass = 'bi-diagram-3-fill';
-$matchHtml = 'Identified in Journey Step: <span class="text-teal fw-bold">Step ' . htmlspecialchars($step) . ' (' . htmlspecialchars($code) . ')</span>';
 
 require __DIR__ . '/../../views/issue_occurrence_header.php';
 

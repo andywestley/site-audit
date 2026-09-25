@@ -229,27 +229,27 @@ $references = $remData['references'] ?? [];
         </div>
     </div>
 
-    <!-- 4. ISSUE CODE & PAGE IMPACT -->
+    <!-- 4. PAGE SCORE LIFT -->
     <div class="col-md-3">
         <div class="card h-100 shadow-sm border-0">
             <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h2 class="card-title text-muted text-uppercase small">Issue Code</h2>
-                <div class="fs-5 fw-bold text-dark my-2 font-monospace text-truncate px-2" title="<?= htmlspecialchars($code) ?>"><?= htmlspecialchars($code) ?></div>
+                <h2 class="card-title text-muted text-uppercase small">Page Score Lift</h2>
                 <?php
                     $pageTotalIssueImpact = 0;
                     if (!empty($page['id'])) {
                         $pageTotalIssueImpact = $repo->calculatePageIssueImpact((int)$page['id'], (string)$code, null, $site['target_version'] ?? '2.2', $site['target_level'] ?? 'AA', $view ?? null);
                     }
                 ?>
-                <?php if ($pageTotalIssueImpact > 0): ?>
-                    <div>
-                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size: 0.75rem;">
-                            <i class="bi bi-arrow-up-circle me-1"></i>+<?= $pageTotalIssueImpact ?> pts Page Lift
-                        </span>
-                    </div>
-                <?php else: ?>
-                    <small class="text-muted">Engine Identifier</small>
-                <?php endif; ?>
+                <div class="display-4 fw-bold text-success my-2">
+                    <?= $pageTotalIssueImpact > 0 ? '+' . $pageTotalIssueImpact : '0' ?> <span class="fs-6 fw-normal text-muted">pts</span>
+                </div>
+                <div>
+                    <?php if ($pageTotalIssueImpact > 0): ?>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">Estimated Fix Gain</span>
+                    <?php else: ?>
+                        <span class="badge bg-light text-muted border">No Direct Score Loss</span>
+                    <?php endif; ?>
+                </div>
             </div>
         </div>
     </div>

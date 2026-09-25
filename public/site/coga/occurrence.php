@@ -59,18 +59,29 @@ $breadcrumbs[] = ['label' => 'Occurrence'];
 $isJourney = false;
 $journeyId = null;
 
+$issueName = $repo->getIssueMessage($code);
+$title = $issueName ?: $code;
+
+$subtitleParts = [];
+$subtitleParts[] = "Engine: " . $lensLabel;
+$subtitleParts[] = "Rule: " . $code;
+$firstWcag = $issues[0]['wcag_criteria'] ?? '';
+if (!empty($firstWcag)) {
+    $wcagRefs = $repo->mapIssueToCriteria($firstWcag);
+    if (!empty($wcagRefs)) {
+        $subtitleParts[] = "WCAG " . implode(', ', $wcagRefs);
+    }
+}
+$subtitle = implode('  •  ', $subtitleParts);
+
 require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../views/section_header.php';
 
 // Prepare variables for the shared header component
 $themeColorClass = 'text-info';
-$iconClass = 'bi-geo-alt';
-$badgeLabel = $code;
+$iconClass = 'bi-link-45deg';
 $targetLabel = 'Target Page';
-$targetHtml = '<a href="' . htmlspecialchars($page['url']) . '" target="_blank" class="text-decoration-none">' . htmlspecialchars($page['url']) . ' <i class="bi bi-box-arrow-up-right small ms-1"></i></a>';
-$matchLabel = 'Insight Match';
-$matchIconClass = 'bi-lightbulb-fill';
-$matchHtml = 'Identified in Cognitive & COGA Engine: <span class="text-info fw-bold">' . htmlspecialchars($lensLabel) . ' (' . htmlspecialchars($code) . ')</span>';
+$targetHtml = '<a href="' . htmlspecialchars($page['url']) . '" target="_blank" class="text-decoration-none fw-semibold">' . htmlspecialchars($page['url']) . ' <i class="bi bi-box-arrow-up-right small ms-1" style="font-size: 0.75rem;"></i></a>';
 
 require __DIR__ . '/../../views/issue_occurrence_header.php';
 
