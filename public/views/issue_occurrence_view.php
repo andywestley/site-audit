@@ -54,6 +54,7 @@ $tagRepo = new \App\TagRepository($db);
 $siteTagMap = $tagRepo->getTagMap((int)($page['site_id'] ?? 0));
 
 $issueDesc = $remData['description'] ?? null;
+$issueImpact = $remData['impact'] ?? null;
 $issueHelp = $remData['remediation'] ?? null;
 $references = $remData['references'] ?? [];
 ?>
@@ -69,22 +70,33 @@ $references = $remData['references'] ?? [];
 </div>
 <?php endif; ?>
 
-<?php if ($issueDesc || $issueHelp): ?>
+<?php if ($issueImpact || $issueHelp || !empty($references)): ?>
 <div class="card shadow-sm border-0 mb-4 bg-light">
     <div class="card-body">
-        <h2 class="text-uppercase text-muted small fw-bold mb-2">Issue Reference</h2>
-        <?php if ($issueDesc): ?>
-            <p class="mb-3 fs-5"><?= htmlspecialchars($issueDesc) ?></p>
+        <h2 class="text-uppercase text-muted small fw-bold mb-3"><i class="bi bi-shield-check me-1 text-primary"></i>Remediation Guidance</h2>
+        
+        <?php if ($issueImpact): ?>
+            <div class="mb-3">
+                <div class="text-secondary small fw-bold text-uppercase mb-1"><i class="bi bi-info-circle me-1"></i>Why This Matters (User Impact)</div>
+                <p class="mb-0 text-dark"><?= htmlspecialchars($issueImpact) ?></p>
+            </div>
+        <?php elseif ($issueDesc && $issueDesc !== $displayMessage): ?>
+            <div class="mb-3">
+                <p class="mb-0 text-dark"><?= htmlspecialchars($issueDesc) ?></p>
+            </div>
         <?php endif; ?>
+        
         <?php if ($issueHelp): ?>
             <div class="alert alert-info border-0 d-flex align-items-start mb-0 shadow-sm">
-                <i class="bi bi-lightbulb text-info fs-3 me-3 mt-1"></i>
+                <i class="bi bi-lightbulb text-info fs-3 me-3 mt-1 flex-shrink-0"></i>
                 <div>
-                    <strong>Recommended Solution:</strong><br>
-                    <?php 
-                    $safeHelp = htmlspecialchars($issueHelp);
-                    echo preg_replace('/`(.*?)`/', '<code>$1</code>', $safeHelp);
-                    ?>
+                    <strong class="d-block mb-1">Recommended Solution:</strong>
+                    <div>
+                        <?php 
+                        $safeHelp = htmlspecialchars($issueHelp);
+                        echo preg_replace('/`(.*?)`/', '<code class="bg-white px-1.5 py-0.5 rounded text-dark border border-info border-opacity-25">$1</code>', $safeHelp);
+                        ?>
+                    </div>
                 </div>
             </div>
         <?php endif; ?>
@@ -143,12 +155,18 @@ $references = $remData['references'] ?? [];
         </div>
     </div>
 
-    <!-- 3. WCAG LEVEL -->
+    <!-- 3. ENGINE-ADAPTIVE STANDARD / CRITERIA -->
     <div class="col-md-3">
         <div class="card h-100 shadow-sm border-0">
             <div class="card-body text-center d-flex flex-column justify-content-center">
-                <h2 class="card-title text-muted text-uppercase small">WCAG Level</h2>
                 <?php
+                $card3Title = 'Standard';
+                $card3Value = 'N/A';
+                $card3Sub = 'Success Criteria';
+                $card3BadgeClass = 'bg-secondary';
+
+                if (in_array(($view ?? ''), ['static', 'issues', 'pages'])) {
+                    $card3Title = 'WCAG Level';
                     $level = 'N/A';
                     $levelClass = 'bg-secondary';
                     $tags = explode(',', $firstIssue['wcag_criteria'] ?? '');
@@ -158,9 +176,34 @@ $references = $remData['references'] ?? [];
                         elseif (str_ends_with($t, 'aa')) { $level = 'AA'; $levelClass = 'bg-warning text-dark'; break; }
                         elseif (str_ends_with($t, 'a')) { $level = 'A'; $levelClass = 'bg-danger'; break; }
                     }
+                    $card3Value = $level;
+                    $card3BadgeClass = $levelClass;
+                    $card3Sub = $level !== 'N/A' ? "Success Criteria" : 'Accessibility Guideline';
+                } elseif (in_array(($view ?? ''), ['coga', 'neurodivergence'])) {
+                    $card3Title = 'Cognitive Guideline';
+                    $card3Value = 'COGA';
+                    $card3BadgeClass = 'bg-purple text-white';
+                    $card3Sub = 'W3C Cognitive Usability';
+                } elseif (($view ?? '') === 'heuristics') {
+                    $card3Title = 'Heuristic Lens';
+                    $card3Value = 'UX';
+                    $card3BadgeClass = 'bg-warning text-dark';
+                    $card3Sub = 'Usability & Touch Standard';
+                } elseif (($view ?? '') === 'insights') {
+                    $card3Title = 'Lighthouse Audit';
+                    $card3Value = 'SEO / Perf';
+                    $card3BadgeClass = 'bg-dark text-white';
+                    $card3Sub = 'Web Performance & Hygiene';
+                } elseif (in_array(($view ?? ''), ['content', 'values'])) {
+                    $card3Title = 'Content Quality';
+                    $card3Value = 'NLP';
+                    $card3BadgeClass = 'bg-info text-dark';
+                    $card3Sub = 'Language & Tone Analysis';
+                }
                 ?>
-                <div class="display-4 fw-bold text-dark my-2"><?= $level ?></div>
-                <div><span class="badge <?= $levelClass ?>">Success Criteria</span></div>
+                <h2 class="card-title text-muted text-uppercase small"><?= htmlspecialchars($card3Title) ?></h2>
+                <div class="display-4 fw-bold text-dark my-2"><?= htmlspecialchars($card3Value) ?></div>
+                <div><span class="badge <?= $card3BadgeClass ?>"><?= htmlspecialchars($card3Sub) ?></span></div>
             </div>
         </div>
     </div>

@@ -33,6 +33,7 @@ $pageBreakdowns = $repo->getPageSharedVsUniqueCounts((int)$id, $code);
 // Get Issue Name
 $issueName = $repo->getIssueMessage($code);
 $issueDesc = '';
+$issueImpact = '';
 $issueHelp = '';
 
 // Fetch Enhanced Remediation Help
@@ -41,6 +42,7 @@ $remData = $remediationService->getRemediation($engine, $code);
 
 if ($remData) {
     if (isset($remData['description'])) $issueDesc = $remData['description'];
+    if (isset($remData['impact'])) $issueImpact = $remData['impact'];
     if (isset($remData['remediation'])) $issueHelp = $remData['remediation'];
     $references = $remData['references'] ?? [];
 }
@@ -130,29 +132,51 @@ require_once __DIR__ . '/../../includes/header.php';
 
 <?php 
 $view = $engine;
-$title = $issueName;
-$subtitle = "Issue Code: " . htmlspecialchars($code);
+$title = $issueName ?: ($issueDesc ?: $code);
+
+$subtitleParts = [];
+$subtitleParts[] = "Engine: " . $engineLabel;
+$subtitleParts[] = "Rule: " . $code;
+if (!empty($meta['wcag_criteria'])) {
+    $wcagRefs = $violationRepo->mapIssueToCriteria($meta['wcag_criteria']);
+    if (!empty($wcagRefs)) {
+        $subtitleParts[] = "WCAG " . implode(', ', $wcagRefs);
+    }
+}
+$subtitle = implode('  •  ', $subtitleParts);
+
 $rescan_page_ids = !empty($pages) ? array_column($pages, 'id') : [];
 require __DIR__ . '/../../views/section_header.php'; 
 ?>
 
-    <?php if ($issueDesc || $issueHelp): ?>
-    <!-- ISSUE REFERENCE CARD -->
+    <?php if ($issueImpact || $issueHelp || !empty($references)): ?>
+    <!-- REMEDIATION GUIDANCE CARD -->
     <div class="card shadow-sm border-0 mb-4 bg-light">
         <div class="card-body">
-            <h6 class="text-uppercase text-muted small fw-bold mb-2">Issue Reference</h6>
-            <?php if ($issueDesc): ?>
-                <p class="mb-3 fs-5"><?= htmlspecialchars($issueDesc) ?></p>
+            <h6 class="text-uppercase text-muted small fw-bold mb-3"><i class="bi bi-shield-check me-1 text-primary"></i>Remediation Guidance</h6>
+            
+            <?php if ($issueImpact): ?>
+                <div class="mb-3">
+                    <div class="text-secondary small fw-bold text-uppercase mb-1"><i class="bi bi-info-circle me-1"></i>Why This Matters (User Impact)</div>
+                    <p class="mb-0 text-dark"><?= htmlspecialchars($issueImpact) ?></p>
+                </div>
+            <?php elseif ($issueDesc && $issueDesc !== $title): ?>
+                <div class="mb-3">
+                    <p class="mb-0 text-dark"><?= htmlspecialchars($issueDesc) ?></p>
+                </div>
             <?php endif; ?>
+            
             <?php if ($issueHelp): ?>
-                <div class="alert alert-info border-0 d-flex align-items-start mb-0">
-                    <i class="bi bi-lightbulb text-info fs-3 me-3 mt-1"></i>
+                <div class="alert alert-info border-0 d-flex align-items-start mb-0 shadow-sm">
+                    <i class="bi bi-lightbulb text-info fs-3 me-3 mt-1 flex-shrink-0"></i>
                     <div>
-                        <strong>Recommended Solution:</strong><br>
-                        <?php 
-                        $safeHelp = htmlspecialchars($issueHelp);
-                        echo preg_replace('/`(.*?)`/', '<code>$1</code>', $safeHelp);
-                        ?>
+                        <strong class="d-block mb-1">Recommended Solution:</strong>
+                        <div>
+                            <?php 
+                            $safeHelp = htmlspecialchars($issueHelp);
+                            echo preg_replace('/`(.*?)`/', '<code class="bg-white px-1.5 py-0.5 rounded text-dark border border-info border-opacity-25">$1</code>', $safeHelp);
+                            ?>
+                        </div>
                     </div>
                 </div>
             <?php endif; ?>
@@ -215,12 +239,18 @@ require __DIR__ . '/../../views/section_header.php';
             </div>
         </div>
 
-        <!-- 4. WCAG LEVEL -->
+        <!-- 4. ENGINE-ADAPTIVE CRITERIA / STANDARD -->
         <div class="col-md-3">
             <div class="card h-100 shadow-sm border-0">
                 <div class="card-body text-center d-flex flex-column justify-content-center">
-                    <h6 class="card-title text-muted text-uppercase small">WCAG Level</h6>
                     <?php
+                    $card4Title = 'Standard';
+                    $card4Value = 'N/A';
+                    $card4Sub = 'Global Standard';
+                    $card4BadgeClass = 'bg-secondary';
+
+                    if (in_array($engine, ['static', 'issues'])) {
+                        $card4Title = 'WCAG Level';
                         $level = 'N/A';
                         $levelClass = 'bg-secondary';
                         $tags = explode(',', $meta['wcag_criteria'] ?? '');
@@ -230,9 +260,34 @@ require __DIR__ . '/../../views/section_header.php';
                             elseif (str_ends_with($t, 'aa')) { $level = 'AA'; $levelClass = 'bg-warning text-dark'; break; }
                             elseif (str_ends_with($t, 'a')) { $level = 'A'; $levelClass = 'bg-danger'; break; }
                         }
+                        $card4Value = $level;
+                        $card4BadgeClass = $levelClass;
+                        $card4Sub = $level !== 'N/A' ? "WCAG {$targetV} Standard" : 'Accessibility Guideline';
+                    } elseif (in_array($engine, ['coga', 'neurodivergence'])) {
+                        $card4Title = 'Cognitive Guideline';
+                        $card4Value = 'COGA';
+                        $card4BadgeClass = 'bg-purple text-white';
+                        $card4Sub = 'W3C Cognitive Usability';
+                    } elseif ($engine === 'heuristics') {
+                        $card4Title = 'Heuristic Lens';
+                        $card4Value = 'UX';
+                        $card4BadgeClass = 'bg-warning text-dark';
+                        $card4Sub = 'Usability & Touch Standard';
+                    } elseif ($engine === 'insights') {
+                        $card4Title = 'Lighthouse Audit';
+                        $card4Value = 'SEO / Perf';
+                        $card4BadgeClass = 'bg-dark text-white';
+                        $card4Sub = 'Web Performance & Hygiene';
+                    } elseif (in_array($engine, ['content', 'values'])) {
+                        $card4Title = 'Content Quality';
+                        $card4Value = 'NLP';
+                        $card4BadgeClass = 'bg-info text-dark';
+                        $card4Sub = 'Language & Tone Analysis';
+                    }
                     ?>
-                    <div class="display-4 fw-bold text-dark my-2"><?= $level ?></div>
-                    <div><span class="badge <?= $levelClass ?>">Global Standard</span></div>
+                    <h6 class="card-title text-muted text-uppercase small"><?= htmlspecialchars($card4Title) ?></h6>
+                    <div class="display-4 fw-bold text-dark my-2"><?= htmlspecialchars($card4Value) ?></div>
+                    <div><span class="badge <?= $card4BadgeClass ?>"><?= htmlspecialchars($card4Sub) ?></span></div>
                 </div>
             </div>
         </div>
