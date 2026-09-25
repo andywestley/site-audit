@@ -578,7 +578,9 @@ class TagRepository {
 
         $resultTags = [];
         foreach ($tagMap as $slug => $t) {
+            $t['issue_count'] = count($t['unique_rules']);
             $t['unique_count'] = count($t['unique_rules']);
+            $t['total_instances'] = $t['instances'];
             unset($t['unique_rules']);
             $t['percent'] = $totalIssues > 0 ? round(($t['instances'] / $totalIssues) * 100, 1) : 0;
             $resultTags[] = $t;

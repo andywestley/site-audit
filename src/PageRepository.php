@@ -689,53 +689,59 @@ class PageRepository {
             SELECT 
                 p.id, 
                 p.url, 
-                p.title, 
                 COUNT(i.id) as total_issues,
                 COUNT(DISTINCT i.code) as unique_issues,
                 SUM(CASE WHEN i.type = 'error' THEN 1 ELSE 0 END) as error_count
             FROM pages p
-            LEFT JOIN issues i ON p.id = i.page_id AND i.status IN ('active', 'needs_review') AND i.code NOT LIKE 'METRIC_%'
+            LEFT JOIN issues i ON p.id = i.page_id AND (i.status IS NULL OR i.status IN ('active', 'needs_review')) AND i.code NOT LIKE 'METRIC_%'
             WHERE p.site_id = ? AND p.status = 'scanned'
-            GROUP BY p.id, p.url, p.title
+            GROUP BY p.id, p.url
         ");
         $stmt->execute([$siteId]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         $totalScannedPages = count($rows);
-        $gradeA = []; // Healthy (0-2 issues, score 90-100)
-        $gradeB = []; // Moderate (3-8 issues, score 70-89)
-        $gradeC = []; // High Risk (9+ issues, score <70)
+        $gradeA = []; // Healthy (score >= 80)
+        $gradeB = []; // Moderate (50 <= score < 80)
+        $gradeC = []; // Critical (score < 50)
 
         foreach ($rows as $r) {
-            $errors = (int)$r['error_count'];
-            $unique = (int)$r['unique_issues'];
-            $total = (int)$r['total_issues'];
+            $errors = (int)($r['error_count'] ?? 0);
+            $unique = (int)($r['unique_issues'] ?? 0);
+            $total = (int)($r['total_issues'] ?? 0);
 
-            // Simple heuristic score index for page
-            $estScore = max(0, 100 - ($unique * 8) - ($total * 1));
-            $r['estimated_score'] = $estScore;
+            $calcScore = max(0, 100 - ($unique * 8) - ($total * 1));
+            $r['calculated_score'] = $calcScore;
+            $r['estimated_score'] = $calcScore;
 
-            if ($estScore >= 85) {
+            if ($calcScore >= 80) {
                 $gradeA[] = $r;
-            } elseif ($estScore >= 60) {
+            } elseif ($calcScore >= 50) {
                 $gradeB[] = $r;
             } else {
                 $gradeC[] = $r;
             }
         }
 
-        // Sort Grade C by estimated score ASC (worst first)
-        usort($gradeC, fn($a, $b) => $a['estimated_score'] <=> $b['estimated_score']);
+        usort($gradeC, fn($a, $b) => $a['calculated_score'] <=> $b['calculated_score']);
+        usort($gradeB, fn($a, $b) => $a['calculated_score'] <=> $b['calculated_score']);
+        $worstPages = array_slice(array_merge($gradeC, $gradeB), 0, 5);
 
         return [
             'total_pages' => $totalScannedPages,
+            'counts' => [
+                'healthy' => count($gradeA),
+                'moderate' => count($gradeB),
+                'critical' => count($gradeC),
+                'total' => $totalScannedPages
+            ],
             'healthy_count' => count($gradeA),
             'healthy_percent' => $totalScannedPages > 0 ? round((count($gradeA) / $totalScannedPages) * 100, 1) : 0,
             'moderate_count' => count($gradeB),
             'moderate_percent' => $totalScannedPages > 0 ? round((count($gradeB) / $totalScannedPages) * 100, 1) : 0,
             'critical_count' => count($gradeC),
             'critical_percent' => $totalScannedPages > 0 ? round((count($gradeC) / $totalScannedPages) * 100, 1) : 0,
-            'top_critical_pages' => array_slice($gradeC, 0, 5)
+            'top_critical_pages' => $worstPages
         ];
     }
 }

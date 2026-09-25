@@ -1595,11 +1595,11 @@ class ViolationRepository {
      */
     public function getSiteWorkNatureBreakdown(int $siteId): array {
         $stmt = $this->pdo->prepare("
-            SELECT i.code, i.type, i.selector, i.shared_page_count, COUNT(*) as count 
+            SELECT i.code, i.type, i.selector, i.page_id, COUNT(*) as count 
             FROM issues i 
             JOIN pages p ON i.page_id = p.id 
-            WHERE p.site_id = ? 
-            GROUP BY i.code, i.type, i.selector, i.shared_page_count
+            WHERE p.site_id = ? AND (i.status IS NULL OR i.status IN ('active', 'needs_review'))
+            GROUP BY i.code, i.type, i.selector, i.page_id
         ");
         $stmt->execute([$siteId]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
@@ -1607,53 +1607,66 @@ class ViolationRepository {
         $categories = [
             'content' => [
                 'label' => 'Content & Editorial Work',
+                'desc' => 'Image alt text, heading hierarchy, link text clarity, readability, and plain language',
                 'description' => 'Image alt text, heading hierarchy, link text clarity, readability, and plain language',
                 'icon' => 'bi-file-earmark-text',
                 'color' => '#0d6efd',
+                'bg' => 'bg-primary',
                 'instances' => 0,
-                'unique_rules' => []
+                'unique_rules' => [],
+                'pages' => []
             ],
             'design' => [
                 'label' => 'Design & Visual Styling Work',
+                'desc' => 'Color contrast ratios, focus indicator outlines, touch target sizes, and layout reflow',
                 'description' => 'Color contrast ratios, focus indicator outlines, touch target sizes, and layout reflow',
                 'icon' => 'bi-palette',
                 'color' => '#fd7e14',
+                'bg' => 'bg-warning',
                 'instances' => 0,
-                'unique_rules' => []
+                'unique_rules' => [],
+                'pages' => []
             ],
             'engineering' => [
                 'label' => 'Code & Markup Engineering Work',
+                'desc' => 'ARIA states/roles, landmark structure, form control labels, duplicate IDs, and keyboard traps',
                 'description' => 'ARIA states/roles, landmark structure, form control labels, duplicate IDs, and keyboard traps',
                 'icon' => 'bi-code-slash',
                 'color' => '#6f42c1',
+                'bg' => 'bg-indigo',
                 'instances' => 0,
-                'unique_rules' => []
+                'unique_rules' => [],
+                'pages' => []
             ],
             'vendor' => [
                 'label' => 'Third-Party & Embeds Work',
+                'desc' => 'Cookie banners, analytics widgets, external iframes, and vendor scripts',
                 'description' => 'Cookie banners, analytics widgets, external iframes, and vendor scripts',
                 'icon' => 'bi-plugin',
                 'color' => '#6c757d',
+                'bg' => 'bg-secondary',
                 'instances' => 0,
-                'unique_rules' => []
+                'unique_rules' => [],
+                'pages' => []
             ]
         ];
 
-        $templateInstances = 0;
-        $pageInstances = 0;
-        $totalInstances = 0;
+        $patternPages = [];
+        $patternInstances = [];
 
         foreach ($rows as $row) {
             $code = strtolower($row['code'] ?? '');
+            $selector = $row['selector'] ?? '';
+            $pageId = (int)$row['page_id'];
             $cnt = (int)$row['count'];
-            $totalInstances += $cnt;
+            $key = $code . '|' . $selector;
 
-            $shared = (int)($row['shared_page_count'] ?? 1);
-            if ($shared >= 2) {
-                $templateInstances += $cnt;
-            } else {
-                $pageInstances += $cnt;
+            if (!isset($patternPages[$key])) {
+                $patternPages[$key] = [];
+                $patternInstances[$key] = 0;
             }
+            $patternPages[$key][$pageId] = true;
+            $patternInstances[$key] += $cnt;
 
             if (
                 str_starts_with($code, 'coga-') || 
@@ -1684,12 +1697,30 @@ class ViolationRepository {
 
             $categories[$cat]['instances'] += $cnt;
             $categories[$cat]['unique_rules'][$code] = true;
+            $categories[$cat]['pages'][$pageId] = true;
+        }
+
+        $templateInstances = 0;
+        $pageInstances = 0;
+        $totalInstances = 0;
+
+        foreach ($patternInstances as $key => $instCount) {
+            $totalInstances += $instCount;
+            $parts = explode('|', $key);
+            $sel = $parts[1] ?? '';
+            if (count($patternPages[$key]) >= 2 && !empty($sel)) {
+                $templateInstances += $instCount;
+            } else {
+                $pageInstances += $instCount;
+            }
         }
 
         $resultCategories = [];
         foreach ($categories as $key => $cat) {
+            $cat['unique_types'] = count($cat['unique_rules']);
             $cat['unique_count'] = count($cat['unique_rules']);
-            unset($cat['unique_rules']);
+            $cat['pages_affected'] = count($cat['pages']);
+            unset($cat['unique_rules'], $cat['pages']);
             $cat['percent'] = $totalInstances > 0 ? round(($cat['instances'] / $totalInstances) * 100, 1) : 0;
             $resultCategories[$key] = $cat;
         }
