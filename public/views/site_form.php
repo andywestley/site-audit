@@ -355,6 +355,31 @@
                                                 </div>
                                             </div>
                                         </div>
+                                    <!-- Test Authentication Card -->
+                                    <div class="card border-primary-subtle bg-white shadow-sm mb-4">
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                                <div>
+                                                    <h3 class="h6 fw-bold mb-1 text-primary"><i class="bi bi-shield-check me-2"></i>Test Authentication</h3>
+                                                    <p class="text-muted small mb-0">Verify login credentials, session cookies, and protected page access in real-time.</p>
+                                                </div>
+                                                <button type="button" class="btn btn-primary btn-sm px-3 shadow-sm d-flex align-items-center gap-1" id="btnTestAuth">
+                                                    <i class="bi bi-play-circle-fill" id="btnTestAuthIcon"></i>
+                                                    <span id="btnTestAuthText">Test Authentication</span>
+                                                </button>
+                                            </div>
+
+                                            <div class="row g-2 align-items-center mb-2">
+                                                <div class="col-md-8">
+                                                    <label for="auth_test_url" class="form-label small fw-semibold text-muted">Protected Test URL (Optional)</label>
+                                                    <input type="text" class="form-control form-control-sm" id="auth_test_url" placeholder="e.g. /dashboard or https://example.com/protected">
+                                                    <div class="form-text small">Specific protected route to test after authentication. If left blank, site root is tested.</div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Test Results Container -->
+                                            <div id="authTestResultsContainer" class="mt-3" style="display:none;"></div>
+                                        </div>
                                     </div>
                                 </div>
                             </fieldset>

@@ -823,6 +823,150 @@ const freqSelect = document.getElementById('freqSelect');
         });
     }
 
+    // --- Test Authentication Handler ---
+    const btnTestAuth = document.getElementById('btnTestAuth');
+    const btnTestAuthIcon = document.getElementById('btnTestAuthIcon');
+    const btnTestAuthText = document.getElementById('btnTestAuthText');
+    const authTestResultsContainer = document.getElementById('authTestResultsContainer');
+    const authTestUrlInput = document.getElementById('auth_test_url');
+
+    if (btnTestAuth && authTestResultsContainer) {
+        btnTestAuth.addEventListener('click', async function(e) {
+            e.preventDefault();
+
+            const baseUrlInput = document.getElementById('base_url') || document.querySelector('input[name="base_url"]') || document.querySelector('input[name="url"]');
+            const baseUrl = baseUrlInput ? baseUrlInput.value.trim() : '';
+            const testUrl = authTestUrlInput ? authTestUrlInput.value.trim() : '';
+            const authType = authTypeSelect ? authTypeSelect.value : 'none';
+            const username = document.getElementById('auth_username') ? document.getElementById('auth_username').value.trim() : '';
+            const password = document.getElementById('auth_password') ? document.getElementById('auth_password').value : '';
+            const loginUrl = document.getElementById('auth_login_url') ? document.getElementById('auth_login_url').value.trim() : '';
+            const userSelector = document.getElementById('auth_user_selector') ? document.getElementById('auth_user_selector').value.trim() : '';
+            const passSelector = document.getElementById('auth_pass_selector') ? document.getElementById('auth_pass_selector').value.trim() : '';
+            const submitSelector = document.getElementById('auth_submit_selector') ? document.getElementById('auth_submit_selector').value.trim() : '';
+            const headersInput = document.getElementById('crawler_headers') || document.querySelector('textarea[name="crawler_headers"]');
+            const headers = headersInput ? headersInput.value.trim() : '';
+
+            // Loading state
+            btnTestAuth.disabled = true;
+            if (btnTestAuthIcon) btnTestAuthIcon.className = 'spinner-border spinner-border-sm';
+            if (btnTestAuthText) btnTestAuthText.textContent = 'Testing...';
+
+            authTestResultsContainer.style.display = 'block';
+            authTestResultsContainer.innerHTML = `
+                <div class="p-3 bg-light rounded border text-center">
+                    <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                    <span class="text-muted small">Executing diagnostic authentication test with headless browser...</span>
+                </div>
+            `;
+
+            try {
+                const response = await fetch('/api/test_auth.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        auth_type: authType,
+                        base_url: baseUrl,
+                        test_url: testUrl,
+                        auth_username: username,
+                        auth_password: password,
+                        auth_login_url: loginUrl,
+                        auth_user_selector: userSelector,
+                        auth_pass_selector: passSelector,
+                        auth_submit_selector: submitSelector,
+                        crawler_headers: headers
+                    })
+                });
+
+                const data = await response.json();
+
+                let alertClass = data.success ? 'alert-success' : 'alert-danger';
+                let iconClass = data.success ? 'bi-check-circle-fill text-success' : 'bi-exclamation-triangle-fill text-danger';
+                let statusBadge = data.success 
+                    ? '<span class="badge bg-success">Success</span>' 
+                    : '<span class="badge bg-danger">Failed</span>';
+
+                let stepsHtml = '';
+                if (data.steps && data.steps.length > 0) {
+                    stepsHtml = `
+                        <div class="list-group list-group-flush border-top border-bottom my-2 small">
+                            ${data.steps.map((s, idx) => {
+                                let stepIcon = s.status === 'ok' ? '<i class="bi bi-check-circle text-success me-2"></i>'
+                                    : (s.status === 'warning' ? '<i class="bi bi-exclamation-circle text-warning me-2"></i>'
+                                    : '<i class="bi bi-x-circle text-danger me-2"></i>');
+                                let stepBg = s.status === 'error' ? 'list-group-item-danger' : (s.status === 'warning' ? 'list-group-item-warning' : '');
+                                return `
+                                    <div class="list-group-item d-flex justify-content-between align-items-start py-2 ${stepBg}">
+                                        <div>
+                                            <div class="fw-bold">${stepIcon}${idx + 1}. ${s.name}</div>
+                                            <div class="text-muted ps-4">${s.detail || ''}</div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                }
+
+                let cookiesHtml = '';
+                if (data.cookies && data.cookies.length > 0) {
+                    cookiesHtml = `
+                        <div class="mt-2 small">
+                            <span class="fw-bold text-muted">Session Cookies Acquired (${data.cookies.length}):</span>
+                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                ${data.cookies.map(c => `<span class="badge bg-secondary font-monospace">${c.name}</span>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                let screenshotHtml = '';
+                if (data.screenshot) {
+                    const scId = 'authScreenshotCollapse_' + Math.floor(Math.random() * 10000);
+                    screenshotHtml = `
+                        <div class="mt-3">
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#${scId}">
+                                <i class="bi bi-camera me-1"></i> View Browser Screenshot
+                            </button>
+                            <div class="collapse mt-2" id="${scId}">
+                                <div class="card card-body p-2 bg-dark">
+                                    <img src="${data.screenshot}" class="img-fluid rounded border" alt="Auth Test Screenshot" style="max-height: 400px; object-fit: contain;">
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                authTestResultsContainer.innerHTML = `
+                    <div class="alert ${alertClass} mb-0 p-3 shadow-sm border">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="${iconClass} fs-5"></i>
+                                <strong>${data.message || (data.success ? 'Authentication Verified' : 'Authentication Test Failed')}</strong>
+                            </div>
+                            ${statusBadge}
+                        </div>
+                        ${stepsHtml}
+                        ${cookiesHtml}
+                        ${screenshotHtml}
+                    </div>
+                `;
+
+            } catch (err) {
+                authTestResultsContainer.innerHTML = `
+                    <div class="alert alert-danger mb-0 p-3 shadow-sm">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                        <strong>Request Error:</strong> ${err.message}
+                    </div>
+                `;
+            } finally {
+                btnTestAuth.disabled = false;
+                if (btnTestAuthIcon) btnTestAuthIcon.className = 'bi bi-play-circle-fill';
+                if (btnTestAuthText) btnTestAuthText.textContent = 'Test Authentication';
+            }
+        });
+    }
+
     // Initialize UI
     renderValues();
     renderContentRules();
