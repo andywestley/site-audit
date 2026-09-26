@@ -67,7 +67,7 @@
                     if (strpos($reason, '429') !== false) {
                         $advice = 'The host is rate-limiting requests. Try increasing the <strong>Crawl Throttle</strong> delay (in the <strong>Discovery</strong> tab) or wait for the host\'s rate-limiting window to cool down before reactivating.';
                     } elseif (strpos($reason, '403') !== false) {
-                        $advice = 'The server\'s firewall is blocking the scanner. Try whitelisting the scanner server IP or check user-agent restrictions.';
+                        $advice = 'Access was forbidden (HTTP 403). This may be due to protected routes requiring elevated user permissions/roles, missing or expired authentication credentials, missing authorization headers, or server firewall/WAF restrictions. Use the <strong>Test Authentication</strong> tool in the Discovery tab to verify access.';
                     } else {
                         $advice = 'The server could not be resolved or refused the connection. Please verify the URL is correct and the site is online.';
                     }

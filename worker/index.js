@@ -588,8 +588,17 @@ async function processNextJob(includeBestPractices, scanDelay) {
                 shouldSuspend = true;
                 suspensionReason = 'Rate limited (HTTP 429)';
             } else if (errorCode === 403) {
-                shouldSuspend = true;
-                suspensionReason = 'Access Forbidden (HTTP 403)';
+                // Only suspend the entire site if the 403 occurred on the root/homepage/sitemap base URL.
+                // Isolated subpages returning 403 will be marked as errors without blocking the rest of the scan.
+                const isBaseUrl = page.site_url && (
+                    page.url === page.site_url || 
+                    page.url === page.site_url + '/' ||
+                    page.url.replace(/\/+$/, '') === page.site_url.replace(/\/+$/, '')
+                );
+                if (isBaseUrl) {
+                    shouldSuspend = true;
+                    suspensionReason = 'Access Forbidden (HTTP 403 on root URL)';
+                }
             } else if (
                 errorMsg.includes('ERR_NAME_NOT_RESOLVED') ||
                 errorMsg.includes('ERR_CONNECTION_REFUSED') ||

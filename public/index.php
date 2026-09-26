@@ -235,7 +235,7 @@ require_once __DIR__ . '/includes/header.php'; ?>
                             if (strpos($reason, '429') !== false) {
                                 $advice = 'The host is rate-limiting requests. Try increasing the <strong>Crawl Throttle</strong> delay in Discovery settings or wait for the host\'s limit to reset before reactivating.';
                             } elseif (strpos($reason, '403') !== false) {
-                                $advice = 'The host\'s firewall is blocking the scanner. Try whitelisting the scanner server IP or check user-agent restrictions.';
+                                $advice = 'Access was forbidden (HTTP 403). This may be due to protected routes requiring elevated user permissions/roles, missing or expired authentication credentials, missing authorization headers, or server firewall/WAF restrictions. Check Site Authentication settings or use the <strong>Test Authentication</strong> tool.';
                             } else {
                                 $advice = 'The host could not be resolved or refused the connection. Please verify the URL is correct and the site is online.';
                             }
