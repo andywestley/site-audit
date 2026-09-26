@@ -117,17 +117,17 @@ fi
 echo "🔄 Recycling active background worker processes..."
 
 # Gracefully terminate main scanner worker
-if pgrep -f "node worker/index.js" > /dev/null; then
+if pgrep -f "worker/index.js" > /dev/null; then
     echo "   - Terminating active scanner worker instances..."
-    pkill -f "node worker/index.js" || true
+    pkill -f "worker/index.js" || true
 else
     echo "   - No active scanner worker processes detected."
 fi
 
 # Gracefully terminate export worker
-if pgrep -f "node worker/export_worker.js" > /dev/null; then
+if pgrep -f "worker/export_worker.js" > /dev/null; then
     echo "   - Terminating active export worker instances..."
-    pkill -f "node worker/export_worker.js" || true
+    pkill -f "worker/export_worker.js" || true
 else
     echo "   - No active export worker processes detected."
 fi
