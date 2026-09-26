@@ -367,6 +367,20 @@ async function processNextJob(includeBestPractices, scanDelay) {
                 let authPassSelector = page.auth_pass_selector || null;
                 let authSubmitSelector = page.auth_submit_selector || null;
 
+                let targetUrl = page.url;
+                if (targetUrl && !/^https?:\/\//i.test(targetUrl)) {
+                    const baseUrl = page.site_url || page.url;
+                    try {
+                        targetUrl = new URL(targetUrl, baseUrl).href;
+                    } catch (e) {
+                        logger.warn(`Could not resolve relative URL: ${targetUrl} with baseUrl: ${baseUrl}`);
+                    }
+                }
+                if (targetUrl !== page.url) {
+                    await db.updatePageUrl(page.id, targetUrl);
+                    page.url = targetUrl;
+                }
+
                 let pageCookies = [];
                 if (authType === 'form' && authUsername && authPassword) {
                     if (!siteAuthCookies[page.site_id]) {
@@ -374,7 +388,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
                             const BrowserManager = require('./managers/BrowserManager');
                             const browserInstance = sharedBrowser || await BrowserManager.launch({ scanLog });
                             siteAuthCookies[page.site_id] = await BrowserManager.performFormLogin(browserInstance, {
-                                baseUrl: page.url,
+                                baseUrl: page.site_url || targetUrl,
                                 authUsername,
                                 authPassword,
                                 authLoginUrl,
@@ -438,7 +452,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
                         await db.updateSiteCookieDetection(page.site_id, platform, selector);
                     }
                 };
-                issues = await scanner.scan(page.url, scanOptions);
+                issues = await scanner.scan(targetUrl, scanOptions);
             }
 
             // Extract Interactivity Metric

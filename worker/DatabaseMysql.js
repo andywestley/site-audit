@@ -73,7 +73,7 @@ class DatabaseMysql {
             }
 
             const fetchSql = `
-                SELECT p.*, s.cookie_selector, s.extra_css, s.cookie_strategy, s.values_dictionary, s.values_thesaurus, s.engines_static, s.engines_metadata, s.engines_content, s.engines_heuristics, s.engines_lighthouse, s.engines_journey, s.engines_neurodivergence, s.values_enabled, s.content_max_nlp_issues, s.values_max_nlp_issues, s.content_rules_config, s.values_rules_config, s.crawler_headers, s.content_whitelist, s.auth_type, s.auth_username, s.auth_password, s.auth_login_url, s.auth_user_selector, s.auth_pass_selector, s.auth_submit_selector
+                SELECT p.*, s.url AS site_url, s.name AS site_name, s.cookie_selector, s.extra_css, s.cookie_strategy, s.values_dictionary, s.values_thesaurus, s.engines_static, s.engines_metadata, s.engines_content, s.engines_heuristics, s.engines_lighthouse, s.engines_journey, s.engines_neurodivergence, s.values_enabled, s.content_max_nlp_issues, s.values_max_nlp_issues, s.content_rules_config, s.values_rules_config, s.crawler_headers, s.content_whitelist, s.auth_type, s.auth_username, s.auth_password, s.auth_login_url, s.auth_user_selector, s.auth_pass_selector, s.auth_submit_selector
                 FROM pages p
                 JOIN sites s ON p.site_id = s.id
                 WHERE p.worker_id = ? AND p.status = 'processing'
@@ -89,6 +89,14 @@ class DatabaseMysql {
             return null;
         } finally {
             conn.release();
+        }
+    }
+
+    async updatePageUrl(id, url) {
+        try {
+            await this.pool.execute("UPDATE pages SET url = ? WHERE id = ?", [url, id]);
+        } catch (e) {
+            logger.warn(`Could not update page [${id}] url to ${url}: ${e.message}`);
         }
     }
 

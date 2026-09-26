@@ -123,18 +123,59 @@ class SitemapParser {
         // Check for standard sitemap
         if (isset($xml->url)) {
             foreach ($xml->url as $urlElement) {
-                $urls[] = (string)$urlElement->loc;
+                $rawLoc = trim((string)$urlElement->loc);
+                if ($rawLoc !== '') {
+                    $urls[] = self::resolveUrl($rawLoc, $url);
+                }
             }
         }
         // Check for sitemap index
         elseif (isset($xml->sitemap)) {
             foreach ($xml->sitemap as $sitemap) {
-                $subUrls = $this->parse((string)$sitemap->loc, $customHeaders, $authUsername, $authPassword);
-                $urls = array_merge($urls, $subUrls);
+                $rawLoc = trim((string)$sitemap->loc);
+                if ($rawLoc !== '') {
+                    $subSitemapUrl = self::resolveUrl($rawLoc, $url);
+                    $subUrls = $this->parse($subSitemapUrl, $customHeaders, $authUsername, $authPassword);
+                    $urls = array_merge($urls, $subUrls);
+                }
             }
         }
 
         return array_unique($urls);
+    }
+
+    /**
+     * Resolves a potentially relative URL against a base URL.
+     *
+     * @param string $loc
+     * @param string $baseUrl
+     * @return string
+     */
+    public static function resolveUrl(string $loc, string $baseUrl): string {
+        $loc = trim($loc);
+        if ($loc === '') return '';
+        if (preg_match('#^https?://#i', $loc)) {
+            return $loc;
+        }
+        if (str_starts_with($loc, '//')) {
+            $scheme = parse_url($baseUrl, PHP_URL_SCHEME) ?: 'https';
+            return $scheme . ':' . $loc;
+        }
+
+        $baseParts = parse_url($baseUrl);
+        $scheme = $baseParts['scheme'] ?? 'https';
+        $host = $baseParts['host'] ?? '';
+        $port = isset($baseParts['port']) ? ':' . $baseParts['port'] : '';
+
+        if (str_starts_with($loc, '/')) {
+            return "{$scheme}://{$host}{$port}{$loc}";
+        }
+
+        $path = $baseParts['path'] ?? '/';
+        $dir = preg_replace('#/[^/]*$#', '/', $path);
+        if (!str_ends_with($dir, '/')) $dir .= '/';
+
+        return "{$scheme}://{$host}{$port}{$dir}{$loc}";
     }
 
     private function fetchViaPuppeteer($url, $customHeaders = null, $authUsername = null, $authPassword = null) {

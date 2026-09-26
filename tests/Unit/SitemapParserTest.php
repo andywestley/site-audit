@@ -32,4 +32,25 @@ class SitemapParserTest extends TestCase {
         $this->assertTrue($parser->isExcluded('https://example.com/IMAGE.JPG'));
         $this->assertTrue($parser->isExcluded('https://example.com/archive.zip?version=1'));
     }
+
+    public function testResolveUrl() {
+        $baseUrl = 'https://auth-testbed.andrewwestley.co.uk/sitemap.xml';
+        
+        $this->assertEquals(
+            'https://auth-testbed.andrewwestley.co.uk/token-auth/embed-report.php',
+            SitemapParser::resolveUrl('/token-auth/embed-report.php', $baseUrl)
+        );
+        $this->assertEquals(
+            'https://auth-testbed.andrewwestley.co.uk/page.php',
+            SitemapParser::resolveUrl('page.php', $baseUrl)
+        );
+        $this->assertEquals(
+            'https://otherdomain.com/test.php',
+            SitemapParser::resolveUrl('https://otherdomain.com/test.php', $baseUrl)
+        );
+        $this->assertEquals(
+            'https://cdn.example.com/asset.php',
+            SitemapParser::resolveUrl('//cdn.example.com/asset.php', $baseUrl)
+        );
+    }
 }
