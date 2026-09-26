@@ -46,7 +46,14 @@ CREATE TABLE sites (
     values_rules_config TEXT DEFAULT NULL,
     rate_limited INTEGER DEFAULT 0,
     suspension_reason TEXT DEFAULT NULL,
-    crawler_headers TEXT DEFAULT NULL
+    crawler_headers TEXT DEFAULT NULL,
+    auth_type TEXT DEFAULT 'none',
+    auth_username TEXT DEFAULT NULL,
+    auth_password TEXT DEFAULT NULL,
+    auth_login_url TEXT DEFAULT NULL,
+    auth_user_selector TEXT DEFAULT NULL,
+    auth_pass_selector TEXT DEFAULT NULL,
+    auth_submit_selector TEXT DEFAULT NULL
 );
 
 CREATE TABLE site_stats_history (

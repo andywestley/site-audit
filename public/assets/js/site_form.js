@@ -780,6 +780,49 @@ const freqSelect = document.getElementById('freqSelect');
         });
     }
 
+    // --- Authentication UI Handling ---
+    const authTypeSelect = document.getElementById('auth_type');
+    const authCreds = document.getElementById('authCredentialsContainer');
+    const formAuthSettings = document.getElementById('formAuthSettingsContainer');
+    const togglePassBtn = document.getElementById('toggleAuthPasswordBtn');
+    const passInput = document.getElementById('auth_password');
+    const passIcon = document.getElementById('toggleAuthPasswordIcon');
+
+    function updateAuthUI() {
+        if (!authTypeSelect) return;
+        const val = authTypeSelect.value;
+        if (val === 'none') {
+            if (authCreds) authCreds.style.display = 'none';
+            if (formAuthSettings) formAuthSettings.style.display = 'none';
+        } else if (val === 'basic') {
+            if (authCreds) authCreds.style.display = 'block';
+            if (formAuthSettings) formAuthSettings.style.display = 'none';
+        } else if (val === 'form') {
+            if (authCreds) authCreds.style.display = 'block';
+            if (formAuthSettings) formAuthSettings.style.display = 'block';
+        }
+    }
+
+    if (authTypeSelect) {
+        authTypeSelect.addEventListener('change', updateAuthUI);
+        updateAuthUI();
+    }
+
+    if (togglePassBtn && passInput && passIcon) {
+        togglePassBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (passInput.type === 'password') {
+                passInput.type = 'text';
+                passIcon.classList.remove('bi-eye');
+                passIcon.classList.add('bi-eye-slash');
+            } else {
+                passInput.type = 'password';
+                passIcon.classList.remove('bi-eye-slash');
+                passIcon.classList.add('bi-eye');
+            }
+        });
+    }
+
     // Initialize UI
     renderValues();
     renderContentRules();

@@ -24,6 +24,7 @@ const { execSync } = require('child_process');
 let workerLimit = 5; // Reduced for more aggressive recycling
 let jobsProcessed = 0;
 let sharedBrowser = null;
+const siteAuthCookies = {};
 const MEMORY_LIMIT_MB = 800; // Worker RSS limit
 const SYSTEM_FREE_MIN_MB = 500; // Minimum free system RAM to start a job
 const IDLE_TIMEOUT_CYCLES = 60; // 5 minute idle timeout (60 cycles * 5s) for natural recycling
@@ -353,14 +354,53 @@ async function processNextJob(includeBestPractices, scanDelay) {
 
                 let contentRules = null;
                 try { if (page.content_rules_config) contentRules = JSON.parse(page.content_rules_config); } catch(e){}
-                let valuesRules = null;
-                try { if (page.values_rules_config) valuesRules = JSON.parse(page.values_rules_config); } catch(e){}
-                let headers = null;
-                try { if (page.crawler_headers) headers = JSON.parse(page.crawler_headers); } catch(e){}
+                let authType = page.auth_type || 'none';
+                let authUsername = page.auth_username || null;
+                let authPassword = page.auth_password || null;
+                let authLoginUrl = page.auth_login_url || null;
+                let authUserSelector = page.auth_user_selector || null;
+                let authPassSelector = page.auth_pass_selector || null;
+                let authSubmitSelector = page.auth_submit_selector || null;
+
+                let pageCookies = [];
+                if (authType === 'form' && authUsername && authPassword) {
+                    if (!siteAuthCookies[page.site_id]) {
+                        try {
+                            const BrowserManager = require('./managers/BrowserManager');
+                            const browserInstance = sharedBrowser || await BrowserManager.launch({ scanLog });
+                            siteAuthCookies[page.site_id] = await BrowserManager.performFormLogin(browserInstance, {
+                                baseUrl: page.url,
+                                authUsername,
+                                authPassword,
+                                authLoginUrl,
+                                authUserSelector,
+                                authPassSelector,
+                                authSubmitSelector,
+                                headers
+                            });
+                            if (!sharedBrowser) {
+                                await BrowserManager.close(browserInstance, null);
+                            }
+                        } catch (authErr) {
+                            logger.error(`Failed to perform form login for site ${page.site_id}: ${authErr.message}`);
+                        }
+                    }
+                    if (siteAuthCookies[page.site_id]) {
+                        pageCookies = siteAuthCookies[page.site_id];
+                    }
+                }
 
                 scanOptions = {
                     scanLog: scanLog,
                     headers: headers,
+                    authType: authType,
+                    authUsername: authUsername,
+                    authPassword: authPassword,
+                    authLoginUrl: authLoginUrl,
+                    authUserSelector: authUserSelector,
+                    authPassSelector: authPassSelector,
+                    authSubmitSelector: authSubmitSelector,
+                    cookies: pageCookies,
                     pageId: page.id,
                     siteId: page.site_id, // Ensure siteId is passed
                     cookieSelector: page.cookie_selector,

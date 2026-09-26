@@ -45,16 +45,40 @@ class SitemapParser {
      * Fetch and parse a sitemap URL.
      * 
      * @param string $url
+     * @param array|string|null $customHeaders
+     * @param string|null $authUsername
+     * @param string|null $authPassword
      * @return array List of discovered absolute URLs.
      * @throws Exception If fetch fails.
      */
-    public function parse($url) {
+    public function parse($url, $customHeaders = [], ?string $authUsername = null, ?string $authPassword = null) {
+        $headers = [
+            "User-Agent: Mozilla/5.0 (compatible; AccessibilityAnalyser/1.0; +https://accessibility.andrewwestley.co.uk/)",
+            "Cache-Control: no-cache, no-store, must-revalidate",
+            "Pragma: no-cache"
+        ];
+
+        if (!empty($authUsername) && !empty($authPassword)) {
+            $headers[] = "Authorization: Basic " . base64_encode("$authUsername:$authPassword");
+        }
+
+        if (is_array($customHeaders)) {
+            foreach ($customHeaders as $k => $v) {
+                $headers[] = "$k: $v";
+            }
+        } elseif (is_string($customHeaders)) {
+            $decoded = json_decode($customHeaders, true);
+            if (is_array($decoded)) {
+                foreach ($decoded as $k => $v) {
+                    $headers[] = "$k: $v";
+                }
+            }
+        }
+
         $options = [
              "http" => [
                  "method" => "GET",
-                 "header" => "User-Agent: Mozilla/5.0 (compatible; AccessibilityAnalyser/1.0; +https://accessibility.andrewwestley.co.uk/)\r\n" .
-                             "Cache-Control: no-cache, no-store, must-revalidate\r\n" .
-                             "Pragma: no-cache\r\n"
+                 "header" => implode("\r\n", $headers) . "\r\n"
              ]
         ];
         $context = stream_context_create($options);
@@ -71,7 +95,7 @@ class SitemapParser {
         }
 
         if ($useFallback) {
-            $fallbackContent = $this->fetchViaPuppeteer($url);
+            $fallbackContent = $this->fetchViaPuppeteer($url, $customHeaders, $authUsername, $authPassword);
             if ($fallbackContent !== null) {
                 $content = $fallbackContent;
             } elseif ($content === false) {
@@ -105,9 +129,7 @@ class SitemapParser {
         // Check for sitemap index
         elseif (isset($xml->sitemap)) {
             foreach ($xml->sitemap as $sitemap) {
-                // Recursively parse sub-sitemaps (basic implementation)
-                // For MVP, we might just add them or throw a note, but let's try to fetch
-                $subUrls = $this->parse((string)$sitemap->loc);
+                $subUrls = $this->parse((string)$sitemap->loc, $customHeaders, $authUsername, $authPassword);
                 $urls = array_merge($urls, $subUrls);
             }
         }
@@ -115,7 +137,7 @@ class SitemapParser {
         return array_unique($urls);
     }
 
-    private function fetchViaPuppeteer($url) {
+    private function fetchViaPuppeteer($url, $customHeaders = null, $authUsername = null, $authPassword = null) {
         $nodeScript = __DIR__ . '/../worker/fetch_sitemap.js';
         if (!file_exists($nodeScript)) {
             return null;
@@ -123,7 +145,6 @@ class SitemapParser {
 
         $nodeBin = 'node';
         if ($this->db) {
-            // Read setting from db
             try {
                 $stmt = $this->db->getPdo()->prepare("SELECT value FROM settings WHERE `key` = 'node_binary_path'");
                 $stmt->execute();
@@ -131,9 +152,7 @@ class SitemapParser {
                 if ($configNode && strlen($configNode) > 1) {
                     $isWin = (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN');
                     $isLinuxPath = str_starts_with($configNode, '/');
-                    
                     if ($isWin && $isLinuxPath) {
-                        // Local Windows dev, fallback to 'node'
                         $nodeBin = 'node';
                     } else {
                         $nodeBin = $configNode;
@@ -144,18 +163,25 @@ class SitemapParser {
             }
         }
 
-        // Normalize path separators to avoid issues on Windows
-        $nodeScript = str_replace('\\', '/', realpath($nodeScript));
+        $opts = [];
+        if (!empty($authUsername) && !empty($authPassword)) {
+            $opts['username'] = $authUsername;
+            $opts['password'] = $authPassword;
+        }
+        if (!empty($customHeaders)) {
+            $opts['headers'] = is_string($customHeaders) ? json_decode($customHeaders, true) : $customHeaders;
+        }
 
+        $optsJson = escapeshellarg(json_encode($opts));
+        $nodeScript = str_replace('\\', '/', realpath($nodeScript));
         $escapedUrl = escapeshellarg($url);
-        $cmd = "\"$nodeBin\" \"$nodeScript\" $escapedUrl";
+        $cmd = "\"$nodeBin\" \"$nodeScript\" $escapedUrl $optsJson";
         
         $output = @shell_exec($cmd);
-        if ($output === null || $output === false || strlen(trim($output)) === 0) {
-            return null;
+        if ($output && (str_starts_with(ltrim($output), '<?xml') || str_starts_with(ltrim($output), '<urlset') || str_starts_with(ltrim($output), '<sitemapindex'))) {
+            return $output;
         }
-        
-        return $output;
+        return null;
     }
 
     public function isExcluded($url) {

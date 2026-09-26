@@ -62,7 +62,7 @@ class BrowserManager {
     }
 
     /**
-     * Creates and configures a new page (Device scaling, Emulation, Headers, Cookies).
+     * Creates and configures a new page (Device scaling, Emulation, Headers, Cookies, Authentication).
      */
     static async createPage(browser, options = {}) {
         const page = await browser.newPage();
@@ -76,22 +76,144 @@ class BrowserManager {
             await page.setUserAgent('AccessibilityAnalyser/3.0 (Puppeteer)');
         }
 
-        // Auth Headers
-        if (options.headers) {
-            await page.setExtraHTTPHeaders(options.headers);
+        // Auth credentials resolution
+        const username = options.authUsername || options.username;
+        const password = options.authPassword || options.password;
+        const authType = options.authType || (username && password ? 'basic' : 'none');
+
+        let headers = options.headers ? { ...options.headers } : {};
+
+        // HTTP Authentication (Basic / Digest)
+        if (username && password) {
+            try {
+                await page.authenticate({ username, password });
+            } catch (e) {
+                logger.warn(`Failed to set page.authenticate: ${e.message}`);
+            }
+
+            if (authType === 'basic' && !headers['Authorization']) {
+                headers['Authorization'] = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
+            }
         }
 
-        // HTTP Authentication
-        if (options.username && options.password) {
-            await page.authenticate({ username: options.username, password: options.password });
+        // Auth & Custom Headers
+        if (Object.keys(headers).length > 0) {
+            try {
+                await page.setExtraHTTPHeaders(headers);
+            } catch (e) {
+                logger.warn(`Failed to set headers: ${e.message}`);
+            }
         }
 
         // Cookie Injection
-        if (options.cookies && Array.isArray(options.cookies)) {
-            await page.setCookie(...options.cookies);
+        if (options.cookies && Array.isArray(options.cookies) && options.cookies.length > 0) {
+            try {
+                await page.setCookie(...options.cookies);
+            } catch (e) {
+                logger.warn(`Failed to inject cookies: ${e.message}`);
+            }
         }
 
         return page;
+    }
+
+    /**
+     * Performs form-based authentication on the target site and returns extracted session cookies.
+     */
+    static async performFormLogin(browser, options = {}) {
+        const username = options.authUsername || options.username;
+        const password = options.authPassword || options.password;
+        if (!username || !password) return [];
+
+        let loginUrl = options.authLoginUrl;
+        if (!loginUrl && options.baseUrl) {
+            loginUrl = options.baseUrl.replace(/\/+$/, '') + '/login';
+        }
+        if (!loginUrl && options.url) {
+            try {
+                const u = new URL(options.url);
+                loginUrl = `${u.origin}/login`;
+            } catch (e) {}
+        }
+        if (!loginUrl) return [];
+
+        logger.info(`[BrowserManager] Attempting form login at: ${loginUrl}`);
+        let page = null;
+        try {
+            page = await browser.newPage();
+            await page.setUserAgent('AccessibilityAnalyser/3.0 (AuthWorker)');
+            if (options.headers) {
+                try { await page.setExtraHTTPHeaders(options.headers); } catch(e){}
+            }
+
+            await page.goto(loginUrl, { waitUntil: 'networkidle2', timeout: 30000 });
+
+            // 1. Locate username / email field
+            const userSelectors = options.authUserSelector 
+                ? [options.authUserSelector]
+                : ['input[type="email"]', 'input[name="username"]', 'input[name="email"]', 'input[name="user"]', 'input[name="login"]', '#username', '#email', 'input[type="text"]'];
+            
+            let userEl = null;
+            for (const sel of userSelectors) {
+                userEl = await page.$(sel);
+                if (userEl) break;
+            }
+
+            // 2. Locate password field
+            const passSelectors = options.authPassSelector
+                ? [options.authPassSelector]
+                : ['input[type="password"]', 'input[name="password"]', 'input[name="pass"]', '#password'];
+            
+            let passEl = null;
+            for (const sel of passSelectors) {
+                passEl = await page.$(sel);
+                if (passEl) break;
+            }
+
+            if (!userEl || !passEl) {
+                logger.warn(`[BrowserManager] Form login fields not found on ${loginUrl}`);
+                return [];
+            }
+
+            await userEl.click({ clickCount: 3 });
+            await userEl.type(username);
+            await passEl.click({ clickCount: 3 });
+            await passEl.type(password);
+
+            // 3. Submit
+            const submitSelectors = options.authSubmitSelector
+                ? [options.authSubmitSelector]
+                : ['button[type="submit"]', 'input[type="submit"]', 'form button', 'button.btn-primary', 'button.login-btn'];
+
+            let submitEl = null;
+            for (const sel of submitSelectors) {
+                submitEl = await page.$(sel);
+                if (submitEl) break;
+            }
+
+            if (submitEl) {
+                await Promise.all([
+                    page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 20000 }).catch(() => {}),
+                    submitEl.click()
+                ]);
+            } else {
+                await Promise.all([
+                    page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 20000 }).catch(() => {}),
+                    passEl.press('Enter')
+                ]);
+            }
+
+            const cookies = await page.cookies();
+            logger.info(`[BrowserManager] Form login completed. Retrieved ${cookies.length} session cookies.`);
+            return cookies;
+        } catch (err) {
+            logger.error(`[BrowserManager] Form login failed on ${loginUrl}: ${err.message}`);
+            return [];
+        } finally {
+            if (page) {
+                try { await page.close(); } catch(e){}
+            }
+        }
     }
 
     /**

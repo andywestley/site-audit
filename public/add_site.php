@@ -76,6 +76,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         }
     }
 
+    $auth_type = $_POST['auth_type'] ?? 'none';
+    $auth_username = !empty($_POST['auth_username']) ? trim($_POST['auth_username']) : null;
+    $auth_password = !empty($_POST['auth_password']) ? $_POST['auth_password'] : null;
+    $auth_login_url = !empty($_POST['auth_login_url']) ? trim($_POST['auth_login_url']) : null;
+    $auth_user_selector = !empty($_POST['auth_user_selector']) ? trim($_POST['auth_user_selector']) : null;
+    $auth_pass_selector = !empty($_POST['auth_pass_selector']) ? trim($_POST['auth_pass_selector']) : null;
+    $auth_submit_selector = !empty($_POST['auth_submit_selector']) ? trim($_POST['auth_submit_selector']) : null;
+
     $sql = "INSERT INTO sites (
                 name, base_url, enabled, frequency, scan_time, scan_day,
                 org_name, statement_contact_email, statement_contact_phone,
@@ -84,8 +92,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 discovery_mode, max_pages, crawl_throttle, run_crawl_on_import,
                 target_version, target_level, 
                 engines_static, engines_metadata, engines_content, engines_heuristics, engines_lighthouse, engines_journey, engines_neurodivergence,
-                values_enabled, values_dictionary, values_thesaurus
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                values_enabled, values_dictionary, values_thesaurus,
+                auth_type, auth_username, auth_password, auth_login_url, auth_user_selector, auth_pass_selector, auth_submit_selector
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             
     $stmt = $pdo->prepare($sql);
     $stmt->execute([
@@ -96,7 +105,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $discovery_mode, $max_pages, $crawl_throttle, $run_crawl_on_import,
         $target_version, $target_level, 
         $engines_static, $engines_metadata, $engines_content, $engines_heuristics, $engines_lighthouse, $engines_journey, $engines_neurodivergence,
-        $values_enabled, $values_dictionary, $values_thesaurus
+        $values_enabled, $values_dictionary, $values_thesaurus,
+        $auth_type, $auth_username, $auth_password, $auth_login_url, $auth_user_selector, $auth_pass_selector, $auth_submit_selector
     ]);
     
     $newId = $pdo->lastInsertId();
@@ -125,7 +135,9 @@ $site = [
     'statement_contact_email' => '', 'statement_contact_phone' => '', 'statement_response_days' => '',
     'statement_feedback_contact' => '', 'statement_fix_date' => '', 'cookie_selector' => '', 'extra_css' => '',
     'engines_static' => 1, 'engines_metadata' => 1, 'engines_content' => 1, 'engines_heuristics' => 1, 'engines_lighthouse' => 1, 'engines_journey' => 1, 'engines_neurodivergence' => 1,
-    'values_enabled' => 1, 'values_dictionary' => '', 'values_thesaurus' => 0
+    'values_enabled' => 1, 'values_dictionary' => '', 'values_thesaurus' => 0,
+    'auth_type' => 'none', 'auth_username' => '', 'auth_password' => '', 'auth_login_url' => '',
+    'auth_user_selector' => '', 'auth_pass_selector' => '', 'auth_submit_selector' => ''
 ];
 
 $breadcrumbs = [

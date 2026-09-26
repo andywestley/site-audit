@@ -57,7 +57,14 @@ if (!siteId) {
             maxPages: maxPages,
             throttle: throttle,
             siteId: site.id,
-            headers: headers
+            headers: headers,
+            authType: site.auth_type,
+            authUsername: site.auth_username,
+            authPassword: site.auth_password,
+            authLoginUrl: site.auth_login_url,
+            authUserSelector: site.auth_user_selector,
+            authPassSelector: site.auth_pass_selector,
+            authSubmitSelector: site.auth_submit_selector
         });
 
         if (discoveredUrls.length > 0) {

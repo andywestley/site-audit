@@ -54,6 +54,7 @@ class Crawler {
         let browser = null;
         let isSharedBrowser = false;
         let page = null;
+        const BrowserManager = require('../managers/BrowserManager');
 
         try {
             if (options.browser) {
@@ -62,32 +63,21 @@ class Crawler {
                 logger.info("Crawler: Reusing shared browser instance.");
             } else {
                 logger.info("Crawler: Launching dedicated browser instance...");
-                browser = await puppeteer.launch({
-                    headless: true,
-                    args: [
-                        '--no-sandbox',
-                        '--disable-setuid-sandbox',
-                        '--disable-dev-shm-usage',
-                        '--disable-gpu',
-                        '--disable-software-rasterizer',
-                        '--disable-extensions'
-                    ]
-                });
-                try {
-                    const pid = browser.process() ? browser.process().pid : 'Unknown';
-                    logger.info(`Crawler Launched Dedicated Browser (PID: ${pid})`);
-                } catch (pErr) { }
+                browser = await BrowserManager.launch();
             }
 
-            page = await browser.newPage();
-            await page.setUserAgent('AccessibilityAnalyser/3.0 (Crawler)');
-            if (options.headers) {
-                try {
-                    await page.setExtraHTTPHeaders(options.headers);
-                } catch (hErr) {
-                    logger.warn(`Failed to set crawler headers: ${hErr.message}`);
+            // Perform form login if configured
+            if (options.authType === 'form' && options.authUsername && options.authPassword) {
+                const authCookies = await BrowserManager.performFormLogin(browser, {
+                    baseUrl: startUrl,
+                    ...options
+                });
+                if (authCookies && authCookies.length > 0) {
+                    options.cookies = authCookies;
                 }
             }
+
+            page = await BrowserManager.createPage(browser, options);
 
             let pagesCrawled = 0;
             while (queue.length > 0 && discoveredUrls.size < maxPages) {
@@ -106,15 +96,7 @@ class Crawler {
                     logger.info(`Crawler: Recycling page after ${pagesCrawled} URLs to maintain memory efficiency...`);
                     try {
                         await page.close();
-                        page = await browser.newPage();
-                        await page.setUserAgent('AccessibilityAnalyser/3.0 (Crawler)');
-                        if (options.headers) {
-                            try {
-                                await page.setExtraHTTPHeaders(options.headers);
-                            } catch (hErr) {
-                                logger.warn(`Failed to set crawler headers: ${hErr.message}`);
-                            }
-                        }
+                        page = await BrowserManager.createPage(browser, options);
                     } catch (pErr) {
                         logger.warn(`Failed to recycle page: ${pErr.message}. Attempting to continue with existing state.`);
                     }

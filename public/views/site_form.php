@@ -34,6 +34,9 @@
                         <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#discovery" type="button">Discovery</button>
                     </li>
                     <li class="nav-item">
+                        <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#authentication" type="button"><i class="bi bi-shield-lock me-1"></i> Authentication</button>
+                    </li>
+                    <li class="nav-item">
                         <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#scanner" type="button">Scanning engine configuration</button>
                     </li>
                     <li class="nav-item">
@@ -269,6 +272,91 @@
                                     </div>
                                 </div>
                                 <?php endif; ?>
+                            </fieldset>
+                        </div>
+
+                        <!-- TAB: AUTHENTICATION -->
+                        <div class="tab-pane fade" id="authentication">
+                            <fieldset class="border-0 p-0 m-0">
+                                <legend class="visually-hidden">Site Authentication Configuration</legend>
+                                <h2 class="mb-3 h5 text-secondary"><i class="bi bi-shield-lock text-primary me-2"></i>Site Authentication</h2>
+                                <p class="text-muted small mb-4">Configure authentication credentials if the target site is protected by password prompts (.htaccess HTTP Basic Auth) or requires logging in through a web form.</p>
+                                
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label for="auth_type" class="form-label fw-bold">Authentication Mechanism</label>
+                                        <select name="auth_type" id="auth_type" class="form-select">
+                                            <option value="none" <?= ($site['auth_type'] ?? 'none') === 'none' ? 'selected' : '' ?>>None (Public Site)</option>
+                                            <option value="basic" <?= ($site['auth_type'] ?? 'none') === 'basic' ? 'selected' : '' ?>>HTTP Basic Auth (.htaccess / Server Prompt)</option>
+                                            <option value="form" <?= ($site['auth_type'] ?? 'none') === 'form' ? 'selected' : '' ?>>Form-Based Web Login (Cookies / Session)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div id="authCredentialsContainer" style="<?= ($site['auth_type'] ?? 'none') === 'none' ? 'display:none;' : '' ?>">
+                                    <div class="card bg-light border-0 mb-4">
+                                        <div class="card-body">
+                                            <h3 class="h6 fw-bold mb-3"><i class="bi bi-key-fill text-primary me-2"></i>Credentials</h3>
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <label for="auth_username" class="form-label">Username / Email</label>
+                                                    <input type="text" class="form-control" id="auth_username" name="auth_username" value="<?= htmlspecialchars($site['auth_username'] ?? '') ?>" placeholder="e.g. admin or test@example.com" autocomplete="off">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label for="auth_password" class="form-label">Password</label>
+                                                    <div class="input-group">
+                                                        <input type="password" class="form-control" id="auth_password" name="auth_password" value="<?= htmlspecialchars($site['auth_password'] ?? '') ?>" placeholder="Enter password" autocomplete="new-password">
+                                                        <button class="btn btn-outline-secondary" type="button" id="toggleAuthPasswordBtn" title="Toggle password visibility">
+                                                            <i class="bi bi-eye" id="toggleAuthPasswordIcon"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Form-Specific Settings -->
+                                    <div id="formAuthSettingsContainer" style="<?= ($site['auth_type'] ?? 'none') !== 'form' ? 'display:none;' : '' ?>">
+                                        <div class="card bg-light border-0 mb-4">
+                                            <div class="card-body">
+                                                <h3 class="h6 fw-bold mb-2"><i class="bi bi-box-arrow-in-right text-primary me-2"></i>Form Login Configuration</h3>
+                                                <p class="text-muted small mb-3">The scanner will navigate to the login URL, submit these credentials, and preserve authenticated session cookies across all scanned pages.</p>
+                                                <div class="row g-3">
+                                                    <div class="col-12">
+                                                        <label for="auth_login_url" class="form-label">Login Page URL</label>
+                                                        <input type="text" class="form-control" id="auth_login_url" name="auth_login_url" value="<?= htmlspecialchars($site['auth_login_url'] ?? '') ?>" placeholder="e.g. https://match-stats.andrewwestley.co.uk/login.php or /login">
+                                                        <div class="form-text">If left blank or relative, the base site URL will be used.</div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="mt-3">
+                                                    <a class="text-decoration-none small fw-semibold" data-bs-toggle="collapse" href="#advancedSelectorsCollapse" role="button" aria-expanded="false" aria-controls="advancedSelectorsCollapse">
+                                                        <i class="bi bi-gear me-1"></i> Advanced Form Selectors (Optional Overrides)
+                                                    </a>
+                                                    <div class="collapse mt-2" id="advancedSelectorsCollapse">
+                                                        <div class="p-3 bg-white rounded border">
+                                                            <p class="small text-muted mb-3">By default, standard input names (<code>username</code>, <code>email</code>, <code>password</code>) and submit buttons are automatically detected.</p>
+                                                            <div class="row g-3">
+                                                                <div class="col-md-4">
+                                                                    <label for="auth_user_selector" class="form-label small">Username Input Selector</label>
+                                                                    <input type="text" class="form-control form-control-sm font-monospace" id="auth_user_selector" name="auth_user_selector" value="<?= htmlspecialchars($site['auth_user_selector'] ?? '') ?>" placeholder="input[name='user']">
+                                                                </div>
+                                                                <div class="col-md-4">
+                                                                    <label for="auth_pass_selector" class="form-label small">Password Input Selector</label>
+                                                                    <input type="text" class="form-control form-control-sm font-monospace" id="auth_pass_selector" name="auth_pass_selector" value="<?= htmlspecialchars($site['auth_pass_selector'] ?? '') ?>" placeholder="input[type='password']">
+                                                                </div>
+                                                                <div class="col-md-4">
+                                                                    <label for="auth_submit_selector" class="form-label small">Submit Button Selector</label>
+                                                                    <input type="text" class="form-control form-control-sm font-monospace" id="auth_submit_selector" name="auth_submit_selector" value="<?= htmlspecialchars($site['auth_submit_selector'] ?? '') ?>" placeholder="button[type='submit']">
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </fieldset>
                         </div>
 

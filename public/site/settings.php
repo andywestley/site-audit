@@ -100,6 +100,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         
+        $auth_type = $_POST['auth_type'] ?? 'none';
+        $auth_username = !empty($_POST['auth_username']) ? trim($_POST['auth_username']) : null;
+        $auth_password = !empty($_POST['auth_password']) ? $_POST['auth_password'] : null;
+        $auth_login_url = !empty($_POST['auth_login_url']) ? trim($_POST['auth_login_url']) : null;
+        $auth_user_selector = !empty($_POST['auth_user_selector']) ? trim($_POST['auth_user_selector']) : null;
+        $auth_pass_selector = !empty($_POST['auth_pass_selector']) ? trim($_POST['auth_pass_selector']) : null;
+        $auth_submit_selector = !empty($_POST['auth_submit_selector']) ? trim($_POST['auth_submit_selector']) : null;
+        
         $data = [
             'name' => $name, 'enabled' => $enabled, 'frequency' => $frequency, 'scan_time' => $scan_time, 'scan_day' => $scan_day,
             'org_name' => $org_name, 'statement_contact_email' => $statement_contact_email, 'statement_contact_phone' => $statement_contact_phone,
@@ -111,7 +119,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'values_enabled' => $values_enabled, 'values_dictionary' => $values_dictionary, 'values_thesaurus' => $values_thesaurus,
             'content_max_nlp_issues' => $content_max_nlp_issues, 'values_max_nlp_issues' => $values_max_nlp_issues,
             'content_rules_config' => $content_rules_config, 'values_rules_config' => $values_rules_config,
-            'content_whitelist' => $content_whitelist
+            'content_whitelist' => $content_whitelist,
+            'auth_type' => $auth_type,
+            'auth_username' => $auth_username,
+            'auth_password' => $auth_password,
+            'auth_login_url' => $auth_login_url,
+            'auth_user_selector' => $auth_user_selector,
+            'auth_pass_selector' => $auth_pass_selector,
+            'auth_submit_selector' => $auth_submit_selector
         ];
         
         $repo->updateSite($id, $data);

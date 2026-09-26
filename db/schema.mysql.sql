@@ -63,7 +63,14 @@ CREATE TABLE sites (
     values_rules_config TEXT DEFAULT NULL,
     rate_limited INT DEFAULT 0,
     suspension_reason VARCHAR(255) DEFAULT NULL,
-    crawler_headers TEXT DEFAULT NULL
+    crawler_headers TEXT DEFAULT NULL,
+    auth_type VARCHAR(50) DEFAULT 'none',
+    auth_username VARCHAR(255) DEFAULT NULL,
+    auth_password VARCHAR(255) DEFAULT NULL,
+    auth_login_url VARCHAR(768) DEFAULT NULL,
+    auth_user_selector VARCHAR(255) DEFAULT NULL,
+    auth_pass_selector VARCHAR(255) DEFAULT NULL,
+    auth_submit_selector VARCHAR(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE site_stats_history (

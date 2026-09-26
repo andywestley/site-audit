@@ -129,7 +129,7 @@ if (($site['discovery_mode'] ?? 'sitemap') === 'crawl') {
     // Parse
     $parser = new SitemapParser($db);
     try {
-        $urls = $parser->parse($site['base_url']);
+        $urls = $parser->parse($site['base_url'], $site['crawler_headers'] ?? null, $site['auth_username'] ?? null, $site['auth_password'] ?? null);
         
         // Find existing URLs to remove stale ones
         $existing = $pageRepo->getExistingNonJourneyUrls((int)$site_id);

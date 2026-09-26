@@ -10,6 +10,13 @@ if (!url) {
     process.exit(1);
 }
 
+let options = {};
+if (process.argv[3]) {
+    try {
+        options = JSON.parse(process.argv[3]);
+    } catch (e) {}
+}
+
 (async () => {
     let browser;
     try {
@@ -27,6 +34,14 @@ if (!url) {
 
         const page = await browser.newPage();
         await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
+
+        if (options.headers && typeof options.headers === 'object') {
+            await page.setExtraHTTPHeaders(options.headers);
+        }
+
+        if (options.username && options.password) {
+            await page.authenticate({ username: options.username, password: options.password });
+        }
 
         const response = await page.goto(url, {
             waitUntil: 'networkidle2',
