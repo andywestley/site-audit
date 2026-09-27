@@ -25,8 +25,14 @@ $filters = [];
 if (isset($_GET['success']) && $_GET['success'] !== '') {
     $filters['success'] = $_GET['success'];
 }
-if (isset($_GET['site_id']) && $_GET['site_id'] !== '') {
-    $filters['site_id'] = $_GET['site_id'];
+if (!empty($_GET['site_ids'])) {
+    $filters['site_ids'] = is_array($_GET['site_ids']) ? $_GET['site_ids'] : explode(',', $_GET['site_ids']);
+} elseif (isset($_GET['site_id']) && $_GET['site_id'] !== '') {
+    if (strpos((string)$_GET['site_id'], ',') !== false) {
+        $filters['site_ids'] = explode(',', $_GET['site_id']);
+    } else {
+        $filters['site_id'] = $_GET['site_id'];
+    }
 }
 
 $offset = ($page - 1) * $limit;

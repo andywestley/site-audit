@@ -21,7 +21,11 @@ $breadcrumbs = [
     ['label' => 'Completed Jobs']
 ];
 
-require_once __DIR__ . '/../includes/header.php'; ?>
+require_once __DIR__ . '/../includes/header.php'; 
+
+$stmtSites = $db->getPdo()->query("SELECT id, name FROM sites ORDER BY name ASC");
+$allSites = $stmtSites ? $stmtSites->fetchAll(PDO::FETCH_ASSOC) : [];
+?>
 <script src="/js/monitor_shared.js"></script>
 
     <div class="row mb-4">
@@ -62,12 +66,51 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                     <div class="d-flex align-items-center gap-3 flex-wrap">
                         
                         <!-- Filters -->
-                        <div class="d-flex align-items-center gap-2">
-                            <select id="filterSuccess" class="form-select form-select-sm w-auto" onchange="applyFilters()">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <select id="filterSuccess" class="form-select form-select-sm w-auto" onchange="applyFilters()" aria-label="Filter by result">
                                 <option value="">All Results</option>
                                 <option value="1">Success</option>
                                 <option value="0">Failed</option>
                             </select>
+
+                            <!-- Site Filter Dropdown with Custom Multi-Site Selection -->
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary btn-sm dropdown-toggle d-flex align-items-center gap-1" type="button" id="siteFilterBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                    <i class="bi bi-globe2"></i>
+                                    <span id="siteFilterBtnLabel">All Sites</span>
+                                    <span class="badge bg-primary rounded-pill ms-1 d-none" id="siteFilterCountBadge">0</span>
+                                </button>
+                                <div class="dropdown-menu dropdown-menu-start p-3 shadow" style="min-width: 280px; max-width: 360px;" aria-labelledby="siteFilterBtn">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <h6 class="dropdown-header p-0 mb-0 text-dark fw-bold">Filter by Site</h6>
+                                        <div class="btn-group btn-group-sm">
+                                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none me-2" onclick="selectAllSites(true)">Select All</button>
+                                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-muted" onclick="selectAllSites(false)">Clear</button>
+                                        </div>
+                                    </div>
+                                    <div class="mb-2">
+                                        <input type="text" class="form-control form-control-sm" id="siteSearchInput" placeholder="Search sites..." onkeyup="filterSiteCheckboxes(this.value)">
+                                    </div>
+                                    <div class="overflow-auto border rounded p-2 bg-light mb-2" style="max-height: 220px;" id="siteCheckboxesContainer">
+                                        <?php if (empty($allSites)): ?>
+                                            <div class="text-muted small p-1">No sites configured</div>
+                                        <?php else: ?>
+                                            <?php foreach ($allSites as $s): ?>
+                                                <div class="form-check site-check-item">
+                                                    <input class="form-check-input site-filter-check" type="checkbox" value="<?= $s['id'] ?>" id="site_check_<?= $s['id'] ?>" data-name="<?= htmlspecialchars(strtolower($s['name'])) ?>" onchange="onSiteSelectionChanged()">
+                                                    <label class="form-check-label text-break small user-select-none" for="site_check_<?= $s['id'] ?>">
+                                                        <?= htmlspecialchars($s['name']) ?>
+                                                    </label>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetSiteFilter()">Reset (All)</button>
+                                        <button type="button" class="btn btn-primary btn-sm" onclick="applySiteFilterAndClose()">Apply Filter</button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Management Actions -->
@@ -168,7 +211,73 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         let sortDir = 'DESC';
         let totalPages = 1;
         let selectedIds = new Set();
+        let selectedSiteIds = new Set();
         let isSelectionActive = false;
+
+        // Site Filter UI Handlers
+        function onSiteSelectionChanged() {
+            updateSiteFilterLabel();
+        }
+
+        function updateSiteFilterLabel() {
+            const checked = document.querySelectorAll('.site-filter-check:checked');
+            const label = document.getElementById('siteFilterBtnLabel');
+            const badge = document.getElementById('siteFilterCountBadge');
+            
+            if (checked.length === 0) {
+                label.innerText = 'All Sites';
+                badge.classList.add('d-none');
+            } else if (checked.length === 1) {
+                const labelText = checked[0].closest('.site-check-item').querySelector('label').innerText.trim();
+                label.innerText = labelText.length > 18 ? labelText.substring(0, 16) + '...' : labelText;
+                badge.innerText = '1';
+                badge.classList.remove('d-none');
+            } else {
+                label.innerText = `${checked.length} Sites`;
+                badge.innerText = checked.length;
+                badge.classList.remove('d-none');
+            }
+        }
+
+        function filterSiteCheckboxes(query) {
+            const q = (query || '').toLowerCase().trim();
+            document.querySelectorAll('.site-check-item').forEach(item => {
+                const name = item.querySelector('.site-filter-check').getAttribute('data-name') || '';
+                item.style.display = name.includes(q) ? '' : 'none';
+            });
+        }
+
+        function selectAllSites(selectAll) {
+            document.querySelectorAll('.site-filter-check').forEach(cb => {
+                if (cb.closest('.site-check-item').style.display !== 'none') {
+                    cb.checked = selectAll;
+                }
+            });
+            updateSiteFilterLabel();
+        }
+
+        function resetSiteFilter() {
+            document.querySelectorAll('.site-filter-check').forEach(cb => cb.checked = false);
+            const searchInput = document.getElementById('siteSearchInput');
+            if (searchInput) searchInput.value = '';
+            filterSiteCheckboxes('');
+            updateSiteFilterLabel();
+            applySiteFilterAndClose();
+        }
+
+        function applySiteFilterAndClose() {
+            const checked = document.querySelectorAll('.site-filter-check:checked');
+            selectedSiteIds.clear();
+            checked.forEach(cb => selectedSiteIds.add(cb.value));
+            
+            const dropdownEl = document.getElementById('siteFilterBtn');
+            if (dropdownEl && typeof bootstrap !== 'undefined' && bootstrap.Dropdown) {
+                const bsDropdown = bootstrap.Dropdown.getInstance(dropdownEl);
+                if (bsDropdown) bsDropdown.hide();
+            }
+            
+            applyFilters();
+        }
 
         // Fetch Data
         function loadTableData() {
@@ -182,6 +291,10 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                 dir: sortDir,
                 success: successFilter
             });
+
+            if (selectedSiteIds.size > 0) {
+                params.append('site_ids', Array.from(selectedSiteIds).join(','));
+            }
 
             fetch('/api/jobs_list.php?' + params.toString())
                 .then(res => res.json())
@@ -408,6 +521,23 @@ require_once __DIR__ . '/../includes/header.php'; ?>
 
         // Initialize table
         document.addEventListener('DOMContentLoaded', () => {
+            // Check URL parameters for site_id or site_ids on page load
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('site_ids') || urlParams.has('site_id')) {
+                const rawIds = (urlParams.get('site_ids') || urlParams.get('site_id') || '').split(',');
+                rawIds.forEach(id => {
+                    id = id.trim();
+                    if (id) {
+                        const cb = document.getElementById('site_check_' + id);
+                        if (cb) {
+                            cb.checked = true;
+                            selectedSiteIds.add(id);
+                        }
+                    }
+                });
+                updateSiteFilterLabel();
+            }
+
             loadTableData();
             // Start silent polling for table updates if not selecting
             setInterval(() => {

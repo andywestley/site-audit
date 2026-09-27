@@ -239,7 +239,19 @@ class WorkerRepository {
             $whereClauses[] = "sh.success = :success";
             $params[':success'] = (int)$filters['success'];
         }
-        if (isset($filters['site_id']) && $filters['site_id'] !== '') {
+        if (!empty($filters['site_ids'])) {
+            $siteIds = is_array($filters['site_ids']) ? $filters['site_ids'] : explode(',', (string)$filters['site_ids']);
+            $siteIds = array_values(array_filter(array_map('intval', $siteIds), fn($id) => $id > 0));
+            if (!empty($siteIds)) {
+                $placeholders = [];
+                foreach ($siteIds as $idx => $sId) {
+                    $ph = ":site_id_" . $idx;
+                    $placeholders[] = $ph;
+                    $params[$ph] = $sId;
+                }
+                $whereClauses[] = "s.id IN (" . implode(',', $placeholders) . ")";
+            }
+        } elseif (isset($filters['site_id']) && $filters['site_id'] !== '') {
             $whereClauses[] = "s.id = :site_id";
             $params[':site_id'] = (int)$filters['site_id'];
         }
