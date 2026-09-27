@@ -168,7 +168,7 @@ $pageTitle = "Journey Report: " . htmlspecialchars($journey['name']);
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => 'Site', 'url' => "/site/$site_id/"], 
+    ['label' => $site['name'] ?? 'Site', 'url' => "/site/$site_id/"], 
     ['label' => 'Journeys', 'url' => "/site/$site_id/journeys/"],
     ['label' => $journey['name']]
 ];

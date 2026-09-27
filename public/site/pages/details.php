@@ -313,6 +313,7 @@ if (($site['engines_coga'] ?? 1) == 1) {
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
+    ['label' => $site['name'] ?? $page['site_name'] ?? 'Site', 'url' => "/site/$site_id/"],
     ['label' => 'Pages', 'url' => "/site/$site_id/pages/"],
     ['label' => 'Page Report']
 ];

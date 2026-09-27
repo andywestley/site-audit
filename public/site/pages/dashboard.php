@@ -26,7 +26,8 @@ $pageData = $pages[0] ?? $page; // Use enriched data if found
 
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
-    ['label' => 'Site Catalog', 'url' => "/site/$site_id/pages/index.php"],
+    ['label' => $site['name'] ?? 'Site', 'url' => "/site/$site_id/"],
+    ['label' => 'Pages', 'url' => "/site/$site_id/pages/"],
     ['label' => 'Page Dashboard']
 ];
 
