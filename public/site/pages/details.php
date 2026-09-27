@@ -1457,64 +1457,65 @@ require __DIR__ . '/../../views/section_header.php';
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
     document.addEventListener('DOMContentLoaded', function() {
-        const queueBtn = document.querySelector('.queue-high-priority');
-        if (queueBtn) {
-            queueBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                const id = this.getAttribute('data-id');
-                if (!id) return;
-                
-                const originalHtml = this.innerHTML;
-                this.classList.add('disabled');
-                this.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Queuing...';
+        document.addEventListener('click', function(e) {
+            const queueBtn = e.target.closest('.queue-high-priority');
+            if (!queueBtn) return;
+            e.preventDefault();
+            
+            const id = queueBtn.getAttribute('data-id');
+            if (!id) return;
+            
+            const originalHtml = queueBtn.innerHTML;
+            queueBtn.classList.add('disabled');
+            queueBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Queuing...';
 
-                fetch('/api/queue_scan.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        page_id: parseInt(id),
-                        priority: 'high'
-                    })
+            fetch('/api/queue_scan.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    page_id: parseInt(id),
+                    priority: 'high'
                 })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.success) {
-                        if (typeof window.showToast !== 'undefined') {
-                            window.showToast('Page queued for re-scan (HIGH PRIORITY).', 'success');
-                        }
-                        
-                        // Update header badge
-                        const badgeContainer = document.getElementById('page-scan-badge-container');
-                        if (badgeContainer) {
-                            let queueBadge = document.getElementById('page-queue-badge');
-                            if (!queueBadge) {
-                                queueBadge = document.createElement('span');
-                                queueBadge.id = 'page-queue-badge';
-                                queueBadge.className = 'badge bg-warning text-dark fw-bold';
-                                queueBadge.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" style="width: 0.7rem; height: 0.7rem;"></span>Queued (High Priority)';
-                                badgeContainer.appendChild(queueBadge);
-                            }
-                        }
-
-                        setTimeout(() => {
-                            window.location.reload();
-                        }, 1200);
-                    } else {
-                        if (typeof window.showToast !== 'undefined') {
-                            window.showToast('Error: ' + (data.error || 'Unknown error'), 'danger');
-                        }
-                        this.classList.remove('disabled');
-                        this.innerHTML = originalHtml;
-                    }
-                })
-                .catch(err => {
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
                     if (typeof window.showToast !== 'undefined') {
-                        window.showToast('Network error while queuing page.', 'danger');
+                        window.showToast('Page queued for re-scan (HIGH PRIORITY).', 'success');
                     }
-                    this.classList.remove('disabled');
-                    this.innerHTML = originalHtml;
+                    
+                    // Update header badge
+                    const badgeContainer = document.getElementById('page-scan-badge-container');
+                    if (badgeContainer) {
+                        let queueBadge = document.getElementById('page-queue-badge');
+                        if (!queueBadge) {
+                            queueBadge = document.createElement('span');
+                            queueBadge.id = 'page-queue-badge';
+                            queueBadge.className = 'badge bg-warning text-dark fw-bold';
+                            queueBadge.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" style="width: 0.7rem; height: 0.7rem;"></span>Queued (High Priority)';
+                            badgeContainer.appendChild(queueBadge);
+                        }
+                    }
+
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1200);
+                } else {
+                    if (typeof window.showToast !== 'undefined') {
+                        window.showToast('Error: ' + (data.error || 'Unknown error'), 'danger');
+                    }
+                    queueBtn.classList.remove('disabled');
+                    queueBtn.innerHTML = originalHtml;
+                }
+            })
+            .catch(err => {
+                if (typeof window.showToast !== 'undefined') {
+                    window.showToast('Network error while queuing page.', 'danger');
+                }
+                queueBtn.classList.remove('disabled');
+                queueBtn.innerHTML = originalHtml;
             });
-        }
+        });
     });
     </script>
     <script src="/assets/js/issue_occurrence.js?v=<?= file_exists(__DIR__ . '/../../assets/js/issue_occurrence.js') ? filemtime(__DIR__ . '/../../assets/js/issue_occurrence.js') : time() ?>"></script>
