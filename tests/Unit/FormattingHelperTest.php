@@ -37,4 +37,33 @@ class FormattingHelperTest extends TestCase {
         $this->assertSame('', renderFormattedFailureDetails(''));
         $this->assertSame('', renderFormattedFailureDetails(null));
     }
+
+    public function testIsPageQueued() {
+        $this->assertTrue(isPageQueued('queued'));
+        $this->assertTrue(isPageQueued('new'));
+        $this->assertTrue(isPageQueued('processing'));
+        $this->assertFalse(isPageQueued('scanned'));
+        $this->assertFalse(isPageQueued('completed'));
+        $this->assertFalse(isPageQueued('error'));
+        $this->assertFalse(isPageQueued('discovered'));
+        $this->assertFalse(isPageQueued(null));
+        $this->assertFalse(isPageQueued(''));
+    }
+
+    public function testRenderPageQueueBadge() {
+        $queuedHtml = renderPageQueueBadge('queued');
+        $this->assertStringContainsString('Queued', $queuedHtml);
+        $this->assertStringContainsString('badge bg-warning', $queuedHtml);
+        $this->assertStringContainsString('aria-label="Queued for scan"', $queuedHtml);
+        $this->assertStringContainsString('aria-hidden="true"', $queuedHtml);
+        $this->assertStringContainsString('visually-hidden', $queuedHtml);
+
+        $processingHtml = renderPageQueueBadge('processing');
+        $this->assertStringContainsString('Scanning', $processingHtml);
+        $this->assertStringContainsString('spinner-border', $processingHtml);
+        $this->assertStringContainsString('aria-label="Scan in progress"', $processingHtml);
+
+        $this->assertSame('', renderPageQueueBadge('scanned'));
+        $this->assertSame('', renderPageQueueBadge(null));
+    }
 }

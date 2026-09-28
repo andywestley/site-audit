@@ -75,6 +75,48 @@ if (!function_exists('formatUrlPath')) {
     }
 }
 
+if (!function_exists('isPageQueued')) {
+    /**
+     * Determine whether a page status represents a queued or in-progress scan.
+     *
+     * @param string|null $status Page status string.
+     * @return bool
+     */
+    function isPageQueued(?string $status): bool {
+        return !empty($status) && in_array($status, ['queued', 'new', 'processing'], true);
+    }
+}
+
+if (!function_exists('renderPageQueueBadge')) {
+    /**
+     * Render an accessible badge flag indicating if a page is currently queued or processing a scan.
+     *
+     * @param string|null $status Page status (e.g. 'queued', 'new', 'processing').
+     * @param string $extraClass Optional CSS classes to append.
+     * @return string HTML badge markup or empty string if not queued/processing.
+     */
+    function renderPageQueueBadge(?string $status, string $extraClass = 'ms-2 align-middle'): string {
+        if (!isPageQueued($status)) {
+            return '';
+        }
+        
+        $isProcessing = ($status === 'processing');
+        $label = $isProcessing ? 'Scanning' : 'Queued';
+        $title = $isProcessing ? 'Page scan is currently in progress' : 'Page is queued for scan (pending updated results)';
+        $ariaDescription = $isProcessing ? 'Scan in progress' : 'Queued for scan';
+        
+        $spinnerOrIcon = $isProcessing 
+            ? '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" style="width: 0.65rem; height: 0.65rem;"></span>'
+            : '<i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>';
+
+        return '<span class="badge bg-warning text-dark fw-semibold ' . htmlspecialchars($extraClass) . '" title="' . htmlspecialchars($title) . '" aria-label="' . htmlspecialchars($ariaDescription) . '">'
+             . $spinnerOrIcon
+             . htmlspecialchars($label)
+             . '<span class="visually-hidden"> (pending updated scan)</span>'
+             . '</span>';
+    }
+}
+
 if (!function_exists('getCmsEditInfo')) {
     function getCmsEditInfo(array $page): ?array {
         return \App\PageRepository::getCmsEditInfo($page);

@@ -689,13 +689,14 @@ class PageRepository {
             SELECT 
                 p.id, 
                 p.url, 
+                p.status,
                 COUNT(i.id) as total_issues,
                 COUNT(DISTINCT i.code) as unique_issues,
                 SUM(CASE WHEN i.type = 'error' THEN 1 ELSE 0 END) as error_count
             FROM pages p
             LEFT JOIN issues i ON p.id = i.page_id AND (i.status IS NULL OR i.status IN ('active', 'needs_review')) AND i.code NOT LIKE 'METRIC_%'
             WHERE p.site_id = ? AND p.status = 'scanned'
-            GROUP BY p.id, p.url
+            GROUP BY p.id, p.url, p.status
         ");
         $stmt->execute([$siteId]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];

@@ -34,7 +34,8 @@ foreach ($pages as $p) {
     if (!$hasResonance) {
         $gapPages[] = [
             'id' => $p['id'],
-            'url' => $p['url']
+            'url' => $p['url'],
+            'status' => $p['status'] ?? null
         ];
     }
 }
@@ -180,6 +181,7 @@ require __DIR__ . '/../../includes/site_header.php';
                                 <a href="<?= htmlspecialchars($ps['url']) ?>" target="_blank" class="text-decoration-none fw-bold text-dark">
                                     <?= htmlspecialchars(parse_url($ps['url'], PHP_URL_PATH) ?: '/') ?>
                                 </a>
+                                <?= renderPageQueueBadge($ps['status'] ?? null) ?>
                                 <?php if (str_starts_with($ps['url'], 'JOURNEY:')): ?>
                                     <span class="badge bg-teal ms-2 pb-1">Journey</span>
                                 <?php endif; ?>

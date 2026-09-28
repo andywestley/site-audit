@@ -40,6 +40,35 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
     <script>document.addEventListener('DOMContentLoaded', () => ExportManager.init());</script>
 </head>
 <body class="bg-light">
+<?php
+// Robust auto-resolution of site context and view
+if (!isset($site_id) || empty($site_id)) {
+    if (isset($site) && is_array($site) && !empty($site['id'])) {
+        $site_id = (int)$site['id'];
+    } elseif (isset($siteId) && !empty($siteId)) {
+        $site_id = (int)$siteId;
+    } elseif (isset($page) && is_array($page) && !empty($page['site_id'])) {
+        $site_id = (int)$page['site_id'];
+    } elseif (isset($journey) && is_array($journey) && !empty($journey['site_id'])) {
+        $site_id = (int)$journey['site_id'];
+    } elseif (isset($_GET['site_id']) && is_numeric($_GET['site_id'])) {
+        $site_id = (int)$_GET['site_id'];
+    } elseif (isset($id) && is_numeric($id) && (isset($site) && is_array($site))) {
+        $site_id = (int)$id;
+    } elseif (isset($_GET['id']) && is_numeric($_GET['id']) && (str_contains($_SERVER['REQUEST_URI'] ?? '', '/site/') || (isset($site) && is_array($site)))) {
+        $site_id = (int)$_GET['id'];
+    }
+}
+
+if (!isset($view) || empty($view)) {
+    $view = $engine ?? $_GET['lens'] ?? $_GET['engine'] ?? '';
+    if (empty($view) && !empty($_SERVER['REQUEST_URI'])) {
+        if (preg_match('#/site/\d+/(issues|pages|journeys|heuristics|insights|static|metadata|content|neurodivergence|coga|values|settings)/?#', $_SERVER['REQUEST_URI'], $vm)) {
+            $view = $vm[1];
+        }
+    }
+}
+?>
 
 <nav class="navbar navbar-expand-lg bg-dark mb-4" data-bs-theme="dark">
         <div class="container">

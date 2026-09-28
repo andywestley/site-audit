@@ -134,6 +134,7 @@ $breadcrumbs = [
     ['label' => "Step $currentStepIdx"]
 ];
 
+$view = 'journeys';
 include __DIR__ . '/../../includes/header.php';
 
 

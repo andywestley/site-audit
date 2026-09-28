@@ -164,6 +164,9 @@ if (is_array($steps)) {
     }
 }
 
+$site_id = (int)$journey['site_id'];
+$view = 'journeys';
+
 $pageTitle = "Journey Report: " . htmlspecialchars($journey['name']);
 
 $breadcrumbs = [
@@ -180,7 +183,6 @@ include __DIR__ . '/../../includes/header.php';
 
     <!-- Header -->
 <?php 
-$view = 'journeys';
 $title = htmlspecialchars($journey['name']);
 $subtitle = "Last Scanned: " . $lastScan;
 if ($pageRow && !empty($pageRow['last_scan_duration'])) {

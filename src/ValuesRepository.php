@@ -29,13 +29,13 @@ class ValuesRepository {
     }
 
     public function getPagesWithValuesMetrics(int $siteId): array {
-        $stmt = $this->pdo->prepare("SELECT id, url, values_metrics FROM pages WHERE site_id = ? AND values_metrics IS NOT NULL");
+        $stmt = $this->pdo->prepare("SELECT id, url, status, values_metrics FROM pages WHERE site_id = ? AND values_metrics IS NOT NULL");
         $stmt->execute([$siteId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function getSitePages(int $siteId): array {
-        $stmt = $this->pdo->prepare("SELECT id, url, values_metrics FROM pages WHERE site_id = ?");
+        $stmt = $this->pdo->prepare("SELECT id, url, status, values_metrics FROM pages WHERE site_id = ?");
         $stmt->execute([$siteId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }

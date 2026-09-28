@@ -76,6 +76,7 @@ foreach ($pages as $p) {
     $pData = [
         'id' => $p['id'],
         'url' => $p['url'],
+        'status' => $p['status'] ?? null,
         'score' => $score,
         'matches' => $matches,
         'matches_core' => $matchesCore,
@@ -398,6 +399,11 @@ require __DIR__ . '/../../includes/site_header.php';
 
                             const isJourney = ps.url.startsWith('JOURNEY:');
                             const displayPath = getUrlPath(ps.url);
+                            const isQueued = ['queued', 'new', 'processing'].includes(ps.status);
+                            const isProcessing = ps.status === 'processing';
+                            const queueBadge = isQueued
+                                ? `<span class="badge bg-warning text-dark fw-semibold ms-2 align-middle" title="${isProcessing ? 'Page scan is currently in progress' : 'Page is queued for scan (pending updated results)'}" aria-label="${isProcessing ? 'Scan in progress' : 'Queued for scan'}">${isProcessing ? '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true" style="width: 0.65rem; height: 0.65rem;"></span>Scanning' : '<i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>Queued'}<span class="visually-hidden"> (pending updated scan)</span></span>`
+                                : '';
 
                             const tr = document.createElement('tr');
                             tr.innerHTML = `
@@ -405,6 +411,7 @@ require __DIR__ . '/../../includes/site_header.php';
                                     <a href="/site/${siteId}/values/${encodeURIComponent(valueTarget)}/${ps.id}/" class="text-decoration-none fw-bold text-dark">
                                         ${escapeHtml(displayPath)}
                                     </a>
+                                    ${queueBadge}
                                     ${isJourney ? '<span class="badge bg-teal ms-2 pb-1">Journey</span>' : ''}
                                 </td>
                                 <td class="text-center">

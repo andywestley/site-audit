@@ -616,7 +616,7 @@ class ViolationRepository {
     public function getPagesWithViolation(int $siteId, string $code, bool $includeJourneys = false): array {
         $journeyFilter = $includeJourneys ? "" : "AND p.url NOT LIKE 'JOURNEY:%'";
         $stmt = $this->pdo->prepare("
-            SELECT MAX(p.id) as id, p.url, COUNT(i.id) as instance_count,
+            SELECT MAX(p.id) as id, p.url, MAX(p.status) as status, COUNT(i.id) as instance_count,
                    CASE 
                         WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
                         ELSE p.url 
@@ -1037,7 +1037,7 @@ class ViolationRepository {
     public function getRemediatedIssues(int $siteId): array {
         // Fetch all issues that are not active/needs_review
         $issuesSql = "
-            SELECT i.*, p.url
+            SELECT i.*, p.url, p.status as page_status
             FROM issues i
             JOIN pages p ON i.page_id = p.id
             WHERE p.site_id = ? AND i.status NOT IN ('active', 'needs_review')

@@ -127,11 +127,13 @@ $breadcrumbs = [
     ['label' => 'Issue Detail']
 ];
 
+$site_id = (int)$site['id'];
+$view = $engine;
+
 require_once __DIR__ . '/../../includes/header.php';
 ?>
 
 <?php 
-$view = $engine;
 $title = $issueName ?: ($issueDesc ?: $code);
 
 $subtitleParts = [];
@@ -395,6 +397,7 @@ require __DIR__ . '/../../views/section_header.php';
                             <a href="/site/<?= $id ?>/<?= $engine ?>/<?= urlencode($code) ?>/<?= $p['id'] ?>/" class="text-decoration-none fw-bold text-break">
                                 <?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?>
                             </a>
+                            <?= renderPageQueueBadge($p['status'] ?? null) ?>
                             <a href="/site/<?= $id ?>/pages/<?= $p['id'] ?>/" class="text-muted ms-2" title="View Page Report" aria-label="View Page Report for <?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?>">
                                 <i class="bi bi-box-arrow-up-right small" aria-hidden="true"></i>
                             </a>

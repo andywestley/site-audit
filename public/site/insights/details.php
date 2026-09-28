@@ -113,6 +113,9 @@ $breadcrumbs = [
     ['label' => 'Lighthouse Report']
 ];
 
+$site_id = (int)$site['id'];
+$view = 'insights';
+
 require_once __DIR__ . '/../../includes/header.php';
 
 // Helper for Gauge Color

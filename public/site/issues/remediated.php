@@ -121,6 +121,7 @@ require __DIR__ . '/../../views/section_header.php';
                             <a href="<?= htmlspecialchars($issue['url']) ?>" target="_blank" class="text-decoration-none small fw-bold">
                                 <?= htmlspecialchars(formatUrlPath($issue['url'], $site['base_url'])) ?>
                             </a>
+                            <?= renderPageQueueBadge($issue['page_status'] ?? null) ?>
                             <div class="small text-muted text-truncate mt-1" style="max-width: 250px;" title="<?= htmlspecialchars($issue['selector']) ?>">
                                 <code><?= htmlspecialchars($issue['selector']) ?></code>
                             </div>

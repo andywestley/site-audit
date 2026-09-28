@@ -188,6 +188,7 @@ if (!($isAjax ?? false)): ?>
                                     <?php endif; ?>
                                     <span class="text-break d-inline-block" style="max-width: 400px;"><?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?></span>
                                 </a>
+                                <?= renderPageQueueBadge($p['status'] ?? null) ?>
                             </td>
                             
                             <!-- TOTALS -->
@@ -248,7 +249,11 @@ if (!($isAjax ?? false)): ?>
                                 <?= !empty($p['last_scan_duration']) ? number_format($p['last_scan_duration'] / 1000, 1) . 's' : '-' ?>
                             </td>
                             <td class="text-center small text-muted border-start">
-                                <?= $p['last_checked'] ? date('M j, H:i', strtotime($p['last_checked'])) : 'Never' ?>
+                                <?php if (isPageQueued($p['status'] ?? null)): ?>
+                                    <span class="text-warning-emphasis fw-semibold"><?= ($p['status'] ?? '') === 'processing' ? 'Scanning...' : 'Queued' ?></span>
+                                <?php else: ?>
+                                    <?= $p['last_checked'] ? date('M j, H:i', strtotime($p['last_checked'])) : 'Never' ?>
+                                <?php endif; ?>
                             </td>
                             <td class="text-end border-start">
                                 <div class="btn-group">
@@ -297,6 +302,7 @@ if (!($isAjax ?? false)): ?>
                                     <?php endif; ?>
                                     <?= htmlspecialchars(formatUrlPath($p['url'], $site['base_url'])) ?>
                                 </a>
+                                <?= renderPageQueueBadge($p['status'] ?? null) ?>
                             </div>
                             <div class="btn-group">
                                 <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">

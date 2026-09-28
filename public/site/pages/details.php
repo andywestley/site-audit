@@ -311,6 +311,9 @@ if (($site['engines_coga'] ?? 1) == 1) {
     ];
 }
 
+$site_id = (int)($site['id'] ?? $page['site_id']);
+$view = 'pages';
+
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $site['name'] ?? $page['site_name'] ?? 'Site', 'url' => "/site/$site_id/"],
@@ -322,7 +325,6 @@ $breadcrumbs = [
 <?php require_once __DIR__ . '/../../includes/header.php'; ?>
 
 <?php 
-$view = 'pages';
 $title = $page['site_name'];
 $subtitle = "Page: " . formatUrlPath($page['url'], $page['base_url']);
 $cmsEdit = getCmsEditInfo($page);

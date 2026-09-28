@@ -515,9 +515,12 @@
                                 ?>
                                 <a href="/site/<?= $site_id ?>/pages/details.php?page_id=<?= $critPage['id'] ?>" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center p-2">
                                     <div class="text-truncate me-2" style="max-width: 220px;">
-                                        <span class="fw-medium text-dark d-block text-truncate" style="font-size: 0.8rem;" title="<?= htmlspecialchars($critPage['url']) ?>">
-                                            <?= htmlspecialchars($critPage['url']) ?>
-                                        </span>
+                                        <div class="d-flex align-items-center gap-1 text-truncate">
+                                            <span class="fw-medium text-dark text-truncate" style="font-size: 0.8rem;" title="<?= htmlspecialchars($critPage['url']) ?>">
+                                                <?= htmlspecialchars($critPage['url']) ?>
+                                            </span>
+                                            <?= renderPageQueueBadge($critPage['status'] ?? null, 'ms-1') ?>
+                                        </div>
                                         <small class="text-muted" style="font-size: 0.68rem;">
                                             <?= number_format($critPage['unique_issues'] ?? 0) ?> unique issues (<?= number_format($critPage['total_instances'] ?? 0) ?> instances)
                                         </small>

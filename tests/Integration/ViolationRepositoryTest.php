@@ -301,5 +301,17 @@ class ViolationRepositoryTest extends DatabaseTestCase {
           $this->assertEquals(2, (int)$instances[0]['shared_page_count']);
           $this->assertEquals(2, (int)$instances[0]['shared_instance_count']);
       }
+
+      public function testGetPagesWithViolationReturnsStatus() {
+          $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/queued-page', 'queued')");
+          $pQueued = (int)$this->pdo->lastInsertId();
+          $this->pdo->exec("INSERT INTO issues (page_id, code, status) VALUES ($pQueued, 'img-alt', 'active')");
+
+          $pages = $this->repository->getPagesWithViolation(1, 'img-alt');
+
+          $this->assertCount(1, $pages);
+          $this->assertEquals('https://example.com/queued-page', $pages[0]['url']);
+          $this->assertEquals('queued', $pages[0]['status']);
+      }
 }
 

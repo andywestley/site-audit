@@ -98,6 +98,7 @@ $journeyId = null;
 
 $title = "Brand Value: " . htmlspecialchars($valueTarget);
 $subtitle = "Engine: Brand Values  •  Target: " . htmlspecialchars($valueTarget);
+$view = 'values';
 
 require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../views/section_header.php';

@@ -99,6 +99,7 @@ if (!empty($firstWcag)) {
     }
 }
 $subtitle = implode('  •  ', $subtitleParts);
+$view = 'journeys';
 
 require_once __DIR__ . '/../../includes/header.php';
 require __DIR__ . '/../../views/section_header.php';
