@@ -92,13 +92,19 @@ require_once __DIR__ . '/../../includes/header.php';
                             </td>
                         </tr>
                         <tr>
-                            <th>Errors Found:</th>
+                            <th>Active Errors:</th>
                             <td><span class="text-danger fw-bold"><?= $job['error_count'] ?? 0 ?></span></td>
                         </tr>
                         <tr>
-                            <th>Warnings Found:</th>
+                            <th>Active Warnings:</th>
                             <td><span class="text-warning fw-bold"><?= $job['warning_count'] ?? 0 ?></span></td>
                         </tr>
+                        <?php if (!empty($job['remediated_count']) && $job['remediated_count'] > 0): ?>
+                        <tr>
+                            <th>Remediated / Ignored:</th>
+                            <td><span class="badge bg-secondary"><?= (int)$job['remediated_count'] ?> suppressed by rules</span></td>
+                        </tr>
+                        <?php endif; ?>
                         <tr>
                             <th>Interactivity Score:</th>
                             <td>

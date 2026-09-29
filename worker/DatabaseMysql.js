@@ -420,6 +420,9 @@ class DatabaseMysql {
 
                 await conn.execute(insertSql, [pageId, valCode, valMessage, valContext, valSelector, valType, valWcag, valLineNumber, valSourceType, status, hash || null, tagStr]);
 
+                issue.status = status;
+                issue.match_hash = hash || null;
+
                 if (valCode && status === 'active') {
                     codeCounts[valCode] = (codeCounts[valCode] || 0) + 1;
                 }

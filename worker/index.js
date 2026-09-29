@@ -536,21 +536,73 @@ async function processNextJob(includeBestPractices, scanDelay) {
             await db.saveIssues(page.id, issues);
             const duration = Date.now() - startTime;
             await db.updatePageStatus(page.id, 'scanned', duration);
-            const errorCount = issues.filter(i => i.type === 'error').length;
-            const warningCount = issues.filter(i => i.type === 'warning').length;
+            // Calculate Active vs Remediated vs Informational counts
+            const activeIssues = issues.filter(i => (!i.status || i.status === 'active' || i.status === 'needs_review') && !i.code?.startsWith('METRIC_'));
+            const activeErrors = activeIssues.filter(i => i.type === 'error').length;
+            const activeWarnings = activeIssues.filter(i => i.type === 'warning').length;
+            const uniqueActiveRules = new Set(activeIssues.map(i => i.code)).size;
+            const remediatedCount = issues.filter(i => i.status && ['ignored', 'remediated', 'false_positive', 'fixed', 'dismissed'].includes(i.status)).length;
 
             const isFallback = !!scanOptions._isFallbackScan;
             const memoryUsage = Math.round(process.memoryUsage().rss / 1024 / 1024);
+
+            // Engine-level breakdown helper
+            const getEngineCounts = (filterFn) => {
+                const engIssues = activeIssues.filter(filterFn);
+                const uniqueCodes = new Set(engIssues.map(i => i.code)).size;
+                return { instances: engIssues.length, rules: uniqueCodes };
+            };
+
+            const axeCounts = getEngineCounts(i => i.source_type === 'axe' || i.source_type === 'static');
+            const heuristicCounts = getEngineCounts(i => i.source_type === 'heuristic');
+            const cogaCounts = getEngineCounts(i => i.source_type === 'coga' || i.code?.startsWith('COGA_') || i.code?.startsWith('COG_') || i.code?.startsWith('coga-') || i.code?.startsWith('cog-'));
+            const neuroCounts = getEngineCounts(i => i.source_type === 'neurodivergence' || i.code?.startsWith('NEURO_') || i.code?.startsWith('ADHD_') || i.code?.startsWith('ASD_') || i.code?.startsWith('DYS_') || i.code?.startsWith('neuro-'));
+            const contentCounts = getEngineCounts(i => i.source_type === 'content' || i.code?.startsWith('nlp-') || i.code?.startsWith('readability-') || i.code?.startsWith('sentiment-') || i.code?.startsWith('content-'));
+            const metadataCounts = getEngineCounts(i => i.source_type === 'metadata' || i.code?.startsWith('og-') || i.code?.startsWith('twitter-') || i.code?.startsWith('meta-') || i.code?.startsWith('seo-'));
+            const valuesCounts = getEngineCounts(i => i.source_type === 'values' || i.code?.startsWith('brand-') || i.code?.startsWith('brand_') || i.code?.startsWith('VAL_') || i.code?.startsWith('values-'));
+            const insightCounts = getEngineCounts(i => i.source_type === 'insight' || i.source_type === 'lighthouse' || i.code?.startsWith('BP.'));
+
             if (isFallback) {
                 scanLog.push(`[DEGRADED SCAN] Completed via JSDOM fallback (${scanOptions._fallbackReason || 'Puppeteer error/timeout'}). Dynamic heuristics, visual checks & Lighthouse bypassed.`);
-                logger.warn(`Job [${page.id}] Completed via JSDOM Fallback (DEGRADED SCAN). Found ${issues.length} issues (${errorCount} errors, ${warningCount} warnings). Mem: ${memoryUsage}MB`);
+                logger.warn(`Job [${page.id}] Completed via JSDOM Fallback (DEGRADED SCAN). Found ${activeIssues.length} active issues (${activeErrors} errors, ${activeWarnings} warnings, ${remediatedCount} remediated). Mem: ${memoryUsage}MB`);
             } else {
-                logger.info(`Job [${page.id}] Completed in ${duration}ms. Found ${issues.length} issues (${errorCount} errors, ${warningCount} warnings). Mem: ${memoryUsage}MB`);
+                logger.info(`Job [${page.id}] Completed in ${duration}ms. Found ${activeIssues.length} active issues (${activeErrors} errors, ${activeWarnings} warnings, ${remediatedCount} remediated). Mem: ${memoryUsage}MB`);
             }
-            scanLog.push(`Done. [Mem: ${memoryUsage} MB]`);
+
+            scanLog.push(``);
+            scanLog.push(`================ SCAN RESULTS SUMMARY ================`);
+            scanLog.push(`• Static Accessibility (Axe):  ${axeCounts.instances} violation instances (${axeCounts.rules} rules)`);
+            if (scanOptions.engines?.heuristics !== false && !isFallback) {
+                scanLog.push(`• Heuristic Accessibility:     ${heuristicCounts.instances} violation instances (${heuristicCounts.rules} rules)`);
+            }
+            if (scanOptions.engines?.coga !== false) {
+                scanLog.push(`• Cognitive & COGA:            ${cogaCounts.instances} violation instances (${cogaCounts.rules} rules)`);
+            }
+            if (scanOptions.includeNeurodivergence && !isFallback) {
+                scanLog.push(`• Neurodivergence:             ${neuroCounts.instances} violation instances (${neuroCounts.rules} rules)`);
+            }
+            if (scanOptions.engines?.content !== false) {
+                scanLog.push(`• Content Insights (NLP):      ${contentCounts.instances} insights (${contentCounts.rules} rules)`);
+            }
+            if (scanOptions.engines?.metadata !== false) {
+                scanLog.push(`• Metadata & Social:           ${metadataCounts.instances} flags (${metadataCounts.rules} rules)`);
+            }
+            if (scanOptions.engines?.values !== false) {
+                scanLog.push(`• Brand Values Adherence:      ${valuesCounts.instances} occurrences (${valuesCounts.rules} rules)`);
+            }
+            if (scanOptions.engines?.lighthouse !== false && !isFallback) {
+                scanLog.push(`• Lighthouse Insights:         ${insightCounts.instances} insights (${insightCounts.rules} rules)`);
+            }
+            scanLog.push(`------------------------------------------------------`);
+            scanLog.push(`• Active Violations:           ${activeErrors} Errors, ${activeWarnings} Warnings (${uniqueActiveRules} unique rules)`);
+            if (remediatedCount > 0) {
+                scanLog.push(`• Suppressed by Site Rules:    ${remediatedCount} Remediated / Ignored`);
+            }
+            scanLog.push(`======================================================`);
+            scanLog.push(`Done. [Duration: ${(duration / 1000).toFixed(2)}s | Mem: ${memoryUsage} MB]`);
             const statusMsg = scanLog.join('\n');
 
-            await db.logHistory(page.id, 200, true, statusMsg, duration, errorCount, warningCount);
+            await db.logHistory(page.id, 200, true, statusMsg, duration, activeErrors, activeWarnings);
 
             // Automatically clear rate_limited / suspension state since this page scan completed successfully!
             try {

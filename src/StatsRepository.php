@@ -645,6 +645,7 @@ class StatsRepository {
     public function getJobDetails(int $id): ?array {
         $stmt = $this->pdo->prepare("
             SELECT sh.*, p.url, p.id as page_id, s.name as site_name, s.id as site_id, p.interactivity_score,
+                   (SELECT COUNT(*) FROM issues WHERE page_id = p.id AND status IN ('ignored', 'remediated', 'false_positive', 'fixed', 'dismissed')) as remediated_count,
                    CASE 
                         WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
                         ELSE p.url 
