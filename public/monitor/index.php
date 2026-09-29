@@ -330,7 +330,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                                     </td>
                                     <td class="align-middle">
                                         ${(() => {
-                                            const match = job.message ? job.message.match(/\[Mem:\s*([\d.]+)\s*MB\]/i) : null;
+                                            const match = job.message ? job.message.match(/Mem:\s*([\d.]+)\s*MB/i) : null;
                                             return match ? `<span class="badge bg-secondary">${match[1]} MB</span>` : '<span class="text-muted">-</span>';
                                         })()}
                                     </td>

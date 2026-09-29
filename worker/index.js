@@ -599,7 +599,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
                 scanLog.push(`• Suppressed by Site Rules:    ${remediatedCount} Remediated / Ignored`);
             }
             scanLog.push(`======================================================`);
-            scanLog.push(`Done. [Duration: ${(duration / 1000).toFixed(2)}s | Mem: ${memoryUsage} MB]`);
+            scanLog.push(`Done. [Duration: ${(duration / 1000).toFixed(2)}s] [Mem: ${memoryUsage} MB]`);
             const statusMsg = scanLog.join('\n');
 
             await db.logHistory(page.id, 200, true, statusMsg, duration, activeErrors, activeWarnings);

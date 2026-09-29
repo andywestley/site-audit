@@ -323,7 +323,7 @@ $allSites = $stmtSites ? $stmtSites->fetchAll(PDO::FETCH_ASSOC) : [];
                 const label = formatDisplayUrl(job.display_url || job.url);
                 
                 let memLabel = '<span class="text-muted">-</span>';
-                const match = job.message ? job.message.match(/\[Mem:\s*([\d.]+)\s*MB\]/i) : null;
+                const match = job.message ? job.message.match(/Mem:\s*([\d.]+)\s*MB/i) : null;
                 if (match) memLabel = `${match[1]} MB`;
 
                 return `
