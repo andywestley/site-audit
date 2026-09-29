@@ -26,6 +26,21 @@ if (!$job) {
     die("Job/Scan history record not found.");
 }
 
+// Parse Scan Results Summary from message if present
+$scanSummaryLines = [];
+if (!empty($job['message'])) {
+    if (preg_match('/={5,}\s*SCAN RESULTS SUMMARY\s*={5,}(.*?)(?:={5,}|$)/s', $job['message'], $m)) {
+        $rawSection = trim($m[1]);
+        $lines = explode("\n", $rawSection);
+        foreach ($lines as $line) {
+            $cleaned = trim(preg_replace('/^(\[[\d.]+s\])?\s*(\[System\])?\s*/', '', trim($line)));
+            if ($cleaned !== '' && !str_starts_with($cleaned, '----')) {
+                $scanSummaryLines[] = $cleaned;
+            }
+        }
+    }
+}
+
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => 'Monitor', 'url' => '/monitor/'],
@@ -103,6 +118,26 @@ require_once __DIR__ . '/../../includes/header.php';
                         <tr>
                             <th>Remediated / Ignored:</th>
                             <td><span class="badge bg-secondary"><?= (int)$job['remediated_count'] ?> suppressed by rules</span></td>
+                        </tr>
+                        <?php endif; ?>
+                        <?php if (!empty($scanSummaryLines)): ?>
+                        <tr>
+                            <th class="align-top">Results Breakdown:</th>
+                            <td>
+                                <div class="p-2 bg-light rounded border">
+                                    <ul class="list-unstyled mb-0 small font-monospace">
+                                        <?php foreach ($scanSummaryLines as $sLine): ?>
+                                            <?php if (str_starts_with($sLine, '• Active Violations:')): ?>
+                                                <li class="fw-bold text-dark border-top pt-1 mt-1"><i class="bi bi-shield-exclamation text-danger me-1"></i><?= htmlspecialchars(ltrim($sLine, '• ')) ?></li>
+                                            <?php elseif (str_starts_with($sLine, '• Suppressed by Site Rules:')): ?>
+                                                <li class="text-muted"><i class="bi bi-shield-check text-success me-1"></i><?= htmlspecialchars(ltrim($sLine, '• ')) ?></li>
+                                            <?php else: ?>
+                                                <li class="text-secondary"><i class="bi bi-chevron-right small me-1 text-muted"></i><?= htmlspecialchars(ltrim($sLine, '• ')) ?></li>
+                                            <?php endif; ?>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                </div>
+                            </td>
                         </tr>
                         <?php endif; ?>
                         <tr>
