@@ -95,7 +95,13 @@ function spawnWorker(callback) {
         .then(data => {
             if (data.success) {
                 if (typeof window.showToast !== 'undefined') window.showToast(data.message, 'success');
-                if (callback) callback();
+                if (typeof updateStats === 'function') {
+                    updateStats();
+                    setTimeout(updateStats, 1500);
+                    setTimeout(updateStats, 3500);
+                } else if (callback) {
+                    callback();
+                }
             } else {
                 if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
             }
