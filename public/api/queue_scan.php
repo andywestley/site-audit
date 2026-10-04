@@ -64,9 +64,6 @@ try {
     $site = $reportRepo->getSite((int)$site_id);
 
     if (!$site) throw new Exception("Site not found");
-    if (isset($site['enabled']) && !$site['enabled']) {
-        throw new Exception("Site is disabled. Enable it in Settings to scan.");
-    }
 
     $message = "";
 
