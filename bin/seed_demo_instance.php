@@ -25,6 +25,27 @@ try {
 
     echo "🔌 Connected to database via " . ($isMysql ? "MySQL" : "SQLite") . "\n";
 
+    // 0. Auto-initialize schema if tables do not exist yet
+    $tablesExist = false;
+    try {
+        $check = $pdo->query("SELECT 1 FROM users LIMIT 1");
+        $tablesExist = true;
+    } catch (\Exception $e) {
+        $tablesExist = false;
+    }
+
+    if (!$tablesExist) {
+        echo "⚙️ Database tables not found. Initializing fresh schema...\n";
+        $schemaFile = $isMysql ? __DIR__ . '/../db/schema.mysql.sql' : __DIR__ . '/../db/schema.sql';
+        if (file_exists($schemaFile)) {
+            $sql = file_get_contents($schemaFile);
+            $pdo->exec($sql);
+            echo "✅ Database schema successfully initialized!\n\n";
+        } else {
+            throw new \Exception("Schema file not found: {$schemaFile}");
+        }
+    }
+
     // 1. Ensure Users table and default admin exist
     $auth = getAuth();
     $adminUser = $_ENV['DEMO_ADMIN_USER'] ?? 'admin';
