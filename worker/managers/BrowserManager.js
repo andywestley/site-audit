@@ -5,6 +5,7 @@
  * @addtogroup Worker_Managers
  */
 const puppeteer = require('puppeteer');
+const fs = require('fs');
 const Logger = require('../../Logger');
 const logger = new Logger();
 
@@ -40,7 +41,7 @@ class BrowserManager {
         }
 
         log("Launching Puppeteer (headless: true)...");
-        const browser = await puppeteer.launch({
+        const launchOptions = {
             headless: true,
             args: [
                 '--no-sandbox',
@@ -51,7 +52,26 @@ class BrowserManager {
                 '--disable-software-rasterizer',
                 '--disable-extensions'
             ]
-        });
+        };
+
+        // System Chrome / Chromium auto-discovery if installed
+        const candidatePaths = [
+            process.env.PUPPETEER_EXECUTABLE_PATH,
+            '/usr/bin/google-chrome-stable',
+            '/usr/bin/google-chrome',
+            '/usr/bin/chromium-browser',
+            '/usr/bin/chromium',
+            '/opt/google/chrome/chrome'
+        ];
+        for (const cPath of candidatePaths) {
+            if (cPath && fs.existsSync(cPath)) {
+                launchOptions.executablePath = cPath;
+                log(`Using system Chrome executable: ${cPath}`);
+                break;
+            }
+        }
+
+        const browser = await puppeteer.launch(launchOptions);
 
         try {
             const pid = browser.process() ? browser.process().pid : 'Unknown';

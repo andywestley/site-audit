@@ -80,8 +80,7 @@ try {
         pclose(popen($cmd, "r"));
     } else {
         // Linux: change to project directory and use nohup with detachment and environment paths
-        $homeDir = sys_get_temp_dir();
-        $cmd = "cd \"$projectDir\" && export HOME=\"$homeDir\" && export PATH=\"/opt/plesk/node/24/bin:/opt/plesk/node/22/bin:/opt/plesk/node/20/bin:/opt/plesk/node/18/bin:/usr/local/bin:/usr/bin:\$PATH\" && nohup \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1 < /dev/null &";
+        $cmd = "cd \"$projectDir\" && export PATH=\"/opt/plesk/node/24/bin:/opt/plesk/node/22/bin:/opt/plesk/node/20/bin:/opt/plesk/node/18/bin:/usr/local/bin:/usr/bin:\$PATH\" && nohup \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1 < /dev/null &";
         
         $debugLog = $logsDir . '/spawn_debug.log';
         file_put_contents($debugLog, "[" . date('Y-m-d H:i:s') . "] Attempting to spawn worker.\n", FILE_APPEND);
