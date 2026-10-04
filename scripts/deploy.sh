@@ -166,7 +166,8 @@ fi
 # 6. Syntax check verification for scanner worker
 echo "🔍 Performing integrity checks..."
 if [ -f "worker/index.js" ] && command -v node &> /dev/null; then
-    node -e "try { require('./worker/index.js'); console.log('   - Worker syntax check: OK'); } catch(e) { if(e.message.includes('cannot find module') || e.code === 'MODULE_NOT_FOUND') { console.log('   - Worker syntax check: OK (Modules ready)'); } else { console.error('❌ Worker syntax error:', e); process.exit(1); } }" || true
+    node --check worker/index.js
+    echo "   - Worker syntax check: OK"
 fi
 
 echo "========================================================================"
