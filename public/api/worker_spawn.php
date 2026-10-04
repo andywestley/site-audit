@@ -35,24 +35,6 @@ try {
 
     // 2. Identify Node Path
     $nodePath = $reportRepo->getGlobalSetting('node_binary_path') ?: 'node';
-    
-    // Auto-detect Plesk Node path if $nodePath is just 'node'
-    if ($nodePath === 'node' && strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
-        $commonPaths = [
-            '/opt/plesk/node/24/bin/node',
-            '/opt/plesk/node/22/bin/node',
-            '/opt/plesk/node/20/bin/node',
-            '/opt/plesk/node/18/bin/node',
-            '/usr/local/bin/node',
-            '/usr/bin/node'
-        ];
-        foreach ($commonPaths as $p) {
-            if (file_exists($p) && is_executable($p)) {
-                $nodePath = $p;
-                break;
-            }
-        }
-    }
 
     if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
         if ($nodePath === 'node') $nodePath = 'node.exe';
