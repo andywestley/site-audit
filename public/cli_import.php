@@ -12,8 +12,7 @@ if (php_sapi_name() !== 'cli') {
     die("CLI only");
 }
 
-require_once __DIR__ . '/../vendor/autoload.php';
-require_once __DIR__ . '/includes/env_loader.php';
+require_once __DIR__ . '/includes/init.php';
 use App\Database;
 use App\SitemapParser;
 
@@ -24,14 +23,8 @@ if (!$site_id) {
     exit(1);
 }
 
-// DB Connection
-$dbPath = __DIR__ . '/../db/database.sqlite';
-if (!file_exists($dbPath)) {
-    echo "DB not found at $dbPath\n";
-    exit(1);
-}
-
-$db = new Database($dbPath);
+// DB Connection via unified init
+$db = getDatabase();
 $pdo = $db->getPdo();
 
 $reportRepo = new \App\ReportRepository($db);
@@ -142,7 +135,7 @@ if (($site['discovery_mode'] ?? 'sitemap') === 'crawl') {
             }
         }
 
-        if (!empty($to_delete)) {
+        if (!empty($to_delete) && !empty($urls)) {
             $pageRepo->deletePagesByUrls((int)$site_id, $to_delete);
             echo " Removed " . count($to_delete) . " stale URLs.\n";
         }
