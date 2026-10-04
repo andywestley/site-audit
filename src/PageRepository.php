@@ -301,6 +301,12 @@ class PageRepository {
         return $stmt->fetchAll(PDO::FETCH_COLUMN);
     }
 
+    public function getDiscoveredPageIds(int $siteId): array {
+        $stmt = $this->pdo->prepare("SELECT id FROM pages WHERE site_id = ? AND status = 'discovered'");
+        $stmt->execute([$siteId]);
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
     public function getPageExists(int $pageId): bool {
         $stmt = $this->pdo->prepare("SELECT id FROM pages WHERE id = ?");
         $stmt->execute([$pageId]);

@@ -31,13 +31,18 @@ if (!($isAjax ?? false)): ?>
 <div class="card-header d-flex align-items-center justify-content-between">
     <ul class="nav nav-tabs card-header-tabs">
         <li class="nav-item">
-            <a class="nav-link <?= $activeClass ?>" href="javascript:void(0)" onclick="refreshPages({filter: 'scannable', page: 1})">Active Pages</a>
+            <a class="nav-link <?= $activeClass ?>" href="javascript:void(0)" onclick="refreshPages({filter: 'scannable', page: 1})">
+                Active Pages
+                <?php if (($activeCount ?? 0) > 0): ?>
+                    <span class="badge bg-secondary ms-1"><?= $activeCount ?></span>
+                <?php endif; ?>
+            </a>
         </li>
         <li class="nav-item">
             <a class="nav-link <?= $discClass ?>" href="javascript:void(0)" onclick="refreshPages({filter: 'discovered', page: 1})">
                 Discovered
-                <?php if ($currentFilter === 'discovered' && $totalFilteredPages > 0): ?>
-                    <span class="badge bg-secondary ms-1"><?= $totalFilteredPages ?></span>
+                <?php if (($discoveredCount ?? 0) > 0): ?>
+                    <span class="badge bg-warning text-dark ms-1"><?= $discoveredCount ?></span>
                 <?php endif; ?>
             </a>
         </li>
@@ -68,6 +73,9 @@ if (!($isAjax ?? false)): ?>
                     <div class="vr mx-2"></div>
                     <button type="submit" name="action" value="approve_pages" class="btn btn-sm btn-success">
                         <i class="bi bi-check-lg"></i> Approve Selected
+                    </button>
+                    <button type="submit" name="action" value="approve_all_discovered" class="btn btn-sm btn-outline-success" onclick="return confirm('Approve and queue ALL <?= $discoveredCount ?? count($pages) ?> discovered pages for scanning?');">
+                        <i class="bi bi-check-all"></i> Approve All
                     </button>
                     <button type="submit" name="action" value="delete_pages" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete selected pages?');">
                         <i class="bi bi-trash"></i> Delete Selected
@@ -273,9 +281,23 @@ if (!($isAjax ?? false)): ?>
                         <tr>
                             <td colspan="<?= $currentFilter === 'discovered' ? 14 : 13 ?>" class="text-center py-4 text-muted">
                                 <?php if ($currentFilter === 'discovered'): ?>
-                                    No discovered pages waiting for approval.
+                                    <div class="py-2">
+                                        <i class="bi bi-check2-circle text-success fs-3 d-block mb-2"></i>
+                                        No discovered pages waiting for approval.
+                                    </div>
+                                <?php elseif (($discoveredCount ?? 0) > 0): ?>
+                                    <div class="py-3">
+                                        <i class="bi bi-compass text-warning fs-3 d-block mb-2"></i>
+                                        <p class="mb-1 text-dark fw-semibold">No active pages currently scannable.</p>
+                                        <p class="text-muted small mb-3">Found <strong><?= $discoveredCount ?></strong> discovered page(s) waiting in the Discovered queue.</p>
+                                        <button type="button" class="btn btn-sm btn-primary" onclick="refreshPages({filter: 'discovered', page: 1})">
+                                            <i class="bi bi-box-arrow-in-right me-1"></i> View &amp; Approve <?= $discoveredCount ?> Discovered Page(s)
+                                        </button>
+                                    </div>
                                 <?php else: ?>
-                                    No pages found.
+                                    <div class="py-2">
+                                        No pages found.
+                                    </div>
                                 <?php endif; ?>
                             </td>
                         </tr>
@@ -362,9 +384,23 @@ if (!($isAjax ?? false)): ?>
             <?php else: ?>
                 <div class="text-center py-4 text-muted p-3">
                     <?php if ($currentFilter === 'discovered'): ?>
-                        No discovered pages waiting for approval.
+                        <div class="py-2">
+                            <i class="bi bi-check2-circle text-success fs-3 d-block mb-2"></i>
+                            No discovered pages waiting for approval.
+                        </div>
+                    <?php elseif (($discoveredCount ?? 0) > 0): ?>
+                        <div class="py-3">
+                            <i class="bi bi-compass text-warning fs-3 d-block mb-2"></i>
+                            <p class="mb-1 text-dark fw-semibold">No active pages currently scannable.</p>
+                            <p class="text-muted small mb-3">Found <strong><?= $discoveredCount ?></strong> discovered page(s) waiting in the Discovered queue.</p>
+                            <button type="button" class="btn btn-sm btn-primary" onclick="refreshPages({filter: 'discovered', page: 1})">
+                                <i class="bi bi-box-arrow-in-right me-1"></i> View &amp; Approve <?= $discoveredCount ?> Discovered Page(s)
+                            </button>
+                        </div>
                     <?php else: ?>
-                        No pages found.
+                        <div class="py-2">
+                            No pages found.
+                        </div>
                     <?php endif; ?>
                 </div>
             <?php endif; ?>

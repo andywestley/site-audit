@@ -34,6 +34,8 @@ try {
 
     $pages = $repo->getSitePages($site_id, $filter, $limit, $offset, $sort, $dir, $search, false);
     $totalFilteredPages = $repo->getSitePageCount($site_id, $filter, $search, false);
+    $activeCount = $repo->getSitePageCount($site_id, 'scannable', null, false);
+    $discoveredCount = $repo->getSitePageCount($site_id, 'discovered', null, false);
     $totalPagesCount = ceil($totalFilteredPages / $limit);
 
     $isAjax = true;

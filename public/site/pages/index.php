@@ -34,6 +34,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             $pageRepo->deletePagesBulk($ids);
             header("Location: ./?filter=discovered&msg=deleted"); exit;
         }
+    } elseif (($_POST['action'] ?? '') === 'approve_all_discovered') {
+        $discIds = $pageRepo->getDiscoveredPageIds((int)$site_id);
+        if (!empty($discIds)) {
+            $pageRepo->queuePagesBulk($discIds);
+        }
+        header("Location: ./?msg=approved"); exit;
     }
 }
 
@@ -48,6 +54,8 @@ $offset = ($currentPage - 1) * $limit;
 
 $pages = $repo->getSitePages($site_id, $filter, $limit, $offset, $sort, $dir, $search, false);
 $totalFilteredPages = $repo->getSitePageCount($site_id, $filter, $search, false);
+$activeCount = $repo->getSitePageCount($site_id, 'scannable', null, false);
+$discoveredCount = $repo->getSitePageCount($site_id, 'discovered', null, false);
 $totalPagesCount = ceil($totalFilteredPages / $limit);
 $allStats = $repo->getSiteViolations($site_id, null);
 $siteScanHistory = $repo->getSiteScanDurationHistory((int)$site_id, 'pages');
