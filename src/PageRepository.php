@@ -329,7 +329,7 @@ class PageRepository {
      * @return array List of pages with aggregated issue metrics.
      */
     public function getSitePages(int $siteId, string $filter = 'scannable', ?int $limit = null, ?int $offset = null, string $sort = 'url', string $dir = 'ASC', ?string $search = null, bool $includeJourneys = true): array {
-        $stmtSite = $this->pdo->prepare("SELECT engines_static, engines_heuristics, engines_metadata, engines_content, engines_lighthouse, engines_journey, values_enabled, engines_neurodivergence FROM sites WHERE id = ?");
+        $stmtSite = $this->pdo->prepare("SELECT engines_static, engines_heuristics, engines_metadata, engines_content, engines_lighthouse, engines_journey, values_enabled, engines_neurodivergence, engines_coga FROM sites WHERE id = ?");
         $stmtSite->execute([$siteId]);
         $siteConfig = $stmtSite->fetch(PDO::FETCH_ASSOC) ?: [];
 
@@ -341,6 +341,7 @@ class PageRepository {
         $eJourney = ($siteConfig['engines_journey'] ?? 1) == 1;
         $eValues = ($siteConfig['values_enabled'] ?? 1) == 1;
         $eNeuro = ($siteConfig['engines_neurodivergence'] ?? 1) == 1;
+        $eCoga = ($siteConfig['engines_coga'] ?? 1) == 1;
 
         $allowedSources = [];
         if ($eJourney) $allowedSources[] = "(i.source_type = 'journey')";
@@ -351,9 +352,9 @@ class PageRepository {
         if ($eContent) $allowedSources[] = "(i.source_type = 'content')";
         if ($eValues) $allowedSources[] = "(i.source_type = 'values')";
         if ($eNeuro) $allowedSources[] = "(i.source_type = 'neurodivergence')";
+        if ($eCoga) $allowedSources[] = "(i.source_type = 'coga')";
 
-        $sourceFilter = implode(' OR ', $allowedSources);
-        $globalIssueFilter = " AND ($sourceFilter)";
+        $globalIssueFilter = empty($allowedSources) ? " AND 1=0" : " AND (" . implode(' OR ', $allowedSources) . ")";
 
         $staticFilter = $eStatic ? "" : " AND 1=0";
         $heurFilter = $eHeur ? "" : " AND 1=0";
@@ -362,8 +363,9 @@ class PageRepository {
         $contentFilter = $eContent ? "" : " AND 1=0";
         $valuesFilter = $eValues ? "" : " AND 1=0";
         $neuroFilter = $eNeuro ? "" : " AND 1=0";
+        $cogaFilter = $eCoga ? "" : " AND 1=0";
 
-        // Issue Engines (Site Audit: Static, Journey, Heuristic, Insights, Metadata, Content, Neurodivergence)
+        // Issue Engines (Site Audit: Static, Journey, Heuristic, Insights, Metadata, Content, Neurodivergence, COGA)
         $sql = "SELECT p.*, 
                 CASE 
                     WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
@@ -399,6 +401,10 @@ class PageRepository {
                 -- ENGINE 7: NEURODIVERGENCE
                 (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'neurodivergence' AND i.status IN ('active', 'needs_review') $neuroFilter) as count_neurodivergence_instances,
                 (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'neurodivergence' AND i.status IN ('active', 'needs_review') $neuroFilter) as count_neurodivergence_unique,
+
+                -- ENGINE 8: COGA
+                (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'coga' AND i.status IN ('active', 'needs_review') $cogaFilter) as count_coga_instances,
+                (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'coga' AND i.status IN ('active', 'needs_review') $cogaFilter) as count_coga_unique,
 
                 (SELECT GROUP_CONCAT(wcag_criteria) FROM issues i WHERE i.page_id = p.id AND i.status IN ('active', 'needs_review') $globalIssueFilter) as all_tags
                 FROM pages p 
