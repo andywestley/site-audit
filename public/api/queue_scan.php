@@ -120,7 +120,18 @@ try {
                     $status = $parser->isExcluded($url) ? 'excluded' : 'new';
                     $pageRepo->insertNewPage((int)$site_id, $url, $status);
                 }
-            } catch (Exception $e) {}
+                if (empty($urls)) {
+                    $pageRepo->insertNewPage((int)$site_id, $site['base_url'], 'new');
+                }
+            } catch (Exception $e) {
+                $pageRepo->insertNewPage((int)$site_id, $site['base_url'], 'new');
+            }
+        } else {
+            // Crawl mode: ensure base URL is in pages table
+            $existing = $pageRepo->getExistingNonJourneyUrls((int)$site_id);
+            if (empty($existing)) {
+                $pageRepo->insertNewPage((int)$site_id, $site['base_url'], 'new');
+            }
         }
 
         // 2b. QUEUE ALL

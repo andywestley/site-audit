@@ -145,14 +145,78 @@ try {
                 VALUES (:name, :base_url, :target_version, :target_level, :engines_static, :engines_heuristics, :engines_journey, :engines_lighthouse, :engines_metadata, :engines_content, :values_enabled, :engines_neurodivergence)
             ");
             $insert->execute($site);
-            echo "  ➕ Added: {$site['name']} ({$site['base_url']})\n";
+            $siteId = (int)$pdo->lastInsertId();
+            echo "  ➕ Added Site: {$site['name']} (ID: {$siteId})\n";
         } else {
-            echo "  ✔ Existing: {$site['name']}\n";
+            $siteId = (int)$existing['id'];
+            echo "  ✔ Existing Site: {$site['name']} (ID: {$siteId})\n";
+        }
+
+        // Ensure homepage is in pages table and queued
+        $pageCheck = $pdo->prepare("SELECT id FROM pages WHERE site_id = ? AND url = ?");
+        $pageCheck->execute([$siteId, $site['base_url']]);
+        if (!$pageCheck->fetch()) {
+            $pageInsert = $pdo->prepare("INSERT INTO pages (site_id, url, status, priority) VALUES (?, ?, 'queued', 10)");
+            $pageInsert->execute([$siteId, $site['base_url']]);
+            echo "     📄 Queued homepage: {$site['base_url']}\n";
+        }
+    }
+
+    // 3. Seed Brand Values into Site #1
+    $bvFile = __DIR__ . '/../Seed data/inaccessible_brand_values.json';
+    if (file_exists($bvFile)) {
+        $bvData = file_get_contents($bvFile);
+        $stmt = $pdo->prepare("UPDATE sites SET values_dictionary = ? WHERE base_url = 'https://inaccessible.andrewwestley.co.uk'");
+        $stmt->execute([$bvData]);
+        echo "\n💎 Seeded brand values dictionary for Inaccessible Testbed.\n";
+    }
+
+    // 4. Seed User Journeys into Site #2 (Interactive Journeys Testbed)
+    $journeySiteCheck = $pdo->prepare("SELECT id FROM sites WHERE base_url = 'https://inaccessible.andrewwestley.co.uk/journeys'");
+    $journeySiteCheck->execute();
+    $journeySiteId = $journeySiteCheck->fetchColumn();
+
+    if ($journeySiteId) {
+        $journeyRepo = new \App\JourneyRepository($pdo);
+        $pageRepo = new \App\PageRepository($db);
+        $journeyDir = __DIR__ . '/../Seed data/interactivity journeys - json';
+        $jFiles = glob($journeyDir . '/*.json');
+        sort($jFiles);
+
+        if (!empty($jFiles)) {
+            echo "\n🚶 Seeding User Journeys into Testbed #2...\n";
+            foreach ($jFiles as $jf) {
+                $jJson = file_get_contents($jf);
+                $jData = json_decode($jJson, true);
+                if (!$jData || empty($jData['title'])) continue;
+
+                $jName = $jData['title'];
+                $jDesc = $jData['description'] ?? 'Automated testbed user journey.';
+                $jSteps = $jData['steps'] ?? [];
+
+                $existingJ = $pdo->prepare("SELECT id FROM user_journeys WHERE site_id = ? AND name = ?");
+                $existingJ->execute([$journeySiteId, $jName]);
+                $jid = $existingJ->fetchColumn();
+
+                if (!$jid) {
+                    $jid = $journeyRepo->create($journeySiteId, $jName, $jDesc, $jSteps);
+                    echo "  ➕ Added Journey: {$jName} (ID: {$jid})\n";
+                }
+
+                // Queue journey pseudo-url in pages table
+                $jUrl = 'JOURNEY:' . $jid;
+                $pid = $pageRepo->getPageIdByUrl((int)$journeySiteId, $jUrl);
+                if (!$pid) {
+                    $pageRepo->createJourneyPage((int)$journeySiteId, $jUrl, 10);
+                } else {
+                    $pageRepo->queuePageScan((int)$pid, 0, 10);
+                }
+            }
         }
     }
 
     echo "\n✨ Seeding completed successfully!\n";
-    echo "Public demo instance is ready.\n";
+    echo "Public demo instance is populated and scan queue is ready.\n";
 
 } catch (\Exception $e) {
     echo "\n❌ Error: " . $e->getMessage() . "\n";
