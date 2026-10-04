@@ -23,7 +23,7 @@ echo "Working Directory: $PROJECT_ROOT"
 
 # Auto-detect PHP binary on Plesk or VPS environments and add to PATH
 echo "🔍 Locating PHP binary..."
-for php_dir in /opt/plesk/php/8.3/bin /opt/plesk/php/8.2/bin /opt/plesk/php/8.1/bin /opt/plesk/php/8.0/bin /usr/local/bin /usr/bin; do
+for php_dir in /opt/plesk/php/8.4/bin /opt/plesk/php/8.3/bin /opt/plesk/php/8.2/bin /opt/plesk/php/8.1/bin /opt/plesk/php/8.0/bin /usr/local/bin /usr/bin; do
     if [ -d "$php_dir" ] && [ -x "$php_dir/php" ]; then
         echo "   - Found PHP at: $php_dir/php. Adding to PATH."
         export PATH="$php_dir:$PATH"
@@ -35,6 +35,36 @@ done
 if ! command -v php &> /dev/null; then
     echo "❌ Error: 'php' binary could not be found in PATH. Please ensure PHP is installed."
     exit 1
+fi
+
+# Locate Composer on Plesk / Linux
+echo "🔍 Locating Composer..."
+COMPOSER_BIN=""
+for c in composer /usr/lib64/plesk-9.0/composer.phar /usr/lib/plesk-9.0/composer.phar /usr/local/bin/composer /usr/bin/composer; do
+    if command -v $c &> /dev/null; then
+        COMPOSER_BIN="$c"
+        break
+    fi
+done
+
+# 1. Install / update PHP Composer dependencies
+if [ -f "composer.json" ]; then
+    echo "📦 Installing / updating PHP dependencies with Composer..."
+    if [ -n "$COMPOSER_BIN" ]; then
+        php "$COMPOSER_BIN" install --no-dev --optimize-autoloader --no-interaction || true
+    elif command -v composer &> /dev/null; then
+        composer install --no-dev --optimize-autoloader --no-interaction || true
+    else
+        echo "⚠️ Warning: Composer binary not found in standard paths. Attempting standalone fallback..."
+        if [ ! -f "composer.phar" ]; then
+            php -r "copy('https://getcomposer.org/installer', 'composer-setup.php');"
+            php composer-setup.php --quiet
+            rm -f composer-setup.php
+        fi
+        if [ -f "composer.phar" ]; then
+            php composer.phar install --no-dev --optimize-autoloader --no-interaction || true
+        fi
+    fi
 fi
 
 # Auto-detect Node.js & NPM binaries on Plesk, NVM, or standard VPS environments and add to PATH
@@ -50,6 +80,7 @@ done
 
 # Add common Node/NPM paths to PATH
 for node_path in \
+    /opt/plesk/node/24/bin \
     /opt/plesk/node/22/bin \
     /opt/plesk/node/20/bin \
     /opt/plesk/node/18/bin \
@@ -73,7 +104,7 @@ else
     echo "⚠️  Warning: 'node' binary could not be found in PATH."
 fi
 
-# 1. Install / update Node.js dependencies
+# 2. Install / update Node.js dependencies
 if command -v npm &> /dev/null && [ -f "package.json" ]; then
     echo "📦 Installing / updating Node.js dependencies..."
     npm install --omit=dev --no-audit || npm install --omit=dev || true
