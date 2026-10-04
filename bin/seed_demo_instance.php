@@ -1,8 +1,12 @@
 <?php
 /**
  * @file seed_demo_instance.php
- * @description CLI script to seed/sanitize the public demo instance with the 4 public testbed websites.
+ * @description CLI script to import exported testbed sites, pages, and user journeys into the demo database.
  * Supports both MySQL and SQLite database backends.
+ *
+ * Usage:
+ *   php bin/seed_demo_instance.php
+ *   php bin/seed_demo_instance.php --file=/path/to/testbed_sites_export.json
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -15,7 +19,7 @@ use App\Database;
 use App\Auth;
 
 echo "========================================================\n";
-echo " Site Audit — Public Demo Instance Seeder & Sanitizer\n";
+echo " Site Audit — Public Demo Instance Seeder & Importer\n";
 echo "========================================================\n\n";
 
 try {
@@ -59,7 +63,7 @@ try {
         // Column check fallback
     }
 
-    // 1. Ensure Users table and default admin exist
+    // 1. Ensure Users table and demo admin user exist
     $auth = getAuth();
     $adminUser = $_ENV['DEMO_ADMIN_USER'] ?? 'admin';
     $adminPass = $_ENV['DEMO_ADMIN_PASS'] ?? 'demo_admin_pass_2026';
@@ -73,150 +77,125 @@ try {
         echo "👤 Demo admin user verified: {$adminUser}\n";
     }
 
-    // 2. Define the 4 Public Testbed Websites
-    $testbeds = [
-        [
-            'name' => 'Inaccessible Testbed (Severe WCAG Violations)',
-            'base_url' => 'https://inaccessible.andrewwestley.co.uk',
-            'target_version' => '2.2',
-            'target_level' => 'AA',
-            'engines_static' => 1,
-            'engines_heuristics' => 1,
-            'engines_journey' => 1,
-            'engines_lighthouse' => 1,
-            'engines_metadata' => 1,
-            'engines_content' => 1,
-            'values_enabled' => 1,
-            'engines_neurodivergence' => 1
-        ],
-        [
-            'name' => 'Interactive User Journeys Testbed',
-            'base_url' => 'https://inaccessible.andrewwestley.co.uk/journeys',
-            'target_version' => '2.2',
-            'target_level' => 'AA',
-            'engines_static' => 1,
-            'engines_heuristics' => 1,
-            'engines_journey' => 1,
-            'engines_lighthouse' => 0,
-            'engines_metadata' => 1,
-            'engines_content' => 1,
-            'values_enabled' => 0,
-            'engines_neurodivergence' => 1
-        ],
-        [
-            'name' => 'COGA & Neurodivergent Accessibility Testbed',
-            'base_url' => 'https://inaccessible.andrewwestley.co.uk/coga',
-            'target_version' => '2.2',
-            'target_level' => 'AAA',
-            'engines_static' => 1,
-            'engines_heuristics' => 1,
-            'engines_journey' => 0,
-            'engines_lighthouse' => 0,
-            'engines_metadata' => 1,
-            'engines_content' => 1,
-            'values_enabled' => 1,
-            'engines_neurodivergence' => 1
-        ],
-        [
-            'name' => 'Accessible Reference Baseline (Compliant Example)',
-            'base_url' => 'https://inaccessible.andrewwestley.co.uk/accessible',
-            'target_version' => '2.2',
-            'target_level' => 'AA',
-            'engines_static' => 1,
-            'engines_heuristics' => 1,
-            'engines_journey' => 1,
-            'engines_lighthouse' => 1,
-            'engines_metadata' => 1,
-            'engines_content' => 1,
-            'values_enabled' => 1,
-            'engines_neurodivergence' => 1
-        ]
-    ];
+    // 2. Locate Export File
+    $options = getopt("", ["file:"]);
+    $exportFile = $options['file'] ?? __DIR__ . '/../Seed data/testbed_sites_export.json';
 
-    echo "\n📦 Seeding Public Testbed Sites...\n";
-    foreach ($testbeds as $site) {
+    if (!file_exists($exportFile)) {
+        echo "\n⚠️  Export file not found at: {$exportFile}\n";
+        echo "👉 Please run the export utility on your production instance first:\n";
+        echo "   php bin/export_testbed_sites.php\n\n";
+        exit(1);
+    }
+
+    $raw = file_get_contents($exportFile);
+    $data = json_decode($raw, true);
+
+    if (!$data || !isset($data['sites'])) {
+        throw new \Exception("Invalid or corrupted export file format.");
+    }
+
+    echo "\n📦 Importing from {$exportFile} (Exported at: " . ($data['exported_at'] ?? 'Unknown') . ")...\n";
+
+    $siteIdMap = []; // old_id => new_id
+
+    // 3. Import Sites
+    foreach ($data['sites'] as $site) {
+        $oldId = $site['id'];
+        unset($site['id']); // Let auto-increment assign a fresh ID if new
+
         $check = $pdo->prepare("SELECT id FROM sites WHERE base_url = ?");
         $check->execute([$site['base_url']]);
-        $existing = $check->fetch(\PDO::FETCH_ASSOC);
+        $existingId = $check->fetchColumn();
 
-        if (!$existing) {
-            $insert = $pdo->prepare("
-                INSERT INTO sites (name, base_url, target_version, target_level, engines_static, engines_heuristics, engines_journey, engines_lighthouse, engines_metadata, engines_content, values_enabled, engines_neurodivergence)
-                VALUES (:name, :base_url, :target_version, :target_level, :engines_static, :engines_heuristics, :engines_journey, :engines_lighthouse, :engines_metadata, :engines_content, :values_enabled, :engines_neurodivergence)
-            ");
-            $insert->execute($site);
-            $siteId = (int)$pdo->lastInsertId();
-            echo "  ➕ Added Site: {$site['name']} (ID: {$siteId})\n";
+        if ($existingId) {
+            $siteIdMap[$oldId] = (int)$existingId;
+            echo "  ✔ Site already exists: {$site['name']} (ID: {$existingId})\n";
         } else {
-            $siteId = (int)$existing['id'];
-            echo "  ✔ Existing Site: {$site['name']} (ID: {$siteId})\n";
-        }
+            $columns = array_keys($site);
+            $colNames = implode(', ', array_map(function($c) { return "`$c`"; }, $columns));
+            $placeholders = implode(', ', array_fill(0, count($columns), '?'));
 
-        // Ensure homepage is in pages table and queued
-        $pageCheck = $pdo->prepare("SELECT id FROM pages WHERE site_id = ? AND url = ?");
-        $pageCheck->execute([$siteId, $site['base_url']]);
-        if (!$pageCheck->fetch()) {
-            $pageInsert = $pdo->prepare("INSERT INTO pages (site_id, url, status, priority) VALUES (?, ?, 'queued', 10)");
-            $pageInsert->execute([$siteId, $site['base_url']]);
-            echo "     📄 Queued homepage: {$site['base_url']}\n";
+            $insertStmt = $pdo->prepare("INSERT INTO sites ($colNames) VALUES ($placeholders)");
+            $insertStmt->execute(array_values($site));
+            $newId = (int)$pdo->lastInsertId();
+            $siteIdMap[$oldId] = $newId;
+            echo "  ➕ Imported Site: {$site['name']} (ID: {$newId})\n";
         }
     }
 
-    // 3. Seed Brand Values into Site #1
-    $bvFile = __DIR__ . '/../Seed data/inaccessible_brand_values.json';
-    if (file_exists($bvFile)) {
-        $bvData = file_get_contents($bvFile);
-        $stmt = $pdo->prepare("UPDATE sites SET values_dictionary = ? WHERE base_url = 'https://inaccessible.andrewwestley.co.uk'");
-        $stmt->execute([$bvData]);
-        echo "\n💎 Seeded brand values dictionary for Inaccessible Testbed.\n";
-    }
+    // 4. Import User Journeys
+    $journeyIdMap = []; // old_jid => new_jid
+    if (!empty($data['user_journeys'])) {
+        echo "\n🚶 Importing User Journeys...\n";
+        foreach ($data['user_journeys'] as $j) {
+            $oldJid = $j['id'];
+            $oldSiteId = $j['site_id'];
+            $newSiteId = $siteIdMap[$oldSiteId] ?? null;
 
-    // 4. Seed User Journeys into Site #2 (Interactive Journeys Testbed)
-    $journeySiteCheck = $pdo->prepare("SELECT id FROM sites WHERE base_url = 'https://inaccessible.andrewwestley.co.uk/journeys'");
-    $journeySiteCheck->execute();
-    $journeySiteId = $journeySiteCheck->fetchColumn();
+            if (!$newSiteId) continue;
 
-    if ($journeySiteId) {
-        $journeyRepo = new \App\JourneyRepository($pdo);
-        $pageRepo = new \App\PageRepository($db);
-        $journeyDir = __DIR__ . '/../Seed data/interactivity journeys - json';
-        $jFiles = glob($journeyDir . '/*.json');
-        sort($jFiles);
+            $jCheck = $pdo->prepare("SELECT id FROM user_journeys WHERE site_id = ? AND name = ?");
+            $jCheck->execute([$newSiteId, $j['name']]);
+            $existingJid = $jCheck->fetchColumn();
 
-        if (!empty($jFiles)) {
-            echo "\n🚶 Seeding User Journeys into Testbed #2...\n";
-            foreach ($jFiles as $jf) {
-                $jJson = file_get_contents($jf);
-                $jData = json_decode($jJson, true);
-                if (!$jData || empty($jData['title'])) continue;
-
-                $jName = $jData['title'];
-                $jDesc = $jData['description'] ?? 'Automated testbed user journey.';
-                $jSteps = $jData['steps'] ?? [];
-
-                $existingJ = $pdo->prepare("SELECT id FROM user_journeys WHERE site_id = ? AND name = ?");
-                $existingJ->execute([$journeySiteId, $jName]);
-                $jid = $existingJ->fetchColumn();
-
-                if (!$jid) {
-                    $jid = $journeyRepo->create($journeySiteId, $jName, $jDesc, $jSteps);
-                    echo "  ➕ Added Journey: {$jName} (ID: {$jid})\n";
-                }
-
-                // Queue journey pseudo-url in pages table
-                $jUrl = 'JOURNEY:' . $jid;
-                $pid = $pageRepo->getPageIdByUrl((int)$journeySiteId, $jUrl);
-                if (!$pid) {
-                    $pageRepo->createJourneyPage((int)$journeySiteId, $jUrl, 10);
-                } else {
-                    $pageRepo->queuePageScan((int)$pid, 0, 10);
-                }
+            if ($existingJid) {
+                $journeyIdMap[$oldJid] = (int)$existingJid;
+                echo "  ✔ Journey already exists: {$j['name']} (ID: {$existingJid})\n";
+            } else {
+                $stepsJson = is_string($j['steps']) ? $j['steps'] : json_encode($j['steps']);
+                $jInsert = $pdo->prepare("INSERT INTO user_journeys (site_id, name, description, steps, cookie_strategy) VALUES (?, ?, ?, ?, ?)");
+                $jInsert->execute([
+                    $newSiteId,
+                    $j['name'],
+                    $j['description'] ?? '',
+                    $stepsJson,
+                    $j['cookie_strategy'] ?? 'default'
+                ]);
+                $newJid = (int)$pdo->lastInsertId();
+                $journeyIdMap[$oldJid] = $newJid;
+                echo "  ➕ Imported Journey: {$j['name']} (ID: {$newJid})\n";
             }
         }
     }
 
-    echo "\n✨ Seeding completed successfully!\n";
-    echo "Public demo instance is populated and scan queue is ready.\n";
+    // 5. Import Pages
+    if (!empty($data['pages'])) {
+        echo "\n📄 Importing & Queuing Pages...\n";
+        $pageCount = 0;
+        foreach ($data['pages'] as $p) {
+            $oldSiteId = $p['site_id'];
+            $newSiteId = $siteIdMap[$oldSiteId] ?? null;
+
+            if (!$newSiteId) continue;
+
+            $url = $p['url'];
+
+            // Map journey URLs (JOURNEY:old_id -> JOURNEY:new_id)
+            if (str_starts_with($url, 'JOURNEY:')) {
+                $oldJid = (int)substr($url, 8);
+                if (isset($journeyIdMap[$oldJid])) {
+                    $url = 'JOURNEY:' . $journeyIdMap[$oldJid];
+                }
+            }
+
+            $pCheck = $pdo->prepare("SELECT id FROM pages WHERE site_id = ? AND url = ?");
+            $pCheck->execute([$newSiteId, $url]);
+            if (!$pCheck->fetch()) {
+                $pInsert = $pdo->prepare("INSERT INTO pages (site_id, url, status, priority, auth_required) VALUES (?, ?, 'queued', ?, ?)");
+                $pInsert->execute([
+                    $newSiteId,
+                    $url,
+                    $p['priority'] ?? 10,
+                    $p['auth_required'] ?? 0
+                ]);
+                $pageCount++;
+            }
+        }
+        echo "  ✅ Queued {$pageCount} page(s) and journey(s) across imported sites.\n";
+    }
+
+    echo "\n✨ Demo instance successfully seeded with exact production testbeds!\n";
 
 } catch (\Exception $e) {
     echo "\n❌ Error: " . $e->getMessage() . "\n";
