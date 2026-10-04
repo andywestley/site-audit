@@ -5,37 +5,21 @@ on:
     branches:
       - main
   workflow_dispatch:
-    inputs:
-      deployment_mode:
-        description: 'Choose deployment method'
-        required: true
-        default: 'ssh'
-        type: choice
-        options:
-          - 'ssh'
-          - 'webhook'
 
 concurrency:
   group: deployment-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  deploy-prod:
+    name: Deploy to Production
     runs-on: ubuntu-latest
-    
-    # We load default settings from repository variables or use fallback defaults
-    env:
-      DEPLOY_METHOD: ${{ inputs.deployment_mode || vars.DEPLOY_METHOD || 'ssh' }} # 'ssh' (Recommended) or 'webhook'
-
+    if: "${{ secrets.VPS_PROD_DIR != '' || secrets.VPS_TARGET_DIR != '' }}"
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      # ========================================================================
-      # METHOD 1: SSH + RSYNC DEPLOYMENT (RECOMMENDED & SECURE)
-      # ========================================================================
       - name: Install SSH Private Key
-        if: env.DEPLOY_METHOD == 'ssh'
         uses: shimataro/ssh-key-action@v2
         with:
           key: ${{ secrets.VPS_SSH_KEY }}
@@ -43,22 +27,21 @@ jobs:
           if_key_exists: replace
 
       - name: Add Known Hosts
-        if: env.DEPLOY_METHOD == 'ssh'
         run: |
           mkdir -p ~/.ssh
           ssh-keyscan -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
 
       - name: Deploy Files via Rsync over SSH
-        if: env.DEPLOY_METHOD == 'ssh'
+        env:
+          TARGET_DIR: ${{ secrets.VPS_PROD_DIR || secrets.VPS_TARGET_DIR }}
         run: |
-          # Sync files securely, preserving permissions while excluding configuration overrides, local DBs, and temp files.
-          # We also exclude node_modules and vendor, as they are rebuilt natively on the server.
+          echo "🚀 Deploying to Production: $TARGET_DIR"
           rsync -azvr --delete \
             --exclude='.git/' \
             --exclude='.github/' \
             --exclude='.env' \
             --exclude='.env.example' \
-            --exclude='db/*.sqlite' \
+            --exclude='db/*.sqlite*' \
             --exclude='db/backups/' \
             --exclude='logs/' \
             --exclude='public/data/' \
@@ -69,10 +52,9 @@ jobs:
             --exclude='playwright-report/' \
             --exclude='.phpunit.result.cache' \
             -e "ssh -p ${{ secrets.VPS_PORT || '22' }}" \
-            ./ ${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}:${{ secrets.VPS_TARGET_DIR }}
+            ./ ${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}:$TARGET_DIR/
 
       - name: Run Production Deployment Script
-        if: env.DEPLOY_METHOD == 'ssh'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST }}
@@ -81,18 +63,63 @@ jobs:
           port: ${{ secrets.VPS_PORT || '22' }}
           script: |
             set -e
-            cd ${{ secrets.VPS_TARGET_DIR }}
-            
-            # Make the deploy script executable and trigger it
+            TARGET_DIR="${{ secrets.VPS_PROD_DIR || secrets.VPS_TARGET_DIR }}"
+            cd "$TARGET_DIR"
             chmod +x scripts/deploy.sh
             ./scripts/deploy.sh
 
-      # ========================================================================
-      # METHOD 2: PLESK / GENERIC WEBHOOK DEPLOYMENT (LIGHTWEIGHT ALTERNATIVE)
-      # ========================================================================
-      - name: Trigger Deployment Webhook
-        if: env.DEPLOY_METHOD == 'webhook'
+  deploy-demo:
+    name: Deploy to Demo Subdomain
+    runs-on: ubuntu-latest
+    if: "${{ secrets.VPS_DEMO_DIR != '' }}"
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install SSH Private Key
+        uses: shimataro/ssh-key-action@v2
+        with:
+          key: ${{ secrets.VPS_SSH_KEY }}
+          known_hosts: 'placeholder-filled-by-action'
+          if_key_exists: replace
+
+      - name: Add Known Hosts
         run: |
-          echo "🔗 Triggering deployment webhook..."
-          curl -L -f "${{ secrets.PLESK_WEBHOOK_URL }}"
-          echo "✅ Webhook successfully triggered."
+          mkdir -p ~/.ssh
+          ssh-keyscan -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy Files via Rsync over SSH
+        env:
+          TARGET_DIR: ${{ secrets.VPS_DEMO_DIR }}
+        run: |
+          echo "🚀 Deploying to Demo Subdomain: $TARGET_DIR"
+          rsync -azvr --delete \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.env' \
+            --exclude='.env.example' \
+            --exclude='db/*.sqlite*' \
+            --exclude='db/backups/' \
+            --exclude='logs/' \
+            --exclude='public/data/' \
+            --exclude='node_modules/' \
+            --exclude='vendor/' \
+            --exclude='temp_report_page/' \
+            --exclude='test-results/' \
+            --exclude='playwright-report/' \
+            --exclude='.phpunit.result.cache' \
+            -e "ssh -p ${{ secrets.VPS_PORT || '22' }}" \
+            ./ ${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}:$TARGET_DIR/
+
+      - name: Run Demo Deployment Script
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || '22' }}
+          script: |
+            set -e
+            cd "${{ secrets.VPS_DEMO_DIR }}"
+            chmod +x scripts/deploy.sh
+            ./scripts/deploy.sh
