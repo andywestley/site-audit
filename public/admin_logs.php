@@ -8,7 +8,9 @@
  * @package Site Audit\UI\Admin
  * @author  Site Audit
  */
-require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/includes/init.php';
+$auth = getAuth();
+$auth->requireLogin();
 
 // Simple Tail Function
 function tail($filepath, $lines = 100) {

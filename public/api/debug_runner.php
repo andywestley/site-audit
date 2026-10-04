@@ -6,14 +6,10 @@
  * @package Site Audit\API\Debug
  * @author  Site Audit
  */
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
-
-// Mock Request
-$_SERVER['HTTP_USER_AGENT'] = 'Antigravity-Debug-Agent';
-$_GET['action'] = 'query';
-$_GET['sql'] = "PRAGMA wal_checkpoint(TRUNCATE)";
+if (php_sapi_name() !== 'cli') {
+    http_response_code(403);
+    die("Forbidden: CLI execution only.");
+}
 
 // Fix PWD for includes
 chdir(__DIR__);

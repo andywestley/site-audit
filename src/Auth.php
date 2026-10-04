@@ -32,7 +32,18 @@ class Auth {
                 session_save_path($sessionPath);
             }
             
-            // Prevent early garbage collection of server-side sessions
+            // Prevent early garbage collection of server-side sessions and enforce secure cookie params
+            $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443);
+            session_set_cookie_params([
+                'lifetime' => 0,
+                'path' => '/',
+                'domain' => '',
+                'secure' => $isSecure,
+                'httponly' => true,
+                'samesite' => 'Lax'
+            ]);
+            ini_set('session.use_only_cookies', 1);
+            ini_set('session.use_strict_mode', 1);
             ini_set('session.gc_maxlifetime', 86400 * 30);
             session_start();
         }
@@ -52,20 +63,26 @@ class Auth {
         $user = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         if ($user && password_verify($password, $user['password'])) {
+            // Prevent Session Fixation attacks
+            session_regenerate_id(true);
+
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['username'] = $user['username'];
 
             if ($remember) {
                 // Extend cookie for 30 days
-                $params = session_get_cookie_params();
+                $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443);
                 setcookie(
                     session_name(),
                     session_id(),
-                    time() + (86400 * 30),
-                    $params["path"],
-                    $params["domain"],
-                    $params["secure"],
-                    $params["httponly"]
+                    [
+                        'expires' => time() + (86400 * 30),
+                        'path' => '/',
+                        'domain' => '',
+                        'secure' => $isSecure,
+                        'httponly' => true,
+                        'samesite' => 'Lax'
+                    ]
                 );
             }
 
@@ -82,7 +99,9 @@ class Auth {
      */
     public function logout(): void {
         $_SESSION = [];
-        session_destroy();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
     }
 
     /**
@@ -95,23 +114,27 @@ class Auth {
     }
 
     /**
-     * Enforce authentication, redirecting to login if not authenticated.
-     * Supports a debug bypass via User-Agent.
+     * Enforce authentication, redirecting to login or returning 401 for API requests if not authenticated.
      * 
      * @return void
      */
     public function requireLogin(): void {
-        // Global Bypass via Environment Variable
+        // Global Bypass via Environment Variable (local dev only)
         if (getenv('DISABLE_LOGIN') === 'true' || (isset($_ENV['DISABLE_LOGIN']) && $_ENV['DISABLE_LOGIN'] === 'true')) {
             return;
         }
 
-        // Temporary Debug Bypass
-        if (isset($_SERVER['HTTP_USER_AGENT']) && $_SERVER['HTTP_USER_AGENT'] === 'Antigravity-Debug-Agent') {
-            return; 
-        }
-
         if (!$this->isLoggedIn()) {
+            $isApiOrJson = (isset($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json'))
+                || (isset($_SERVER['REQUEST_URI']) && str_contains($_SERVER['REQUEST_URI'], '/api/'));
+
+            if ($isApiOrJson) {
+                http_response_code(401);
+                header('Content-Type: application/json');
+                echo json_encode(['success' => false, 'error' => 'Unauthorized: Authentication required.']);
+                exit;
+            }
+
             $returnUrl = $_SERVER['REQUEST_URI'] ?? '/';
             // Avoid redirect loops if somehow called on login.php or with weird paths
             if (strpos($returnUrl, '/login.php') !== false) {

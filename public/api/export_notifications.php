@@ -9,7 +9,10 @@ require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 use App\ExportRepository;
 
-$db = new Database(__DIR__ . '/../../db/database.sqlite');
+$auth = getAuth();
+$auth->requireLogin();
+
+$db = getDatabase();
 $repo = new ExportRepository($db->getPdo());
 
 $siteId = $_GET['id'] ?? null;

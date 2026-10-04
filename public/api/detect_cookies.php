@@ -26,10 +26,14 @@ register_shutdown_function(function() {
 });
 
 header('Content-Type: application/json'); // Ensure JSON header early
-// Instantiate Database (init.php autoloads, but does not connect)
+
+$auth = getAuth();
+$auth->requireLogin();
+
+// Instantiate Database
 use App\Database;
 try {
-    $db = new Database(__DIR__ . '/../../db/database.sqlite');
+    $db = getDatabase();
     $pdo = $db->getPdo();
 } catch (Exception $e) {
     http_response_code(500);

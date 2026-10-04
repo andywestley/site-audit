@@ -5,13 +5,15 @@
  */
 require_once __DIR__ . '/../includes/init.php';
 use App\Database;
-
 use App\ExportRepository;
+
+$auth = getAuth();
+$auth->requireLogin();
 
 header('Content-Type: application/json');
 
 try {
-    $db = new Database(__DIR__ . '/../../db/database.sqlite');
+    $db = getDatabase();
     $pdo = $db->getPdo();
     $exportRepo = new ExportRepository($pdo);
 

@@ -14,7 +14,6 @@ use App\Auth;
 header('Content-Type: application/json');
 
 if (php_sapi_name() === 'cli') {
-    $_SERVER['HTTP_USER_AGENT'] = 'Antigravity-Debug-Agent';
     for ($i = 1; $i < count($argv); $i++) {
         $arg = $argv[$i];
         if (strpos($arg, '=') !== false) {
@@ -22,27 +21,13 @@ if (php_sapi_name() === 'cli') {
             $_GET[$key] = $value;
         }
     }
+} else {
+    $db = new Database(__DIR__ . '/../../db/database.sqlite');
+    $auth = new Auth($db);
+    $auth->requireLogin();
 }
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
-$auth = new Auth($db);
-
-$isAuthorized = false;
-
-if ($auth->isLoggedIn()) {
-    $isAuthorized = true;
-}
-
-$userAgent = $_SERVER['HTTP_USER_AGENT'] ?? '';
-if ($userAgent === 'Antigravity-Debug-Agent') {
-    $isAuthorized = true;
-}
-
-if (!$isAuthorized) {
-    http_response_code(403);
-    echo json_encode(['error' => 'Unauthorized']);
-    exit;
-}
 
 $action = $_GET['action'] ?? 'list';
 $baseDir = __DIR__ . '/../data/screenshots';

@@ -7,8 +7,11 @@ require_once __DIR__ . '/../includes/init.php';
 
 use App\Database;
 
+$auth = getAuth();
+$auth->requireLogin();
+
 try {
-    $db = new Database(__DIR__ . '/../../db/database.sqlite');
+    $db = getDatabase();
     $pdo = $db->getPdo();
     $exportRepo = new \App\ExportRepository($pdo);
 

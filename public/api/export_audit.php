@@ -11,10 +11,13 @@ use App\ReportRepository;
 use App\JourneyRepository;
 use App\ExportRepository;
 
+$auth = getAuth();
+$auth->requireLogin();
+
 set_time_limit(120);
 
 try {
-    $db = new Database(__DIR__ . '/../../db/database.sqlite');
+    $db = getDatabase();
     $pdo = $db->getPdo();
     $repo = new ReportRepository($db);
     $journeyRepo = new JourneyRepository($pdo);

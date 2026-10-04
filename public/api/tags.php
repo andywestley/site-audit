@@ -10,9 +10,12 @@ use App\Database;
 use App\TagRepository;
 use App\ViolationRepository;
 
+$auth = getAuth();
+$auth->requireLogin();
+
 header('Content-Type: application/json');
 
-$db = new Database(__DIR__ . '/../../db/database.sqlite');
+$db = getDatabase();
 $tagRepo = new TagRepository($db);
 $violationRepo = new ViolationRepository($db);
 

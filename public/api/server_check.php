@@ -6,6 +6,11 @@
  * @package Site Audit\API\Admin
  * @author  Site Audit
  */
+require_once __DIR__ . '/../includes/init.php';
+
+$auth = getAuth();
+$auth->requireLogin();
+
 header('Content-Type: text/plain');
 
 echo "Server Capability Check: API MODE\n";

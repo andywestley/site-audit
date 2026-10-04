@@ -8,8 +8,10 @@
  */
 require_once __DIR__ . '/../includes/init.php';
 use App\Database;
-
 use App\ReportRepository;
+
+$auth = getAuth();
+$auth->requireLogin();
 
 header('Content-Type: application/json');
 
@@ -20,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 try {
-    $db = new Database(__DIR__ . '/../../db/database.sqlite');
+    $db = getDatabase();
     $reportRepo = new ReportRepository($db);
 
     $input = json_decode(file_get_contents('php://input'), true);

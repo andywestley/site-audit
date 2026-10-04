@@ -73,7 +73,7 @@
         },
         {
             "type": "change",
-            "value": "andy@andrewwestley.co.uk",
+            "value": "user@example.com",
             "selectors": [
                 [
                     "aria/name@example.com"
@@ -102,7 +102,7 @@
         },
         {
             "type": "change",
-            "value": "pa55w0rd",
+            "value": "TestPassword123!",
             "selectors": [
                 [
                     "div:nth-of-type(2) > input"

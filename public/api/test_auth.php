@@ -21,20 +21,7 @@ $db = new Database(__DIR__ . '/../../db/database.sqlite');
 $auth = new Auth($db);
 
 // Authorization Check
-$isAuthorized = false;
-if ($auth->isLoggedIn()) {
-    $isAuthorized = true;
-}
-$userAgent = $_SERVER['HTTP_USER_AGENT'] ?? '';
-if ($userAgent === 'Antigravity-Debug-Agent') {
-    $isAuthorized = true;
-}
-
-if (!$isAuthorized) {
-    http_response_code(403);
-    echo json_encode(['success' => false, 'error' => 'Unauthorized: Administrator login required.']);
-    exit;
-}
+$auth->requireLogin();
 
 $rawInput = file_get_contents('php://input');
 $data = json_decode($rawInput, true);

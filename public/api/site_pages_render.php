@@ -10,8 +10,11 @@ require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 use App\ReportRepository;
 
+$auth = getAuth();
+$auth->requireLogin();
+
 try {
-    $db = new Database(__DIR__ . '/../../db/database.sqlite');
+    $db = getDatabase();
     $repo = new ReportRepository($db);
 
     $site_id = $_GET['id'] ?? null;

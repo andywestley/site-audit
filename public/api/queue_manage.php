@@ -6,8 +6,11 @@
  * @package Site Audit\API\Queue
  * @author  Site Audit
  */
-require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../includes/init.php';
 use App\Database;
+
+$auth = getAuth();
+$auth->requireLogin();
 
 header('Content-Type: application/json');
 

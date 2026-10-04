@@ -1,4 +1,8 @@
-<?php
+require_once __DIR__ . '/../includes/init.php';
+
+$auth = getAuth();
+$auth->requireLogin();
+
 $nodePath = 'node';
 $workerScript = realpath(__DIR__ . "/../../worker/index.js");
 $cmd = "export PATH=\"/opt/plesk/node/24/bin:/opt/plesk/node/22/bin:/opt/plesk/node/20/bin:/opt/plesk/node/18/bin:/usr/local/bin:/usr/bin:\$PATH\"; \"$nodePath\" \"$workerScript\" 2>&1";

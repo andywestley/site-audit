@@ -2,6 +2,27 @@
 # Custom Error Pages
 ErrorDocument 404 /404.php
 
+# Disable directory browsing
+Options -Indexes
+
+# Block direct access to hidden files (.env, .git, etc.)
+<FilesMatch "^\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Standard Security Headers (Cloudflare / OWASP Best Practices)
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-XSS-Protection "1; mode=block"
+</IfModule>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 

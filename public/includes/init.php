@@ -38,6 +38,26 @@ ini_set('error_log', $logFile);
 require_once __DIR__ . '/../../vendor/autoload.php';
 
 // 3. Helper Functions
+if (!function_exists('getDatabase')) {
+    function getDatabase(): \App\Database {
+        static $db = null;
+        if ($db === null) {
+            $db = new \App\Database(__DIR__ . '/../../db/database.sqlite');
+        }
+        return $db;
+    }
+}
+
+if (!function_exists('getAuth')) {
+    function getAuth(): \App\Auth {
+        static $auth = null;
+        if ($auth === null) {
+            $auth = new \App\Auth(getDatabase());
+        }
+        return $auth;
+    }
+}
+
 if (!function_exists('debugLog')) {
     function debugLog($msg) {
         $bt = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 1);

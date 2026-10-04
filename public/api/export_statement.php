@@ -13,12 +13,15 @@ use App\TemplateRenderer;
 use App\ReportRepository;
 use App\JourneyRepository;
 
+$auth = getAuth();
+$auth->requireLogin();
+
 debugLog("Starting Export Statement Script...");
 
 try {
     debugLog("Autoload loaded.");
 
-    $db = new Database(__DIR__ . '/../../db/database.sqlite');
+    $db = getDatabase();
     $pdo = $db->getPdo();
     debugLog("DB Connected.");
 

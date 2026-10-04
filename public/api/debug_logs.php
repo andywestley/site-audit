@@ -20,8 +20,6 @@ use App\Auth;
 header('Content-Type: application/json');
 
 if (php_sapi_name() === 'cli') {
-    $_SERVER['HTTP_USER_AGENT'] = 'Antigravity-Debug-Agent';
-    
     // Parse CLI arguments into $_GET
     for ($i = 1; $i < count($argv); $i++) {
         $arg = $argv[$i];
@@ -30,29 +28,13 @@ if (php_sapi_name() === 'cli') {
             $_GET[$key] = $value;
         }
     }
+} else {
+    $db = new Database(__DIR__ . '/../../db/database.sqlite');
+    $auth = new Auth($db);
+    $auth->requireLogin();
 }
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
-$auth = new Auth($db);
-
-$isAuthorized = false;
-
-// 1. Check Login
-if ($auth->isLoggedIn()) {
-    $isAuthorized = true;
-}
-
-// 2. Check Secret User-Agent
-$userAgent = $_SERVER['HTTP_USER_AGENT'] ?? '';
-if ($userAgent === 'Antigravity-Debug-Agent') {
-    $isAuthorized = true;
-}
-
-if (!$isAuthorized) {
-    http_response_code(403);
-    echo json_encode(['error' => 'Unauthorized']);
-    exit;
-}
 
 $action = $_GET['action'] ?? 'list';
 $logDir = __DIR__ . '/../../logs';

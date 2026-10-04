@@ -10,6 +10,9 @@
 
 require_once __DIR__ . '/includes/init.php';
 
+$auth = getAuth();
+$auth->requireLogin();
+
 $url = $_GET['url'] ?? '';
 $selector = $_GET['selector'] ?? '';
 $code = $_GET['code'] ?? '';

@@ -14,8 +14,6 @@ use App\Auth;
 header('Content-Type: application/json');
 
 if (php_sapi_name() === 'cli') {
-    $_SERVER['HTTP_USER_AGENT'] = 'Antigravity-Debug-Agent';
-    
     // Parse CLI arguments into $_GET
     // argv[0] is script name
     for ($i = 1; $i < count($argv); $i++) {
@@ -31,14 +29,13 @@ if (php_sapi_name() === 'cli') {
         $_GET['action'] = 'schema';
         $_GET['table'] = 'user_journeys';
     }
+} else {
+    $db = new Database(__DIR__ . '/../../db/database.sqlite');
+    $auth = new Auth($db);
+    $auth->requireLogin();
 }
 
 $db = new Database(__DIR__ . '/../../db/database.sqlite');
-$auth = new Auth($db);
-
-// This will trigger the bypass if User-Agent is 'Antigravity-Debug-Agent'
-$auth->requireLogin();
-
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 
 try {

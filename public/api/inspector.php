@@ -6,19 +6,16 @@
  * @package Site Audit\API
  * @author  Site Audit
  */
-require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../includes/init.php';
 use App\Database;
+use App\ViolationRepository;
+
+$auth = getAuth();
+$auth->requireLogin();
 
 header('Content-Type: application/json');
 
-// Simple key to prevent accidental public access
-$key = $_GET['key'] ?? '';
-if ($key !== 'temp_debug_access') {
-    http_response_code(403);
-    die(json_encode(['error' => 'Unauthorized']));
-}
-
-$db = new Database(__DIR__ . '/../../db/database.sqlite');
+$db = getDatabase();
 $pdo = $db->getPdo();
 
 use App\ViolationRepository;

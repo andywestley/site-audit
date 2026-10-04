@@ -1,13 +1,12 @@
-<?php
-ini_set('display_errors', 1);
-error_reporting(E_ALL);
-require_once __DIR__ . '/../../vendor/autoload.php';
-require_once __DIR__ . '/../includes/env_loader.php';
+require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 use App\WorkerRepository;
 
+$auth = getAuth();
+$auth->requireLogin();
+
 echo "Connecting to database...\n";
-$db = new Database(__DIR__ . '/../../db/database.sqlite');
+$db = getDatabase();
 $pdo = $db->getPdo();
 $repo = new WorkerRepository($pdo);
 

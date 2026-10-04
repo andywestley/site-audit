@@ -1,7 +1,23 @@
+# Block direct access to hidden files/directories (like .env, .git)
+<FilesMatch "^\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Prevent directory indexing
+Options -Indexes
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Redirect requests to the public directory
+    # Block direct access to sensitive internal directories if requested directly
+    RewriteRule ^(db|logs|config|src|worker|templates|scratch|tests|vendor)(\/|$) - [F,L,NC]
+
+    # Redirect all legitimate requests to the public directory
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>

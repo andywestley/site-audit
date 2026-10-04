@@ -12,7 +12,10 @@ use App\PageRepository;
 use App\JourneyRepository;
 use App\ReportRepository;
 
-$db = new Database(__DIR__ . '/../../db/database.sqlite');
+$auth = getAuth();
+$auth->requireLogin();
+
+$db = getDatabase();
 
 $pageRepo = new PageRepository($db);
 $journeyRepo = new JourneyRepository($db->getPdo());

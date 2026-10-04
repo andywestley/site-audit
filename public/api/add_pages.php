@@ -22,13 +22,14 @@ register_shutdown_function(function() {
     }
 });
 
-require_once __DIR__ . '/../../vendor/autoload.php';
-require_once __DIR__ . '/../includes/env_loader.php';
 require_once __DIR__ . '/../includes/init.php';
 
 use App\Database;
 use App\ReportRepository;
 use App\PageRepository;
+
+$auth = getAuth();
+$auth->requireLogin();
 
 try {
     $rawInput = file_get_contents('php://input');

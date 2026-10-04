@@ -6,17 +6,19 @@
  * @package Site Audit\API\Queue
  * @author  Site Audit
  */
-require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 use App\Logger;
-
 use App\PageRepository;
+
+$auth = getAuth();
+$auth->requireLogin();
 
 header('Content-Type: application/json');
 
 $page_id = $_GET['page_id'] ?? null;
 
-$db = new Database(__DIR__ . '/../../db/database.sqlite');
+$db = getDatabase();
 $pageRepo = new PageRepository($db);
 try {
     if (!$page_id) {

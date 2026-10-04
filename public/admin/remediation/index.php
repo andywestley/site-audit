@@ -4,6 +4,8 @@
  * @description Admin listing page for the Remediation Dictionary.
  */
 require_once __DIR__ . '/../../includes/init.php';
+$auth = getAuth();
+$auth->requireLogin();
 
 $remediationService = new \App\RemediationService();
 $dictionary = $remediationService->getAllData();

@@ -8,12 +8,14 @@
  * @author  Site Audit
  */
 
-require_once __DIR__ . '/../vendor/autoload.php';
-require_once __DIR__ . '/includes/env_loader.php';
+require_once __DIR__ . '/includes/init.php';
 use App\Database;
 use App\SitemapParser;
 
-$db = new Database(__DIR__ . '/../db/database.sqlite');
+$auth = getAuth();
+$auth->requireLogin();
+
+$db = getDatabase();
 $pdo = $db->getPdo();
 
 $site_id = $_GET['site_id'] ?? null;

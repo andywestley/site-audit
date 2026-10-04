@@ -6,13 +6,16 @@
  * @package Site Audit\API\Exports
  * @author  Site Audit
  */
-require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 use App\WorkerRepository;
 
+$auth = getAuth();
+$auth->requireLogin();
+
 header('Content-Type: application/json');
 
-$db = new Database(__DIR__ . '/../../db/database.sqlite');
+$db = getDatabase();
 $pdo = $db->getPdo();
 $repo = new WorkerRepository($pdo);
 

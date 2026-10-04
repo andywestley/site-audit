@@ -7,6 +7,9 @@ require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 use App\ViolationRepository;
 
+$auth = getAuth();
+$auth->requireLogin();
+
 header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -15,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$db = new Database(__DIR__ . '/../../db/database.sqlite');
+$db = getDatabase();
 $repo = new ViolationRepository($db);
 
 $action = $_POST['action'] ?? 'add';

@@ -23,14 +23,16 @@ register_shutdown_function(function() {
     }
 });
 
-require_once __DIR__ . '/../../vendor/autoload.php';
-require_once __DIR__ . '/../includes/env_loader.php';
+require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 use App\ReportRepository;
 use App\PageRepository;
 use App\JourneyRepository;
 
-$db = new Database(__DIR__ . '/../../db/database.sqlite');
+$auth = getAuth();
+$auth->requireLogin();
+
+$db = getDatabase();
 $pdo = $db->getPdo();
 
 $reportRepo = new ReportRepository($db);

@@ -6,13 +6,13 @@
  * @package Site Audit\Admin
  * @author  Site Audit
  */
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
-require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 
-$db = new Database(__DIR__ . '/../../db/database.sqlite');
+$auth = getAuth();
+$auth->requireLogin();
+
+$db = getDatabase();
 $pdo = $db->getPdo();
 
 // Set up results

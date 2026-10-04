@@ -4,6 +4,8 @@
  * @description Admin edit page for a specific remediation dictionary entry.
  */
 require_once __DIR__ . '/../../includes/init.php';
+$auth = getAuth();
+$auth->requireLogin();
 
 $engine = $_GET['engine'] ?? null;
 $code = $_GET['code'] ?? null;

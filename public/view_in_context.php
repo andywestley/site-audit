@@ -8,6 +8,11 @@
  * @package Site Audit\UI
  * @author  Site Audit
  */
+require_once __DIR__ . '/includes/init.php';
+
+$auth = getAuth();
+$auth->requireLogin();
+
 // Simple proxy to show page content with injected highlighting script
 $url = $_GET['url'] ?? null;
 $selector = $_GET['selector'] ?? null;
@@ -17,6 +22,20 @@ if (!$url) die("URL required");
 
 // Basic validation to prevent arbitrary URL fetching abuse (limit to http/s)
 if (!filter_var($url, FILTER_VALIDATE_URL)) die("Invalid URL");
+
+$parsed = parse_url($url);
+if (!$parsed || !in_array(strtolower($parsed['scheme'] ?? ''), ['http', 'https'], true)) {
+    die("Invalid URL scheme. Only HTTP and HTTPS are allowed.");
+}
+
+$host = $parsed['host'] ?? '';
+$ip = gethostbyname($host);
+$isLocalDev = (getenv('DISABLE_LOGIN') === 'true' || (isset($_ENV['DISABLE_LOGIN']) && $_ENV['DISABLE_LOGIN'] === 'true'));
+if ($ip && !$isLocalDev) {
+    if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+        die("Access to private or restricted network addresses is blocked.");
+    }
+}
 
 $mode = $_GET['mode'] ?? 'view';
 
