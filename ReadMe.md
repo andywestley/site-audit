@@ -10,7 +10,7 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
     - [User Journey Recording & Analysis](#user-journey-recording--analysis)
     - [Real-Time Monitoring](#real-time-monitoring)
     - [Discovery Crawler](#discovery-crawler)
-    - [Document Export Worker (Node.js)](#document-export-worker-nodejs)
+    - [Document & Report Exporting System](#document--report-exporting-system)
     - [Target Compliance & Audit Mandates](#target-compliance--audit-mandates)
     - [Issue Categories Glossary](#issue-categories-glossary)
     - [In-Tool Remediation & Flagging](#in-tool-remediation--flagging)
@@ -97,23 +97,82 @@ For sites without a standardized `sitemap.xml`, the system includes a **Discover
     *   **Mode**: Toggle between "Sitemap" and "Crawl" in the Site Settings.
 *   **Trigger**: Automatically runs during the import phase if "Crawl" mode is enabled, or can be manually triggered via the CLI or Monitor dashboard.
 
-### Document Export Worker & Standardized Reporting
-The export worker is an orchestrator responsible for generating professional **PDF**, **MS Word (.docx)**, and **Markdown** reports. It has been standardized to provide three distinct, high-value templates:
+### Document & Report Exporting System
+Site Audit features an asynchronous, enterprise-grade document export and reporting engine capable of transforming complex multi-engine accessibility audits into executive whitepapers, technical developer backlogs, and legal compliance declarations.
 
-*   **Standardized Report Templates**:
-    *   **Overview Report**: Site-wide statistics, WCAG A/AA/AAA compliance counts, and a 50-page deep-drill inventory.
-    *   **Engine Report**: Issues grouped by testing engine (Static, Heuristic, Content, etc.) with integrated remediation guidance and "Top 10 Affected Pages" tables.
-    *   **Page Report**: A thorough page-by-page breakdown of all discovered issues, providing the ultimate developer-focused audit trail.
+```
+┌───────────────────────────┐      ┌───────────────────────────┐
+│  Web UI / Export Wizard   │ ───► │   export_jobs DB Queue    │
+└───────────────────────────┘      └─────────────┬─────────────┘
+                                                 │
+                                                 ▼
+                                   ┌───────────────────────────┐
+                                   │  worker/export_worker.js  │
+                                   └─────────────┬─────────────┘
+                                                 │
+                   ┌─────────────────────────────┴─────────────────────────────┐
+                   ▼                                                           ▼
+    ┌──────────────────────────────┐                            ┌──────────────────────────────┐
+    │     bin/render_report.php    │                            │     worker/export_pdf.js     │
+    │   (PHPWord / HTML / MD / CSV)│                            │    (Headless Chrome PDF)     │
+    └──────────────────────────────┘                            └──────────────────────────────┘
+```
 
-*   **Architecture & Native Rendering**:
-    *   **Native DOCX Generation**: Unlike traditional HTML-to-Word conversions, Site Audit now uses **PHPWord** to build native `.docx` files from scratch. This ensures perfect layout integrity, automatic **Table of Contents**, and footer **Page Numbering**.
-    *   **Asynchronous Processing**: Reports are rendered by a decoupled PHP backend (`bin/render_report.php`) and managed by the Node.js export worker to ensure generation never blocks the scanning queue.
-    *   **Performance Optimized**: Aggregation queries are backed by dedicated database indexes on the `issues` table, ensuring even large-scale audits generate in seconds.
-    *   **Memory Guards**: Checks for available system memory before starting a job to prevent server crashes during large document generation.
+#### 1. Core Report Orientations
+The system supports four distinct report orientations tailored to different organizational stakeholders:
 
-*   **Monitoring & Management**:
-    *   **Export Monitor**: (`/monitor/exports.php`) A dedicated dashboard showing the status of the export pool, queue depth, and historical job logs.
-    *   **Export Wizard**: A simplified, one-click interface for users to select their desired template and format.
+*   **Executive Overview Report** (`report_overview.docx` / PDF / HTML / MD):
+    *   **Audience**: Executive leadership, product owners, and non-technical stakeholders.
+    *   **Content**: High-level Site Audit health score, composite score breakdown, target WCAG compliance summary (Level A, AA, AAA), radar chart distribution, and high-impact systemic priority issues.
+*   **Engine Technical Audit Report** (`report_engine.docx` / PDF / HTML / MD):
+    *   **Audience**: Technical leads, QA engineers, and accessibility specialists.
+    *   **Content**: Deep-dive findings organized across the 8 scanning engines (Static, Heuristic, Journey, Metadata, Content Complexity, Brand Resonance, Neurodivergence, Lighthouse). Includes remediation dictionary advice, code context, and "Top Affected Pages" tables.
+*   **Page & Journey Developer Inventory** (`report_page.docx` / PDF / HTML / MD):
+    *   **Audience**: Frontend engineers and remediation developers.
+    *   **Content**: Granular, URL-by-URL and user-flow breakdown of every discovered violation. Contains exact DOM context, CSS selectors, line numbers, impact levels, and step-by-step fix guides.
+*   **Formal Accessibility Statement** (WCAG 2.2 Compliant):
+    *   **Audience**: Public compliance, procurement, and legal auditing.
+    *   **Content**: Standardized public accessibility declaration with organization details, automated conformance level assessment, known non-compliance disclosures, alternative format contact links, and formal feedback mechanisms.
+
+#### 2. Supported Export Formats
+| Format | Engine / Technology | Description & Capabilities |
+| :--- | :--- | :--- |
+| **MS Word (`.docx`)** | **PHPWord** (Native) | Native document builder preserving corporate typography, automated Tables of Contents, header/footer page numbers, and custom XML block looping. |
+| **PDF (`.pdf`)** | **Puppeteer / Headless Chrome** | High-fidelity print rendering with CSS `@media print` pagination, zero-layout-shift charts, and running headers. |
+| **Standalone HTML (`.html`)** | **TemplateRenderer** | Self-contained, responsive single-file whitepapers with embedded styles for offline presentation. |
+| **Markdown (`.md`)** | **TemplateRenderer** | Clean, GitHub-flavored markdown documentation ideal for committing audit findings directly into engineering wikis or repos. |
+| **CSV Spreadsheet (`.csv`)** | **ExportRepository** | Raw tabular export of pages, scores, violation counts, and issue metadata for importing into Jira, Linear, or Excel. |
+| **AI Prompt Export (`.json`/Modal)** | **PromptExportService** | Structured diagnostic prompt ready to copy-paste into AI coding assistants (Antigravity, Claude, ChatGPT, Cursor) with full DOM snippet context and fix rules. |
+
+#### 3. Native Word Template Engine
+Rather than converting HTML to Word (which often breaks table layouts and styles), Site Audit uses a native template cloning engine.
+
+*   **Template Files**: Located in `templates/` (e.g. `templates/report_overview.docx`, `templates/report_engine.docx`, `templates/report_page.docx`).
+*   **Block Tokens**: Supports repeating loops such as `${ENGINE_BLOCK}`, `${PAGE_BLOCK}`, `${EI_BLOCK}`, `${EIP_BLOCK}`, `${JOURNEY_BLOCK}`, and `${PV_BLOCK}`.
+*   **Template Customization**: For comprehensive instructions on customizing fonts, tables, callout boxes, and dynamic row cloning in Microsoft Word, refer to the **[Word Template Guide](DOCX_TEMPLATE_GUIDE.md)**.
+
+#### 4. Asynchronous Queue Architecture & Memory Safety
+*   **Decoupled Processing**: Export requests are queued into the `export_jobs` table via `/api/export_audit.php` or `/api/export_statement.php`. The queue is monitored by `worker/export_worker.js`, ensuring long-running document renders never block active website scans.
+*   **Memory Guards & Health Checks**: The worker inspects available system memory before initiating large multi-page reports to prevent OOM termination on resource-constrained servers.
+*   **Indexed Data Aggregation**: Backed by optimized database indexes on `issues`, `pages`, and `page_stats` tables, allowing thousands of page violations to aggregate in seconds.
+
+#### 5. Interactive UI & Live Monitoring
+*   **Export Wizard** (`/site/{id}/export_wizard/`): A guided modal interface allowing users to choose report orientation, format, and target parameters in one click.
+*   **Live Toast Notifications** (`public/js/export_manager.js`): Background polling automatically notifies users with a download prompt once document rendering completes.
+*   **Export Monitor** (`/monitor/exports.php`): Ops dashboard displaying worker pool health, active jobs, queue depth, execution times, and downloadable artifact histories.
+
+#### 6. CLI Execution & Cron Automation
+**Direct CLI Rendering:**
+You can render any queued job directly from the terminal for testing or scheduled batch pipelines:
+```bash
+php bin/render_report.php --job_id=<JOB_ID> --output=/path/to/output.docx
+```
+
+**Export Worker Cron Setup:**
+Schedule `export_worker.js` to run frequently (every 1-5 minutes):
+```bash
+/path/to/node /path/to/project/worker/export_worker.js >> /path/to/project/logs/cron-export.log 2>&1
+```
 
 ### Target Compliance & Audit Mandates
 The system is designed to audit against specific legal mandates while simultaneously tracking overall accessibility "Excellence".
