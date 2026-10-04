@@ -135,10 +135,11 @@ try {
         }
 
         // 2b. QUEUE ALL
-        $pageRepo->queueAllSitePages((int)$site_id);
+        $queuedPagesCount = $pageRepo->queueAllSitePages((int)$site_id);
         
         // Ensure all Journeys are in pages table
         $journeys = $journeyRepo->getJourneyIdsBySite((int)$site_id);
+        $journeyCount = 0;
 
         foreach ($journeys as $jid) {
             $url = 'JOURNEY:' . $jid;
@@ -149,8 +150,9 @@ try {
             } else {
                 $pageRepo->createJourneyPage((int)$site_id, $url, 0);
             }
+            $journeyCount++;
         }
-        $message = "Full site scan queued (including all journeys).";
+        $message = "Full site scan queued ({$queuedPagesCount} page(s) and {$journeyCount} journey(s)).";
     }
 
     echo json_encode(['success' => true, 'message' => $message]);

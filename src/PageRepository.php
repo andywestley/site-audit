@@ -235,9 +235,10 @@ class PageRepository {
         ];
     }
 
-    public function queueAllSitePages(int $siteId): void {
+    public function queueAllSitePages(int $siteId): int {
         $stmt = $this->pdo->prepare("UPDATE pages SET status = 'queued', priority = 0 WHERE site_id = ?");
         $stmt->execute([$siteId]);
+        return $stmt->rowCount();
     }
 
     public function getPageIdByUrl(int $siteId, string $url): ?int {
