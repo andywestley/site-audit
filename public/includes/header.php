@@ -72,7 +72,12 @@ if (!isset($view) || empty($view)) {
 
 <nav class="navbar navbar-expand-lg bg-dark mb-4" data-bs-theme="dark">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="/">Site Audit</a>
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/">
+                Site Audit
+                <?php if (isset($auth) && $auth->isPublicDemoMode()): ?>
+                    <span class="badge bg-warning text-dark fs-6 rounded-pill" style="font-size: 0.7rem !important;"><i class="bi bi-eye"></i> Public Demo</span>
+                <?php endif; ?>
+            </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
@@ -145,6 +150,13 @@ if (!isset($view) || empty($view)) {
                             <li><a class="dropdown-item" href="/monitor/crawler.php"><i class="bi bi-robot me-2" aria-hidden="true"></i>Crawler Monitor</a></li>
                             <li><a class="dropdown-item" href="/admin/remediation/index.php"><i class="bi bi-journal-medical me-2" aria-hidden="true"></i>Remediation Dictionary</a></li>
                             <li><a class="dropdown-item" href="/admin/index.php"><i class="bi bi-shield-lock me-2" aria-hidden="true"></i>Admin Area</a></li>
+                            <?php if (isset($auth) && $auth->isLoggedIn()): ?>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="/logout.php"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Log Out (<?= htmlspecialchars($_SESSION['username'] ?? '') ?>)</a></li>
+                            <?php elseif (isset($auth) && $auth->isPublicDemoMode()): ?>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-primary" href="/login.php"><i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>Admin Login</a></li>
+                            <?php endif; ?>
                         </ul>
                     </li>
                 </ul>

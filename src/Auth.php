@@ -105,6 +105,65 @@ class Auth {
     }
 
     /**
+     * Check if the application is running in Public Demo Mode.
+     * 
+     * @return bool
+     */
+    public function isPublicDemoMode(): bool {
+        return (isset($_ENV['PUBLIC_DEMO_MODE']) && ($_ENV['PUBLIC_DEMO_MODE'] === 'true' || $_ENV['PUBLIC_DEMO_MODE'] === true || $_ENV['PUBLIC_DEMO_MODE'] === '1'))
+            || (getenv('PUBLIC_DEMO_MODE') === 'true' || getenv('PUBLIC_DEMO_MODE') === '1');
+    }
+
+    /**
+     * Check if the current visitor is an unauthenticated Guest in demo mode.
+     * 
+     * @return bool
+     */
+    public function isGuest(): bool {
+        return !$this->isLoggedIn() && $this->isPublicDemoMode();
+    }
+
+    /**
+     * Check if the current user has permission to perform write/mutation actions.
+     * 
+     * @return bool
+     */
+    public function canWrite(): bool {
+        if ($this->isLoggedIn()) {
+            return true;
+        }
+        if ($this->isPublicDemoMode()) {
+            return false;
+        }
+        return false;
+    }
+
+    /**
+     * Enforce write access, returning 403 for guests in demo mode or unauthenticated requests.
+     * 
+     * @return void
+     */
+    public function requireWriteAccess(): void {
+        if (!$this->canWrite()) {
+            $isApiOrJson = (isset($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json'))
+                || (isset($_SERVER['REQUEST_URI']) && str_contains($_SERVER['REQUEST_URI'], '/api/'));
+
+            if ($isApiOrJson) {
+                http_response_code(403);
+                header('Content-Type: application/json');
+                echo json_encode([
+                    'success' => false,
+                    'error' => 'Forbidden: Write operations, scans, and administration actions are disabled on the public demo instance.'
+                ]);
+                exit;
+            }
+
+            http_response_code(403);
+            die("<!DOCTYPE html><html><head><title>403 Forbidden</title><link href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css' rel='stylesheet'></head><body class='bg-light p-5'><div class='container py-5 text-center'><div class='card shadow-sm p-4 mx-auto' style='max-width: 500px;'><h2 class='text-danger fw-bold'>403 Forbidden</h2><p class='text-muted my-3'>Modifying actions, scanning triggers, and system configuration are disabled in the public demo instance.</p><a href='/' class='btn btn-primary rounded-pill'>Return to Dashboard</a></div></div></body></html>");
+        }
+    }
+
+    /**
      * Check if a user is currently logged in.
      * 
      * @return bool True if logged in.
@@ -115,12 +174,22 @@ class Auth {
 
     /**
      * Enforce authentication, redirecting to login or returning 401 for API requests if not authenticated.
+     * In Public Demo Mode, read-only GET requests are allowed for guests.
      * 
      * @return void
      */
     public function requireLogin(): void {
         // Global Bypass via Environment Variable (local dev only)
         if (getenv('DISABLE_LOGIN') === 'true' || (isset($_ENV['DISABLE_LOGIN']) && $_ENV['DISABLE_LOGIN'] === 'true')) {
+            return;
+        }
+
+        // Public Demo Mode allows read-only guest browsing
+        if ($this->isPublicDemoMode()) {
+            $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+            if (in_array($method, ['POST', 'PUT', 'DELETE', 'PATCH'])) {
+                $this->requireWriteAccess();
+            }
             return;
         }
 
