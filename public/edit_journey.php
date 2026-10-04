@@ -14,8 +14,8 @@ use App\JourneyRepository;
 use App\Database;
 use App\Auth;
 
-$db = new Database(__DIR__ . '/../db/database.sqlite');
-$auth = new Auth($db);
+$db = getDatabase();
+$auth = getAuth();
 $auth->requireLogin();
 
 $repo = new JourneyRepository($db->getPdo());

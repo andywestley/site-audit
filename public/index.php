@@ -12,17 +12,7 @@
 require_once __DIR__ . '/includes/init.php';
 use App\Database;
 
-$dbPath = __DIR__ . '/../db/database.sqlite';
-$dbDir = dirname($dbPath);
-
-if (!is_writable($dbPath)) {
-    die("Error: Database file is not writable: $dbPath. Check permissions.");
-}
-if (!is_writable($dbDir)) {
-    die("Error: Database directory is not writable: $dbDir. Check permissions.");
-}
-
-$db = new Database($dbPath);
+$db = getDatabase();
 $pdo = $db->getPdo();
 
 $breadcrumbs = [
