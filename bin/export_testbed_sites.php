@@ -90,7 +90,7 @@ try {
     $exportedJourneys = $journeyStmt->fetchAll(PDO::FETCH_ASSOC);
 
     // 3. Export Pages
-    $pageStmt = $pdo->prepare("SELECT site_id, url, status, priority, auth_required FROM pages WHERE site_id IN ($inClause)");
+    $pageStmt = $pdo->prepare("SELECT site_id, url, status, priority FROM pages WHERE site_id IN ($inClause)");
     $pageStmt->execute($selectedIds);
     $exportedPages = $pageStmt->fetchAll(PDO::FETCH_ASSOC);
 

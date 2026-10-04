@@ -182,12 +182,11 @@ try {
             $pCheck = $pdo->prepare("SELECT id FROM pages WHERE site_id = ? AND url = ?");
             $pCheck->execute([$newSiteId, $url]);
             if (!$pCheck->fetch()) {
-                $pInsert = $pdo->prepare("INSERT INTO pages (site_id, url, status, priority, auth_required) VALUES (?, ?, 'queued', ?, ?)");
+                $pInsert = $pdo->prepare("INSERT INTO pages (site_id, url, status, priority) VALUES (?, ?, 'queued', ?)");
                 $pInsert->execute([
                     $newSiteId,
                     $url,
-                    $p['priority'] ?? 10,
-                    $p['auth_required'] ?? 0
+                    $p['priority'] ?? 10
                 ]);
                 $pageCount++;
             }
