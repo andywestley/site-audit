@@ -64,19 +64,25 @@ try {
     if (!$workerScript) throw new Exception("Worker script not found: $scriptFile");
 
     // 4. Spawn Process (Platform Specific)
+    $logsDir = dirname(__DIR__, 2) . '/logs';
+    if (!is_dir($logsDir)) {
+        @mkdir($logsDir, 0775, true);
+    }
+    
     $logFile = ($role === 'exporter') ? 'export_worker.log' : 'worker.log';
-    $logPath = realpath(__DIR__ . '/../../logs') . '/' . $logFile;
+    $logPath = $logsDir . '/' . $logFile;
+    $projectDir = dirname(__DIR__, 2);
     
     $cmd = "";
     if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
         // Windows: use 'start' to run in background without waiting
-        $cmd = "start /B \"\" \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1";
+        $cmd = "cd /d \"$projectDir\" && start /B \"\" \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1";
         pclose(popen($cmd, "r"));
     } else {
-        // Linux: use '&!' or nohup with full detachment
-        $cmd = "nohup \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1 < /dev/null &";
+        // Linux: change to project directory and use nohup with detachment
+        $cmd = "cd \"$projectDir\" && nohup \"$nodePath\" \"$workerScript\" >> \"$logPath\" 2>&1 < /dev/null &";
         
-        $debugLog = __DIR__ . '/../../logs/spawn_debug.log';
+        $debugLog = $logsDir . '/spawn_debug.log';
         file_put_contents($debugLog, "[" . date('Y-m-d H:i:s') . "] Attempting to spawn worker.\n", FILE_APPEND);
         file_put_contents($debugLog, "Command: $cmd\n", FILE_APPEND);
         
