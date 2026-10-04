@@ -31,6 +31,24 @@ class PageRepositoryTest extends DatabaseTestCase {
         $this->assertEquals('https://example.com/p1', $pages[0]['url']);
     }
 
+    public function testGetSitePagesCogaOnly() {
+        // Site 2 with only COGA enabled
+        $this->pdo->exec("INSERT INTO sites (name, base_url, engines_static, engines_heuristics, engines_metadata, engines_content, engines_lighthouse, engines_journey, values_enabled, engines_neurodivergence, engines_coga) 
+                          VALUES ('COGA Testbed', 'https://coga.example.com', 0, 0, 0, 0, 0, 0, 0, 0, 1)");
+        $siteId = (int)$this->pdo->lastInsertId();
+
+        for ($i = 1; $i <= 17; $i++) {
+            $this->pdo->prepare("INSERT INTO pages (site_id, url, status) VALUES (?, ?, ?)")
+                ->execute([$siteId, "https://coga.example.com/page{$i}.php", 'queued']);
+        }
+
+        $pages = $this->repository->getSitePages($siteId, 'scannable', 25, 0, 'url', 'ASC', null, false);
+        $this->assertCount(17, $pages);
+
+        $count = $this->repository->getSitePageCount($siteId, 'scannable', null, false);
+        $this->assertEquals(17, $count);
+    }
+
     public function testGetPage() {
         $siteId = 1;
         $this->pdo->prepare("INSERT INTO pages (site_id, url, status) VALUES (?, ?, ?)")

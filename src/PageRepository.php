@@ -371,12 +371,13 @@ class PageRepository {
         $neuroFilter = $eNeuro ? "" : " AND 1=0";
         $cogaFilter = $eCoga ? "" : " AND 1=0";
 
+        $displayUrlSelect = $includeJourneys 
+            ? "CASE WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url) ELSE p.url END as display_url," 
+            : "p.url as display_url,";
+
         // Issue Engines (Site Audit: Static, Journey, Heuristic, Insights, Metadata, Content, Neurodivergence, COGA)
         $sql = "SELECT p.*, 
-                CASE 
-                    WHEN p.url LIKE 'JOURNEY:%' THEN COALESCE(uj.name, p.url)
-                    ELSE p.url 
-                END as display_url,
+                $displayUrlSelect
                 (SELECT COUNT(*) FROM issues i WHERE i.page_id = p.id AND i.status IN ('active', 'needs_review') $globalIssueFilter) as issue_count,
                 (SELECT COUNT(DISTINCT code) FROM issues i WHERE i.page_id = p.id AND i.status IN ('active', 'needs_review') $globalIssueFilter) as distinct_issue_count,
                 
@@ -413,9 +414,13 @@ class PageRepository {
                 (SELECT COUNT(DISTINCT i.code) FROM issues i WHERE i.page_id = p.id AND i.source_type = 'coga' AND i.status IN ('active', 'needs_review') $cogaFilter) as count_coga_unique,
 
                 (SELECT GROUP_CONCAT(wcag_criteria) FROM issues i WHERE i.page_id = p.id AND i.status IN ('active', 'needs_review') $globalIssueFilter) as all_tags
-                FROM pages p 
-                LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS SIGNED) = uj.id
-                WHERE p.site_id = ? ";
+                FROM pages p ";
+
+        if ($includeJourneys) {
+            $sql .= " LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(CASE WHEN p.url LIKE 'JOURNEY:%' THEN SUBSTR(p.url, 9) ELSE '0' END AS SIGNED) = uj.id ";
+        }
+
+        $sql .= " WHERE p.site_id = ? ";
         
         if (!$includeJourneys) {
             $sql .= " AND p.url NOT LIKE 'JOURNEY:%' ";
@@ -432,14 +437,24 @@ class PageRepository {
             if (str_starts_with($search, '/') && str_ends_with($search, '/')) {
                 // Regex Search
                 $pattern = substr($search, 1, -1);
-                $sql .= " AND (p.url REGEXP ? OR uj.name REGEXP ?) ";
-                $params[] = $pattern;
-                $params[] = $pattern;
+                if ($includeJourneys) {
+                    $sql .= " AND (p.url REGEXP ? OR uj.name REGEXP ?) ";
+                    $params[] = $pattern;
+                    $params[] = $pattern;
+                } else {
+                    $sql .= " AND p.url REGEXP ? ";
+                    $params[] = $pattern;
+                }
             } else {
                 // Standard LIKE Search
-                $sql .= " AND (p.url LIKE ? OR uj.name LIKE ?) ";
-                $params[] = "%$search%";
-                $params[] = "%$search%";
+                if ($includeJourneys) {
+                    $sql .= " AND (p.url LIKE ? OR uj.name LIKE ?) ";
+                    $params[] = "%$search%";
+                    $params[] = "%$search%";
+                } else {
+                    $sql .= " AND p.url LIKE ? ";
+                    $params[] = "%$search%";
+                }
             }
         }
 
@@ -447,9 +462,10 @@ class PageRepository {
         // Validate sort and dir
         $allowedSort = ['url', 'issue_count', 'distinct_issue_count', 'last_scan_duration', 'last_checked', 'interactivity_score', 'values_score'];
         if (!in_array($sort, $allowedSort)) $sort = 'url';
+        $sortCol = ($sort === 'url') ? 'p.url' : $sort;
         $dir = strtoupper($dir) === 'DESC' ? 'DESC' : 'ASC';
 
-        $sql .= " ORDER BY $sort $dir ";
+        $sql .= " ORDER BY $sortCol $dir ";
 
         if ($limit !== null) {
             $sql .= " LIMIT " . (int)$limit;
@@ -578,9 +594,13 @@ class PageRepository {
      * @return int
      */
     public function getSitePageCount(int $siteId, string $filter = 'all', ?string $search = null, bool $includeJourneys = true): int {
-        $sql = "SELECT COUNT(*) FROM pages p 
-                LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(SUBSTR(p.url, 9) AS SIGNED) = uj.id
-                WHERE p.site_id = ? ";
+        $sql = "SELECT COUNT(*) FROM pages p ";
+        
+        if ($includeJourneys) {
+            $sql .= " LEFT JOIN user_journeys uj ON p.url LIKE 'JOURNEY:%' AND CAST(CASE WHEN p.url LIKE 'JOURNEY:%' THEN SUBSTR(p.url, 9) ELSE '0' END AS SIGNED) = uj.id ";
+        }
+
+        $sql .= " WHERE p.site_id = ? ";
 
         if (!$includeJourneys) {
             $sql .= " AND p.url NOT LIKE 'JOURNEY:%' ";
@@ -597,14 +617,24 @@ class PageRepository {
             if (str_starts_with($search, '/') && str_ends_with($search, '/')) {
                 // Regex Search
                 $pattern = substr($search, 1, -1);
-                $sql .= " AND (p.url REGEXP ? OR uj.name REGEXP ?) ";
-                $params[] = $pattern;
-                $params[] = $pattern;
+                if ($includeJourneys) {
+                    $sql .= " AND (p.url REGEXP ? OR uj.name REGEXP ?) ";
+                    $params[] = $pattern;
+                    $params[] = $pattern;
+                } else {
+                    $sql .= " AND p.url REGEXP ? ";
+                    $params[] = $pattern;
+                }
             } else {
                 // Standard LIKE Search
-                $sql .= " AND (p.url LIKE ? OR uj.name LIKE ?) ";
-                $params[] = "%$search%";
-                $params[] = "%$search%";
+                if ($includeJourneys) {
+                    $sql .= " AND (p.url LIKE ? OR uj.name LIKE ?) ";
+                    $params[] = "%$search%";
+                    $params[] = "%$search%";
+                } else {
+                    $sql .= " AND p.url LIKE ? ";
+                    $params[] = "%$search%";
+                }
             }
         }
 

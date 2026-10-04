@@ -55,4 +55,18 @@ class ReportRepositoryTest extends DatabaseTestCase {
         $this->assertEquals('WCAG 1.1.1: Missing alt', $issues[0]['issue_description']);
         $this->assertEquals(1, $issues[0]['affected_pages_count']);
     }
+
+    public function testGetSitePagesAndCount() {
+        $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/test-p1', 'scanned')");
+        $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/test-p2', 'queued')");
+        $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/test-p3', 'discovered')");
+
+        $pages = $this->repository->getSitePages(1, 'scannable');
+        // Total scannable including earlier setUp/test pages
+        $scannableCount = $this->repository->getSitePageCount(1, 'scannable');
+        $this->assertGreaterThanOrEqual(2, $scannableCount);
+
+        $discoveredCount = $this->repository->getSitePageCount(1, 'discovered');
+        $this->assertEquals(1, $discoveredCount);
+    }
 }
