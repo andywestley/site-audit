@@ -116,15 +116,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     
     // Initial Scan Logic
     if (isset($_POST['initial_scan']) && $_POST['initial_scan'] == '1') {
+        $projectDir = dirname(__DIR__);
         $script = __DIR__ . '/cli_import.php';
+        $logsDir = $projectDir . '/logs';
+        if (!is_dir($logsDir)) {
+            @mkdir($logsDir, 0775, true);
+        }
+        $logFile = $logsDir . '/cli_import.log';
+
         $phpBin = 'php';
         $pStmt = $pdo->query("SELECT value FROM settings WHERE `key` = 'php_binary_path'");
         $configPhp = $pStmt->fetchColumn();
-        if ($configPhp && file_exists($configPhp) && is_executable($configPhp)) { $phpBin = $configPhp; }
+        if ($configPhp && file_exists($configPhp) && is_executable($configPhp)) { 
+            $phpBin = $configPhp; 
+        } elseif (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
+            $commonPhp = [
+                '/opt/plesk/php/8.4/bin/php',
+                '/opt/plesk/php/8.3/bin/php',
+                '/opt/plesk/php/8.2/bin/php',
+                '/usr/local/bin/php',
+                '/usr/bin/php'
+            ];
+            foreach ($commonPhp as $p) {
+                if (file_exists($p) && is_executable($p)) {
+                    $phpBin = $p;
+                    break;
+                }
+            }
+        }
 
-        $cmd = "\"$phpBin\" \"$script\" $newId";
-        if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') { pclose(popen("start /B $cmd", "r")); }
-        else { exec("$cmd >> \"logs/cli_debug.txt\" 2>&1 &"); }
+        $cmd = "cd \"$projectDir\" && \"$phpBin\" \"$script\" $newId";
+        if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') { 
+            pclose(popen("start /B $cmd >> \"$logFile\" 2>&1", "r")); 
+        } else { 
+            exec("$cmd >> \"$logFile\" 2>&1 &"); 
+        }
     }
 
     header("Location: /site/$newId/");
