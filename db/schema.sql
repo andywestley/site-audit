@@ -44,6 +44,7 @@ CREATE TABLE sites (
     values_max_nlp_issues INTEGER DEFAULT 100,
     content_rules_config TEXT DEFAULT NULL,
     values_rules_config TEXT DEFAULT NULL,
+    content_whitelist TEXT DEFAULT NULL,
     rate_limited INTEGER DEFAULT 0,
     suspension_reason TEXT DEFAULT NULL,
     crawler_headers TEXT DEFAULT NULL,

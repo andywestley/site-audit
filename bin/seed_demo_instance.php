@@ -46,6 +46,19 @@ try {
         }
     }
 
+    // Ensure content_whitelist column exists on sites table
+    try {
+        if ($isMysql) {
+            $cols = $pdo->query("SHOW COLUMNS FROM sites LIKE 'content_whitelist'")->fetchAll();
+            if (empty($cols)) {
+                $pdo->exec("ALTER TABLE sites ADD COLUMN content_whitelist TEXT DEFAULT NULL");
+                echo "➕ Added missing content_whitelist column to sites table.\n";
+            }
+        }
+    } catch (\Exception $e) {
+        // Column check fallback
+    }
+
     // 1. Ensure Users table and default admin exist
     $auth = getAuth();
     $adminUser = $_ENV['DEMO_ADMIN_USER'] ?? 'admin';
