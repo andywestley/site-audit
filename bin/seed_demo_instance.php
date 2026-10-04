@@ -73,7 +73,7 @@ try {
             'engines_lighthouse' => 1,
             'engines_metadata' => 1,
             'engines_content' => 1,
-            'engines_values' => 1,
+            'values_enabled' => 1,
             'engines_neurodivergence' => 1
         ],
         [
@@ -87,7 +87,7 @@ try {
             'engines_lighthouse' => 0,
             'engines_metadata' => 1,
             'engines_content' => 1,
-            'engines_values' => 0,
+            'values_enabled' => 0,
             'engines_neurodivergence' => 1
         ],
         [
@@ -101,7 +101,7 @@ try {
             'engines_lighthouse' => 0,
             'engines_metadata' => 1,
             'engines_content' => 1,
-            'engines_values' => 1,
+            'values_enabled' => 1,
             'engines_neurodivergence' => 1
         ],
         [
@@ -115,7 +115,7 @@ try {
             'engines_lighthouse' => 1,
             'engines_metadata' => 1,
             'engines_content' => 1,
-            'engines_values' => 1,
+            'values_enabled' => 1,
             'engines_neurodivergence' => 1
         ]
     ];
@@ -128,8 +128,8 @@ try {
 
         if (!$existing) {
             $insert = $pdo->prepare("
-                INSERT INTO sites (name, base_url, target_version, target_level, engines_static, engines_heuristics, engines_journey, engines_lighthouse, engines_metadata, engines_content, engines_values, engines_neurodivergence)
-                VALUES (:name, :base_url, :target_version, :target_level, :engines_static, :engines_heuristics, :engines_journey, :engines_lighthouse, :engines_metadata, :engines_content, :engines_values, :engines_neurodivergence)
+                INSERT INTO sites (name, base_url, target_version, target_level, engines_static, engines_heuristics, engines_journey, engines_lighthouse, engines_metadata, engines_content, values_enabled, engines_neurodivergence)
+                VALUES (:name, :base_url, :target_version, :target_level, :engines_static, :engines_heuristics, :engines_journey, :engines_lighthouse, :engines_metadata, :engines_content, :values_enabled, :engines_neurodivergence)
             ");
             $insert->execute($site);
             echo "  ➕ Added: {$site['name']} ({$site['base_url']})\n";
