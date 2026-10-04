@@ -136,29 +136,44 @@ if (!isset($view) || empty($view)) {
                         </li>
                     </ul>
                 <?php endif; ?>
-                <ul class="navbar-nav ms-auto">
+                <ul class="navbar-nav ms-auto align-items-center">
                     <li class="nav-item">
                         <a class="nav-link" href="https://github.com/andywestley/site-audit#readme" target="_blank" rel="noopener noreferrer">
                             <i class="bi bi-question-circle me-1" aria-hidden="true"></i>Help &amp; Support
                         </a>
                     </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Admin</a>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                            <li><a class="dropdown-item" href="/monitor/index.php"><i class="bi bi-speedometer2 me-2" aria-hidden="true"></i>Scan queue monitor</a></li>
-                            <li><a class="dropdown-item" href="/monitor/exports.php"><i class="bi bi-file-earmark-pdf me-2" aria-hidden="true"></i>Export Monitor</a></li>
-                            <li><a class="dropdown-item" href="/monitor/crawler.php"><i class="bi bi-robot me-2" aria-hidden="true"></i>Crawler Monitor</a></li>
-                            <li><a class="dropdown-item" href="/admin/remediation/index.php"><i class="bi bi-journal-medical me-2" aria-hidden="true"></i>Remediation Dictionary</a></li>
-                            <li><a class="dropdown-item" href="/admin/index.php"><i class="bi bi-shield-lock me-2" aria-hidden="true"></i>Admin Area</a></li>
-                            <?php if (isset($auth) && $auth->isLoggedIn()): ?>
+                    <?php if (isset($auth) && $auth->isLoggedIn()): ?>
+                        <li class="nav-item dropdown ms-2">
+                            <a class="nav-link dropdown-toggle btn btn-sm btn-outline-light px-2 py-1 text-start" href="#" role="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-person-check-fill text-success me-1"></i><?= htmlspecialchars($_SESSION['username'] ?? 'Admin') ?>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                <li><span class="dropdown-header">System Admin</span></li>
+                                <li><a class="dropdown-item" href="/monitor/index.php"><i class="bi bi-speedometer2 me-2" aria-hidden="true"></i>Scan queue monitor</a></li>
+                                <li><a class="dropdown-item" href="/monitor/exports.php"><i class="bi bi-file-earmark-pdf me-2" aria-hidden="true"></i>Export Monitor</a></li>
+                                <li><a class="dropdown-item" href="/monitor/crawler.php"><i class="bi bi-robot me-2" aria-hidden="true"></i>Crawler Monitor</a></li>
+                                <li><a class="dropdown-item" href="/admin/remediation/index.php"><i class="bi bi-journal-medical me-2" aria-hidden="true"></i>Remediation Dictionary</a></li>
+                                <li><a class="dropdown-item" href="/admin/index.php"><i class="bi bi-shield-lock me-2" aria-hidden="true"></i>Admin Area</a></li>
                                 <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item text-danger" href="/logout.php"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Log Out (<?= htmlspecialchars($_SESSION['username'] ?? '') ?>)</a></li>
-                            <?php elseif (isset($auth) && $auth->isPublicDemoMode()): ?>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item text-primary" href="/login.php"><i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i>Admin Login</a></li>
-                            <?php endif; ?>
-                        </ul>
-                    </li>
+                                <li><a class="dropdown-item text-danger" href="/logout.php"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Log Out</a></li>
+                            </ul>
+                        </li>
+                    <?php elseif (isset($auth) && $auth->isPublicDemoMode()): ?>
+                        <li class="nav-item ms-2 d-flex align-items-center">
+                            <span class="badge bg-secondary bg-opacity-50 text-light me-2 px-2 py-1" title="Unauthenticated Guest: Read-only access">
+                                <i class="bi bi-eye me-1"></i>Guest (Read-Only)
+                            </span>
+                            <a class="btn btn-sm btn-outline-warning" href="/login.php">
+                                <i class="bi bi-box-arrow-in-right me-1"></i>Admin Login
+                            </a>
+                        </li>
+                    <?php else: ?>
+                        <li class="nav-item ms-2">
+                            <a class="btn btn-sm btn-outline-light" href="/login.php">
+                                <i class="bi bi-box-arrow-in-right me-1"></i>Login
+                            </a>
+                        </li>
+                    <?php endif; ?>
                 </ul>
             </div>
         </div>
