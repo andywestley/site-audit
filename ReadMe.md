@@ -21,6 +21,7 @@ A hybrid PHP/Node.js self-hosted tool to monitor website accessibility complianc
     - [Modular PHP Architecture](#modular-php-architecture)
     - [Administration](#administration)
 - [Regression Testing](#regression-testing)
+- [Branching & Release Strategy](#branching--release-strategy)
 - [AI-Assisted Development](#ai-assisted-development)
 - [Requirements](#requirements)
 - [Installation / Deployment](#installation--deployment)
@@ -423,6 +424,42 @@ Site Audit includes a comprehensive automated regression test suite covering the
 *   **Test Database**: Automated SQLite integration testing with clean schema resets.
 
 For detailed setup and usage instructions, see **[TESTING.md](TESTING.md)**.
+
+## Branching & Release Strategy
+
+To ensure stability across production deployments and maintain clear release versioning for public and private instances, all development follows this standard:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                      main (Production Stable)                   │
+│         (Always passing tests, deployed to Plesk VPS)           │
+└───────┬─────────────────────────────────────────────────▲───────┘
+        │                                                 │
+        ▼ (Branch for new work)                           │ (Merge / PR)
+┌───────────────────────────────┐                 ┌───────┴───────────────┐
+│   feature/<feature-name>      │                 │    fix/<bug-name>     │
+│  (e.g. feature/coga-engine)   │                 │  (e.g. fix/ssrf-auth) │
+└───────────────────────────────┘                 └───────────────────────┘
+```
+
+### 1. Branching Conventions
+*   **`main`**: Always releasable, stable, and covered by automated test suites.
+*   **`feature/<name>`**: Dedicated branches for new scanning engines, export templates, and UI components.
+*   **`fix/<name>`**: Dedicated branches for bug fixes, security patches, and edge-case handling.
+
+### 2. Semantic Versioning (`vMAJOR.MINOR.PATCH`)
+*   **`MAJOR`** (e.g. `v2.0.0`): Breaking database schema changes, major engine overhauls, or breaking API refactors.
+*   **`MINOR`** (e.g. `v1.3.0`): New scanning engines, export formats, or major UI views.
+*   **`PATCH`** (e.g. `v1.2.1`): Security hardenings, bug fixes, and documentation updates.
+
+### 3. Release Process & Documentation Synchronization
+1.  **Run Test Suites**: Confirm 100% pass on PHPUnit (`composer test`) and Vitest/Playwright (`npm test`).
+2.  **Documentation Discipline**: Every feature or UI change must be updated in both `ReadMe.md` and the **[Brochureware Sister Site](docs-site/)**.
+3.  **Tag Release**: Create an annotated tag:
+    ```bash
+    git tag -a v1.2.0 -m "Release v1.2.0: Multi-format report export & visualizers"
+    git push origin v1.2.0
+    ```
 
 ## AI-Assisted Development
 This project uses **[Antigravity](https://gemini.google.com/antigravity)** or other AI coding assistants. 
