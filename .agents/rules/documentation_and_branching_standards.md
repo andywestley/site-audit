@@ -3,8 +3,8 @@
 ## 1. Documentation Discipline (Mandatory)
 Every significant feature, analytical engine enhancement, security hardening, or UI workflow change MUST be documented and flagged in the appropriate location:
 1. **Repository ReadMe (`ReadMe.md`)**: High-level capability updates, configuration flags, quickstart steps, and changelog highlights.
-2. **Brochureware & Documentation Sister Site (`docs-site/content/*.md`)**: Detailed architectural walkthroughs, screenshot references, visualizer guides, Word/PDF export template tokens, and deployment guides.
-3. **No Undocumented Features**: Never close a user request involving a functional addition or UI overhaul without synchronizing both documentation assets.
+2. **Dedicated Documentation Repository (`site-audit-docs`)**: All detailed architectural walkthroughs, screenshot references, visualizer guides, Word/PDF export template tokens, and deployment guides must be documented in the separate `site-audit-docs` repo (`../site-audit-docs/content/*.md`).
+3. **No Undocumented Features**: Never close a user request involving a functional addition or UI overhaul without synchronizing documentation in `site-audit-docs`. Do not maintain a redundant `docs-site/` folder in this repository.
 
 ## 2. Git Branching & Release Strategy
 All code modifications must follow a disciplined, predictable branching lifecycle:
