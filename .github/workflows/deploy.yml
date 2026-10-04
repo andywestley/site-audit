@@ -14,7 +14,6 @@ jobs:
   deploy-prod:
     name: Deploy to Production
     runs-on: ubuntu-latest
-    if: "${{ secrets.VPS_PROD_DIR != '' || secrets.VPS_TARGET_DIR != '' }}"
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -35,6 +34,10 @@ jobs:
         env:
           TARGET_DIR: ${{ secrets.VPS_PROD_DIR || secrets.VPS_TARGET_DIR }}
         run: |
+          if [ -z "$TARGET_DIR" ]; then
+            echo "❌ Error: VPS_PROD_DIR / VPS_TARGET_DIR secret is not set."
+            exit 1
+          fi
           echo "🚀 Deploying to Production: $TARGET_DIR"
           rsync -azvr --delete \
             --exclude='.git/' \
@@ -71,7 +74,6 @@ jobs:
   deploy-demo:
     name: Deploy to Demo Subdomain
     runs-on: ubuntu-latest
-    if: "${{ secrets.VPS_DEMO_DIR != '' }}"
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -92,6 +94,10 @@ jobs:
         env:
           TARGET_DIR: ${{ secrets.VPS_DEMO_DIR }}
         run: |
+          if [ -z "$TARGET_DIR" ]; then
+            echo "⚠️ VPS_DEMO_DIR secret is not configured. Skipping demo deployment."
+            exit 0
+          fi
           echo "🚀 Deploying to Demo Subdomain: $TARGET_DIR"
           rsync -azvr --delete \
             --exclude='.git/' \
@@ -112,6 +118,7 @@ jobs:
             ./ ${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}:$TARGET_DIR/
 
       - name: Run Demo Deployment Script
+        if: env.TARGET_DIR != ''
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST }}
@@ -120,6 +127,9 @@ jobs:
           port: ${{ secrets.VPS_PORT || '22' }}
           script: |
             set -e
-            cd "${{ secrets.VPS_DEMO_DIR }}"
-            chmod +x scripts/deploy.sh
-            ./scripts/deploy.sh
+            TARGET_DIR="${{ secrets.VPS_DEMO_DIR }}"
+            if [ -n "$TARGET_DIR" ]; then
+              cd "$TARGET_DIR"
+              chmod +x scripts/deploy.sh
+              ./scripts/deploy.sh
+            fi
