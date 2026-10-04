@@ -99,11 +99,12 @@
                                         <input type="text" class="form-control" id="name" name="name" value="<?= htmlspecialchars($site['name']) ?>" autocomplete="off" required>
                                     </div>
                                     <div class="col-md-4">
-                                        <label class="form-label">Status</label>
+                                        <label class="form-label">Scanning Mode</label>
                                         <div class="form-check form-switch mt-2">
                                             <input class="form-check-input" type="checkbox" id="enabled" name="enabled" <?= $site['enabled'] ? 'checked' : '' ?>>
-                                            <label class="form-check-label" for="enabled">Enable Scanning</label>
+                                            <label class="form-check-label" for="enabled">Enable Automated Scanning</label>
                                         </div>
+                                        <div class="form-text" style="font-size: 0.8rem;">When disabled, cron schedules will skip this site, but manual scans from the UI remain active.</div>
                                     </div>
                                     <div class="col-12">
                                         <label for="base_url" class="form-label">Base URL / Sitemap</label>
