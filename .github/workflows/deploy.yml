@@ -73,7 +73,6 @@ jobs:
 
   deploy-demo:
     name: Deploy to Demo Subdomain
-    if: ${{ secrets.VPS_DEMO_DIR != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
