@@ -77,9 +77,15 @@ try {
         echo "👤 Demo admin user verified: {$adminUser}\n";
     }
 
-    // 2. Locate Export File
-    $options = getopt("", ["file:"]);
+    // 2. Locate Export File & Options
+    $options = getopt("", ["file:", "wipe"]);
     $exportFile = $options['file'] ?? __DIR__ . '/../Seed data/testbed_sites_export.json';
+
+    if (isset($options['wipe'])) {
+        echo "\n🧹 Wiping existing sites and queues before import...\n";
+        $pdo->exec("DELETE FROM sites");
+        echo "✅ Sites table cleared.\n";
+    }
 
     if (!file_exists($exportFile)) {
         echo "\n⚠️  Export file not found at: {$exportFile}\n";
