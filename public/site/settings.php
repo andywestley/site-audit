@@ -143,12 +143,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $logFile = $logsDir . '/cli_import.log';
         
-        // Find PHP Bin
+        // Find PHP CLI Binary
         $phpBin = 'php';
         $configPhp = $repo->getGlobalSetting('php_binary_path');
         if ($configPhp && file_exists($configPhp) && is_executable($configPhp)) {
             $phpBin = $configPhp;
-        } elseif (strtoupper(substr(PHP_OS, 0, 3)) !== 'WIN') {
+        } elseif (defined('PHP_BINDIR') && file_exists(PHP_BINDIR . '/php')) {
+            $phpBin = PHP_BINDIR . '/php';
+        } elseif (defined('PHP_BINARY') && (str_ends_with(PHP_BINARY, '/php') || str_ends_with(PHP_BINARY, '\\php.exe'))) {
+            $phpBin = PHP_BINARY;
+        } else {
             $commonPhp = [
                 '/opt/plesk/php/8.4/bin/php',
                 '/opt/plesk/php/8.3/bin/php',
@@ -164,11 +168,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        $cmd = "cd \"$projectDir\" && \"$phpBin\" \"$script\" $id";
         if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
-            pclose(popen("start /B $cmd >> \"$logFile\" 2>&1", "r")); 
+            $cmd = "cd /d \"$projectDir\" && \"$phpBin\" \"$script\" $id";
+            pclose(popen("start /B \"\" $cmd >> \"$logFile\" 2>&1", "r")); 
             $message = "Sitemap discovery started in background. Check logs/cli_import.log for details.";
         } else {
+            $cmd = "cd \"$projectDir\" && export PATH=\"/opt/plesk/php/8.4/bin:/opt/plesk/php/8.3/bin:/opt/plesk/php/8.2/bin:/usr/local/bin:/usr/bin:\$PATH\" && \"$phpBin\" \"$script\" $id";
             exec("$cmd >> \"$logFile\" 2>&1 &");
             $message = "Sitemap discovery started in background. Check logs/cli_import.log for details.";
         }
