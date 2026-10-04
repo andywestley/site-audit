@@ -33,7 +33,10 @@ document.addEventListener('click', function(e) {
             const isJson = response.headers.get('content-type')?.includes('application/json');
             const data = isJson ? await response.json() : null;
             
-            if (!response.ok) throw new Error(`API Error (${response.status})`);
+            if (!response.ok) {
+                const errorMsg = (data && data.error) ? data.error : `Server responded with status ${response.status}`;
+                throw new Error(errorMsg);
+            }
             
             if (data && data.success) {
                 if (typeof window.showToast !== 'undefined') window.showToast('Manual scan requested!', 'success');
@@ -71,7 +74,10 @@ document.addEventListener('click', function(e) {
             const isJson = response.headers.get('content-type')?.includes('application/json');
             const data = isJson ? await response.json() : null;
             
-            if (!response.ok) throw new Error(`API Error (${response.status})`);
+            if (!response.ok) {
+                const errorMsg = (data && data.error) ? data.error : ((data && data.message) ? data.message : `Server responded with status ${response.status}`);
+                throw new Error(errorMsg);
+            }
             
             if (data && data.status === 'queued') {
                 if (typeof window.showToast !== 'undefined') window.showToast('Page scan queued successfully!', 'success');

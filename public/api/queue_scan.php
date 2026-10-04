@@ -103,25 +103,28 @@ try {
 
                 $existing = $pageRepo->getExistingNonJourneyUrls((int)$site_id);
 
-                $sitemap_urls = array_flip($urls);
-                $to_delete = [];
-                foreach ($existing as $url) {
-                    if (!isset($sitemap_urls[$url])) {
-                        $to_delete[] = $url;
+                if (!empty($urls)) {
+                    $sitemap_urls = array_flip($urls);
+                    $to_delete = [];
+                    foreach ($existing as $url) {
+                        if (!isset($sitemap_urls[$url])) {
+                            $to_delete[] = $url;
+                        }
                     }
-                }
 
-                $pageRepo->deletePagesByUrls((int)$site_id, $to_delete);
+                    $pageRepo->deletePagesByUrls((int)$site_id, $to_delete);
 
-                foreach ($urls as $url) {
-                    $status = $parser->isExcluded($url) ? 'excluded' : 'new';
-                    $pageRepo->insertNewPage((int)$site_id, $url, $status);
-                }
-                if (empty($urls)) {
+                    foreach ($urls as $url) {
+                        $status = $parser->isExcluded($url) ? 'excluded' : 'new';
+                        $pageRepo->insertNewPage((int)$site_id, $url, $status);
+                    }
+                } elseif (empty($existing)) {
                     $pageRepo->insertNewPage((int)$site_id, $site['base_url'], 'new');
                 }
             } catch (Exception $e) {
-                $pageRepo->insertNewPage((int)$site_id, $site['base_url'], 'new');
+                if (empty($existing)) {
+                    $pageRepo->insertNewPage((int)$site_id, $site['base_url'], 'new');
+                }
             }
         } else {
             // Crawl mode: ensure base URL is in pages table
