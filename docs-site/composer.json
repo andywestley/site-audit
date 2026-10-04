@@ -1,0 +1,14 @@
+{
+    "name": "andywestley/site-audit-docs",
+    "description": "Public documentation and brochureware portal for Site Audit",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=7.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\Docs\\": "src/"
+        }
+    }
+}

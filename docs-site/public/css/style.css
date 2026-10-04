@@ -1,0 +1,203 @@
+:root {
+    --brand-primary: #3b82f6;
+    --brand-primary-hover: #2563eb;
+    --brand-dark: #0f172a;
+    --brand-surface: #1e293b;
+    --brand-accent: #06b6d4;
+    --brand-gradient: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
+    --brand-glow: 0 8px 32px rgba(37, 99, 235, 0.2);
+}
+
+[data-bs-theme="dark"] {
+    --bs-body-bg: #0b0f19;
+    --bs-body-color: #e2e8f0;
+    --brand-surface: #151c2c;
+    --brand-surface-card: #1e293b;
+    --brand-border: #2d3748;
+}
+
+[data-bs-theme="light"] {
+    --bs-body-bg: #f8fafc;
+    --bs-body-color: #1e293b;
+    --brand-surface: #ffffff;
+    --brand-surface-card: #ffffff;
+    --brand-border: #e2e8f0;
+}
+
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Navbar */
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+.brand-badge {
+    background: var(--brand-gradient);
+    color: #ffffff;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 9999px;
+    font-weight: 600;
+}
+
+/* Hero Section */
+.hero-section {
+    padding: 5rem 0 4rem;
+    background: radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.12) 0%, rgba(6, 182, 212, 0.03) 60%, transparent 100%);
+    border-bottom: 1px solid var(--brand-border, #e2e8f0);
+}
+.hero-title {
+    font-size: 3.25rem;
+    font-weight: 800;
+    letter-spacing: -1.5px;
+    line-height: 1.15;
+}
+.text-gradient {
+    background: var(--brand-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.hero-lead {
+    font-size: 1.25rem;
+    line-height: 1.6;
+    max-width: 760px;
+    margin: 1.5rem auto 2rem;
+}
+
+/* Feature Cards & Badges */
+.feature-card {
+    background: var(--brand-surface-card);
+    border: 1px solid var(--brand-border);
+    border-radius: 1rem;
+    transition: all 0.25s ease-in-out;
+}
+.feature-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--brand-glow);
+    border-color: var(--brand-primary);
+}
+.icon-box {
+    width: 48px;
+    height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.75rem;
+    background: rgba(37, 99, 235, 0.1);
+    color: var(--brand-primary);
+    font-size: 1.5rem;
+}
+
+/* Documentation Layout */
+.docs-sidebar {
+    position: sticky;
+    top: 5rem;
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+    padding-right: 1rem;
+}
+.docs-nav-link {
+    display: flex;
+    align-items: center;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.925rem;
+    font-weight: 500;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 0.5rem;
+    transition: all 0.15s ease;
+}
+.docs-nav-link:hover {
+    background: rgba(37, 99, 235, 0.08);
+    color: var(--brand-primary);
+}
+.docs-nav-link.active {
+    background: var(--brand-gradient);
+    color: #ffffff !important;
+    font-weight: 600;
+}
+
+.docs-content {
+    min-height: 70vh;
+    line-height: 1.7;
+    font-size: 1.05rem;
+}
+.docs-heading {
+    margin-top: 2.25rem;
+    margin-bottom: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    scroll-margin-top: 6rem;
+}
+.heading-anchor {
+    color: rgba(148, 163, 184, 0.4);
+    text-decoration: none;
+    font-weight: 400;
+    margin-right: 0.25rem;
+    transition: color 0.15s;
+}
+.heading-anchor:hover {
+    color: var(--brand-primary);
+}
+
+/* Code Blocks */
+.code-block-wrapper {
+    background: #0f172a;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    border: 1px solid #1e293b;
+}
+.code-header {
+    background: #1e293b;
+    padding: 0.4rem 0.85rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.code-block-wrapper pre {
+    padding: 1rem 1.25rem;
+    color: #f1f5f9;
+    font-size: 0.9rem;
+    overflow-x: auto;
+}
+.copy-btn {
+    font-size: 0.75rem;
+    padding: 0.15rem 0.5rem;
+}
+
+/* Lightbox Modal */
+.image-lightbox-trigger img {
+    cursor: zoom-in;
+    transition: transform 0.2s ease;
+}
+.image-lightbox-trigger img:hover {
+    transform: scale(1.01);
+}
+
+/* Sticky Right TOC */
+.docs-toc {
+    position: sticky;
+    top: 5rem;
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+    font-size: 0.875rem;
+    border-left: 1px solid var(--brand-border);
+    padding-left: 1rem;
+}
+.docs-toc-link {
+    color: inherit;
+    opacity: 0.75;
+    text-decoration: none;
+    display: block;
+    padding: 0.25rem 0;
+    transition: opacity 0.15s;
+}
+.docs-toc-link:hover {
+    opacity: 1;
+    color: var(--brand-primary);
+}
