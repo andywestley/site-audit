@@ -1,16 +1,22 @@
 <?php
 /**
- * Analytics Head Snippet (GA4, Google Tag Manager, Silktide)
+ * Analytics Head Snippet (GA4, Google Tag Manager, Silktide Cookie Consent)
  *
  * Configured via .env variables:
- * - GA4_MEASUREMENT_ID (e.g., G-XXXXXXXXXX)
- * - GTM_CONTAINER_ID   (e.g., GTM-XXXXXXX)
- * - SILKTIDE_SITE_ID   (e.g., your-silktide-site-id-or-token)
+ * - GA4_MEASUREMENT_ID       (e.g., G-XXXXXXXXXX)
+ * - GTM_CONTAINER_ID         (e.g., GTM-XXXXXXX)
+ * - SILKTIDE_COOKIE_CONSENT  (set to 'true' to enable the free Silktide Cookie Consent banner - no login needed)
+ * - SILKTIDE_CONSENT_MESSAGE (optional custom text)
+ * - SILKTIDE_POLICY_URL      (optional link to privacy / accessibility statement)
+ * - SILKTIDE_SITE_ID         (optional enterprise site token)
  */
 
-$ga4MeasurementId = trim((string)($_ENV['GA4_MEASUREMENT_ID'] ?? getenv('GA4_MEASUREMENT_ID') ?: ''));
-$gtmContainerId   = trim((string)($_ENV['GTM_CONTAINER_ID'] ?? getenv('GTM_CONTAINER_ID') ?: ''));
-$silktideSiteId   = trim((string)($_ENV['SILKTIDE_SITE_ID'] ?? getenv('SILKTIDE_SITE_ID') ?: ''));
+$ga4MeasurementId       = trim((string)($_ENV['GA4_MEASUREMENT_ID'] ?? getenv('GA4_MEASUREMENT_ID') ?: ''));
+$gtmContainerId         = trim((string)($_ENV['GTM_CONTAINER_ID'] ?? getenv('GTM_CONTAINER_ID') ?: ''));
+$silktideConsentEnabled = filter_var($_ENV['SILKTIDE_COOKIE_CONSENT'] ?? getenv('SILKTIDE_COOKIE_CONSENT') ?: false, FILTER_VALIDATE_BOOLEAN);
+$silktideConsentMessage = trim((string)($_ENV['SILKTIDE_CONSENT_MESSAGE'] ?? getenv('SILKTIDE_CONSENT_MESSAGE') ?: 'This website uses cookies and analytics to ensure you get the best experience.'));
+$silktidePolicyUrl      = trim((string)($_ENV['SILKTIDE_POLICY_URL'] ?? getenv('SILKTIDE_POLICY_URL') ?: ''));
+$silktideSiteId         = trim((string)($_ENV['SILKTIDE_SITE_ID'] ?? getenv('SILKTIDE_SITE_ID') ?: ''));
 ?>
 <?php if (!empty($gtmContainerId)): ?>
 <!-- Google Tag Manager -->
@@ -34,11 +40,29 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <!-- End Google Analytics 4 -->
 <?php endif; ?>
 
-<?php if (!empty($silktideSiteId)): ?>
-<!-- Silktide Analytics -->
-<script async src="https://analytics.silktide.com/cookie-banner.js" data-token="<?= htmlspecialchars($silktideSiteId, ENT_QUOTES, 'UTF-8') ?>"></script>
+<?php if ($silktideConsentEnabled || !empty($silktideSiteId)): ?>
+<!-- Free Silktide Cookie Consent Manager -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cookieconsent@3/build/cookieconsent.min.css">
+<script src="https://cdn.jsdelivr.net/npm/cookieconsent@3/build/cookieconsent.min.js" data-cfasync="false"></script>
 <script>
-  window.silktide = window.silktide || function(){(window.silktide.q=window.silktide.q||[]).push(arguments)};
+window.addEventListener('load', function() {
+    if (typeof window.cookieconsent !== 'undefined') {
+        window.cookieconsent.initialise({
+            palette: {
+                popup: { background: '#1e293b', text: '#f8fafc' },
+                button: { background: '#0d6efd', text: '#ffffff' }
+            },
+            theme: 'classic',
+            position: 'bottom-right',
+            content: {
+                message: <?= json_encode($silktideConsentMessage) ?>,
+                dismiss: 'Got it',
+                link: <?= !empty($silktidePolicyUrl) ? json_encode('Learn more') : 'null' ?>,
+                href: <?= !empty($silktidePolicyUrl) ? json_encode($silktidePolicyUrl) : 'null' ?>
+            }
+        });
+    }
+});
 </script>
-<!-- End Silktide Analytics -->
+<!-- End Free Silktide Cookie Consent Manager -->
 <?php endif; ?>
