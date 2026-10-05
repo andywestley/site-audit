@@ -38,8 +38,10 @@ if (!defined('SKIP_AUTH_CHECK') || SKIP_AUTH_CHECK === false) {
     <link rel="stylesheet" href="/assets/css/app.css">
     <script src="/js/export_manager.js"></script>
     <script>document.addEventListener('DOMContentLoaded', () => ExportManager.init());</script>
+    <?php include_once __DIR__ . '/analytics_head.php'; ?>
 </head>
 <body class="bg-light">
+<?php include_once __DIR__ . '/analytics_body.php'; ?>
 <?php
 // Robust auto-resolution of site context and view
 if (!isset($site_id) || empty($site_id)) {

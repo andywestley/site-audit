@@ -59,8 +59,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             border: 1px solid rgba(0,0,0,0.08);
         }
     </style>
+    <?php include_once __DIR__ . '/includes/analytics_head.php'; ?>
 </head>
 <body>
+<?php include_once __DIR__ . '/includes/analytics_body.php'; ?>
 
     <main class="login-card card bg-white">
         <div class="text-center mb-4">
