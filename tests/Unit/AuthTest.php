@@ -62,4 +62,10 @@ class AuthTest extends TestCase {
 
         unset($_ENV['PUBLIC_DEMO_MODE']);
     }
+
+    public function testInstantiateWithDatabaseWrapper(): void {
+        $db = new \App\Database(':memory:', $this->pdo);
+        $authFromDb = new Auth($db);
+        $this->assertFalse($authFromDb->isLoggedIn());
+    }
 }

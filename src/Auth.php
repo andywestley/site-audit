@@ -13,8 +13,17 @@ namespace App;
 class Auth {
     private \PDO $pdo;
 
-    public function __construct(\PDO $pdo) {
-        $this->pdo = $pdo;
+    /**
+     * Auth constructor.
+     * 
+     * @param \PDO|\App\Database $dbOrPdo Database wrapper or PDO instance.
+     */
+    public function __construct(\PDO|\App\Database $dbOrPdo) {
+        if ($dbOrPdo instanceof \App\Database) {
+            $this->pdo = $dbOrPdo->getPdo();
+        } else {
+            $this->pdo = $dbOrPdo;
+        }
         $this->startSession();
     }
 
