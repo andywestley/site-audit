@@ -79,6 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         }
     }
 
+    $sitemap_url = !empty($_POST['sitemap_url']) ? trim($_POST['sitemap_url']) : null;
     $auth_type = $_POST['auth_type'] ?? 'none';
     $auth_username = !empty($_POST['auth_username']) ? trim($_POST['auth_username']) : null;
     $auth_password = !empty($_POST['auth_password']) ? $_POST['auth_password'] : null;
@@ -88,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $auth_submit_selector = !empty($_POST['auth_submit_selector']) ? trim($_POST['auth_submit_selector']) : null;
 
     $sql = "INSERT INTO sites (
-                name, base_url, enabled, frequency, scan_time, scan_day,
+                name, base_url, sitemap_url, enabled, frequency, scan_time, scan_day,
                 org_name, statement_contact_email, statement_contact_phone,
                 statement_response_days, statement_feedback_contact, statement_fix_date,
                 cookie_selector, cookie_strategy, extra_css, crawler_headers,
@@ -97,11 +98,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 engines_static, engines_metadata, engines_content, engines_heuristics, engines_lighthouse, engines_journey, engines_neurodivergence,
                 values_enabled, values_dictionary, values_thesaurus,
                 auth_type, auth_username, auth_password, auth_login_url, auth_user_selector, auth_pass_selector, auth_submit_selector
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             
     $stmt = $pdo->prepare($sql);
     $stmt->execute([
-        $name, $base_url, $enabled, $frequency, $scan_time, $scan_day,
+        $name, $base_url, $sitemap_url, $enabled, $frequency, $scan_time, $scan_day,
         $org_name, $statement_contact_email, $statement_contact_phone,
         $statement_response_days, $statement_feedback_contact, $statement_fix_date,
         $cookie_selector, $cookie_strategy, $extra_css, $crawler_headers,

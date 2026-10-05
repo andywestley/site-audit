@@ -97,6 +97,7 @@ const freqSelect = document.getElementById('freqSelect');
     document.getElementById('discoveryModeSelect').addEventListener('change', function() {
         const mode = this.value;
         document.querySelectorAll('.crawl-settings').forEach(el => el.style.display = (mode === 'crawl') ? 'block' : 'none');
+        document.querySelectorAll('.sitemap-settings').forEach(el => el.style.display = (mode === 'sitemap') ? 'block' : 'none');
         const sitemapInfo = document.getElementById('sitemapActionInfo');
         const crawlInfo = document.getElementById('crawlActionInfo');
         if(sitemapInfo) sitemapInfo.style.display = (mode === 'crawl') ? 'none' : 'block';

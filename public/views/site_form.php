@@ -107,12 +107,12 @@
                                         <div class="form-text" style="font-size: 0.8rem;">When disabled, cron schedules will skip this site, but manual scans from the UI remain active.</div>
                                     </div>
                                     <div class="col-12">
-                                        <label for="base_url" class="form-label">Base URL / Sitemap</label>
-                                        <input type="text" class="form-control <?= !$isNew ? 'bg-light' : '' ?>" id="base_url" name="base_url" value="<?= htmlspecialchars($site['base_url']) ?>" <?= !$isNew ? 'readonly' : '' ?> placeholder="https://example.com/sitemap.xml">
+                                        <label for="base_url" class="form-label">Base URL (Website Origin)</label>
+                                        <input type="text" class="form-control <?= !$isNew ? 'bg-light' : '' ?>" id="base_url" name="base_url" value="<?= htmlspecialchars($site['base_url']) ?>" <?= !$isNew ? 'readonly' : '' ?> placeholder="https://example.com/">
                                         <?php if (!$isNew): ?>
-                                            <div class="form-text">To change the URL, verify a new site and delete this one.</div>
+                                            <div class="form-text">The root domain origin for this site. (To change your sitemap endpoint, edit the <strong>Custom Sitemap URL</strong> under the <em>Discovery &amp; Crawling</em> tab).</div>
                                         <?php else: ?>
-                                            <div class="form-text">Enter the homepage URL or full sitemap XML URL.</div>
+                                            <div class="form-text">Enter the website homepage or root domain (e.g. <code>https://example.com/</code>).</div>
                                         <?php endif; ?>
                                     </div>
                                     
@@ -226,13 +226,18 @@
                                             <option value="crawl" <?= ($site['discovery_mode'] ?? 'sitemap') === 'crawl' ? 'selected' : '' ?>>Web Crawler</option>
                                         </select>
                                     </div>
-                                     <div class="col-md-4 crawl-settings" style="display:none;">
+                                    <div class="col-md-4 crawl-settings" style="display:none;">
                                         <label class="form-label">Max Pages</label>
                                         <input type="number" class="form-control" name="max_pages" value="<?= $site['max_pages'] ?? 100 ?>">
                                     </div>
                                     <div class="col-md-4 crawl-settings" style="display:none;">
                                         <label class="form-label">Throttle (ms)</label>
                                         <input type="number" class="form-control" name="crawl_throttle" value="<?= $site['crawl_throttle'] ?? 2000 ?>">
+                                    </div>
+                                    <div class="col-12 sitemap-settings">
+                                        <label for="sitemap_url" class="form-label fw-bold">Custom Sitemap URL (Optional)</label>
+                                        <input type="text" class="form-control font-monospace" id="sitemap_url" name="sitemap_url" value="<?= htmlspecialchars($site['sitemap_url'] ?? '') ?>" placeholder="https://example.com/sitemap.xml (or /wp-sitemap.xml, /sitemap.php)">
+                                        <div class="form-text">Specify a dedicated sitemap URL. If left empty, Site Audit defaults to resolving sitemaps from the Base URL. You can update this at any time without deleting your site history.</div>
                                     </div>
                                 </div>
                                 <div class="row g-3 mb-4">

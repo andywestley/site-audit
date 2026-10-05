@@ -100,6 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         
+        $sitemap_url = !empty($_POST['sitemap_url']) ? trim($_POST['sitemap_url']) : null;
         $auth_type = $_POST['auth_type'] ?? 'none';
         $auth_username = !empty($_POST['auth_username']) ? trim($_POST['auth_username']) : null;
         $auth_password = !empty($_POST['auth_password']) ? $_POST['auth_password'] : null;
@@ -110,6 +111,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         $data = [
             'name' => $name, 'enabled' => $enabled, 'frequency' => $frequency, 'scan_time' => $scan_time, 'scan_day' => $scan_day,
+            'sitemap_url' => $sitemap_url,
             'org_name' => $org_name, 'statement_contact_email' => $statement_contact_email, 'statement_contact_phone' => $statement_contact_phone,
             'statement_response_days' => $statement_response_days, 'statement_feedback_contact' => $statement_feedback_contact, 'statement_fix_date' => $statement_fix_date,
             'cookie_selector' => $cookie_selector, 'cookie_strategy' => $cookie_strategy, 'extra_css' => $extra_css, 'crawler_headers' => $crawler_headers,

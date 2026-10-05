@@ -24,6 +24,16 @@ class ReportRepositoryTest extends DatabaseTestCase {
         $this->assertEquals('Test Site', $site['name']);
     }
 
+    public function testUpdateSiteSitemapUrl() {
+        $this->repository->updateSite(1, [
+            'sitemap_url' => 'https://example.com/custom-sitemap.php'
+        ]);
+
+        $site = $this->repository->getSite(1);
+        $this->assertEquals('https://example.com/custom-sitemap.php', $site['sitemap_url']);
+        $this->assertEquals('https://example.com', $site['base_url']);
+    }
+
     public function testCalculateScoreDelegation() {
         // Seed a page with some issues
         $this->pdo->exec("INSERT INTO pages (site_id, url, status) VALUES (1, 'https://example.com/p1', 'scanned')");

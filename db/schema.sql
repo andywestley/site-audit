@@ -5,6 +5,7 @@ CREATE TABLE sites (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     base_url TEXT NOT NULL,
+    sitemap_url TEXT DEFAULT NULL,
     frequency TEXT DEFAULT 'hourly',
     scan_time TEXT DEFAULT '00:00',
     last_scan_date DATETIME,

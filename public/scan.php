@@ -38,7 +38,8 @@ if (!$site) {
 if (($site['discovery_mode'] ?? 'sitemap') === 'sitemap') {
     $parser = new SitemapParser($db);
     try {
-        $urls = $parser->parse($site['base_url']); // Assuming base_url is the sitemap URL
+        $sitemapUrl = !empty($site['sitemap_url']) ? $site['sitemap_url'] : $site['base_url'];
+        $urls = $parser->parse($sitemapUrl);
         
         // Insert Pages
         foreach ($urls as $url) {
