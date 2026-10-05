@@ -239,3 +239,72 @@ In some containerized or VPS Linux environments (like OpenVZ or root containers)
 If workers fail to start with a sandbox-related error:
 1. Ensure the user running the cron job has proper permissions.
 2. If necessary, you can configure Puppeteer to run without the sandbox flag inside your custom worker startup commands by adding `--no-sandbox` to the launch arguments in `worker/BrowserManager.js`.
+
+---
+
+## 📊 7. Web Analytics, Google Tag Manager & Silktide Cookie Consent
+
+Site Audit features native integration with **Google Consent Mode v2**, **Google Tag Manager (GTM)**, **Google Analytics 4 (GA4)**, and the free, open-source **Silktide Cookie Consent Manager** (which requires zero accounts or subscriptions).
+
+### Architecture & Consent Lifecycle
+
+```
+Visitor Enters Site
+       │
+       ▼
+1. Default Consent State Initialized
+   └── gtag('consent', 'default', { analytics_storage: 'denied', ... })
+   └── GA4 / tracking tags are held in queue.
+       │
+       ▼
+2. Free Silktide Consent Banner Displays
+   └── Modal prompts visitor for opt-in consent.
+       │
+       ├── User Declines / Ignores ──> No analytics cookies set; tracking remains blocked.
+       │
+       └── User Clicks "Allow Cookies"
+                 │
+                 ▼
+3. Silktide Dispatches Consent Event
+   ├── gtag('consent', 'update', { analytics_storage: 'granted' })
+   └── dataLayer.push({ event: 'cookie_consent_update', consent_status: 'granted' })
+                 │
+                 ▼
+4. GTM Evaluates Firing Triggers
+   └── GA4 Google Tag fires and collects privacy-compliant analytics data.
+```
+
+### Step-by-Step GTM & GA4 Setup
+
+1. **Create GTM Web Container**:
+   - Go to [Google Tag Manager](https://tagmanager.google.com/) and create a Web container.
+   - Note your Container ID: `GTM-XXXXXXX`.
+2. **Create the Consent Event Trigger in GTM**:
+   - Click **Triggers** $\rightarrow$ **New** $\rightarrow$ Name: `Event - Cookie Consent Granted`.
+   - Trigger Type: **Custom Event**.
+   - Event Name: `cookie_consent_update`.
+   - Save the trigger.
+3. **Configure the GA4 Google Tag in GTM**:
+   - Click **Tags** $\rightarrow$ **New** $\rightarrow$ Name: `GA4 - Measurement Configuration`.
+   - Tag Configuration: **Google Tag**.
+   - Tag ID: Your GA4 Measurement ID (`G-XXXXXXXXXX`).
+   - Triggering: Attach `Initialization - All Pages` (or your custom `Event - Cookie Consent Granted` trigger).
+   - Under **Consent Settings**, verify Consent Mode v2 is active (`analytics_storage`).
+4. **Publish Container**:
+   - Click **Submit** $\rightarrow$ **Publish**.
+
+### Environment Configuration (`.env`)
+
+Add the following to your server's `.env` file:
+
+```ini
+# Web Analytics & Tag Management
+GA4_MEASUREMENT_ID=G-XXXXXXXXXX
+GTM_CONTAINER_ID=GTM-XXXXXXX
+
+# Free Silktide Cookie Consent Manager (Zero login/registration required)
+SILKTIDE_COOKIE_CONSENT=true
+SILKTIDE_CONSENT_MESSAGE="This website uses cookies and analytics to ensure you get the best experience."
+SILKTIDE_POLICY_URL=
+```
+
