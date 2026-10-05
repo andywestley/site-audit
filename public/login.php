@@ -8,12 +8,9 @@
  * @package Site Audit\UI
  * @author  Site Audit
  */
-require_once __DIR__ . '/../vendor/autoload.php';
-use App\Database;
-use App\Auth;
+require_once __DIR__ . '/includes/init.php';
 
-$db = new Database(__DIR__ . '/../db/database.sqlite');
-$auth = new Auth($db);
+$auth = getAuth();
 
 $error = null;
 
@@ -24,8 +21,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($auth->login($username, $password, $remember)) {
         $return = $_GET['return'] ?? '/';
-        // Sanitize redirect to ensure it's local
-        if (strpos($return, '/') !== 0) $return = '/';
+        // Sanitize redirect to ensure it's a valid local relative URL
+        if (strpos($return, '/') !== 0 || strpos($return, '//') === 0) {
+            $return = '/';
+        }
         header("Location: $return");
         exit;
     } else {
@@ -34,12 +33,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - Site Audit</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="/assets/css/app.css">
     <style>
         body {
@@ -51,16 +51,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             margin: 0;
         }
         .login-card {
-            max-width: 400px;
+            max-width: 420px;
             width: 100%;
-            padding: 2rem;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        }
-        .form-control:focus, .form-check-input:focus, .btn:focus {
-            outline: 2px solid #0a58ca !important;
-            outline-offset: 2px !important;
-            box-shadow: 0 0 0 0.25rem rgba(10, 88, 202, 0.25) !important;
+            padding: 2.25rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            border: 1px solid rgba(0,0,0,0.08);
         }
     </style>
 </head>
@@ -68,34 +64,58 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <main class="login-card card bg-white">
         <div class="text-center mb-4">
-            <h1 class="h3">Site Audit</h1>
-            <p class="text-muted">Please sign in to continue</p>
+            <div class="d-inline-flex align-items-center justify-content-center bg-primary text-white rounded-circle mb-3" style="width: 48px; height: 48px;">
+                <i class="bi bi-shield-lock-fill fs-4"></i>
+            </div>
+            <h1 class="h4 fw-bold mb-1">Site Audit</h1>
+            <p class="text-muted small mb-0">Sign in to manage sites, settings &amp; worker queues</p>
         </div>
 
-        <?php if ($error): ?>
-            <div class="alert alert-danger" role="alert" aria-live="polite"><?= htmlspecialchars($error) ?></div>
+        <?php if ($auth->isPublicDemoMode()): ?>
+            <div class="alert alert-warning py-2 px-3 small d-flex align-items-center gap-2 mb-3">
+                <i class="bi bi-info-circle-fill flex-shrink-0"></i>
+                <div>
+                    <strong>Public Demo Mode</strong> is active. Administrator authentication is required to access configuration and management tools.
+                </div>
+            </div>
         <?php endif; ?>
 
-        <form method="post" action="/login.php">
+        <?php if ($error): ?>
+            <div class="alert alert-danger py-2 px-3 small" role="alert" aria-live="polite">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i> <?= htmlspecialchars($error) ?>
+            </div>
+        <?php endif; ?>
+
+        <form method="post" action="/login.php<?= !empty($_GET['return']) ? '?return=' . urlencode($_GET['return']) : '' ?>">
             <div class="mb-3">
-                <label for="username" class="form-label">Username</label>
-                <input type="text" class="form-control" id="username" name="username" autocomplete="username" required>
+                <label for="username" class="form-label small fw-semibold">Username</label>
+                <input type="text" class="form-control" id="username" name="username" autocomplete="username" required autofocus>
             </div>
             <div class="mb-3">
-                <label for="password" class="form-label">Password</label>
+                <label for="password" class="form-label small fw-semibold">Password</label>
                 <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required>
             </div>
             <div class="mb-3 form-check">
                 <input type="checkbox" class="form-check-input" id="remember" name="remember">
-                <label class="form-check-label" for="remember">Stay logged in</label>
+                <label class="form-check-label small text-secondary" for="remember">Stay signed in for 30 days</label>
             </div>
-            <div class="d-grid">
-                <button type="submit" class="btn btn-primary">Sign In</button>
+            <div class="d-grid mb-3">
+                <button type="submit" class="btn btn-primary fw-semibold">Sign In</button>
             </div>
         </form>
 
+        <?php if ($auth->isPublicDemoMode()): ?>
+            <div class="text-center">
+                <a href="/" class="small text-decoration-none text-secondary">
+                    &larr; Return to Public Demo
+                </a>
+            </div>
+        <?php endif; ?>
+
         <nav aria-label="Help and Support" class="text-center mt-3 pt-3 border-top">
-            <a href="https://github.com/andywestley/site-audit#readme" target="_blank" rel="noopener noreferrer" class="text-decoration-none small text-secondary">Documentation & Help Support</a>
+            <a href="https://site-audit-docs.andrewwestley.co.uk/" target="_blank" rel="noopener noreferrer" class="text-decoration-none small text-secondary">
+                Documentation &amp; User Guide <i class="bi bi-box-arrow-up-right small"></i>
+            </a>
         </nav>
     </main>
 

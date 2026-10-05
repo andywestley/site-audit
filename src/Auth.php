@@ -1,47 +1,25 @@
 <?php
-/**
- * @file Auth.php
- * @description Handles user authentication, session management, and user account operations.
- * 
- * @package Site Audit\Auth
- * @author  Site Audit
- */
-
 namespace App;
 
 /**
- * Authentication Service
+ * Authentication and Session Management Service.
+ * 
+ * Handles user login, session lifecycle, credential verification,
+ * and route-level authorization enforcement.
+ * 
+ * @package Site Audit\Core
+ * @author  Site Audit
  */
 class Auth {
-    /** @var \PDO The database connection instance. */
-    protected $pdo;
+    private \PDO $pdo;
 
-    /**
-     * Auth constructor.
-     * 
-     * @param Database $db The database wrapper instance.
-     */
-    public function __construct(Database $db) {
-        $this->pdo = $db->getPdo();
+    public function __construct(\PDO $pdo) {
+        $this->pdo = $pdo;
+        $this->startSession();
+    }
+
+    private function startSession(): void {
         if (session_status() === PHP_SESSION_NONE) {
-            $sessionPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'site_audit_sessions';
-            if (!is_dir($sessionPath)) {
-                @mkdir($sessionPath, 0700, true);
-            }
-            if (is_writable($sessionPath)) {
-                session_save_path($sessionPath);
-            }
-            
-            // Prevent early garbage collection of server-side sessions and enforce secure cookie params
-            $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443);
-            session_set_cookie_params([
-                'lifetime' => 0,
-                'path' => '/',
-                'domain' => '',
-                'secure' => $isSecure,
-                'httponly' => true,
-                'samesite' => 'Lax'
-            ]);
             ini_set('session.use_only_cookies', 1);
             ini_set('session.use_strict_mode', 1);
             ini_set('session.gc_maxlifetime', 86400 * 30);
@@ -49,28 +27,18 @@ class Auth {
         }
     }
 
-    /**
-     * Attempt to authenticate a user.
-     * 
-     * @param string $username The username to check.
-     * @param string $password The plain-text password.
-     * @param bool $remember Whether to extend the session via cookie.
-     * @return bool True if authentication succeeded, false otherwise.
-     */
     public function login(string $username, string $password, bool $remember = false): bool {
         $stmt = $this->pdo->prepare("SELECT * FROM users WHERE username = ?");
         $stmt->execute([$username]);
         $user = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         if ($user && password_verify($password, $user['password'])) {
-            // Prevent Session Fixation attacks
             session_regenerate_id(true);
 
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['username'] = $user['username'];
 
             if ($remember) {
-                // Extend cookie for 30 days
                 $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443);
                 setcookie(
                     session_name(),
@@ -92,11 +60,6 @@ class Auth {
         return false;
     }
 
-    /**
-     * Log out the current user and destroy the session.
-     * 
-     * @return void
-     */
     public function logout(): void {
         $_SESSION = [];
         if (session_status() === PHP_SESSION_ACTIVE) {
@@ -104,30 +67,15 @@ class Auth {
         }
     }
 
-    /**
-     * Check if the application is running in Public Demo Mode.
-     * 
-     * @return bool
-     */
     public function isPublicDemoMode(): bool {
         return (isset($_ENV['PUBLIC_DEMO_MODE']) && ($_ENV['PUBLIC_DEMO_MODE'] === 'true' || $_ENV['PUBLIC_DEMO_MODE'] === true || $_ENV['PUBLIC_DEMO_MODE'] === '1'))
             || (getenv('PUBLIC_DEMO_MODE') === 'true' || getenv('PUBLIC_DEMO_MODE') === '1');
     }
 
-    /**
-     * Check if the current visitor is an unauthenticated Guest in demo mode.
-     * 
-     * @return bool
-     */
     public function isGuest(): bool {
         return !$this->isLoggedIn() && $this->isPublicDemoMode();
     }
 
-    /**
-     * Check if the current user has permission to perform write/mutation actions.
-     * 
-     * @return bool
-     */
     public function canWrite(): bool {
         if ($this->isLoggedIn()) {
             return true;
@@ -138,11 +86,6 @@ class Auth {
         return false;
     }
 
-    /**
-     * Enforce write access, returning 403 for guests in demo mode or unauthenticated requests.
-     * 
-     * @return void
-     */
     public function requireWriteAccess(): void {
         if (!$this->canWrite()) {
             $isApiOrJson = (isset($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json'))
@@ -163,28 +106,111 @@ class Auth {
         }
     }
 
-    /**
-     * Check if a user is currently logged in.
-     * 
-     * @return bool True if logged in.
-     */
     public function isLoggedIn(): bool {
         return isset($_SESSION['user_id']);
     }
 
     /**
-     * Enforce authentication, redirecting to login or returning 401 for API requests if not authenticated.
-     * In Public Demo Mode, read-only GET requests are allowed for guests.
+     * Determine if the given URI / path is an administrative or management route.
+     * 
+     * @param string|null $path Specific path to check, or defaults to current REQUEST_URI.
+     * @return bool
+     */
+    public function isAdminRoute(?string $path = null): bool {
+        if ($path === null) {
+            $uri = $_SERVER['REQUEST_URI'] ?? '';
+            $path = parse_url($uri, PHP_URL_PATH) ?? '';
+        }
+
+        $adminPrefixes = [
+            '/admin',
+            '/monitor',
+            '/admin_logs.php',
+            '/cleanup_duplicates.php',
+            '/migrate.php',
+            '/add_site.php',
+            '/api/system_',
+            '/api/worker_',
+            '/api/debug_',
+            '/api/storage.php',
+            '/api/server_check.php',
+            '/api/test_node.php',
+            '/api/test_auth.php',
+            '/api/schedules.php',
+            '/api/update_schedule.php',
+            '/api/jobs_manage.php',
+            '/api/queue_manage.php',
+            '/api/system_cleanup.php',
+            '/api/system_worker_kill.php'
+        ];
+
+        foreach ($adminPrefixes as $prefix) {
+            if (str_starts_with($path, $prefix)) {
+                return true;
+            }
+        }
+
+        // Check for site settings route (e.g. /site/123/settings.php)
+        if (preg_match('#^/site/\d+/settings\.php#', $path)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Require an authenticated administrator.
+     * Even in Public Demo Mode, this requires a logged-in user and redirects unauthenticated visitors to login.
      * 
      * @return void
      */
-    public function requireLogin(): void {
-        // Global Bypass via Environment Variable (local dev only)
+    public function requireAdmin(): void {
         if (getenv('DISABLE_LOGIN') === 'true' || (isset($_ENV['DISABLE_LOGIN']) && $_ENV['DISABLE_LOGIN'] === 'true')) {
             return;
         }
 
-        // Public Demo Mode allows read-only guest browsing
+        if (!$this->isLoggedIn()) {
+            $isApiOrJson = (isset($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json'))
+                || (isset($_SERVER['REQUEST_URI']) && str_contains($_SERVER['REQUEST_URI'], '/api/'));
+
+            if ($isApiOrJson) {
+                http_response_code(401);
+                header('Content-Type: application/json');
+                echo json_encode(['success' => false, 'error' => 'Unauthorized: Administrator authentication required.']);
+                exit;
+            }
+
+            $returnUrl = $_SERVER['REQUEST_URI'] ?? '/admin/index.php';
+            if (strpos($returnUrl, '/login.php') !== false) {
+                header('Location: /login.php');
+            } else {
+                header('Location: /login.php?return=' . urlencode($returnUrl));
+            }
+            exit;
+        }
+    }
+
+    /**
+     * Enforce authentication.
+     * In Public Demo Mode:
+     * - Administrative routes always require a logged-in administrator (redirecting to /login.php).
+     * - Public demonstration pages allow read-only GET requests for guests.
+     * - Modifying requests (POST, PUT, DELETE, PATCH) on demo pages are blocked.
+     * 
+     * @return void
+     */
+    public function requireLogin(): void {
+        if (getenv('DISABLE_LOGIN') === 'true' || (isset($_ENV['DISABLE_LOGIN']) && $_ENV['DISABLE_LOGIN'] === 'true')) {
+            return;
+        }
+
+        // Administrative routes always strictly require genuine login
+        if ($this->isAdminRoute()) {
+            $this->requireAdmin();
+            return;
+        }
+
+        // Public Demo Mode allows read-only guest browsing of non-admin pages
         if ($this->isPublicDemoMode()) {
             $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
             if (in_array($method, ['POST', 'PUT', 'DELETE', 'PATCH'])) {
@@ -205,7 +231,6 @@ class Auth {
             }
 
             $returnUrl = $_SERVER['REQUEST_URI'] ?? '/';
-            // Avoid redirect loops if somehow called on login.php or with weird paths
             if (strpos($returnUrl, '/login.php') !== false) {
                 header('Location: /login.php');
             } else {
@@ -215,14 +240,6 @@ class Auth {
         }
     }
 
-    // Helper to create a user (for initial setup)
-    /**
-     * Create a new user account (primarily for setup/admin).
-     * 
-     * @param string $username
-     * @param string $password
-     * @return void
-     */
     public function createUser(string $username, string $password): void {
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $stmt = $this->pdo->prepare("INSERT INTO users (username, password) VALUES (?, ?)");
@@ -233,27 +250,13 @@ class Auth {
         }
     }
 
-    /**
-     * Update a user's password.
-     * 
-     * @param string $username
-     * @param string $newPassword
-     * @return bool Success status.
-     */
     public function changePassword(string $username, string $newPassword): bool {
         $hash = password_hash($newPassword, PASSWORD_DEFAULT);
         $stmt = $this->pdo->prepare("UPDATE users SET password = ? WHERE username = ?");
         return $stmt->execute([$hash, $username]);
     }
 
-    /**
-     * Delete a user account.
-     * 
-     * @param string $username
-     * @return bool Success status.
-     */
     public function deleteUser(string $username): bool {
-        // Prevent deleting self? Logic should be in UI controller
         $stmt = $this->pdo->prepare("DELETE FROM users WHERE username = ?");
         return $stmt->execute([$username]);
     }
