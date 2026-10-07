@@ -313,5 +313,18 @@ class ViolationRepositoryTest extends DatabaseTestCase {
           $this->assertEquals('https://example.com/queued-page', $pages[0]['url']);
           $this->assertEquals('queued', $pages[0]['status']);
       }
+
+      public function testGetRemediatedIssuesWithTimestamp() {
+          $this->pdo->exec("INSERT INTO issues (page_id, code, match_hash, status) VALUES (1, 'remediated-issue', 'hash_rem_1', 'remediated')");
+          $this->pdo->exec("INSERT INTO remediation_rules (site_id, scope, match_hash, issue_code, new_status, justification, created_at) 
+                            VALUES (1, 'site', 'hash_rem_1', 'remediated-issue', 'remediated', 'Fixed in codebase', '2026-10-07 16:00:00')");
+
+          $remediated = $this->repository->getRemediatedIssues(1);
+
+          $this->assertCount(1, $remediated);
+          $this->assertEquals('remediated-issue', $remediated[0]['code']);
+          $this->assertEquals('Fixed in codebase', $remediated[0]['justification']);
+          $this->assertEquals('2026-10-07 16:00:00', $remediated[0]['remediated_at']);
+      }
 }
 

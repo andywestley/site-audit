@@ -1086,8 +1086,8 @@ class ViolationRepository {
         $issuesStmt->execute([$siteId]);
         $issues = $issuesStmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // Fetch all remediation rules for the site
-        $rulesSql = "SELECT * FROM remediation_rules WHERE site_id = ?";
+        // Fetch all remediation rules for the site, ordered by newest first
+        $rulesSql = "SELECT * FROM remediation_rules WHERE site_id = ? ORDER BY created_at DESC, id DESC";
         $rulesStmt = $this->pdo->prepare($rulesSql);
         $rulesStmt->execute([$siteId]);
         $rules = $rulesStmt->fetchAll(PDO::FETCH_ASSOC);
@@ -1134,11 +1134,13 @@ class ViolationRepository {
                 $issue['justification'] = $matchedRule['justification'];
                 $issue['rule_status'] = $matchedRule['new_status'];
                 $issue['rule_scope'] = $matchedRule['scope'];
+                $issue['remediated_at'] = $matchedRule['created_at'] ?? null;
             } else {
                 // Fallback: if no rule found, just include empty justification
                 $issue['justification'] = '';
                 $issue['rule_status'] = $issue['status'];
                 $issue['rule_scope'] = 'instance';
+                $issue['remediated_at'] = null;
             }
             $results[] = $issue;
         }
