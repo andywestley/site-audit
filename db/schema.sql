@@ -55,7 +55,11 @@ CREATE TABLE sites (
     auth_login_url TEXT DEFAULT NULL,
     auth_user_selector TEXT DEFAULT NULL,
     auth_pass_selector TEXT DEFAULT NULL,
-    auth_submit_selector TEXT DEFAULT NULL
+    auth_submit_selector TEXT DEFAULT NULL,
+    export_tools_enabled INTEGER DEFAULT 1,
+    export_ai_prompts_enabled INTEGER DEFAULT 1,
+    export_tickets_enabled INTEGER DEFAULT 1,
+    export_devtools_enabled INTEGER DEFAULT 1
 );
 
 CREATE TABLE site_stats_history (

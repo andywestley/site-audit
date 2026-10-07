@@ -109,6 +109,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $auth_pass_selector = !empty($_POST['auth_pass_selector']) ? trim($_POST['auth_pass_selector']) : null;
         $auth_submit_selector = !empty($_POST['auth_submit_selector']) ? trim($_POST['auth_submit_selector']) : null;
         
+        // Export tool toggles
+        $export_tools_enabled = isset($_POST['export_tools_enabled']) ? 1 : 0;
+        $export_ai_prompts_enabled = isset($_POST['export_ai_prompts_enabled']) ? 1 : 0;
+        $export_tickets_enabled = isset($_POST['export_tickets_enabled']) ? 1 : 0;
+        $export_devtools_enabled = isset($_POST['export_devtools_enabled']) ? 1 : 0;
+
         $data = [
             'name' => $name, 'enabled' => $enabled, 'frequency' => $frequency, 'scan_time' => $scan_time, 'scan_day' => $scan_day,
             'sitemap_url' => $sitemap_url,
@@ -128,9 +134,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'auth_login_url' => $auth_login_url,
             'auth_user_selector' => $auth_user_selector,
             'auth_pass_selector' => $auth_pass_selector,
-            'auth_submit_selector' => $auth_submit_selector
+            'auth_submit_selector' => $auth_submit_selector,
+            'export_tools_enabled' => $export_tools_enabled,
+            'export_ai_prompts_enabled' => $export_ai_prompts_enabled,
+            'export_tickets_enabled' => $export_tickets_enabled,
+            'export_devtools_enabled' => $export_devtools_enabled
         ];
-        
+
         $repo->updateSite($id, $data);
         
         $message = "Site updated successfully.";

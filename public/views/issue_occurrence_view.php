@@ -53,6 +53,11 @@ $remData = $remediationService->getRemediation((string)($view ?? ''), (string)$c
 $tagRepo = new \App\TagRepository($db);
 $siteTagMap = $tagRepo->getTagMap((int)($page['site_id'] ?? 0));
 
+$exportToolsEnabled = (bool)($site['export_tools_enabled'] ?? 1);
+$exportAiEnabled = (bool)($site['export_ai_prompts_enabled'] ?? 1);
+$exportTicketsEnabled = (bool)($site['export_tickets_enabled'] ?? 1);
+$exportDevtoolsEnabled = (bool)($site['export_devtools_enabled'] ?? 1);
+
 $issueDesc = $remData['description'] ?? null;
 $issueImpact = $remData['impact'] ?? null;
 $issueHelp = $remData['remediation'] ?? null;
@@ -469,8 +474,14 @@ $references = $remData['references'] ?? [];
                             </li>
                             <?php endif; ?>
 
+                            <?php 
+                            $hasExportOptions = $exportToolsEnabled && ($exportTicketsEnabled || $exportAiEnabled);
+                            if ($hasExportOptions || ($exportDevtoolsEnabled && !empty($issue['selector']))): 
+                            ?>
                             <li><hr class="dropdown-divider"></li>
+                            <?php endif; ?>
 
+                            <?php if ($exportToolsEnabled && $exportTicketsEnabled): ?>
                             <li>
                                 <button type="button" class="dropdown-item" 
                                         data-prompt="<?= $promptJson ?>"
@@ -487,6 +498,8 @@ $references = $remData['references'] ?? [];
                                     <i class="bi bi-envelope-paper text-success me-2"></i> Export for Email / Slack
                                 </button>
                             </li>
+                            <?php endif; ?>
+                            <?php if ($exportToolsEnabled && $exportAiEnabled): ?>
                             <li>
                                 <button type="button" class="dropdown-item" 
                                         data-prompt="<?= $promptJson ?>"
@@ -495,8 +508,9 @@ $references = $remData['references'] ?? [];
                                     <i class="bi bi-cpu text-info me-2"></i> Export AI Prompt (JSON)
                                 </button>
                             </li>
+                            <?php endif; ?>
 
-                            <?php if (!empty($issue['selector'])): ?>
+                            <?php if ($exportDevtoolsEnabled && !empty($issue['selector'])): ?>
                             <li>
                                 <button type="button" class="dropdown-item" 
                                         data-selector="<?= htmlspecialchars((string)$issue['selector'], ENT_QUOTES, 'UTF-8') ?>"

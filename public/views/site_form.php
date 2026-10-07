@@ -208,6 +208,51 @@
                                             </div>
                                         </div>
                                     </div>
+
+                                    <div class="col-12 mt-4">
+                                        <div class="card border-primary-subtle shadow-sm">
+                                            <div class="card-header bg-light py-2">
+                                                <h3 class="mb-0 small fw-bold text-muted text-uppercase"><i class="bi bi-box-arrow-up-right me-2 text-primary"></i>Remediation Export &amp; AI Prompt Tools</h3>
+                                            </div>
+                                            <div class="card-body">
+                                                <p class="small text-muted mb-3">Control which remediation export and diagnostic tools are available in the occurrence and issue action menus for this site.</p>
+                                                
+                                                <div class="row g-3">
+                                                    <div class="col-md-6">
+                                                        <div class="form-check form-switch mb-1">
+                                                            <input class="form-check-input" type="checkbox" id="export_tools_enabled" name="export_tools_enabled" <?= ($site['export_tools_enabled'] ?? 1) ? 'checked' : '' ?>>
+                                                            <label class="form-check-label fw-bold small" for="export_tools_enabled">Enable Occurrence Export Menu</label>
+                                                        </div>
+                                                        <div class="form-text small">Master switch for the occurrence view export dropdown. When disabled, all export action buttons are hidden.</div>
+                                                    </div>
+
+                                                    <div class="col-md-6">
+                                                        <div class="form-check form-switch mb-1">
+                                                            <input class="form-check-input" type="checkbox" id="export_ai_prompts_enabled" name="export_ai_prompts_enabled" <?= ($site['export_ai_prompts_enabled'] ?? 1) ? 'checked' : '' ?>>
+                                                            <label class="form-check-label fw-bold small" for="export_ai_prompts_enabled">AI Diagnostic Prompts (JSON)</label>
+                                                        </div>
+                                                        <div class="form-text small">Provides structured JSON prompts with remediation context formatted for AI assistants (Claude, ChatGPT, Copilot). Disable if your organization restricts AI prompts.</div>
+                                                    </div>
+
+                                                    <div class="col-md-6">
+                                                        <div class="form-check form-switch mb-1">
+                                                            <input class="form-check-input" type="checkbox" id="export_tickets_enabled" name="export_tickets_enabled" <?= ($site['export_tickets_enabled'] ?? 1) ? 'checked' : '' ?>>
+                                                            <label class="form-check-label fw-bold small" for="export_tickets_enabled">Ticket &amp; Slack Exports (Markdown / Plain Text)</label>
+                                                        </div>
+                                                        <div class="form-text small">Allows copying formatted Markdown tickets (for Jira/GitHub) and plain-text summaries (for Email/Slack).</div>
+                                                    </div>
+
+                                                    <div class="col-md-6">
+                                                        <div class="form-check form-switch mb-1">
+                                                            <input class="form-check-input" type="checkbox" id="export_devtools_enabled" name="export_devtools_enabled" <?= ($site['export_devtools_enabled'] ?? 1) ? 'checked' : '' ?>>
+                                                            <label class="form-check-label fw-bold small" for="export_devtools_enabled">DevTools Snippet Copy</label>
+                                                        </div>
+                                                        <div class="form-text small">Provides the "Copy DevTools Snippet" action to copy JavaScript selectors directly into the browser console.</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </fieldset>
                         </div>

@@ -15,7 +15,13 @@
 $cmsEdit = !empty($page) ? getCmsEditInfo($page) : null;
 $promptExportService = $promptExportService ?? new \App\PromptExportService();
 $allOccurrencesPromptJson = null;
-if (!empty($page) && !empty($issues)) {
+
+$exportToolsEnabled = (bool)($site['export_tools_enabled'] ?? 1);
+$exportAiEnabled = (bool)($site['export_ai_prompts_enabled'] ?? 1);
+$exportTicketsEnabled = (bool)($site['export_tickets_enabled'] ?? 1);
+$canShowExportHeader = $exportToolsEnabled && ($exportTicketsEnabled || $exportAiEnabled);
+
+if (!empty($page) && !empty($issues) && $canShowExportHeader) {
     $promptPayload = $promptExportService->buildIssueOccurrencesPrompt(
         $page, 
         $issues, 
@@ -36,12 +42,13 @@ if (!empty($page) && !empty($issues)) {
             </div>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
-            <?php if ($allOccurrencesPromptJson): ?>
+            <?php if ($allOccurrencesPromptJson && $canShowExportHeader): ?>
                 <div class="dropdown d-inline-block">
                     <button class="btn btn-sm btn-primary dropdown-toggle shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Export all <?= count($issues) ?> <?= count($issues) === 1 ? 'instance' : 'instances' ?> on this page">
                         <i class="bi bi-box-arrow-up-right me-1"></i> Export (<?= count($issues) ?> <?= count($issues) === 1 ? 'Instance' : 'Instances' ?>)
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                        <?php if ($exportTicketsEnabled): ?>
                         <li>
                             <button type="button" class="dropdown-item" data-prompt="<?= $allOccurrencesPromptJson ?>" onclick="copyAgentPrompt(this, 'markdown')">
                                 <i class="bi bi-markdown text-primary me-2"></i> Markdown Ticket
@@ -52,11 +59,14 @@ if (!empty($page) && !empty($issues)) {
                                 <i class="bi bi-envelope-paper text-success me-2"></i> Plain Text (Email / Slack)
                             </button>
                         </li>
+                        <?php endif; ?>
+                        <?php if ($exportAiEnabled): ?>
                         <li>
                             <button type="button" class="dropdown-item" data-prompt="<?= $allOccurrencesPromptJson ?>" onclick="copyAgentPrompt(this, 'json')">
                                 <i class="bi bi-cpu text-info me-2"></i> AI Prompt (JSON)
                             </button>
                         </li>
+                        <?php endif; ?>
                     </ul>
                 </div>
             <?php endif; ?>

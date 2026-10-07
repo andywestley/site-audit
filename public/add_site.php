@@ -88,6 +88,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $auth_pass_selector = !empty($_POST['auth_pass_selector']) ? trim($_POST['auth_pass_selector']) : null;
     $auth_submit_selector = !empty($_POST['auth_submit_selector']) ? trim($_POST['auth_submit_selector']) : null;
 
+    $export_tools_enabled = isset($_POST['export_tools_enabled']) ? 1 : 0;
+    $export_ai_prompts_enabled = isset($_POST['export_ai_prompts_enabled']) ? 1 : 0;
+    $export_tickets_enabled = isset($_POST['export_tickets_enabled']) ? 1 : 0;
+    $export_devtools_enabled = isset($_POST['export_devtools_enabled']) ? 1 : 0;
+
     $sql = "INSERT INTO sites (
                 name, base_url, sitemap_url, enabled, frequency, scan_time, scan_day,
                 org_name, statement_contact_email, statement_contact_phone,
@@ -97,8 +102,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 target_version, target_level, 
                 engines_static, engines_metadata, engines_content, engines_heuristics, engines_lighthouse, engines_journey, engines_neurodivergence,
                 values_enabled, values_dictionary, values_thesaurus,
-                auth_type, auth_username, auth_password, auth_login_url, auth_user_selector, auth_pass_selector, auth_submit_selector
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                auth_type, auth_username, auth_password, auth_login_url, auth_user_selector, auth_pass_selector, auth_submit_selector,
+                export_tools_enabled, export_ai_prompts_enabled, export_tickets_enabled, export_devtools_enabled
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
             
     $stmt = $pdo->prepare($sql);
     $stmt->execute([
@@ -110,7 +116,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $target_version, $target_level, 
         $engines_static, $engines_metadata, $engines_content, $engines_heuristics, $engines_lighthouse, $engines_journey, $engines_neurodivergence,
         $values_enabled, $values_dictionary, $values_thesaurus,
-        $auth_type, $auth_username, $auth_password, $auth_login_url, $auth_user_selector, $auth_pass_selector, $auth_submit_selector
+        $auth_type, $auth_username, $auth_password, $auth_login_url, $auth_user_selector, $auth_pass_selector, $auth_submit_selector,
+        $export_tools_enabled, $export_ai_prompts_enabled, $export_tickets_enabled, $export_devtools_enabled
     ]);
     
     $newId = $pdo->lastInsertId();

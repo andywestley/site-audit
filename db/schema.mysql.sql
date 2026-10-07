@@ -71,7 +71,11 @@ CREATE TABLE sites (
     auth_login_url VARCHAR(768) DEFAULT NULL,
     auth_user_selector VARCHAR(255) DEFAULT NULL,
     auth_pass_selector VARCHAR(255) DEFAULT NULL,
-    auth_submit_selector VARCHAR(255) DEFAULT NULL
+    auth_submit_selector VARCHAR(255) DEFAULT NULL,
+    export_tools_enabled INT DEFAULT 1,
+    export_ai_prompts_enabled INT DEFAULT 1,
+    export_tickets_enabled INT DEFAULT 1,
+    export_devtools_enabled INT DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE site_stats_history (

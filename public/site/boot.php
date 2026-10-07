@@ -26,6 +26,22 @@ if (!$site_id) die("ID required");
 $site = $repo->getSite($site_id);
 if (!$site) die("Site not found");
 
+// Auto-heal schema for export tool configuration if missing
+if (!array_key_exists('export_tools_enabled', $site)) {
+    try {
+        $driver = $db->getPdo()->getAttribute(PDO::ATTR_DRIVER_NAME);
+        if ($driver === 'mysql') {
+            $db->getPdo()->exec("ALTER TABLE sites ADD COLUMN export_tools_enabled INT DEFAULT 1, ADD COLUMN export_ai_prompts_enabled INT DEFAULT 1, ADD COLUMN export_tickets_enabled INT DEFAULT 1, ADD COLUMN export_devtools_enabled INT DEFAULT 1");
+        } else {
+            $db->getPdo()->exec("ALTER TABLE sites ADD COLUMN export_tools_enabled INTEGER DEFAULT 1");
+            $db->getPdo()->exec("ALTER TABLE sites ADD COLUMN export_ai_prompts_enabled INTEGER DEFAULT 1");
+            $db->getPdo()->exec("ALTER TABLE sites ADD COLUMN export_tickets_enabled INTEGER DEFAULT 1");
+            $db->getPdo()->exec("ALTER TABLE sites ADD COLUMN export_devtools_enabled INTEGER DEFAULT 1");
+        }
+        $site = $repo->getSite($site_id);
+    } catch (\Throwable $e) {}
+}
+
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => $site['name'], 'url' => "/site/" . $site['id'] . "/"]
