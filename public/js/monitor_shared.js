@@ -265,7 +265,6 @@ function updateCommonStats(data) {
     }
 
     // 4. Instance Footprint (RAM, DB, Chrome)
-    const instStats = data.instance_stats || {};
     const ramDisplayEl = document.getElementById('instanceRamDisplay');
     if (ramDisplayEl) {
         ramDisplayEl.innerText = (instStats.total_worker_ram_mb ?? 0) + ' MB';
