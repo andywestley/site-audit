@@ -239,6 +239,19 @@ function updateCommonStats(data) {
     const workerBadge = document.getElementById('workerCountBadge');
     if (workerBadge) workerBadge.innerText = `${activeWorkers.length} / ${maxWorkers}`;
 
+    const btnScale = document.getElementById('btnScaleWorker');
+    if (btnScale) {
+        if (activeWorkers.length >= maxWorkers) {
+            btnScale.disabled = true;
+            btnScale.classList.add('opacity-50');
+            btnScale.title = `Max concurrency limit reached (${maxWorkers} workers)`;
+        } else {
+            btnScale.disabled = false;
+            btnScale.classList.remove('opacity-50');
+            btnScale.title = 'Scale up concurrency by launching an additional worker';
+        }
+    }
+
     // 3. Cron Countdown & Pulse
     if (typeof data.seconds_to_next_cron !== 'undefined') {
         cronCountdownSeconds = parseInt(data.seconds_to_next_cron);

@@ -34,8 +34,8 @@
                     </div>
                     <div class="d-flex align-items-center justify-content-between mt-2">
                         <span class="small text-white-50">Concurrency</span>
-                        <button class="btn btn-xs btn-outline-info py-0 px-2 rounded-pill" onclick="spawnWorker(updateStats)" style="font-size: 0.75rem;">
-                            <i class="bi bi-plus-lg me-1"></i>Spawn
+                        <button class="btn btn-xs btn-outline-info py-0 px-2 rounded-pill" id="btnScaleWorker" onclick="spawnWorker(updateStats)" title="Scale up concurrency by launching an additional worker" style="font-size: 0.75rem;">
+                            <i class="bi bi-plus-lg me-1"></i>Add Worker
                         </button>
                     </div>
                 </div>
@@ -56,8 +56,8 @@
                     </div>
                     <div class="d-flex align-items-center justify-content-between mt-2">
                         <span class="small text-white-50" id="cronLastRunLabel">Last: -</span>
-                        <button class="btn btn-xs btn-outline-warning py-0 px-2 rounded-pill" onclick="spawnWorker(updateStats)" title="Manually spawn worker right now without waiting for cron" style="font-size: 0.75rem;">
-                            <i class="bi bi-lightning-charge me-1"></i>Spawn Now
+                        <button class="btn btn-xs btn-outline-warning py-0 px-2 rounded-pill" onclick="spawnWorker(updateStats)" title="Bypass timer and start scanning worker immediately" style="font-size: 0.75rem;">
+                            <i class="bi bi-play-fill me-1"></i>Run Now
                         </button>
                     </div>
                 </div>
@@ -98,9 +98,6 @@
                         <a href="/admin_logs.php?log=worker" class="btn btn-sm btn-outline-light" style="font-size: 0.75rem;">
                             <i class="bi bi-file-text me-1"></i>Logs
                         </a>
-                        <button class="btn btn-sm btn-outline-success" onclick="spawnWorker(updateStats)" style="font-size: 0.75rem;">
-                            <i class="bi bi-plus-circle me-1"></i>Spawn Worker
-                        </button>
                     </div>
                 </div>
                 <div class="card-body p-0" style="max-height: 380px; overflow-y: auto;">
