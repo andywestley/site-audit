@@ -207,21 +207,22 @@ Log in to the server as your deployment user and open the system crontab editor:
 crontab -e
 ```
 
-Paste the following configurations at the bottom of the crontab file, making sure to replace `/var/www/site-audit` with your actual absolute deployment directory:
-
 ```cron
-# 1. Queue Scanner Worker (Runs every 10 minutes)
-# Claims jobs, starts the headless browser engine, parses rules, and logs outcomes.
-*/10 * * * * /usr/bin/node /var/www/site-audit/worker/index.js >> /var/www/site-audit/logs/cron-scanner.log 2>&1
+# 1. Queue Scanner Worker (Runs every 5 or 10 minutes)
+# Claims jobs, starts headless Chrome, scans rules, and logs outcomes.
+*/5 * * * * /var/www/site-audit/scripts/run_cron_worker.sh 5m
 
 # 2. Report Exporter Worker (Runs every 2 minutes)
 # Builds native MS Word (.docx), PDF, and Markdown whitepapers in a separate thread.
-*/2 * * * * /usr/bin/node /var/www/site-audit/worker/export_worker.js >> /var/www/site-audit/logs/cron-export.log 2>&1
+*/2 * * * * /var/www/site-audit/scripts/run_cron_exporter.sh 2m
 ```
 
-### How the Post-Deployment Recycling Works:
+### How the Script Runners Work:
+The runner scripts (`scripts/run_cron_worker.sh` and `scripts/run_cron_exporter.sh`) automatically discover your Node.js binary, resolve project paths dynamically, pass the `--cron` timing flag, and redirect all logs to `logs/cron-scanner.log` and `logs/cron-export.log`.
+
+### How Post-Deployment Recycling Works:
 When the GitHub Action completes a deploy, it runs `scripts/deploy.sh`. 
-This script locates any currently active, running worker processes (`node worker/index.js` or `node worker/export_worker.js`) and terminates them gracefully. Because the cron job runs every few minutes, the system will automatically launch a fresh worker instance on the next cron cycle, instantly running your newly deployed code with zero downtime.
+This script locates any currently active worker processes and terminates them gracefully. Because the cron job runs every few minutes, the system will automatically launch a fresh worker instance on the next cron cycle, instantly running your newly deployed code with zero downtime.
 
 ---
 
