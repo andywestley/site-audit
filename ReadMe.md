@@ -22,6 +22,7 @@ It operates entirely self-hosted with zero external SaaS dependencies—deployab
 ## Core Capabilities
 
 * **8 Specialized Scanning Engines**: Combines static DOM analysis (axe-core), dynamic Chrome user journeys (Puppeteer), smarter visual heuristics (focus rings, target sizes, alpha contrast), Lighthouse Core Web Vitals, metadata/JSON-LD validation, plain English readability (retext NLP), sensory heuristics (flashing, reduced motion), and cognitive accessibility (COGA).
+* **Smart Scoping & Infrastructure Diagnostics**: Distinguishes between DOM template elements, global asset/build pipelines, and site-wide server/hosting configurations (Gzip compression, cache TTLs, HTTP/2, TTFB). Features dedicated visualizers including critical request chain waterfall trees, asset savings tables, and copyable server configuration snippets (`.htaccess` / Nginx).
 * **Smart Component Deduplication**: Identifies shared template and component signatures to collapse thousands of repetitive page violations into single, actionable template fixes.
 * **Chrome DevTools Journey Orchestration**: Record multi-step interactive user journeys directly in Chrome DevTools Recorder, export as standard JSON, and import into Site Audit for automated headless replay.
 * **In-Situ Visual Inspector**: Sandbox inspector highlighting failing DOM nodes in real time with a 320px viewport switcher for instant WCAG 1.4.10 reflow verification.

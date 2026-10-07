@@ -1,22 +1,51 @@
 # Documentation, Branching & Release Standards
 
-## 1. Documentation Discipline (Mandatory)
-Every significant feature, analytical engine enhancement, security hardening, or UI workflow change MUST be documented and flagged in the appropriate location:
-1. **Repository ReadMe (`ReadMe.md`)**: High-level capability updates, configuration flags, quickstart steps, and changelog highlights.
-2. **Dedicated Documentation Repository (`site-audit-docs`)**: All detailed architectural walkthroughs, screenshot references, visualizer guides, Word/PDF export template tokens, and deployment guides must be documented in the separate `site-audit-docs` repo (`../site-audit-docs/content/*.md`).
-3. **No Undocumented Features**: Never close a user request involving a functional addition or UI overhaul without synchronizing documentation in `site-audit-docs`. Do not maintain a redundant `docs-site/` folder in this repository.
+## 1. Documentation Discipline & Explicit Triggers (Mandatory)
+Every significant feature, analytical engine enhancement, security hardening, or UI workflow change MUST be documented in the appropriate location BEFORE closing a task or committing changes.
 
-## 2. Git Branching & Release Strategy
-All code modifications must follow a disciplined, predictable branching lifecycle:
-- **`main` Branch**: Production-ready, stable, and always passing test suites (`phpunit`, `vitest`, `playwright`).
-- **Feature Branches (`feature/<feature-name>`)**: All new scanning engines, export templates, and UI components are developed on isolated feature branches before merging.
-- **Bugfix Branches (`fix/<issue-name>`)**: Security patches, regression fixes, and edge-case handling.
+### Explicit Trigger Matrix:
+| Trigger Event | Files Modified | Mandatory Documentation Actions |
+| :--- | :--- | :--- |
+| **UI Presentation / Visualizers** | `public/views/`, `public/includes/`, CSS/JS | Update `site-audit-docs` (`content/*.md`) guides & summarize in [ReadMe.md](file:///c:/Users/Andrew/Documents/github/site-audit/ReadMe.md). |
+| **Scan & Heuristic Engines** | `worker/engines/`, `worker/scanner.js`, `remediation_dictionary.json` | Update [SCAN_PATH.md](file:///c:/Users/Andrew/Documents/github/site-audit/SCAN_PATH.md) & engine architecture in `site-audit-docs`. |
+| **Export & Reporting Tokens** | `src/PromptExportService.php`, `WordRenderer.php`, Export APIs | Update Word/PDF token reference tables & AI diagnostic export guides in `site-audit-docs`. |
+| **Server & Deployment Config** | `.github/workflows/`, server scripts, `.htaccess` | Update [DEPLOYMENT_GUIDE.md](file:///c:/Users/Andrew/Documents/github/site-audit/DEPLOYMENT_GUIDE.md) & hosting config docs in `site-audit-docs`. |
+
+### Dedicated Documentation Repository (`site-audit-docs`):
+- All detailed user walkthroughs, visualizer diagrams, screenshots, and token references belong in `../site-audit-docs/content/*.md`.
+- **No Undocumented Features:** Never complete or commit a functional addition or UI overhaul without synchronizing `site-audit-docs`.
+
+---
+
+## 2. Active Git Branching Lifecycles
+
+### Pre-Implementation Requirement (BEFORE Any Code Changes):
+- **`main` Branch is Protected:** Never make code modifications directly on `main` for new features or bug fixes.
+- **Immediate Branch Creation:** At the very start of any task involving feature additions, UI redesigns, or bug fixes:
+  - Check current branch via `git branch --show-current`.
+  - If on `main`, immediately create and switch to the dedicated branch **before editing or creating any files**:
+    - Features & UI Overhauls: `git checkout -b feature/<feature-name>`
+    - Bug Fixes & Patches: `git checkout -b fix/<issue-name>`
+  - Inform/confirm the branch name with the user.
+
+### Pre-Commit Checklist (Mandatory Gateway):
+Before executing `git commit` or `git push`, the agent must verify:
+1. **Branch Verification:** Confirm we are on a `feature/*` or `fix/*` branch, NOT `main`.
+2. **Test Suite:** Execute and pass test suite (`vendor/bin/phpunit`).
+3. **Docs Check:** Ensure all triggered documentation files (`site-audit-docs`, `ReadMe.md`, `SCAN_PATH.md`) have been updated in lockstep with the code changes.
+4. **Clean Diff:** Verify `git status` contains no untracked scratch files or local debug scripts.
+
+---
+
+## 3. Semantic Versioning & Release Strategy
 - **Semantic Versioning (`vMAJOR.MINOR.PATCH`)**:
-  - `MAJOR`: Breaking changes to the database schema or scan engine APIs.
+  - `MAJOR`: Breaking changes to database schema or engine APIs.
   - `MINOR`: New scanning engines, export formats, or major UI views.
   - `PATCH`: Bug fixes, security hardenings, and documentation updates.
-- **Tagged Releases**: Every production milestone is tagged with an annotated Git tag (e.g. `git tag -a v1.2.0 -m "Release v1.2.0: Multi-format report export & visualizers"`).
+- **Tagged Releases:** Production milestones must be tagged with annotated Git tags (e.g. `git tag -a v1.3.0 -m "Release v1.3.0: Lighthouse waterfall trees & infrastructure scoping"`).
 
-## 3. Public Demo & Multi-Instance Safeguards
+---
+
+## 4. Public Demo & Multi-Instance Safeguards
 - When operating in public demo mode (`DEMO_MODE=true` / `PUBLIC_READONLY=true`), all write, mutate, delete, and crawler-triggering endpoints must be strictly disabled.
 - Zero production customer domains or private test data must ever be present in public demo instances.
