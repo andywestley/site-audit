@@ -37,6 +37,45 @@ class ViolationRepository {
         $this->scoringService = $scoringService ?? new ScoringService();
     }
 
+    /**
+     * Categorize an audit into infrastructure, asset pipeline, or DOM element scope.
+     */
+    public static function getAuditScope(string $code, string $selector = '', string $sourceType = ''): string {
+        $c = strtolower($code);
+        $st = strtolower($sourceType);
+        $hasNoSelector = empty(trim($selector));
+
+        $infraKeywords = [
+            'uses-text-compression', 'text-compression', 'uses-long-cache-ttl', 'long-cache-ttl',
+            'server-response-time', 'server-response', 'uses-http2', 'http2', 'is-on-https', 'https',
+            'redirects', 'redirect', 'robots-txt', 'robots', 'crawlable-anchors', 'canonical',
+            'http-status-code', 'network-server-latency', 'network-rtt'
+        ];
+        foreach ($infraKeywords as $kw) {
+            if (str_contains($c, $kw)) return 'infrastructure';
+        }
+
+        $assetKeywords = [
+            'critical-request', 'dependency-tree', 'render-blocking', 'unminified', 'unused-javascript',
+            'unused-js', 'unused-css', 'modern-image', 'webp', 'optimized-image', 'animated-content',
+            'duplicated-javascript', 'legacy-javascript', 'lcp-request', 'reflow', 'console-error',
+            'browser-error', 'font-display', 'network-request', 'network-tree', 'bootup-time', 'mainthread',
+            'third-party', 'layout-shift', 'cls', 'lcp', 'tbt', 'speed-index', 'long-tasks', 'responsive-image',
+            'offscreen-image', 'efficient-animated', 'charset'
+        ];
+        foreach ($assetKeywords as $kw) {
+            if (str_contains($c, $kw)) return 'asset_pipeline';
+        }
+
+        if (in_array($st, ['lighthouse', 'insights', 'insight']) || str_ends_with($c, '-insight') || str_starts_with($c, 'bp.')) {
+            if ($hasNoSelector) {
+                return 'asset_pipeline';
+            }
+        }
+
+        return 'dom_element';
+    }
+
     public function getIssuesForPageAdmin(int $pageId): array {
         $stmt = $this->pdo->prepare("SELECT id, code, type, wcag_criteria, message FROM issues WHERE page_id = ?");
         $stmt->execute([$pageId]);

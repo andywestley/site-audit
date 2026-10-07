@@ -216,9 +216,14 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         Pages <?= getSortIcon('page_count', $sort, $dir) ?>
                     </a>
                 </th>
+                <?php 
+                $isInsightsView = (isset($view) && $view === 'insights');
+                $colHeader = $isInsightsView ? 'Scope' : 'Template';
+                $colTitle = $isInsightsView ? 'Distribution scope across site and asset infrastructure' : 'Issues that appear in shared template components across multiple pages';
+                ?>
                 <th class="text-center" style="width: 8%">
-                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'template_instances', $sort, $dir, $customTagFilter ?? []) ?>" class="text-decoration-none text-dark" title="Issues that appear in shared template components across multiple pages" aria-label="Sort by Template Instances">
-                        Template <?= getSortIcon('template_instances', $sort, $dir) ?>
+                    <a href="<?= getSortUrl($site['id'], $view ?? 'issues', $wcagFilter, 'template_instances', $sort, $dir, $customTagFilter ?? []) ?>" class="text-decoration-none text-dark" title="<?= htmlspecialchars($colTitle) ?>" aria-label="Sort by <?= htmlspecialchars($colHeader) ?>">
+                        <?= htmlspecialchars($colHeader) ?> <?= getSortIcon('template_instances', $sort, $dir) ?>
                     </a>
                 </th>
                 <th class="text-center" style="width: 8%">
@@ -237,6 +242,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     $tplStats = $siteTemplateBreakdown[$issue['code']] ?? ['template_instances' => 0, 'unique_instances' => (int)($issue['total_count'] ?? 0), 'template_fingerprints' => 0, 'max_shared_pages' => 0];
                     $tplCount = $tplStats['template_instances'];
                     $uniqCount = $tplStats['unique_instances'];
+                    $auditScope = \App\ViolationRepository::getAuditScope($issue['code'], '', $issue['source_engines'] ?? ($view ?? ''));
                 ?>
                 <tr>
                     <td>
@@ -416,7 +422,11 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                         <span class="text-dark fw-semibold"><?= number_format($issue['page_count']) ?></span>
                     </td>
                     <td class="text-center">
-                        <?php if ($tplCount > 0): ?>
+                        <?php if ($auditScope === 'infrastructure'): ?>
+                            <span class="badge bg-info-subtle text-info border border-info-subtle" title="Site-wide infrastructure issue affecting <?= number_format($issue['page_count']) ?> pages"><i class="bi bi-hdd-network me-1"></i>Site-Wide</span>
+                        <?php elseif ($auditScope === 'asset_pipeline'): ?>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle" title="Global asset pipeline issue affecting <?= number_format($issue['page_count']) ?> pages"><i class="bi bi-diagram-3 me-1"></i>Global Asset</span>
+                        <?php elseif ($tplCount > 0): ?>
                             <span class="text-primary fw-semibold" title="<?= number_format($tplCount) ?> instances across <?= $tplStats['max_shared_pages'] ?> pages share this template component."><?= number_format($tplCount) ?></span>
                         <?php else: ?>
                             <span class="text-muted small">-</span>
@@ -449,6 +459,7 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                     $tplStats = $siteTemplateBreakdown[$issue['code']] ?? ['template_instances' => 0, 'unique_instances' => (int)($issue['total_count'] ?? 0), 'template_fingerprints' => 0, 'max_shared_pages' => 0];
                     $tplCount = $tplStats['template_instances'];
                     $uniqCount = $tplStats['unique_instances'];
+                    $auditScope = \App\ViolationRepository::getAuditScope($issue['code'], '', $issue['source_engines'] ?? ($view ?? ''));
 
                     $bData = $issueTagBreakdown[$issue['code']] ?? ['_total' => (int)$issue['total_count'], '_untagged' => (int)$issue['total_count']];
                     $tot = max(1, (int)($bData['_total'] ?? $issue['total_count']));
@@ -577,7 +588,15 @@ function getSortIcon($targetSort, $currentSort, $currentDir) {
                                 <span class="fw-bold text-dark" style="font-size: 0.85rem;"><?= number_format($issue['page_count']) ?></span> pages <span class="opacity-75">(avg)</span>
                             </div>
                             <div class="d-flex align-items-center gap-1">
-                                <?php if ($tplCount > 0): ?>
+                                <?php if ($auditScope === 'infrastructure'): ?>
+                                    <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1" style="font-size: 0.8rem;" title="Site-wide infrastructure issue">
+                                        <i class="bi bi-hdd-network me-1"></i>Site-Wide
+                                    </span>
+                                <?php elseif ($auditScope === 'asset_pipeline'): ?>
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" style="font-size: 0.8rem;" title="Global asset pipeline issue">
+                                        <i class="bi bi-diagram-3 me-1"></i>Global Asset
+                                    </span>
+                                <?php elseif ($tplCount > 0): ?>
                                     <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-1" style="font-size: 0.8rem;" title="<?= number_format($tplCount) ?> template instances">
                                         <i class="bi bi-grid-1x2-fill me-1"></i><?= number_format($tplCount) ?> tpl
                                     </span>

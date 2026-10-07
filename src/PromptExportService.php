@@ -478,16 +478,16 @@ class PromptExportService {
         $detectedLandmark = $this->detectLandmark($selector, $context);
 
         $code = (string)($issue['code'] ?? '');
-        $infraCodes = ['uses-text-compression', 'uses-long-cache-ttl', 'server-response-time', 'uses-http2', 'is-on-https', 'redirects', 'robots-txt', 'crawlable-anchors', 'canonical', 'http-status-code'];
-        $assetCodes = ['critical-request-chains', 'render-blocking-resources', 'unminified-javascript', 'unminified-css', 'unused-javascript', 'unused-css-rules', 'modern-image-formats', 'uses-optimized-images', 'uses-webp-images', 'efficient-animated-content', 'duplicated-javascript', 'legacy-javascript', 'charset', 'font-display', 'network-requests'];
+        $sourceType = (string)($issue['source_type'] ?? '');
+        $scope = \App\ViolationRepository::getAuditScope($code, $selector, $sourceType);
 
-        if (in_array($code, $infraCodes) || (($issue['source_type'] ?? '') === 'lighthouse' && empty($selector) && in_array($code, ['uses-text-compression', 'uses-long-cache-ttl', 'server-response-time', 'uses-http2', 'is-on-https', 'redirects']))) {
+        if ($scope === 'infrastructure') {
             $type = 'site_infrastructure';
             $confidence = 'high';
             $reason = "Site-wide infrastructure issue detected across {$sharedPageCount} scanned pages. Configured at the web server, CDN, or hosting layer.";
             $fileTarget = 'server_config_or_cdn';
             $guidance = "This issue is a web server or hosting infrastructure configuration (e.g. .htaccess, Nginx, or Plesk VPS settings). Resolving it at the server or CDN level fixes all pages simultaneously without editing page HTML.";
-        } elseif (in_array($code, $assetCodes) || (($issue['source_type'] ?? '') === 'lighthouse' && empty($selector) && in_array($code, ['critical-request-chains', 'render-blocking-resources', 'unminified-javascript', 'unminified-css', 'unused-javascript', 'unused-css-rules', 'modern-image-formats', 'uses-optimized-images', 'uses-webp-images', 'efficient-animated-content']))) {
+        } elseif ($scope === 'asset_pipeline') {
             $type = 'asset_pipeline';
             $confidence = 'high';
             $reason = "Global asset bundle or build pipeline issue detected across {$sharedPageCount} scanned pages.";

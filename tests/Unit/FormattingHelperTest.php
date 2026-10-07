@@ -33,6 +33,14 @@ class FormattingHelperTest extends TestCase {
         $this->assertStringContainsString('<p class="mb-2">Text is rendered over a background image or visual media.</p>', $html);
     }
 
+    public function testRenderFormattedFailureDetailsWithMarkdownLinksAndCode() {
+        $input = "[Avoid chaining critical requests](https://developer.chrome.com/docs/performance/insights/network-dependency-tree) by reducing `length` of chains.";
+        $html = renderFormattedFailureDetails($input);
+
+        $this->assertStringContainsString('<a href="https://developer.chrome.com/docs/performance/insights/network-dependency-tree" target="_blank" rel="noopener noreferrer" class="text-primary text-decoration-underline">Avoid chaining critical requests</a>', $html);
+        $this->assertStringContainsString('<code class="bg-light px-1.5 py-0.5 rounded text-dark border small">length</code>', $html);
+    }
+
     public function testRenderFormattedFailureDetailsWithEmptyInput() {
         $this->assertSame('', renderFormattedFailureDetails(''));
         $this->assertSame('', renderFormattedFailureDetails(null));

@@ -50,6 +50,7 @@ if ($remData) {
 // Get Issue Metadata (type and wcag) from any instance
 $violationRepo = new \App\ViolationRepository($db);
 $meta = $violationRepo->getIssueMeta($code, (int)$id);
+$auditScope = \App\ViolationRepository::getAuditScope($code, '', $engine);
 
 $totalSiteInstances = array_sum(array_column($pages, 'instance_count'));
 
@@ -234,7 +235,11 @@ require __DIR__ . '/../../views/section_header.php';
                         $totalUniqueForCode = array_sum(array_column($pageBreakdowns, 'unique'));
                     ?>
                     <div class="display-4 fw-bold text-dark my-2"><?= $totalSiteInstances ?></div>
-                    <?php if ($totalTemplateForCode > 0): ?>
+                    <?php if ($auditScope === 'infrastructure'): ?>
+                        <div><span class="badge bg-info-subtle text-info border border-info-subtle" title="Site-wide infrastructure issue affecting <?= count($pages) ?> pages"><i class="bi bi-hdd-network me-1"></i>Site-Wide Infrastructure (<?= count($pages) ?> Pages)</span></div>
+                    <?php elseif ($auditScope === 'asset_pipeline'): ?>
+                        <div><span class="badge bg-primary-subtle text-primary border border-primary-subtle" title="Global asset pipeline issue affecting <?= count($pages) ?> pages"><i class="bi bi-diagram-3 me-1"></i>Global Asset Pipeline (<?= count($pages) ?> Pages)</span></div>
+                    <?php elseif ($totalTemplateForCode > 0): ?>
                         <div><span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25" title="<?= $totalTemplateForCode ?> template instances across pages"><i class="bi bi-grid-1x2-fill me-1"></i><?= $totalTemplateForCode ?> Template</span> <small class="text-muted ms-1"><?= $totalUniqueForCode ?> Unique</small></div>
                     <?php else: ?>
                         <small class="text-muted">All <?= $totalSiteInstances ?> Unique</small>
@@ -321,7 +326,13 @@ require __DIR__ . '/../../views/section_header.php';
         <div class="card-body d-flex justify-content-between align-items-center">
             <div>
                 <h6 class="mb-0 fw-bold">Remediation Status</h6>
-                <p class="text-muted small mb-0">Is this issue a false positive or part of a shared template? Remediating will discount it from active scoring.</p>
+                <?php if ($auditScope === 'infrastructure'): ?>
+                    <p class="text-muted small mb-0">This is a site-wide web server or hosting infrastructure issue. Resolving it in server configuration or hosting settings will fix all <?= count($pages) ?> pages at once.</p>
+                <?php elseif ($auditScope === 'asset_pipeline'): ?>
+                    <p class="text-muted small mb-0">This is a shared asset pipeline or bundle issue. Resolving it in your build pipeline, asset preloader, or CSS/JS bundles will optimize all <?= count($pages) ?> pages at once.</p>
+                <?php else: ?>
+                    <p class="text-muted small mb-0">Is this issue a false positive or part of a shared template? Remediating will discount it from active scoring.</p>
+                <?php endif; ?>
                 <?php if ($avgGain > 0 || $siteTotalLift > 0): ?>
                     <div class="mt-1">
                         <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
@@ -375,8 +386,13 @@ require __DIR__ . '/../../views/section_header.php';
                 <thead class="table-light">
                     <tr>
                         <th data-type="text">Page URL</th>
-                        <th class="text-center" data-type="numeric">Template Instances</th>
-                        <th class="text-center" data-type="numeric">Unique Instances</th>
+                        <?php if ($auditScope === 'infrastructure' || $auditScope === 'asset_pipeline'): ?>
+                            <th class="text-center" data-type="text">Scope</th>
+                            <th class="text-center" data-type="text">Type</th>
+                        <?php else: ?>
+                            <th class="text-center" data-type="numeric">Template Instances</th>
+                            <th class="text-center" data-type="numeric">Unique Instances</th>
+                        <?php endif; ?>
                         <th class="text-center" data-type="numeric">Total Instances</th>
                         <th class="text-center" data-type="numeric">
                             Page Score Lift <i class="bi bi-info-circle text-muted ms-1 small" role="img" aria-label="Page score lift explanation" data-bs-toggle="tooltip" data-bs-placement="top" title="Estimated score improvement for this individual page if all instances of this issue on this page are resolved or remediated."></i>
@@ -402,12 +418,24 @@ require __DIR__ . '/../../views/section_header.php';
                                 <i class="bi bi-box-arrow-up-right small" aria-hidden="true"></i>
                             </a>
                         </td>
-                        <td class="text-center">
-                            <?= $breakdown['template'] ?>
-                        </td>
-                        <td class="text-center">
-                            <?= $breakdown['unique'] ?>
-                        </td>
+                        <?php if ($auditScope === 'infrastructure'): ?>
+                            <td class="text-center">
+                                <span class="badge bg-info-subtle text-info border border-info-subtle"><i class="bi bi-hdd-network me-1"></i>Site-Wide</span>
+                            </td>
+                            <td class="text-center text-muted small">Server Config</td>
+                        <?php elseif ($auditScope === 'asset_pipeline'): ?>
+                            <td class="text-center">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="bi bi-diagram-3 me-1"></i>Global Asset</span>
+                            </td>
+                            <td class="text-center text-muted small">Asset Pipeline</td>
+                        <?php else: ?>
+                            <td class="text-center">
+                                <?= $breakdown['template'] ?>
+                            </td>
+                            <td class="text-center">
+                                <?= $breakdown['unique'] ?>
+                            </td>
+                        <?php endif; ?>
                         <td class="text-center fw-bold">
                             <?= $p['instance_count'] ?>
                         </td>

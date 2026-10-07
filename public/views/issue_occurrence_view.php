@@ -268,10 +268,9 @@ $references = $remData['references'] ?? [];
             <h2 class="text-uppercase text-muted fw-bold small mb-2">Instances</h2>
             <div class="list-group list-group-flush border rounded overflow-auto" style="max-height: 400px;">
                 <?php 
-                $infraCodes = ['uses-text-compression', 'uses-long-cache-ttl', 'server-response-time', 'uses-http2', 'is-on-https', 'redirects', 'robots-txt', 'crawlable-anchors', 'canonical', 'http-status-code'];
-                $assetCodes = ['critical-request-chains', 'render-blocking-resources', 'unminified-javascript', 'unminified-css', 'unused-javascript', 'unused-css-rules', 'modern-image-formats', 'uses-optimized-images', 'uses-webp-images', 'efficient-animated-content', 'duplicated-javascript', 'legacy-javascript', 'charset', 'font-display', 'network-requests'];
-                $isIssueInfra = in_array($code, $infraCodes) || (($firstIssue['source_type'] ?? '') === 'lighthouse' && empty($firstIssue['selector']) && in_array($code, ['uses-text-compression', 'uses-long-cache-ttl', 'server-response-time', 'uses-http2', 'is-on-https', 'redirects']));
-                $isIssueAsset = in_array($code, $assetCodes) || (($firstIssue['source_type'] ?? '') === 'lighthouse' && empty($firstIssue['selector']) && in_array($code, ['critical-request-chains', 'render-blocking-resources', 'unminified-javascript', 'unminified-css', 'unused-javascript', 'unused-css-rules', 'modern-image-formats', 'uses-optimized-images', 'uses-webp-images', 'efficient-animated-content']));
+                $scope = \App\ViolationRepository::getAuditScope($code, $firstIssue['selector'] ?? '', $firstIssue['source_type'] ?? ($view ?? ''));
+                $isIssueInfra = ($scope === 'infrastructure');
+                $isIssueAsset = ($scope === 'asset_pipeline');
                 ?>
                 <?php foreach ($issues as $idx => $iss): ?>
                     <a href="#instance-<?= $idx ?>" class="list-group-item list-group-item-action py-2 js-instance-nav" data-issue-type="<?= htmlspecialchars($iss['type'] ?? '') ?>">

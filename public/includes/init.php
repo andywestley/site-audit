@@ -158,6 +158,16 @@ if (!function_exists('renderFormattedFailureDetails')) {
 
         $trimmed = trim($text);
 
+        $formatInline = function(string $raw): string {
+            $escaped = htmlspecialchars($raw, ENT_QUOTES, 'UTF-8');
+            // Parse Markdown links [text](https://url)
+            $withLinks = preg_replace_callback('/\[([^\]]+)\]\((https?:\/\/[^\s\)\"\'<>]+)\)/i', function($m) {
+                return '<a href="' . $m[2] . '" target="_blank" rel="noopener noreferrer" class="text-primary text-decoration-underline">' . $m[1] . '</a>';
+            }, $escaped);
+            // Parse inline backtick code `code`
+            return preg_replace('/`([^`]+)`/', '<code class="bg-light px-1.5 py-0.5 rounded text-dark border small">$1</code>', $withLinks);
+        };
+
         // Check if it's an Axe-core failure summary with "Fix any/all/none of the following:"
         if (preg_match('/Fix\s+(any|all|none)\s+of\s+the\s+following/i', $trimmed)) {
             $lines = preg_split('/\r\n|\r|\n/', $trimmed);
@@ -183,9 +193,9 @@ if (!function_exists('renderFormattedFailureDetails')) {
                 } else {
                     $itemText = ltrim($lineTrim, "-* \t");
                     if ($inList) {
-                        $html .= '<li class="mb-1">' . htmlspecialchars($itemText) . '</li>';
+                        $html .= '<li class="mb-1">' . $formatInline($itemText) . '</li>';
                     } else {
-                        $html .= '<p class="mb-2">' . htmlspecialchars($itemText) . '</p>';
+                        $html .= '<p class="mb-2">' . $formatInline($itemText) . '</p>';
                     }
                 }
             }
@@ -198,7 +208,7 @@ if (!function_exists('renderFormattedFailureDetails')) {
         }
 
         // Default formatting for standard messages (Content, Values, Lighthouse, etc.)
-        return '<p class="mb-2">' . nl2br(htmlspecialchars($trimmed)) . '</p>';
+        return '<p class="mb-2">' . nl2br($formatInline($trimmed)) . '</p>';
     }
 }
 

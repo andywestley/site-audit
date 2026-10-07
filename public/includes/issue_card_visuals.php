@@ -209,13 +209,10 @@ $isHtmlSnippet = (str_contains($htmlSnippet, '<') && str_contains($htmlSnippet, 
 $sharedPageCount = (int)($issue['shared_page_count'] ?? 0);
 $sharedInstanceCount = (int)($issue['shared_instance_count'] ?? $sharedPageCount);
 
-$infraCodes = ['uses-text-compression', 'uses-long-cache-ttl', 'server-response-time', 'uses-http2', 'is-on-https', 'redirects', 'robots-txt', 'crawlable-anchors', 'canonical', 'http-status-code'];
-$assetCodes = ['critical-request-chains', 'render-blocking-resources', 'unminified-javascript', 'unminified-css', 'unused-javascript', 'unused-css-rules', 'modern-image-formats', 'uses-optimized-images', 'uses-webp-images', 'efficient-animated-content', 'duplicated-javascript', 'legacy-javascript', 'charset', 'font-display', 'network-requests'];
-$diagCodes = ['mainthread-work-breakdown', 'bootup-time', 'third-party-summary', 'user-timings', 'network-rtt', 'network-server-latency', 'long-tasks'];
-
-$isLh = ($st === 'lighthouse' || in_array($code, $infraCodes) || in_array($code, $assetCodes) || in_array($code, $diagCodes));
-$isInfra = in_array($code, $infraCodes) || ($isLh && empty($issue['selector']) && in_array($code, ['uses-text-compression', 'uses-long-cache-ttl', 'server-response-time', 'uses-http2', 'is-on-https', 'redirects', 'robots-txt']));
-$isAsset = in_array($code, $assetCodes) || ($isLh && empty($issue['selector']) && in_array($code, ['critical-request-chains', 'render-blocking-resources', 'unminified-javascript', 'unminified-css', 'unused-javascript', 'unused-css-rules', 'modern-image-formats', 'uses-optimized-images', 'uses-webp-images', 'efficient-animated-content', 'font-display', 'network-requests']));
+$auditScope = \App\ViolationRepository::getAuditScope($code, $issue['selector'] ?? '', $st);
+$isInfra = ($auditScope === 'infrastructure');
+$isAsset = ($auditScope === 'asset_pipeline');
+$isLh = ($st === 'lighthouse' || $isInfra || $isAsset || str_ends_with(strtolower($code), '-insight'));
 
 if ($sharedPageCount >= 2): 
 ?>
@@ -877,6 +874,30 @@ $lhDetails = null;
 if (($issue['source_type'] ?? '') === 'lighthouse' || $isLh) {
     $lhDetails = json_decode($metaJson ?? '{}', true);
 }
+
+// Extract chains and longestChain if present in any nested location
+$chains = [];
+$longestChain = null;
+if (!empty($lhDetails) && is_array($lhDetails)) {
+    if (!empty($lhDetails['chains']) && is_array($lhDetails['chains'])) {
+        $chains = $lhDetails['chains'];
+        $longestChain = $lhDetails['longestChain'] ?? null;
+    } elseif (!empty($lhDetails['items']) && is_array($lhDetails['items'])) {
+        foreach ($lhDetails['items'] as $item) {
+            if (!empty($item['value']['chains']) && is_array($item['value']['chains'])) {
+                $chains = $item['value']['chains'];
+                $longestChain = $item['value']['longestChain'] ?? null;
+                break;
+            } elseif (!empty($item['chains']) && is_array($item['chains'])) {
+                $chains = $item['chains'];
+                $longestChain = $item['longestChain'] ?? null;
+                break;
+            }
+        }
+    }
+}
+
+$isTreeInsight = str_contains(strtolower($code), 'dependency-tree') || str_contains(strtolower($code), 'critical-request') || !empty($chains);
 ?>
 
 <?php if (!empty($lhDisplayValue)): ?>
@@ -889,10 +910,7 @@ if (($issue['source_type'] ?? '') === 'lighthouse' || $isLh) {
 <?php endif; ?>
 
 <!-- Critical Request Chains Waterfall Tree -->
-<?php if ($code === 'critical-request-chains' || (isset($lhDetails['type']) && $lhDetails['type'] === 'criticalrequestchain') || !empty($lhDetails['chains'])): 
-    $chains = $lhDetails['chains'] ?? [];
-    $longestChain = $lhDetails['longestChain'] ?? null;
-?>
+<?php if ($isTreeInsight): ?>
 <div class="card mb-3 border-start border-4 border-primary shadow-sm">
     <div class="card-body p-3">
         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -902,7 +920,7 @@ if (($issue['source_type'] ?? '') === 'lighthouse' || $isLh) {
             <?php if ($longestChain): ?>
                 <div class="d-flex gap-2 flex-wrap">
                     <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
-                        <i class="bi bi-clock me-1"></i> Max Duration: <?= round($longestChain['duration'] ?? 0) ?> ms
+                        <i class="bi bi-clock me-1"></i> Max Duration: <?= round($longestChain['duration'] ?? ($longestChain['transferTime'] ?? 0)) ?> ms
                     </span>
                     <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
                         <i class="bi bi-link-45deg me-1"></i> Chain Length: <?= (int)($longestChain['length'] ?? 0) ?>
@@ -924,9 +942,10 @@ if (($issue['source_type'] ?? '') === 'lighthouse' || $isLh) {
                 if (!is_array($nodes)) return;
                 foreach ($nodes as $nodeKey => $nodeData) {
                     $req = $nodeData['request'] ?? [];
-                    $nodeUrl = $req['url'] ?? $nodeKey;
-                    $duration = round(($req['endTime'] ?? 0) - ($req['startTime'] ?? 0), 2) * 1000;
-                    $transferSize = round(($req['transferSize'] ?? 0) / 1024, 1);
+                    $nodeUrl = $nodeData['url'] ?? ($req['url'] ?? (filter_var($nodeKey, FILTER_VALIDATE_URL) ? $nodeKey : ''));
+                    $duration = isset($nodeData['navStartToEndTime']) ? (float)$nodeData['navStartToEndTime'] : (isset($req['endTime']) ? round(($req['endTime'] - ($req['startTime'] ?? 0)) * 1000, 1) : 0);
+                    $rawTransfer = $nodeData['transferSize'] ?? ($req['transferSize'] ?? 0);
+                    $transferSize = round($rawTransfer / 1024, 1);
                     $children = $nodeData['children'] ?? [];
                     $hasChildren = !empty($children);
                     $indentPx = $depth * 24;
@@ -935,10 +954,14 @@ if (($issue['source_type'] ?? '') === 'lighthouse' || $isLh) {
                         <div class="d-flex align-items-center text-truncate" style="max-width: 65%;">
                             <span class="text-muted me-2"><?= $depth > 0 ? '└──' : '●' ?></span>
                             <i class="bi bi-file-earmark-code text-primary me-1.5"></i>
-                            <a href="<?= htmlspecialchars($nodeUrl) ?>" target="_blank" class="text-decoration-none text-dark fw-semibold text-truncate" title="<?= htmlspecialchars($nodeUrl) ?>">
-                                <?= htmlspecialchars(basename(parse_url($nodeUrl, PHP_URL_PATH) ?: $nodeUrl)) ?>
-                            </a>
-                            <span class="text-muted small ms-2 d-none d-md-inline text-truncate" style="max-width: 200px;">(<?= htmlspecialchars(parse_url($nodeUrl, PHP_URL_HOST) ?: '') ?>)</span>
+                            <?php if ($nodeUrl): ?>
+                                <a href="<?= htmlspecialchars($nodeUrl) ?>" target="_blank" class="text-decoration-none text-dark fw-semibold text-truncate" title="<?= htmlspecialchars($nodeUrl) ?>">
+                                    <?= htmlspecialchars(basename(parse_url($nodeUrl, PHP_URL_PATH) ?: $nodeUrl)) ?>
+                                </a>
+                                <span class="text-muted small ms-2 d-none d-md-inline text-truncate" style="max-width: 200px;">(<?= htmlspecialchars(parse_url($nodeUrl, PHP_URL_HOST) ?: '') ?>)</span>
+                            <?php else: ?>
+                                <span class="text-dark fw-semibold"><?= htmlspecialchars((string)$nodeKey) ?></span>
+                            <?php endif; ?>
                         </div>
                         <div class="d-flex gap-2 align-items-center">
                             <?php if ($duration > 0): ?>
@@ -967,7 +990,7 @@ if (($issue['source_type'] ?? '') === 'lighthouse' || $isLh) {
 <?php endif; ?>
 
 <!-- Lighthouse Table / Opportunity Diagnostic Breakdown -->
-<?php if (!empty($lhDetails) && isset($lhDetails['headings']) && !empty($lhDetails['items']) && $code !== 'critical-request-chains'): 
+<?php if (!empty($lhDetails) && isset($lhDetails['headings']) && !empty($lhDetails['items']) && !$isTreeInsight): 
     $formatLhValue = function($val, $key = '') {
         if (is_null($val) || $val === '') return '<span class="text-muted">—</span>';
         if (is_array($val)) {
@@ -1137,7 +1160,23 @@ gzip_types text/plain text/css application/json application/javascript applicati
 <!-- 3. Technical Context (Toggleable) -->
 <?php 
 $hasSelector = !empty($issue['selector']);
-$hasTechnicalContext = $hasSelector || $isHtmlSnippet || !empty($metaJson) || ($code === 'heading-order');
+$technicalDetails = [];
+if ($metaJson) {
+    $decoded = json_decode($metaJson, true);
+    if (is_array($decoded)) {
+        foreach ($decoded as $key => $val) {
+            if (in_array($key, ['x', 'y', 'width', 'height', 'activeRect', 'occludingRect', 'type', 'headings', 'items', 'chains', 'longestChain', 'details'])) continue;
+            if (is_array($val)) {
+                if (empty($val)) continue;
+                $val = json_encode($val);
+            }
+            if ($val !== '' && $val !== null) {
+                $technicalDetails[$key] = $val;
+            }
+        }
+    }
+}
+$hasTechnicalContext = $hasSelector || $isHtmlSnippet || !empty($technicalDetails) || ($code === 'heading-order');
 ?>
 
 <?php if ($hasTechnicalContext): ?>
@@ -1190,20 +1229,7 @@ $hasTechnicalContext = $hasSelector || $isHtmlSnippet || !empty($metaJson) || ($
         <?php endif; ?>
 
         <!-- Raw Metadata -->
-        <?php 
-            $technicalDetails = [];
-            if ($metaJson) {
-                $decoded = json_decode($metaJson, true);
-                if (is_array($decoded)) {
-                    foreach ($decoded as $key => $val) {
-                        if (in_array($key, ['x', 'y', 'width', 'height', 'activeRect', 'occludingRect', 'type', 'headings', 'items', 'chains', 'longestChain'])) continue;
-                        if (is_array($val)) $val = json_encode($val);
-                        $technicalDetails[$key] = $val;
-                    }
-                }
-            }
-            if (!empty($technicalDetails)):
-        ?>
+        <?php if (!empty($technicalDetails)): ?>
             <div class="mb-3">
                 <label class="text-muted small fw-bold text-uppercase d-block mb-1">Stored Metadata</label>
                 <div class="table-responsive bg-white border rounded p-2">
