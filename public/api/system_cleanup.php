@@ -21,24 +21,11 @@ if (php_sapi_name() !== 'cli') {
 }
 
 try {
-    $output = [];
-    $message = "";
-
-    if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
-        // Windows
-        $cmd = 'taskkill /F /IM chrome.exe /T';
-        exec($cmd . " 2>&1", $output);
-        $message = "Windows: " . implode(" ", $output);
-    } else {
-        // Linux
-        // Kill all chrome/chromium processes that are not currently being used by active scans?
-        // Actually, a brute force pkill is what users usually want if things are stuck.
-        $cmd = 'pkill -f chrome';
-        exec($cmd . " 2>&1", $output);
-        $message = "Linux: Pruning attempted.";
-    }
-
-    echo json_encode(['success' => true, 'message' => $message]);
+    $service = new \App\InstanceProcessService($db->getPdo());
+    $result = $service->pruneInstanceChrome();
+    
+    $message = "Instance Chrome prune completed. Pruned " . ($result['pruned_chrome_count'] ?? 0) . " child browser processes attached to this instance.";
+    echo json_encode(['success' => true, 'message' => $message, 'data' => $result]);
 
 } catch (Exception $e) {
     echo json_encode(['success' => false, 'error' => $e->getMessage()]);

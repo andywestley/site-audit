@@ -11,45 +11,27 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../includes/init.php';
 use App\Database;
 use App\WorkerRepository;
+use App\InstanceProcessService;
 
 $auth = getAuth();
 $auth->requireLogin();
 
 $db = getDatabase();
 $pdo = $db->getPdo();
-$repo = new WorkerRepository($pdo);
+$processService = new InstanceProcessService($pdo, dirname(__DIR__, 2));
 
 try {
     $role = $_GET['role'] ?? 'scanner';
-    $message = "Cleanup executed for $role workers.";
+    $result = $processService->killInstanceWorkers($role);
     
-    // 1. Kill Node and Chrome Processes
-    if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
-        // Windows: Kill Node processes related to the role
-        // For simplicity on Windows, we might kill all node.exe, 
-        // but we can try to filter if we knew the script name.
-        // Actually, let's keep it safe and kill all Node and Chrome for now on Windows,
-        // unless we want to be more specific.
-        $nodeOutput = shell_exec('taskkill /F /IM node.exe /T 2>&1');
-        $chromeOutput = shell_exec('taskkill /F /IM chrome.exe /T 2>&1');
-        $message .= " Windows taskkill (Node): " . trim($nodeOutput);
-    } else {
-        // Linux: Target specific script
-        $script = ($role === 'exporter') ? 'export_worker.js' : 'worker/index.js';
-        $nodeOutput = shell_exec("pkill -9 -f \"$script\" 2>&1");
-        $chromeOutput = shell_exec('pkill -9 -f "chrome" 2>&1');
-        $message .= " Linux pkill (Node): " . trim($nodeOutput);
-    }
-
-    // 2. Clear Workers Table for the role
-    $repo->clearWorkersForRole($role);
-    
-    // 3. Reset Stuck Jobs
-    $repo->resetStuckJobs($role);
+    $termCount = $result['count'];
+    $message = "Instance cleanup complete. Terminated $termCount active $role worker process(es) and reset pending queue jobs.";
 
     echo json_encode([
         'success' => true,
-        'message' => $message
+        'message' => $message,
+        'terminated_count' => $termCount,
+        'terminated_pids' => $result['terminated_pids']
     ]);
 } catch (Exception $e) {
     echo json_encode([

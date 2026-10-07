@@ -308,3 +308,26 @@ SILKTIDE_CONSENT_MESSAGE="This website uses cookies and analytics to ensure you 
 SILKTIDE_POLICY_URL=
 ```
 
+---
+
+## ⚙️ 6. Multi-Instance VPS Architecture & Process Isolation
+
+When hosting multiple Site Audit environments (e.g. `production.yourdomain.com` and `staging.yourdomain.com`, or multiple tenant domains) on the same VPS, Site Audit enforces strict **Application Instance Isolation**:
+
+1. **PID & Worker Registry Isolation**:
+   - Each instance records its active worker PIDs into its own isolated database registry (`workers` table).
+   - Process validation queries verify whether specific PIDs are alive on the OS without blanket process name matches.
+2. **Targeted Process Termination & Pruning**:
+   - The **Kill Instance Workers** command inspects only the PIDs registered to the current application instance and terminates child Chrome trees spawned by those specific workers (`kill -9 <child_pids> <worker_pid>`).
+   - The **Prune Instance Chrome** command targets only browser subprocesses whose parent process tree belongs to this instance's active workers. Other instances running on the same host machine continue running unaffected.
+3. **RAM & Database Footprint Tracking**:
+   - Worker RSS memory is individually measured per instance worker PID and aggregated into **Instance Footprint** metrics alongside local database size.
+   - Host-wide load average and overall server memory are displayed side-by-side for VPS health monitoring.
+4. **Automated Cron Schedule & UI Pulse Countdown**:
+   - Configure a standard Plesk or system crontab per instance:
+     ```bash
+     */5 * * * * cd /var/www/vhosts/accessibility.yourdomain.com && php run_worker.php >> logs/cron.log 2>&1
+     ```
+   - The monitoring dashboards feature a live synchronized countdown timer to the next scheduled cron pulse, with an instant **Spawn Now** bypass.
+
+

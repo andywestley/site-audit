@@ -48,6 +48,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         </div>
     </div>
     
+    <?php require_once __DIR__ . '/../includes/monitor_nav.php'; ?>
     <?php require_once __DIR__ . '/../includes/monitor_common_layout.php'; ?>
 
 

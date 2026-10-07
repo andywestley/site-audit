@@ -47,7 +47,36 @@ $allSites = $stmtSites ? $stmtSites->fetchAll(PDO::FETCH_ASSOC) : [];
             </div>
         </div>
     </div>
-    <?php require_once __DIR__ . '/../includes/monitor_common_layout.php'; ?>
+    
+    <?php require_once __DIR__ . '/../includes/monitor_nav.php'; ?>
+
+    <!-- Compact Status Banner -->
+    <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3">
+            <div class="p-2 bg-dark text-white rounded border border-secondary text-center">
+                <small class="text-white-50 d-block" style="font-size:0.75rem;">QUEUE DEPTH</small>
+                <strong class="fs-5" id="queueCount">-</strong>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="p-2 bg-dark text-white rounded border border-secondary text-center">
+                <small class="text-info d-block" style="font-size:0.75rem;">INSTANCE WORKERS</small>
+                <strong class="fs-5 text-white" id="workerCountDisplay">-</strong> <small class="text-white-50" id="workerLimitDisplay">/ -</small>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="p-2 bg-dark text-white rounded border border-secondary text-center">
+                <small class="text-warning d-block" style="font-size:0.75rem;">NEXT CRON PULSE</small>
+                <strong class="fs-5 text-warning" id="cronCountdownDisplay">--:--</strong>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="p-2 bg-dark text-white rounded border border-secondary text-center">
+                <small class="text-success d-block" style="font-size:0.75rem;">WORKER RAM</small>
+                <strong class="fs-5 text-success" id="instanceRamDisplay">0 MB</strong>
+            </div>
+        </div>
+    </div>
 
     <!-- Main Jobs Table -->
     <div class="row mb-4">

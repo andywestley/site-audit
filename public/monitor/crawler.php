@@ -25,30 +25,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $siteId = isset($_POST['site_id']) ? (int)$_POST['site_id'] : 0;
 
     if ($action === 'trigger_crawl' && $siteId > 0) {
-        $script = __DIR__ . '/../cli_import.php';
+        $script = __DIR__ . '/../../worker/run_crawler.js';
         
-        // Find PHP Bin
-        $phpBin = 'php';
-        try {
-            $stmt = $pdo->prepare("SELECT value FROM settings WHERE `key` = 'php_binary_path'");
-            $stmt->execute();
-            $configPhp = $stmt->fetchColumn();
-            if ($configPhp && file_exists($configPhp) && is_executable($configPhp)) {
-                $phpBin = $configPhp;
-            }
-        } catch (Exception $e) {}
-
-        // Construct background command
-        // On Windows popen("start /B ...") runs in background, on Linux we append " > /dev/null 2>&1 &"
+        // Find Node bin or use system node
+        $nodeBin = 'node';
         $escapedScript = escapeshellarg($script);
-        $cmd = "\"$phpBin\" $escapedScript $siteId";
+        $cmd = "\"$nodeBin\" $escapedScript --site-id=$siteId";
 
         if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
             pclose(popen("start /B $cmd", "r"));
-            $message = "Crawler process started in background.";
+            $message = "Crawler process started in background for site #$siteId.";
         } else {
             exec("$cmd > /dev/null 2>&1 &");
-            $message = "Crawler process started in background.";
+            $message = "Crawler process started in background for site #$siteId.";
         }
     }
 }
@@ -56,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $breadcrumbs = [
     ['label' => 'Home', 'url' => '/'],
     ['label' => 'Scan queue monitor', 'url' => '/monitor/index.php'],
-    ['label' => 'Crawler Monitor']
+    ['label' => 'Discovery Crawler']
 ];
 
 require_once __DIR__ . '/../includes/header.php'; ?>
@@ -71,7 +60,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         </div>
                         <div>
                             <h2 class="h3 mb-0">Discovery Crawler Monitor</h2>
-                            <p class="mb-0 opacity-75">Watch site crawls, sitemap discovery, and page indexing in real-time.</p>
+                            <p class="mb-0 opacity-75">Automated web link discovery, sitemap ingestion, and page inventory tracking.</p>
                         </div>
                     </div>
                 </div>
@@ -79,12 +68,29 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         </div>
     </div>
 
+    <?php require_once __DIR__ . '/../includes/monitor_nav.php'; ?>
+
     <?php if ($message): ?>
         <div class="alert alert-success alert-dismissible fade show" role="alert">
              <?= htmlspecialchars($message) ?>
              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     <?php endif; ?>
+
+    <!-- Explainer Callout -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-info border-0 shadow-sm mb-0 d-flex align-items-start gap-3">
+                <i class="bi bi-info-circle fs-4 text-info flex-shrink-0 mt-1"></i>
+                <div>
+                    <h6 class="fw-bold mb-1">About the Discovery Crawler</h6>
+                    <p class="small mb-0">
+                        The Discovery Crawler recursively crawls your configured websites, following internal <code>&lt;a href="..."&gt;</code> hyperlinks to discover and queue pages for full auditing. Sites configured with <strong>Sitemap XML</strong> discovery ingest pages from XML sitemaps instead of recursive web crawling.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div class="row mb-4">
         <!-- 1. Active Crawler Run -->
@@ -127,16 +133,16 @@ require_once __DIR__ . '/../includes/header.php'; ?>
             </div>
         </div>
 
-        <!-- 2. Manual Trigger / Configured Sites -->
+        <!-- 2. Manual Trigger / Quick Crawl List -->
         <div class="col-12 col-lg-5 mb-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-header bg-white py-3">
-                    <h5 class="mb-0 fw-bold"><i class="bi bi-lightning-charge-fill text-warning me-2"></i>Trigger Discovery</h5>
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-lightning-charge-fill text-warning me-2"></i>Trigger Web Crawl</h5>
                 </div>
                 <div class="card-body">
-                    <p class="small text-muted mb-3">Manually trigger the web crawler for sites configured with <strong>Web Crawler</strong> discovery mode.</p>
+                    <p class="small text-muted mb-3">Manually trigger the web crawler for sites using <strong>Web Crawler</strong> discovery mode.</p>
                     
-                    <div id="crawlSitesList" class="list-group list-group-flush">
+                    <div id="crawlSitesList" class="list-group list-group-flush" style="max-height: 280px; overflow-y: auto;">
                         <div class="text-center py-4 text-muted">Loading sites...</div>
                     </div>
                 </div>
@@ -144,7 +150,38 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         </div>
     </div>
 
-    <!-- 3. Real-Time Log Console -->
+    <!-- 3. Site Discovery Modes Comparison Table -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-compass me-2"></i>Site Discovery Modes Overview</h5>
+                    <span class="badge bg-light text-dark border" id="siteCountBadge">0 Sites</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">Site</th>
+                                    <th>Discovery Method</th>
+                                    <th>Page Limit</th>
+                                    <th>Crawl Throttle</th>
+                                    <th>Last Scanned</th>
+                                    <th class="text-end pe-4">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="allDiscoverySitesTable">
+                                <tr><td colspan="6" class="text-center py-4 text-muted">Loading discovery configurations...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Real-Time Log Console -->
     <div class="row mb-4">
         <div class="col-12">
             <div class="card bg-dark text-white border-0 shadow-sm">
@@ -156,18 +193,18 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                     </div>
                 </div>
                 <div class="card-body p-0">
-                    <div style="height: 300px; overflow-y: auto; padding: 15px; font-family: monospace; font-size: 0.85rem; background-color: #1e1e1e; color: #d4d4d4; white-space: pre-wrap;" id="logConsole">Waiting for logs...</div>
+                    <div style="height: 250px; overflow-y: auto; padding: 15px; font-family: monospace; font-size: 0.85rem; background-color: #1e1e1e; color: #d4d4d4; white-space: pre-wrap;" id="logConsole">Waiting for logs...</div>
                 </div>
             </div>
         </div>
     </div>
 
+    <!-- 5. Page Discovery Statistics -->
     <div class="row mb-4">
-        <!-- 4. Page Discovery Statistics -->
         <div class="col-12">
             <div class="card border-0 shadow-sm">
                 <div class="card-header bg-white py-3">
-                    <h5 class="mb-0 fw-bold"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Page Indexed Statuses</h5>
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Page Inventory &amp; Statuses</h5>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
@@ -194,12 +231,12 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         </div>
     </div>
 
-    <!-- 5. Historical Crawls -->
+    <!-- 6. Historical Crawls -->
     <div class="row">
         <div class="col-12">
             <div class="card border-0 shadow-sm">
                 <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0 fw-bold"><i class="bi bi-clock-history me-2"></i>Crawler Run History</h5>
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-clock-history me-2"></i>Recent Crawler Runs</h5>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
@@ -237,7 +274,6 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         function formatTimestamp(dtString) {
             if (!dtString) return '-';
             try {
-                // Parse SQL Datetime
                 const d = new Date(dtString.replace(' ', 'T') + 'Z');
                 return d.toLocaleDateString([], {month: 'short', day: 'numeric'}) + ' ' + 
                        d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
@@ -247,9 +283,8 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         }
 
         function colorizeLogLine(line) {
-            let color = '#d4d4d4'; // Default
-            if (line.includes('[ERROR]')) color = '#f8d7da';
-            else if (line.includes('Crawler Error')) color = '#f8d7da';
+            let color = '#d4d4d4';
+            if (line.includes('[ERROR]') || line.includes('Crawler Error')) color = '#f8d7da';
             else if (line.includes('[WARN]')) color = '#fff3cd';
             else if (line.includes('Crawler Result') || line.includes('Crawler Update') || line.includes('completed successfully')) color = '#d1e7dd';
             else if (line.includes('Crawling:')) color = '#81a1c1';
@@ -301,21 +336,21 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         sitesList.innerHTML = data.crawl_sites.map(site => {
                             const isRunningThis = data.active_run && data.active_run.site_id == site.id;
                             return `
-                                <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-3">
-                                    <div class="text-wrap" style="max-width: 70%;">
-                                        <h6 class="mb-0 fw-bold">${site.name}</h6>
-                                        <small class="text-muted text-break">${site.base_url}</small>
-                                        <div class="mt-1" style="font-size: 0.75rem;">
+                                <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2">
+                                    <div class="text-wrap" style="max-width: 68%;">
+                                        <h6 class="mb-0 fw-bold small">${site.name}</h6>
+                                        <small class="text-muted text-break" style="font-size:0.75rem;">${site.base_url}</small>
+                                        <div class="mt-1" style="font-size: 0.7rem;">
                                             <span class="badge bg-light text-dark border me-1">Max: ${site.max_pages}</span>
                                             <span class="badge bg-light text-dark border">Delay: ${site.crawl_throttle}ms</span>
                                         </div>
                                     </div>
-                                    <form method="post">
+                                    <form method="post" class="mb-0">
                                         <input type="hidden" name="site_id" value="${site.id}">
                                         <input type="hidden" name="action" value="trigger_crawl">
                                         <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3" 
                                                 ${(isActiveCrawl || isRunningThis) ? 'disabled' : ''}>
-                                            ${isRunningThis ? 'Crawling...' : 'Crawl Now'}
+                                            ${isRunningThis ? 'Crawling...' : 'Crawl'}
                                         </button>
                                     </form>
                                 </div>
@@ -323,7 +358,52 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         }).join('');
                     }
 
-                    // 3. Log tail console
+                    // 3. All Sites Discovery Overview Table
+                    const allSitesTable = document.getElementById('allDiscoverySitesTable');
+                    const siteBadge = document.getElementById('siteCountBadge');
+                    if (data.all_sites_discovery) {
+                        siteBadge.innerText = `${data.all_sites_discovery.length} Sites`;
+                        if (data.all_sites_discovery.length === 0) {
+                            allSitesTable.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">No active sites found.</td></tr>';
+                        } else {
+                            allSitesTable.innerHTML = data.all_sites_discovery.map(s => {
+                                const isCrawl = (s.discovery_mode === 'crawl');
+                                const modeBadge = isCrawl
+                                    ? '<span class="badge bg-primary"><i class="bi bi-robot me-1"></i>Web Crawler</span>'
+                                    : '<span class="badge bg-info text-dark"><i class="bi bi-file-earmark-code me-1"></i>Sitemap XML</span>';
+
+                                return `
+                                    <tr>
+                                        <td class="ps-4">
+                                            <a href="/site/${s.id}/index.php" class="fw-bold text-decoration-none">${s.name}</a>
+                                            <small class="text-muted d-block text-break">${s.base_url}</small>
+                                        </td>
+                                        <td>${modeBadge}</td>
+                                        <td>${s.max_pages > 0 ? s.max_pages + ' pages' : '<span class="text-muted">Unlimited</span>'}</td>
+                                        <td>${isCrawl ? s.crawl_throttle + ' ms' : '<span class="text-muted">N/A</span>'}</td>
+                                        <td><small class="text-muted">${formatTimestamp(s.last_scan_date)}</small></td>
+                                        <td class="text-end pe-4">
+                                            ${isCrawl ? `
+                                                <form method="post" class="d-inline mb-0">
+                                                    <input type="hidden" name="site_id" value="${s.id}">
+                                                    <input type="hidden" name="action" value="trigger_crawl">
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary" ${(isActiveCrawl) ? 'disabled' : ''}>
+                                                        <i class="bi bi-play-fill me-1"></i>Crawl
+                                                    </button>
+                                                </form>
+                                            ` : `
+                                                <a href="/site/${s.id}/settings.php" class="btn btn-sm btn-outline-secondary">
+                                                    <i class="bi bi-gear me-1"></i>Config
+                                                </a>
+                                            `}
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join('');
+                        }
+                    }
+
+                    // 4. Log tail console
                     const consoleEl = document.getElementById('logConsole');
                     const autoScroll = document.getElementById('autoScrollLog').checked;
                     
@@ -341,7 +421,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         consoleEl.innerHTML = '<span class="text-muted">No logs recorded yet.</span>';
                     }
 
-                    // 4. Page stats breakdown
+                    // 5. Page stats breakdown
                     const statsTable = document.getElementById('pageStatsTable');
                     if (data.site_stats.length === 0) {
                         statsTable.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">No discovery statistics found.</td></tr>';
@@ -360,7 +440,7 @@ require_once __DIR__ . '/../includes/header.php'; ?>
                         `).join('');
                     }
 
-                    // 5. History table
+                    // 6. History table
                     const historyTable = document.getElementById('historyTable');
                     if (data.history.length === 0) {
                         historyTable.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">No crawl history found.</td></tr>';

@@ -48,8 +48,22 @@ $recentJobs = $repo->getRecentJobs();
 // 4. Crawler Status (Manual/Discovery)
 $crawlerStatus = $repo->getCrawlerStatus();
 
-// 6. System Stats
-$systemStats = $repo->getSystemStats();
+// 6. Instance & Host System Stats
+$instanceService = new \App\InstanceProcessService($pdo);
+$instanceStats = $instanceService->getInstanceStats();
+$hostStats = $instanceService->getHostSystemStats();
+$activeWorkers = $instanceService->getInstanceWorkers('scanner');
+$activeExporters = $instanceService->getInstanceWorkers('exporter');
+
+// Legacy system stats structure for backward compatibility
+$systemStats = array_merge($hostStats, [
+    'instance_ram_mb' => $instanceStats['total_worker_ram_mb'],
+    'instance_chrome_procs' => $instanceStats['total_chrome_procs'],
+    'instance_active_workers' => $instanceStats['active_worker_count'],
+    'db_size' => $instanceStats['db_size'],
+    'cron_interval_minutes' => $instanceStats['cron_interval_minutes'],
+    'seconds_to_next_cron' => $instanceStats['seconds_to_next_cron']
+]);
 
 // 7. Performance Stats (Last 7 Days)
 $performanceStats = $repo->getPerformanceStats(7);
@@ -60,9 +74,14 @@ echo json_encode([
     'active_jobs' => $activeJobs,
     'recent_jobs' => $recentJobs,
     'worker_last_run' => $lastRun,
+    'cron_interval_minutes' => $instanceStats['cron_interval_minutes'],
+    'seconds_to_next_cron' => $instanceStats['seconds_to_next_cron'],
     'worker_limit' => (int)$workerLimit,
     'max_workers' => (int)($reportRepo->getGlobalSetting('max_scanner_workers') ?: 3),
-    'active_workers' => $repo->getActiveWorkers('scanner'),
+    'active_workers' => $activeWorkers,
+    'active_exporters' => $activeExporters,
+    'instance_stats' => $instanceStats,
+    'host_stats' => $hostStats,
     'performance_stats' => $performanceStats,
     'queued_list' => $queuedList,
     'queued_pagination' => [

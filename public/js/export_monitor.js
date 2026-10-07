@@ -86,7 +86,7 @@ window.ExportMonitor = {
     },
 
     killWorkers() {
-        if (!confirm("CRITICAL: This will kill ALL active export worker processes. Any running exports will be interrupted. Proceed?")) return;
+        if (!confirm("This will kill ONLY active export worker processes for THIS application instance and reset processing jobs to queued. Proceed?")) return;
         
         const btn = document.getElementById('killBtn');
         btn.disabled = true;

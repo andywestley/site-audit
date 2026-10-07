@@ -1,9 +1,11 @@
 /**
  * @file monitor_shared.js
- * @description Shared JavaScript functions and state management for worker monitoring dashboards.
+ * @description Shared JavaScript functions, countdown timers, and state management for worker monitoring dashboards.
  */
 
 let throughputChartInstance = null;
+let cronCountdownSeconds = null;
+let cronCountdownInterval = null;
 
 function formatStatusTime(timestamp) {
     if (!timestamp || timestamp == 0) return 'Never';
@@ -16,6 +18,26 @@ function formatStatusTime(timestamp) {
     const date = new Date(timestamp * 1000);
     return date.toLocaleDateString([], {month: 'short', day: 'numeric'}) + ' ' + 
            date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+}
+
+function formatCountdown(seconds) {
+    if (seconds <= 0) return '00:00 (due)';
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
+
+function startCronCountdownTimer() {
+    if (cronCountdownInterval) clearInterval(cronCountdownInterval);
+    cronCountdownInterval = setInterval(() => {
+        if (cronCountdownSeconds !== null && cronCountdownSeconds > 0) {
+            cronCountdownSeconds--;
+            const displayEl = document.getElementById('cronCountdownDisplay');
+            if (displayEl) {
+                displayEl.innerText = formatCountdown(cronCountdownSeconds);
+            }
+        }
+    }, 1000);
 }
 
 function formatDisplayUrl(url) {
@@ -32,7 +54,7 @@ function formatDisplayUrl(url) {
 }
 
 function killWorkers(callback) {
-    if (!confirm("CRITICAL: This will kill ALL active worker processes (Node.exe) and reset the worker table. Any running scans will be interrupted. Proceed?")) return;
+    if (!confirm("This will kill ONLY the active worker processes and child browsers attached to THIS application instance, and reset stuck jobs to queued. Proceed?")) return;
     
     const btn = document.getElementById('killBtn');
     if (btn) {
@@ -44,8 +66,9 @@ function killWorkers(callback) {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                if (typeof window.showToast !== 'undefined') window.showToast('Cleanup complete: ' + data.message, 'success');
-                if (callback) callback();
+                if (typeof window.showToast !== 'undefined') window.showToast('Cleanup complete: ' + (data.message || 'Workers terminated.'), 'success');
+                if (typeof updateStats === 'function') updateStats();
+                else if (callback) callback();
             } else {
                 if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
             }
@@ -54,13 +77,13 @@ function killWorkers(callback) {
         .finally(() => {
             if (btn) {
                 btn.disabled = false;
-                btn.innerText = 'Kill All Workers';
+                btn.innerHTML = '<i class="bi bi-stop-circle me-1"></i>Kill Instance Workers';
             }
         });
 }
 
 function pruneChrome(callback) {
-    if (!confirm("This will kill ALL Chrome/Chromium processes on the server. If a scan is currently running, it will fail. Proceed?")) return;
+    if (!confirm("This will prune Chrome/Chromium processes attached to THIS application instance. Proceed?")) return;
     
     const btn = document.getElementById('pruneBtn');
     if (btn) {
@@ -72,8 +95,9 @@ function pruneChrome(callback) {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                if (typeof window.showToast !== 'undefined') window.showToast('Cleanup complete: ' + data.message, 'success');
-                if (callback) callback();
+                if (typeof window.showToast !== 'undefined') window.showToast('Cleanup complete: ' + (data.message || 'Prune completed.'), 'success');
+                if (typeof updateStats === 'function') updateStats();
+                else if (callback) callback();
             } else {
                 if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
             }
@@ -82,14 +106,12 @@ function pruneChrome(callback) {
         .finally(() => {
             if (btn) {
                 btn.disabled = false;
-                btn.innerText = 'Prune Chrome';
+                btn.innerHTML = '<i class="bi bi-eraser me-1"></i>Prune Instance Chrome';
             }
         });
 }
 
 function spawnWorker(callback) {
-    if (!confirm("Launch an additional scanner worker instance? This will increase server load but clear the queue faster.")) return;
-    
     fetch('/api/worker_spawn.php', { method: 'POST' })
         .then(res => res.json())
         .then(data => {
@@ -195,36 +217,92 @@ function renderThroughputChart(labels, jobCounts, errorCounts) {
 function updateCommonStats(data) {
     const now = Math.floor(Date.now() / 1000);
 
-    // Queue Count
+    // 1. Queue Depth Count
     const queueCountEl = document.getElementById('queueCount');
-    if (queueCountEl) queueCountEl.innerText = data.queued;
+    if (queueCountEl) queueCountEl.innerText = data.queued ?? '-';
 
-    // Active Workers
-    const workersList = document.getElementById('activeWorkersList');
-    const workerBadge = document.getElementById('workerCountBadge');
-    if (workerBadge) workerBadge.innerText = `${data.active_workers.length} / ${data.max_workers}`;
+    const queueSubTextEl = document.getElementById('queueSubText');
+    if (queueSubTextEl) {
+        queueSubTextEl.innerText = `${data.processing_count ?? 0} scanning now`;
+    }
+
+    // 2. Active Workers Counts & Badge
+    const activeWorkers = data.active_workers || [];
+    const maxWorkers = data.max_workers || 3;
     
+    const workerDisplayEl = document.getElementById('workerCountDisplay');
+    if (workerDisplayEl) workerDisplayEl.innerText = activeWorkers.length;
+
+    const workerLimitDisplayEl = document.getElementById('workerLimitDisplay');
+    if (workerLimitDisplayEl) workerLimitDisplayEl.innerText = `/ ${maxWorkers} max`;
+
+    const workerBadge = document.getElementById('workerCountBadge');
+    if (workerBadge) workerBadge.innerText = `${activeWorkers.length} / ${maxWorkers}`;
+
+    // 3. Cron Countdown & Pulse
+    if (typeof data.seconds_to_next_cron !== 'undefined') {
+        cronCountdownSeconds = parseInt(data.seconds_to_next_cron);
+        const countdownEl = document.getElementById('cronCountdownDisplay');
+        if (countdownEl) countdownEl.innerText = formatCountdown(cronCountdownSeconds);
+        
+        const intervalEl = document.getElementById('cronIntervalLabel');
+        if (intervalEl && data.cron_interval_minutes) {
+            intervalEl.innerText = `every ${data.cron_interval_minutes}m`;
+        }
+
+        const lastRunEl = document.getElementById('cronLastRunLabel');
+        if (lastRunEl) {
+            const lastRunTs = data.worker_last_run ? parseInt(data.worker_last_run) : 0;
+            lastRunEl.innerText = 'Last: ' + formatStatusTime(lastRunTs);
+        }
+
+        if (!cronCountdownInterval) {
+            startCronCountdownTimer();
+        }
+    }
+
+    // 4. Instance Footprint (RAM, DB, Chrome)
+    const instStats = data.instance_stats || {};
+    const ramDisplayEl = document.getElementById('instanceRamDisplay');
+    if (ramDisplayEl) {
+        ramDisplayEl.innerText = (instStats.total_worker_ram_mb ?? 0) + ' MB';
+    }
+
+    const dbSizeEl = document.getElementById('instanceDbSize');
+    if (dbSizeEl) {
+        dbSizeEl.innerText = instStats.db_size || '-';
+    }
+
+    const chromeCountEl = document.getElementById('instanceChromeCount');
+    if (chromeCountEl) {
+        chromeCountEl.innerText = instStats.total_chrome_procs ?? 0;
+    }
+
+    // 5. Active Workers List Rendering
+    const workersList = document.getElementById('activeWorkersList');
     if (workersList) {
-        if (data.active_workers && data.active_workers.length > 0) {
-            workersList.innerHTML = data.active_workers.map(worker => {
-                const shortId = worker.id.split('-').pop();
+        if (activeWorkers.length > 0) {
+            workersList.innerHTML = activeWorkers.map(worker => {
+                const shortId = (worker.id || '').split('-').pop() || 'Worker';
                 const lastSeen = formatStatusTime(new Date(worker.last_heartbeat).getTime() / 1000);
-                const activeJob = data.active_jobs.find(j => j.worker_id === worker.id);
+                const activeJob = (data.active_jobs || []).find(j => j.worker_id === worker.id);
                 const statusColor = activeJob ? 'text-success' : 'text-white-50';
-                const jobLabel = activeJob ? formatDisplayUrl(activeJob.display_url || activeJob.url) : '<span class="opacity-50">Idle (Polling)</span>';
+                const jobLabel = activeJob ? formatDisplayUrl(activeJob.display_url || activeJob.url) : '<span class="opacity-50">Idle (Polling queue)</span>';
+                const memLabel = (worker.memory_mb && worker.memory_mb > 0) ? `${worker.memory_mb} MB` : 'Node.js';
 
                 return `
                     <li class="list-group-item bg-transparent text-white border-secondary py-2 px-3">
                         <div class="d-flex justify-content-between align-items-center">
                             <div class="text-wrap" style="max-width: 85%;">
-                                <div class="d-flex align-items-center gap-2 mb-1">
+                                <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
                                     <small class="text-info fw-bold" style="font-size: 0.75em; letter-spacing: 0.05em;">WORKER #${shortId}</small>
-                                    <small class="text-white-50" style="font-size: 0.7em;">${worker.hostname}:${worker.pid}</small>
-                                    <small class="badge bg-dark border border-secondary text-white-50 ms-1" style="font-size: 0.65em;" title="Chrome Main / Sub-processes">Chrome: ${worker.chrome_main || 0}/${worker.chrome_child || 0}</small>
+                                    <span class="badge bg-secondary" style="font-size: 0.65em;">PID ${worker.pid}</span>
+                                    <span class="badge bg-dark border border-secondary text-info" style="font-size: 0.65em;">RAM: ${memLabel}</span>
+                                    <span class="badge bg-dark border border-secondary text-white-50" style="font-size: 0.65em;" title="Chrome Main / Sub-processes">Chrome: ${worker.chrome_main || 0}/${worker.chrome_child || 0}</span>
                                 </div>
-                                <div class="${statusColor} fw-bold text-break" style="font-size: 1.0em;">${jobLabel}</div>
+                                <div class="${statusColor} fw-bold text-break" style="font-size: 0.95em;">${jobLabel}</div>
                             </div>
-                            <div class="d-flex flex-column align-items-end flex-shrink-0">
+                            <div class="d-flex flex-column align-items-end flex-shrink-0 ms-2">
                                 <div class="spinner-grow spinner-grow-sm ${activeJob ? 'text-success' : 'text-secondary'} mb-1" role="status" style="width: 0.6rem; height: 0.6rem;"></div>
                                 <small class="text-light opacity-75" style="font-size: 0.7em;">Seen ${lastSeen}</small>
                             </div>
@@ -233,73 +311,37 @@ function updateCommonStats(data) {
                 `;
             }).join('');
         } else {
-            workersList.innerHTML = '<li class="list-group-item bg-transparent text-white border-secondary py-4 text-center opacity-50">No active worker processes detected</li>';
+            workersList.innerHTML = '<li class="list-group-item bg-transparent text-white border-secondary py-4 text-center opacity-50"><i class="bi bi-pause-circle me-1"></i> No active worker processes running for this instance</li>';
         }
     }
 
-    // Crawler Status
-    if (data.crawler_status) {
-        const cCardEl = document.getElementById('crawlerCard');
-        const cStatusEl = document.getElementById('crawlerStatusBadge');
-        const cLastEl = document.getElementById('crawlerLastActive');
-        
-        if (cCardEl && cStatusEl && cLastEl) {
-            const lastActive = data.crawler_status.last_active ? parseInt(data.crawler_status.last_active) : 0;
-            const isRecentlyActive = (now - lastActive) < 300;
+    // 6. Host System Stats
+    const hostStats = data.host_stats || data.system_stats || {};
+    const loadEl = document.getElementById('sysLoad');
+    const memEl = document.getElementById('sysMem');
+    const nodeEl = document.getElementById('sysNode');
+    const chromeEl = document.getElementById('sysChrome');
+    const orphanEl = document.getElementById('sysChromeOrphans');
 
-            if (data.crawler_status.running && isRecentlyActive) {
-                cStatusEl.innerText = 'Running';
-                cCardEl.classList.remove('bg-secondary');
-                cCardEl.classList.add('bg-success');
-            } else {
-                cStatusEl.innerText = 'Idle';
-                cCardEl.classList.remove('bg-success');
-                cCardEl.classList.add('bg-secondary');
-            }
-            cLastEl.innerText = 'Last seen: ' + formatStatusTime(lastActive);
+    if (loadEl) loadEl.innerText = hostStats.load || 'N/A';
+    if (memEl) memEl.innerText = hostStats.memory || 'N/A';
+    if (nodeEl) nodeEl.innerText = hostStats.host_node_procs ?? hostStats.node_procs ?? 0;
+    if (chromeEl) chromeEl.innerText = hostStats.host_chrome_procs ?? hostStats.chrome_procs ?? 0;
+    
+    if (orphanEl) {
+        const orphans = hostStats.host_chrome_orphans ?? hostStats.chrome_orphans ?? 0;
+        if (orphans > 0) {
+            orphanEl.innerHTML = `<span class="badge bg-danger pulse-red ms-1" title="${orphans} Orphaned Chrome processes across host server">${orphans} Host Orphans</span>`;
+        } else {
+            orphanEl.innerHTML = '';
         }
     }
 
-    // System Stats
-    if (data.system_stats) {
-        const stats = data.system_stats;
-        const loadEl = document.getElementById('sysLoad');
-        const memEl = document.getElementById('sysMem');
-        const nodeEl = document.getElementById('sysNode');
-        const chromeEl = document.getElementById('sysChrome');
-        const orphanEl = document.getElementById('sysChromeOrphans');
-
-        if (loadEl) loadEl.innerText = stats.load || 'N/A';
-        if (memEl) memEl.innerText = stats.memory || 'N/A';
-        if (nodeEl) nodeEl.innerText = stats.node_procs;
-        if (chromeEl) chromeEl.innerHTML = `${stats.chrome_main || 0} <span class="opacity-50 mx-1" style="font-size: 0.8em;">Main /</span> ${stats.chrome_child || 0} <span class="opacity-50" style="font-size: 0.8em;">Sub</span>`;
-        
-        if (orphanEl) {
-            if (stats.chrome_orphans > 0) {
-                orphanEl.innerHTML = `<span class="badge bg-danger pulse-red ms-1" title="${stats.chrome_orphans} Orphaned Chrome processes detected (No parent worker)">${stats.chrome_orphans} Orphans</span>`;
-            } else {
-                orphanEl.innerHTML = '';
-            }
-        }
-        
-        const chromeCard = document.getElementById('chromeProcCard');
-        if (chromeCard) {
-            chromeCard.classList.remove('bg-info', 'bg-danger', 'bg-secondary');
-            if (stats.chrome_procs > 20) {
-                chromeCard.classList.add('bg-danger');
-            } else if (stats.chrome_procs > 5) {
-                chromeCard.classList.add('bg-info');
-            } else {
-                chromeCard.classList.add('bg-secondary');
-            }
-        }
-    }
-
-    // Performance Stats
+    // 7. Performance Throughput Chart
     if (data.performance_stats && data.performance_stats.length > 0) {
         const stats = data.performance_stats;
         const labels = stats.map(s => {
-            const dateStr = s.hour_time.replace(/-/g, '/');
+            const dateStr = (s.hour_time || '').replace(/-/g, '/');
             const dateObj = new Date(dateStr);
             const time = dateObj.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
             const date = dateObj.toLocaleDateString([], {month: 'short', day: 'numeric'});

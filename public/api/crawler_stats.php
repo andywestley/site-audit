@@ -96,6 +96,15 @@ try {
     ");
     $crawlSites = $stmtSites->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
+    // 4b. Get list of ALL enabled sites with their discovery modes (crawl vs sitemap)
+    $stmtAllSites = $pdo->query("
+        SELECT id, name, base_url, discovery_mode, sitemap_url, max_pages, crawl_throttle, last_scan_date
+        FROM sites 
+        WHERE enabled = 1
+        ORDER BY discovery_mode ASC, name ASC
+    ");
+    $allSitesDiscovery = $stmtAllSites->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
     // 5. Read last 100 lines of crawler log for real-time console
     $logFile = __DIR__ . '/../../logs/discovery_crawler.log';
     $logTail = "";
@@ -111,6 +120,7 @@ try {
         'history' => $history,
         'site_stats' => $siteStats,
         'crawl_sites' => $crawlSites,
+        'all_sites_discovery' => $allSitesDiscovery,
         'log_tail' => $logTail
     ]);
 

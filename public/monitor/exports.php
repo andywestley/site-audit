@@ -41,6 +41,8 @@ require_once __DIR__ . '/../includes/header.php'; ?>
         </div>
     </div>
     
+    <?php require_once __DIR__ . '/../includes/monitor_nav.php'; ?>
+
     <div class="row mb-4">
         <!-- 1. Active Workers (Full Width) -->
         <div class="col-12 mb-3">

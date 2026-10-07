@@ -26,6 +26,7 @@ It operates entirely self-hosted with zero external SaaS dependencies—deployab
 * **Smart Component Deduplication**: Identifies shared template and component signatures to collapse thousands of repetitive page violations into single, actionable template fixes.
 * **Chrome DevTools Journey Orchestration**: Record multi-step interactive user journeys directly in Chrome DevTools Recorder, export as standard JSON, and import into Site Audit for automated headless replay.
 * **In-Situ Visual Inspector**: Sandbox inspector highlighting failing DOM nodes in real time with a 320px viewport switcher for instant WCAG 1.4.10 reflow verification.
+* **Instance-Isolated Worker & Monitoring Suite**: Dedicated real-time monitoring suite with 4 focused views: Scan Queue & Concurrency Scaler, Completed Scan History, Discovery Crawler & Sitemap Overview, and Export/Report Generation. Enforces strict process isolation for multi-instance deployments on shared VPS environments with live cron pulse countdowns.
 * **Compliance Statement & Export Suite**: Generates semantic HTML Public Web Accessibility Statements, customizable Microsoft Word (`.docx`) executive reports, and PDF certificates.
 
 ---
