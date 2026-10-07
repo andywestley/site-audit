@@ -583,8 +583,27 @@ try {
     }
 
     if ($job['format'] === 'word' && $outputPath) {
-        $wordRenderer->render($orientation, $data, $outputPath);
-        echo "SUCCESS: Report saved to $outputPath\n";
+        if ($job['job_type'] === 'audit') {
+            $wordRenderer->render($orientation, $data, $outputPath);
+            echo "SUCCESS: Report saved to $outputPath\n";
+        } elseif ($job['job_type'] === 'statement') {
+            $tempHtml = tempnam(sys_get_temp_dir(), 'fc_stmt_') . '.html';
+            // Sanitize percentage widths for html-to-docx
+            $wordContent = preg_replace('/style="width:\s*\d+%"/', '', $content);
+            file_put_contents($tempHtml, $wordContent);
+            
+            $nodePath = trim($repo->getGlobalSetting('node_binary_path') ?: 'node');
+            $scriptPath = __DIR__ . '/../worker/export_word.js';
+            $cmd = escapeshellcmd($nodePath) . " " . escapeshellarg($scriptPath) . " " . escapeshellarg($tempHtml) . " " . escapeshellarg($outputPath) . " 2>&1";
+            exec($cmd, $nodeOut, $returnVar);
+            @unlink($tempHtml);
+            
+            if ($returnVar === 0 && file_exists($outputPath)) {
+                echo "SUCCESS: Statement saved to $outputPath\n";
+            } else {
+                throw new Exception("Word export for statement failed: " . implode("\n", $nodeOut));
+            }
+        }
     } else {
         echo $content;
     }
