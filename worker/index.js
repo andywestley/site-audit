@@ -124,7 +124,7 @@ async function run() {
         // 2.1 Background Heartbeat & Ghost Detection
         hbInterval = setInterval(async () => {
             try {
-                await db.updateHeartbeat();
+                await db.updateHeartbeat(jobsProcessed, workerLimit);
 
                 // Ghost Detection: Check if I still own my slot
                 const workers = await db.getWorkers();
@@ -173,7 +173,7 @@ async function run() {
             if (!hasMore) {
                 idleCycles++;
                 // Update Heartbeat while idle
-                await db.updateHeartbeat();
+                await db.updateHeartbeat(jobsProcessed, workerLimit);
 
                 // Periodically check scheduler (approx every 60s: 12 cycles * 5s)
                 if (idleCycles % 12 === 0) {
@@ -275,7 +275,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
 
         await db.updatePageStatus(page.id, 'processing');
         // Update Heartbeat (I am alive)
-        await db.updateHeartbeat();
+        await db.updateHeartbeat(jobsProcessed, workerLimit);
 
         const includeNeurodivergence = parseInt(await db.getSetting('include_neurodivergence_checks', 1));
         let scanLog = [];
@@ -343,7 +343,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
                         try { await db.captureSnapshot(page.site_id); } catch(e){}
                     }
                     jobsProcessed++;
-                    await db.updateHeartbeat();
+                    await db.updateHeartbeat(jobsProcessed, workerLimit);
                     return true;
                 }
 
@@ -622,7 +622,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
             }
 
             jobsProcessed++;
-            await db.updateHeartbeat();
+            await db.updateHeartbeat(jobsProcessed, workerLimit);
             return true;
 
         } catch (error) {
@@ -693,7 +693,7 @@ async function processNextJob(includeBestPractices, scanDelay) {
             } catch (e) { }
 
             jobsProcessed++;
-            await db.updateHeartbeat();
+            await db.updateHeartbeat(jobsProcessed, workerLimit);
             return true;
         }
 

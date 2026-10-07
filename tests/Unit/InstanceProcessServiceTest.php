@@ -19,7 +19,9 @@ class InstanceProcessServiceTest extends TestCase {
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 pid INTEGER,
                 role TEXT,
-                last_heartbeat TEXT
+                last_heartbeat TEXT,
+                jobs_processed INTEGER DEFAULT 0,
+                batch_limit INTEGER DEFAULT 0
             );
             CREATE TABLE pages (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -93,5 +95,15 @@ class InstanceProcessServiceTest extends TestCase {
 
         $stmtE = $this->pdo->query("SELECT status FROM export_jobs LIMIT 1");
         $this->assertSame('queued', $stmtE->fetchColumn());
+    }
+
+    public function testGetInstanceWorkersBatchProgress() {
+        $this->pdo->exec("INSERT INTO workers (pid, role, last_heartbeat, jobs_processed, batch_limit) VALUES (12345, 'scanner', datetime('now'), 3, 10)");
+        
+        $workers = $this->service->getInstanceWorkers('scanner');
+        $this->assertCount(1, $workers);
+        $this->assertSame(3, $workers[0]['jobs_processed']);
+        $this->assertSame(10, $workers[0]['batch_limit']);
+        $this->assertSame(30, $workers[0]['batch_progress_percent']);
     }
 }

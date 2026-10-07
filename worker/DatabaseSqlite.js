@@ -698,14 +698,20 @@ class Database {
         }
     }
 
-    async updateHeartbeat() {
+    async updateHeartbeat(jobsProcessed = null, batchLimit = null) {
         const NOW_SEC = Math.floor(Date.now() / 1000);
         const NOW_ISO = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
         const tx = this.db.transaction(() => {
             this.db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('worker_last_run', ?)").run(NOW_SEC);
             if (this.workerId) {
-                this.db.prepare("UPDATE workers SET last_heartbeat = ? WHERE id = ?").run(NOW_ISO, this.workerId);
+                if (jobsProcessed !== null && batchLimit !== null) {
+                    this.db.prepare("UPDATE workers SET last_heartbeat = ?, jobs_processed = ?, batch_limit = ? WHERE id = ?").run(NOW_ISO, jobsProcessed, batchLimit, this.workerId);
+                } else if (jobsProcessed !== null) {
+                    this.db.prepare("UPDATE workers SET last_heartbeat = ?, jobs_processed = ? WHERE id = ?").run(NOW_ISO, jobsProcessed, this.workerId);
+                } else {
+                    this.db.prepare("UPDATE workers SET last_heartbeat = ? WHERE id = ?").run(NOW_ISO, this.workerId);
+                }
             }
         });
         try {
@@ -715,11 +721,11 @@ class Database {
         }
     }
 
-    async registerWorker(id, hostname, pid, role = 'scanner') {
+    async registerWorker(id, hostname, pid, role = 'scanner', batchLimit = 0) {
         const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
-        const sql = `INSERT OR REPLACE INTO workers (id, hostname, pid, last_heartbeat, started_at, role) VALUES (?, ?, ?, ?, ?, ?)`;
+        const sql = `INSERT OR REPLACE INTO workers (id, hostname, pid, last_heartbeat, started_at, role, jobs_processed, batch_limit) VALUES (?, ?, ?, ?, ?, ?, 0, ?)`;
         try {
-            this.db.prepare(sql).run(id, hostname, pid, NOW, NOW, role);
+            this.db.prepare(sql).run(id, hostname, pid, NOW, NOW, role, batchLimit);
             this.workerId = id;
             this.workerRole = role;
             logger.info(`Worker Registered: ${id} (Role: ${role}, PID: ${pid})`);

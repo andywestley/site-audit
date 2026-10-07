@@ -239,6 +239,23 @@ function updateCommonStats(data) {
     const workerBadge = document.getElementById('workerCountBadge');
     if (workerBadge) workerBadge.innerText = `${activeWorkers.length} / ${maxWorkers}`;
 
+    const workerSubTextEl = document.getElementById('workerSubText');
+    if (workerSubTextEl) {
+        if (activeWorkers.length > 0) {
+            const firstW = activeWorkers[0];
+            if (firstW.batch_limit > 0) {
+                const pct = firstW.batch_progress_percent ?? Math.min(100, Math.round(((firstW.jobs_processed || 0) / firstW.batch_limit) * 100));
+                workerSubTextEl.innerHTML = `<span class="text-info fw-bold">Batch: ${firstW.jobs_processed || 0}/${firstW.batch_limit}</span> (${pct}%)`;
+            } else if (firstW.jobs_processed > 0) {
+                workerSubTextEl.innerHTML = `<span class="text-info fw-bold">${firstW.jobs_processed} pages</span> scanned`;
+            } else {
+                workerSubTextEl.innerText = 'Concurrency';
+            }
+        } else {
+            workerSubTextEl.innerText = 'Concurrency';
+        }
+    }
+
     const btnScale = document.getElementById('btnScaleWorker');
     if (btnScale) {
         if (activeWorkers.length >= maxWorkers) {
@@ -303,20 +320,41 @@ function updateCommonStats(data) {
                 const jobLabel = activeJob ? formatDisplayUrl(activeJob.display_url || activeJob.url) : '<span class="opacity-50">Idle (Polling queue)</span>';
                 const memLabel = (worker.memory_mb && worker.memory_mb > 0) ? `${worker.memory_mb} MB` : 'Node.js';
 
+                const batchLimit = parseInt(worker.batch_limit || 0);
+                const jobsProcessed = parseInt(worker.jobs_processed || 0);
+                let batchBadge = '';
+                let miniBar = '';
+
+                if (batchLimit > 0) {
+                    const pct = worker.batch_progress_percent ?? Math.min(100, Math.round((jobsProcessed / batchLimit) * 100));
+                    batchBadge = `<span class="badge bg-primary text-white" style="font-size: 0.65em;" title="Batch Progress: ${jobsProcessed} of ${batchLimit} pages completed"><i class="bi bi-collection-play me-1"></i>Batch: ${jobsProcessed}/${batchLimit} (${pct}%)</span>`;
+                    miniBar = `
+                        <div class="progress mt-1" style="height: 4px; width: 100px; background-color: rgba(255,255,255,0.15);" title="Batch progress: ${pct}%">
+                            <div class="progress-bar bg-info" role="progressbar" style="width: ${pct}%" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                    `;
+                } else if (jobsProcessed > 0) {
+                    batchBadge = `<span class="badge bg-primary bg-opacity-75 text-white" style="font-size: 0.65em;" title="Pages scanned in current batch run"><i class="bi bi-collection-play me-1"></i>Batch: ${jobsProcessed} pages</span>`;
+                }
+
                 return `
                     <li class="list-group-item bg-transparent text-white border-secondary py-2 px-3">
                         <div class="d-flex justify-content-between align-items-center">
-                            <div class="text-wrap" style="max-width: 85%;">
+                            <div class="text-wrap" style="max-width: 82%;">
                                 <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
                                     <small class="text-info fw-bold" style="font-size: 0.75em; letter-spacing: 0.05em;">WORKER #${shortId}</small>
                                     <span class="badge bg-secondary" style="font-size: 0.65em;">PID ${worker.pid}</span>
+                                    ${batchBadge}
                                     <span class="badge bg-dark border border-secondary text-info" style="font-size: 0.65em;">RAM: ${memLabel}</span>
                                     <span class="badge bg-dark border border-secondary text-white-50" style="font-size: 0.65em;" title="Chrome Main / Sub-processes">Chrome: ${worker.chrome_main || 0}/${worker.chrome_child || 0}</span>
                                 </div>
                                 <div class="${statusColor} fw-bold text-break" style="font-size: 0.95em;">${jobLabel}</div>
                             </div>
                             <div class="d-flex flex-column align-items-end flex-shrink-0 ms-2">
-                                <div class="spinner-grow spinner-grow-sm ${activeJob ? 'text-success' : 'text-secondary'} mb-1" role="status" style="width: 0.6rem; height: 0.6rem;"></div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    ${miniBar}
+                                    <div class="spinner-grow spinner-grow-sm ${activeJob ? 'text-success' : 'text-secondary'}" role="status" style="width: 0.6rem; height: 0.6rem;"></div>
+                                </div>
                                 <small class="text-light opacity-75" style="font-size: 0.7em;">Seen ${lastSeen}</small>
                             </div>
                         </div>

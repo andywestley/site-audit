@@ -174,7 +174,9 @@ CREATE TABLE workers (
     pid INTEGER,
     last_heartbeat DATETIME DEFAULT CURRENT_TIMESTAMP,
     started_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    role TEXT DEFAULT 'scanner'
+    role TEXT DEFAULT 'scanner',
+    jobs_processed INTEGER DEFAULT 0,
+    batch_limit INTEGER DEFAULT 0
 );
 
 CREATE TABLE issue_stats_history (

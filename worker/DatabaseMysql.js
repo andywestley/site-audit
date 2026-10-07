@@ -717,7 +717,7 @@ class DatabaseMysql {
         }
     }
 
-    async updateHeartbeat() {
+    async updateHeartbeat(jobsProcessed = null, batchLimit = null) {
         const NOW_SEC = Math.floor(Date.now() / 1000);
 
         const conn = await this.pool.getConnection();
@@ -725,7 +725,13 @@ class DatabaseMysql {
             await conn.beginTransaction();
             await conn.execute("INSERT INTO settings (`key`, value) VALUES ('worker_last_run', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [NOW_SEC]);
             if (this.workerId) {
-                await conn.execute("UPDATE workers SET last_heartbeat = CURRENT_TIMESTAMP WHERE id = ?", [this.workerId]);
+                if (jobsProcessed !== null && batchLimit !== null) {
+                    await conn.execute("UPDATE workers SET last_heartbeat = CURRENT_TIMESTAMP, jobs_processed = ?, batch_limit = ? WHERE id = ?", [jobsProcessed, batchLimit, this.workerId]);
+                } else if (jobsProcessed !== null) {
+                    await conn.execute("UPDATE workers SET last_heartbeat = CURRENT_TIMESTAMP, jobs_processed = ? WHERE id = ?", [jobsProcessed, this.workerId]);
+                } else {
+                    await conn.execute("UPDATE workers SET last_heartbeat = CURRENT_TIMESTAMP WHERE id = ?", [this.workerId]);
+                }
             }
             await conn.commit();
         } catch (err) {
@@ -736,11 +742,11 @@ class DatabaseMysql {
         }
     }
 
-    async registerWorker(id, hostname, pid, role = 'scanner') {
-        const sql = `INSERT INTO workers (id, hostname, pid, last_heartbeat, started_at, role) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?) 
-                     ON DUPLICATE KEY UPDATE last_heartbeat = CURRENT_TIMESTAMP, pid = VALUES(pid)`;
+    async registerWorker(id, hostname, pid, role = 'scanner', batchLimit = 0) {
+        const sql = `INSERT INTO workers (id, hostname, pid, last_heartbeat, started_at, role, jobs_processed, batch_limit) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?, 0, ?) 
+                     ON DUPLICATE KEY UPDATE last_heartbeat = CURRENT_TIMESTAMP, pid = VALUES(pid), batch_limit = VALUES(batch_limit)`;
         try {
-            await this.pool.execute(sql, [id, hostname, pid, role]);
+            await this.pool.execute(sql, [id, hostname, pid, role, batchLimit]);
             this.workerId = id;
             this.workerRole = role;
             logger.info(`Worker Registered: ${id} (Role: ${role}, PID: ${pid})`);

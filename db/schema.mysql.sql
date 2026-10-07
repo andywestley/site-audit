@@ -190,7 +190,9 @@ CREATE TABLE workers (
     pid INT,
     last_heartbeat DATETIME DEFAULT CURRENT_TIMESTAMP,
     started_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    role VARCHAR(50) DEFAULT 'scanner'
+    role VARCHAR(50) DEFAULT 'scanner',
+    jobs_processed INT DEFAULT 0,
+    batch_limit INT DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE issue_stats_history (

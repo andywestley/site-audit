@@ -67,7 +67,11 @@ class InstanceProcessService {
             $w['chrome_main'] = 0;
             $w['chrome_child'] = 0;
             $w['memory_mb'] = 0;
-            $w['child_pids'] = [];
+            $w['jobs_processed'] = (int)($w['jobs_processed'] ?? 0);
+            $w['batch_limit'] = (int)($w['batch_limit'] ?? 0);
+            $w['batch_progress_percent'] = ($w['batch_limit'] > 0) 
+                ? min(100, (int)round(($w['jobs_processed'] / $w['batch_limit']) * 100)) 
+                : 0;
 
             if ($pid > 0 && $w['is_running']) {
                 if ($isLinux) {

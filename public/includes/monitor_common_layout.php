@@ -33,8 +33,8 @@
                         <span class="text-white-50 small" id="workerLimitDisplay">/ - max</span>
                     </div>
                     <div class="d-flex align-items-center justify-content-between mt-2">
-                        <span class="small text-white-50">Concurrency</span>
-                        <button class="btn btn-xs btn-outline-info py-0 px-2 rounded-pill" id="btnScaleWorker" onclick="spawnWorker(updateStats)" title="Scale up concurrency by launching an additional worker" style="font-size: 0.75rem;">
+                        <span class="small text-white-50 text-truncate me-1" id="workerSubText">Concurrency</span>
+                        <button class="btn btn-xs btn-outline-info py-0 px-2 rounded-pill flex-shrink-0" id="btnScaleWorker" onclick="spawnWorker(updateStats)" title="Scale up concurrency by launching an additional worker" style="font-size: 0.75rem;">
                             <i class="bi bi-plus-lg me-1"></i>Add Worker
                         </button>
                     </div>
