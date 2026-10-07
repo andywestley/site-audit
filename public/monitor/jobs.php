@@ -23,7 +23,7 @@ require_once __DIR__ . '/../includes/header.php';
 $stmtSites = $db->getPdo()->query("SELECT id, name FROM sites ORDER BY name ASC");
 $allSites = $stmtSites ? $stmtSites->fetchAll(PDO::FETCH_ASSOC) : [];
 ?>
-<script src="/js/monitor_shared.js"></script>
+<script src="/js/monitor_shared.js?v=<?= filemtime(__DIR__ . '/../js/monitor_shared.js') ?>"></script>
 
     <div class="row mb-4">
         <div class="col-12">

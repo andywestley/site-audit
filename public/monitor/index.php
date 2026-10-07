@@ -28,7 +28,7 @@ $breadcrumbs = [
 ];
 
 require_once __DIR__ . '/../includes/header.php'; ?>
-<script src="/js/monitor_shared.js"></script>
+<script src="/js/monitor_shared.js?v=<?= filemtime(__DIR__ . '/../js/monitor_shared.js') ?>"></script>
 
     <div class="row mb-4">
         <div class="col-12">
