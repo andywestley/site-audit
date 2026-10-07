@@ -4,6 +4,30 @@
  */
 
 let throughputChartInstance = null;
+let cronCountdownSeconds = null;
+let cronCountdownInterval = null;
+
+function formatCountdown(seconds) {
+    if (seconds <= 0) return '00:00 (due)';
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
+
+function startCronCountdownTimer() {
+    if (cronCountdownInterval) clearInterval(cronCountdownInterval);
+    cronCountdownInterval = setInterval(() => {
+        if (cronCountdownSeconds !== null) {
+            if (cronCountdownSeconds > 0) {
+                cronCountdownSeconds--;
+            }
+            const displayEl = document.getElementById('cronMainDisplay');
+            if (displayEl && cronCountdownSeconds !== null) {
+                displayEl.innerText = formatCountdown(cronCountdownSeconds);
+            }
+        }
+    }, 1000);
+}
 
 function formatStatusTime(timestamp) {
     if (!timestamp || timestamp == 0) return 'Never';
@@ -236,7 +260,6 @@ function updateCommonStats(data) {
         }
     }
 
-    // 3. Observed Worker Dispatch & Last Run
     // 3. Observed Worker Dispatch & Schedule State
     const headerTitleEl = document.getElementById('cronHeaderTitle');
     const mainDisplayEl = document.getElementById('cronMainDisplay');
@@ -246,14 +269,28 @@ function updateCommonStats(data) {
     const instStats = data.instance_stats || {};
     const isCronActive = instStats.is_cron_active || false;
     const cronMinutes = instStats.cron_interval_minutes || 0;
+    const secondsToNext = instStats.seconds_to_next_cron;
 
     if (isCronActive) {
         if (headerTitleEl) headerTitleEl.innerText = 'Cron Schedule';
-        if (mainDisplayEl) {
-            mainDisplayEl.innerText = cronMinutes > 0 ? `every ${cronMinutes}m` : 'Cron Active';
+        if (subDisplayEl) {
+            subDisplayEl.innerText = cronMinutes > 0 ? `every ${cronMinutes}m` : 'next pulse';
         }
-        if (subDisplayEl) subDisplayEl.innerText = 'Automated';
+        if (typeof secondsToNext !== 'undefined' && secondsToNext !== null) {
+            cronCountdownSeconds = parseInt(secondsToNext);
+            if (mainDisplayEl) mainDisplayEl.innerText = formatCountdown(cronCountdownSeconds);
+            if (!cronCountdownInterval) {
+                startCronCountdownTimer();
+            }
+        } else if (mainDisplayEl) {
+            mainDisplayEl.innerText = cronMinutes > 0 ? `every ${cronMinutes}m` : 'Active';
+        }
     } else {
+        cronCountdownSeconds = null;
+        if (cronCountdownInterval) {
+            clearInterval(cronCountdownInterval);
+            cronCountdownInterval = null;
+        }
         if (headerTitleEl) headerTitleEl.innerText = 'Worker Dispatch';
         if (mainDisplayEl) mainDisplayEl.innerText = 'Manual';
         if (subDisplayEl) subDisplayEl.innerText = 'On Demand';
