@@ -711,6 +711,16 @@ class Database {
         }
     }
 
+    async setSetting(key, value) {
+        try {
+            this.db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)").run(key, String(value));
+            return true;
+        } catch (err) {
+            logger.error("Error writing setting:", { key, error: err.message });
+            return false;
+        }
+    }
+
     async updateHeartbeat(jobsProcessed = null, batchLimit = null) {
         const NOW_SEC = Math.floor(Date.now() / 1000);
         const NOW_ISO = new Date().toISOString().slice(0, 19).replace('T', ' ');

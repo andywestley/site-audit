@@ -726,6 +726,16 @@ class DatabaseMysql {
         }
     }
 
+    async setSetting(key, value) {
+        try {
+            await this.pool.query("INSERT INTO settings (`key`, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = VALUES(value)", [key, String(value)]);
+            return true;
+        } catch (err) {
+            logger.error("Error writing setting:", { key, error: err.message });
+            return false;
+        }
+    }
+
     async updateHeartbeat(jobsProcessed = null, batchLimit = null) {
         const NOW_SEC = Math.floor(Date.now() / 1000);
 
