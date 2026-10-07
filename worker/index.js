@@ -96,6 +96,34 @@ async function run() {
         const hostname = os.hostname();
         const pid = process.pid;
 
+        // Check for Cron execution flag and record true schedule observations
+        const cronArg = process.argv.find(arg => arg.startsWith('--cron'));
+        if (cronArg || process.env.CRON_RUN === '1') {
+            const nowSec = Math.floor(Date.now() / 1000);
+            let intervalMins = 0;
+            if (cronArg && cronArg.includes('=')) {
+                const rawVal = cronArg.split('=')[1].trim();
+                intervalMins = parseInt(rawVal) || 0;
+            } else if (process.env.CRON_INTERVAL_MINUTES) {
+                intervalMins = parseInt(process.env.CRON_INTERVAL_MINUTES) || 0;
+            }
+
+            // Auto-measure delta if interval not explicitly passed
+            if (intervalMins <= 0) {
+                const prevLastSeen = parseInt(await db.getSetting('cron_last_seen', 0));
+                if (prevLastSeen > 0 && (nowSec - prevLastSeen) < 86400) {
+                    const deltaSec = nowSec - prevLastSeen;
+                    intervalMins = Math.max(1, Math.round(deltaSec / 60));
+                }
+            }
+
+            await db.setSetting('cron_last_seen', nowSec);
+            if (intervalMins > 0) {
+                await db.setSetting('cron_interval_minutes', intervalMins);
+            }
+            logger.info(`Cron pulse observed (last_seen=${nowSec}, interval=${intervalMins}m)`);
+        }
+
         // Check Concurrency Limit & Assign Slot (Atomic)
         const maxWorkers = parseInt(await db.getSetting('max_scanner_workers', 3));
         workerLimit = parseInt(await db.getSetting('worker_limit', 5));

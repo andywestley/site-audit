@@ -26,6 +26,13 @@ async function run() {
     const hostname = os.hostname();
     const pid = process.pid;
 
+    // Check for Cron execution flag
+    const cronArg = process.argv.find(arg => arg.startsWith('--cron'));
+    if (cronArg || process.env.CRON_RUN === '1') {
+        const nowSec = Math.floor(Date.now() / 1000);
+        await db.setSetting('export_cron_last_seen', nowSec);
+    }
+
     // Reset stuck export jobs (recovery)
     await db.resetStuckJobs('exporter');
 

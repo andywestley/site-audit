@@ -237,20 +237,31 @@ function updateCommonStats(data) {
     }
 
     // 3. Observed Worker Dispatch & Last Run
+    // 3. Observed Worker Dispatch & Schedule State
+    const headerTitleEl = document.getElementById('cronHeaderTitle');
+    const mainDisplayEl = document.getElementById('cronMainDisplay');
+    const subDisplayEl = document.getElementById('cronSubDisplay');
     const lastRunEl = document.getElementById('cronLastRunLabel');
-    const statusLabelEl = document.getElementById('cronStatusLabel');
+
+    const instStats = data.instance_stats || {};
+    const isCronActive = instStats.is_cron_active || false;
+    const cronMinutes = instStats.cron_interval_minutes || 0;
+
+    if (isCronActive) {
+        if (headerTitleEl) headerTitleEl.innerText = 'Cron Schedule';
+        if (mainDisplayEl) {
+            mainDisplayEl.innerText = cronMinutes > 0 ? `every ${cronMinutes}m` : 'Cron Active';
+        }
+        if (subDisplayEl) subDisplayEl.innerText = 'Automated';
+    } else {
+        if (headerTitleEl) headerTitleEl.innerText = 'Worker Dispatch';
+        if (mainDisplayEl) mainDisplayEl.innerText = 'Manual';
+        if (subDisplayEl) subDisplayEl.innerText = 'On Demand';
+    }
 
     if (lastRunEl) {
         const lastRunTs = data.worker_last_run ? parseInt(data.worker_last_run) : 0;
         lastRunEl.innerText = 'Last: ' + formatStatusTime(lastRunTs);
-    }
-
-    if (statusLabelEl) {
-        if (activeWorkers.length > 0) {
-            statusLabelEl.innerHTML = '<span class="text-success"><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>Active</span>';
-        } else {
-            statusLabelEl.innerHTML = '<span class="text-white-50">Idle</span>';
-        }
     }
 
     // 4. Instance Footprint (RAM, DB, Chrome)

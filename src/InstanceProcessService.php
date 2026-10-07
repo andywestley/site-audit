@@ -177,24 +177,29 @@ class InstanceProcessService {
             ? round($dbSizeBytes / 1048576, 2) . ' MB' 
             : round($dbSizeBytes / 1024, 1) . ' KB';
 
-        // Cron interval (0 = manual / no cron, >0 = interval in minutes)
+        // Cron detection: check observed cron_last_seen and cron_interval_minutes
+        $stmtCronSeen = $this->pdo->query("SELECT value FROM settings WHERE `key` = 'cron_last_seen'");
+        $cronLastSeen = $stmtCronSeen ? (int)$stmtCronSeen->fetchColumn() : 0;
+
         $stmtInterval = $this->pdo->query("SELECT value FROM settings WHERE `key` = 'cron_interval_minutes'");
         $cronIntervalMinutes = $stmtInterval ? (int)$stmtInterval->fetchColumn() : 0;
         if ($cronIntervalMinutes < 0) $cronIntervalMinutes = 0;
 
-        // Next expected cron pulse calculation
+        $now = time();
+        $isCronActive = false;
         $secondsToNextCron = null;
-        if ($cronIntervalMinutes > 0) {
-            $now = time();
-            $cronIntervalSeconds = $cronIntervalMinutes * 60;
-            $secondsSinceLastRun = $lastRun > 0 ? ($now - $lastRun) : 0;
-            
-            if ($lastRun > 0 && $secondsSinceLastRun < $cronIntervalSeconds) {
-                $secondsToNextCron = $cronIntervalSeconds - $secondsSinceLastRun;
-            } else {
-                // If already overdue or right on boundary, align with minute clock
-                $secondsIntoCurrentWindow = $now % $cronIntervalSeconds;
-                $secondsToNextCron = max(0, $cronIntervalSeconds - $secondsIntoCurrentWindow);
+
+        // Cron is considered active only if a true cron pulse was observed recently (within 2 hours)
+        if ($cronLastSeen > 0 && ($now - $cronLastSeen) < 7200) {
+            $isCronActive = true;
+            if ($cronIntervalMinutes > 0) {
+                $cronIntervalSeconds = $cronIntervalMinutes * 60;
+                $secondsSinceLastCron = $now - $cronLastSeen;
+                if ($secondsSinceLastCron < $cronIntervalSeconds) {
+                    $secondsToNextCron = $cronIntervalSeconds - $secondsSinceLastCron;
+                } else {
+                    $secondsToNextCron = 0; // Due right now
+                }
             }
         }
 
@@ -207,6 +212,8 @@ class InstanceProcessService {
             'total_worker_ram_mb' => round($totalWorkerRamMb, 1),
             'total_chrome_procs' => $totalChromeProcs,
             'worker_last_run' => $lastRun,
+            'is_cron_active' => $isCronActive,
+            'cron_last_seen' => $cronLastSeen,
             'cron_interval_minutes' => $cronIntervalMinutes,
             'seconds_to_next_cron' => $secondsToNextCron,
             'php_version' => PHP_VERSION,

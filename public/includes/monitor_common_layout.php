@@ -42,19 +42,20 @@
             </div>
         </div>
 
-        <!-- 3. Worker Dispatch / Last Run -->
+        <!-- 3. Worker Dispatch / Cron Schedule -->
         <div class="col-12 col-sm-6 col-xl-3">
             <div class="card text-white bg-dark shadow-sm h-100 border-secondary">
                 <div class="card-body p-3">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="text-uppercase small fw-bold text-warning">Worker Dispatch</span>
+                        <span class="text-uppercase small fw-bold text-warning" id="cronHeaderTitle">Worker Dispatch</span>
                         <i class="bi bi-clock-history fs-4 text-warning"></i>
                     </div>
-                    <div class="mb-1">
-                        <h2 class="h4 fw-bold mb-0 text-warning" id="cronLastRunLabel">Last: -</h2>
+                    <div class="d-flex align-items-baseline gap-2 mb-1">
+                        <h2 class="display-6 fw-bold mb-0 text-warning" id="cronMainDisplay">Manual</h2>
+                        <span class="text-white-50 small" id="cronSubDisplay">On Demand</span>
                     </div>
-                    <div class="d-flex align-items-center justify-content-between mt-3">
-                        <span class="small text-white-50" id="cronStatusLabel">Idle</span>
+                    <div class="d-flex align-items-center justify-content-between mt-2">
+                        <span class="small text-white-50" id="cronLastRunLabel">Last: -</span>
                         <button class="btn btn-xs btn-outline-warning py-0 px-2 rounded-pill" onclick="spawnWorker(updateStats)" title="Start a worker batch immediately" style="font-size: 0.75rem;">
                             <i class="bi bi-play-fill me-1"></i>Run Now
                         </button>
