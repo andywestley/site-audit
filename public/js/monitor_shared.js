@@ -4,8 +4,6 @@
  */
 
 let throughputChartInstance = null;
-let cronCountdownSeconds = null;
-let cronCountdownInterval = null;
 
 function formatStatusTime(timestamp) {
     if (!timestamp || timestamp == 0) return 'Never';
@@ -18,26 +16,6 @@ function formatStatusTime(timestamp) {
     const date = new Date(timestamp * 1000);
     return date.toLocaleDateString([], {month: 'short', day: 'numeric'}) + ' ' + 
            date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-}
-
-function formatCountdown(seconds) {
-    if (seconds <= 0) return '00:00 (due)';
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-}
-
-function startCronCountdownTimer() {
-    if (cronCountdownInterval) clearInterval(cronCountdownInterval);
-    cronCountdownInterval = setInterval(() => {
-        if (cronCountdownSeconds !== null && cronCountdownSeconds > 0) {
-            cronCountdownSeconds--;
-            const displayEl = document.getElementById('cronCountdownDisplay');
-            if (displayEl) {
-                displayEl.innerText = formatCountdown(cronCountdownSeconds);
-            }
-        }
-    }, 1000);
 }
 
 function formatDisplayUrl(url) {
@@ -131,30 +109,6 @@ function spawnWorker(callback) {
         .catch(err => { if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger'); });
 }
 
-function setCronInterval(minutes) {
-    const formData = new FormData();
-    formData.append('interval', minutes);
-
-    fetch('/api/system_cron_interval.php', {
-        method: 'POST',
-        body: formData
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.success) {
-            if (typeof window.showToast !== 'undefined') {
-                const msg = minutes > 0 ? `Schedule set to every ${minutes}m.` : 'Schedule set to Manual (No cron).';
-                window.showToast(msg, 'success');
-            }
-            if (typeof updateStats === 'function') updateStats();
-        } else {
-            if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
-        }
-    })
-    .catch(err => {
-        if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger');
-    });
-}
 
 function renderThroughputChart(labels, jobCounts, errorCounts) {
     const canvas = document.getElementById('throughputChart');
@@ -282,33 +236,21 @@ function updateCommonStats(data) {
         }
     }
 
-    // 3. Cron Countdown & Pulse
-    const countdownEl = document.getElementById('cronCountdownDisplay');
-    const intervalEl = document.getElementById('cronIntervalLabel');
+    // 3. Observed Worker Dispatch & Last Run
     const lastRunEl = document.getElementById('cronLastRunLabel');
-
-    const cronMinutes = parseInt(data.cron_interval_minutes || 0);
-
-    if (cronMinutes > 0 && typeof data.seconds_to_next_cron !== 'undefined' && data.seconds_to_next_cron !== null) {
-        cronCountdownSeconds = parseInt(data.seconds_to_next_cron);
-        if (countdownEl) countdownEl.innerText = formatCountdown(cronCountdownSeconds);
-        if (intervalEl) intervalEl.innerText = `every ${cronMinutes}m`;
-        if (!cronCountdownInterval) {
-            startCronCountdownTimer();
-        }
-    } else {
-        cronCountdownSeconds = null;
-        if (cronCountdownInterval) {
-            clearInterval(cronCountdownInterval);
-            cronCountdownInterval = null;
-        }
-        if (countdownEl) countdownEl.innerText = 'Manual';
-        if (intervalEl) intervalEl.innerText = 'On Demand';
-    }
+    const statusLabelEl = document.getElementById('cronStatusLabel');
 
     if (lastRunEl) {
         const lastRunTs = data.worker_last_run ? parseInt(data.worker_last_run) : 0;
         lastRunEl.innerText = 'Last: ' + formatStatusTime(lastRunTs);
+    }
+
+    if (statusLabelEl) {
+        if (activeWorkers.length > 0) {
+            statusLabelEl.innerHTML = '<span class="text-success"><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>Active</span>';
+        } else {
+            statusLabelEl.innerHTML = '<span class="text-white-50">Idle</span>';
+        }
     }
 
     // 4. Instance Footprint (RAM, DB, Chrome)
