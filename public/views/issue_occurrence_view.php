@@ -267,6 +267,12 @@ $references = $remData['references'] ?? [];
             <!-- Table of Contents -->
             <h2 class="text-uppercase text-muted fw-bold small mb-2">Instances</h2>
             <div class="list-group list-group-flush border rounded overflow-auto" style="max-height: 400px;">
+                <?php 
+                $infraCodes = ['uses-text-compression', 'uses-long-cache-ttl', 'server-response-time', 'uses-http2', 'is-on-https', 'redirects', 'robots-txt', 'crawlable-anchors', 'canonical', 'http-status-code'];
+                $assetCodes = ['critical-request-chains', 'render-blocking-resources', 'unminified-javascript', 'unminified-css', 'unused-javascript', 'unused-css-rules', 'modern-image-formats', 'uses-optimized-images', 'uses-webp-images', 'efficient-animated-content', 'duplicated-javascript', 'legacy-javascript', 'charset', 'font-display', 'network-requests'];
+                $isIssueInfra = in_array($code, $infraCodes) || (($firstIssue['source_type'] ?? '') === 'lighthouse' && empty($firstIssue['selector']) && in_array($code, ['uses-text-compression', 'uses-long-cache-ttl', 'server-response-time', 'uses-http2', 'is-on-https', 'redirects']));
+                $isIssueAsset = in_array($code, $assetCodes) || (($firstIssue['source_type'] ?? '') === 'lighthouse' && empty($firstIssue['selector']) && in_array($code, ['critical-request-chains', 'render-blocking-resources', 'unminified-javascript', 'unminified-css', 'unused-javascript', 'unused-css-rules', 'modern-image-formats', 'uses-optimized-images', 'uses-webp-images', 'efficient-animated-content']));
+                ?>
                 <?php foreach ($issues as $idx => $iss): ?>
                     <a href="#instance-<?= $idx ?>" class="list-group-item list-group-item-action py-2 js-instance-nav" data-issue-type="<?= htmlspecialchars($iss['type'] ?? '') ?>">
                         <div class="d-flex justify-content-between align-items-center">
@@ -278,10 +284,24 @@ $references = $remData['references'] ?? [];
                             </span>
                             <?php if (!empty($iss['line_number'])): ?>
                                 <span class="badge bg-light text-dark border">Line <?= (int)$iss['line_number'] ?></span>
+                            <?php elseif ($isIssueInfra): ?>
+                                <span class="badge bg-info-subtle text-info border border-info-subtle">Server Config</span>
+                            <?php elseif ($isIssueAsset): ?>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Global Asset</span>
+                            <?php else: ?>
+                                <span class="badge bg-light text-muted border">Line Unknown</span>
                             <?php endif; ?>
                         </div>
                         <div class="text-truncate small text-muted font-monospace mt-1" title="<?= htmlspecialchars($iss['selector'] ?? '') ?>">
-                            <?= htmlspecialchars($iss['selector'] ?? '') ?>
+                            <?php if (!empty($iss['selector'])): ?>
+                                <?= htmlspecialchars($iss['selector']) ?>
+                            <?php elseif ($isIssueInfra): ?>
+                                <span class="text-info font-sans-serif"><i class="bi bi-hdd-network me-1"></i>Site-Wide Infrastructure</span>
+                            <?php elseif ($isIssueAsset): ?>
+                                <span class="text-primary font-sans-serif"><i class="bi bi-diagram-3 me-1"></i>Asset / Build Pipeline</span>
+                            <?php else: ?>
+                                <span class="text-muted fst-italic font-sans-serif">Page-level observation</span>
+                            <?php endif; ?>
                         </div>
                     </a>
                 <?php endforeach; ?>
@@ -318,9 +338,19 @@ $references = $remData['references'] ?? [];
                     $activeTags = \App\TagRepository::parseTags($issue['tags'] ?? '');
                     ?>
                     <?php if ($sharedPageCount >= 2): ?>
-                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 me-1" title="Shared element appearing on <?= $sharedPageCount ?> pages (<?= $sharedInstanceCount ?> total instances).">
-                            <i class="bi bi-grid-1x2-fill me-1"></i>Template Element &bull; <?= $sharedPageCount ?> Pages
-                        </span>
+                        <?php if ($isIssueInfra): ?>
+                            <span class="badge bg-info-subtle text-info border border-info-subtle me-1" title="Site-wide infrastructure issue affecting <?= $sharedPageCount ?> pages.">
+                                <i class="bi bi-hdd-network me-1"></i>Site-Wide Infrastructure &bull; <?= $sharedPageCount ?> Pages
+                            </span>
+                        <?php elseif ($isIssueAsset): ?>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle me-1" title="Shared asset pipeline issue affecting <?= $sharedPageCount ?> pages.">
+                                <i class="bi bi-diagram-3 me-1"></i>Global Asset &bull; <?= $sharedPageCount ?> Pages
+                            </span>
+                        <?php else: ?>
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 me-1" title="Shared element appearing on <?= $sharedPageCount ?> pages (<?= $sharedInstanceCount ?> total instances).">
+                                <i class="bi bi-grid-1x2-fill me-1"></i>Template Element &bull; <?= $sharedPageCount ?> Pages
+                            </span>
+                        <?php endif; ?>
                     <?php endif; ?>
                     <div class="js-instance-tag-container d-inline-flex gap-1 align-items-center flex-wrap">
                         <?php foreach ($activeTags as $tSlug): 
@@ -376,11 +406,13 @@ $references = $remData['references'] ?? [];
                             <i class="bi bi-gear me-1" aria-hidden="true"></i> Actions
                         </button>
                         <ul class="dropdown-menu shadow border-0">
+                            <?php if (!empty($issue['selector'])): ?>
                             <li>
                                 <a class="dropdown-item" href="<?= htmlspecialchars($inspectInContextUrl) ?>" target="_blank" aria-label="Inspect instance <?= $index + 1 ?> in context" title="Open Interactive Live Inspector with toolbar in a new tab">
                                     <i class="bi bi-display text-primary me-2"></i> Inspect in Context
                                 </a>
                             </li>
+                            <?php endif; ?>
                             <li>
                                 <button type="button" class="dropdown-item d-flex align-items-center justify-content-between"
                                         data-tag-btn="1"
@@ -492,6 +524,10 @@ $references = $remData['references'] ?? [];
                 <div>
                     <?php if (!empty($issue['line_number'])): ?>
                         <span class="badge bg-primary">Line <?= (int)$issue['line_number'] ?></span>
+                    <?php elseif ($isIssueInfra): ?>
+                        <span class="badge bg-info-subtle text-info border border-info-subtle"><i class="bi bi-hdd-network me-1"></i>Server Config</span>
+                    <?php elseif ($isIssueAsset): ?>
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="bi bi-diagram-3 me-1"></i>Global Asset</span>
                     <?php else: ?>
                         <span class="badge bg-secondary">Line Unknown</span>
                     <?php endif; ?>

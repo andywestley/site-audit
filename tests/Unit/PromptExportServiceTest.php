@@ -113,6 +113,44 @@ class PromptExportServiceTest extends TestCase {
         $this->assertEquals('global_component_or_theme_layout', $scope['probableFileTarget']);
     }
 
+    public function testClassifyScopeInfrastructure() {
+        $page = ['id' => 10, 'site_id' => 2, 'url' => 'https://example.com/'];
+        $issue = [
+            'id' => 104,
+            'code' => 'uses-text-compression',
+            'selector' => '',
+            'source_type' => 'lighthouse',
+            'shared_page_count' => 12,
+            'context' => 'Text compression|||Enable gzip|||{}'
+        ];
+
+        $scope = $this->service->classifyScope($issue, $page);
+
+        $this->assertEquals('site_infrastructure', $scope['type']);
+        $this->assertEquals('high', $scope['confidence']);
+        $this->assertEquals('server_config_or_cdn', $scope['probableFileTarget']);
+        $this->assertStringContainsString('web server', $scope['agentGuidance']);
+    }
+
+    public function testClassifyScopeAssetPipeline() {
+        $page = ['id' => 10, 'site_id' => 2, 'url' => 'https://example.com/'];
+        $issue = [
+            'id' => 105,
+            'code' => 'critical-request-chains',
+            'selector' => '',
+            'source_type' => 'lighthouse',
+            'shared_page_count' => 12,
+            'context' => 'Request chains|||Avoid chaining|||{}'
+        ];
+
+        $scope = $this->service->classifyScope($issue, $page);
+
+        $this->assertEquals('asset_pipeline', $scope['type']);
+        $this->assertEquals('high', $scope['confidence']);
+        $this->assertEquals('build_pipeline_or_asset_bundle', $scope['probableFileTarget']);
+        $this->assertStringContainsString('asset build process', $scope['agentGuidance']);
+    }
+
     public function testRemediationPreservesHtmlElementTags() {
         $page = ['id' => 1, 'site_id' => 1, 'url' => 'https://example.com/form'];
         $issue = [

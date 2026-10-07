@@ -208,22 +208,63 @@ $isHtmlSnippet = (str_contains($htmlSnippet, '<') && str_contains($htmlSnippet, 
 <?php 
 $sharedPageCount = (int)($issue['shared_page_count'] ?? 0);
 $sharedInstanceCount = (int)($issue['shared_instance_count'] ?? $sharedPageCount);
+
+$infraCodes = ['uses-text-compression', 'uses-long-cache-ttl', 'server-response-time', 'uses-http2', 'is-on-https', 'redirects', 'robots-txt', 'crawlable-anchors', 'canonical', 'http-status-code'];
+$assetCodes = ['critical-request-chains', 'render-blocking-resources', 'unminified-javascript', 'unminified-css', 'unused-javascript', 'unused-css-rules', 'modern-image-formats', 'uses-optimized-images', 'uses-webp-images', 'efficient-animated-content', 'duplicated-javascript', 'legacy-javascript', 'charset', 'font-display', 'network-requests'];
+$diagCodes = ['mainthread-work-breakdown', 'bootup-time', 'third-party-summary', 'user-timings', 'network-rtt', 'network-server-latency', 'long-tasks'];
+
+$isLh = ($st === 'lighthouse' || in_array($code, $infraCodes) || in_array($code, $assetCodes) || in_array($code, $diagCodes));
+$isInfra = in_array($code, $infraCodes) || ($isLh && empty($issue['selector']) && in_array($code, ['uses-text-compression', 'uses-long-cache-ttl', 'server-response-time', 'uses-http2', 'is-on-https', 'redirects', 'robots-txt']));
+$isAsset = in_array($code, $assetCodes) || ($isLh && empty($issue['selector']) && in_array($code, ['critical-request-chains', 'render-blocking-resources', 'unminified-javascript', 'unminified-css', 'unused-javascript', 'unused-css-rules', 'modern-image-formats', 'uses-optimized-images', 'uses-webp-images', 'efficient-animated-content', 'font-display', 'network-requests']));
+
 if ($sharedPageCount >= 2): 
 ?>
-<div class="alert alert-primary d-flex align-items-center justify-content-between mb-3 border-primary border-opacity-25 bg-primary bg-opacity-10 py-2.5 px-3 rounded shadow-sm">
-    <div class="d-flex align-items-center">
-        <i class="bi bi-grid-1x2-fill text-primary fs-4 me-3"></i>
-        <div>
-            <div class="fw-bold text-primary">Template Element &bull; High Remediation Leverage</div>
-            <div class="small text-muted">
-                This exact element / DOM path appears on <strong><?= $sharedPageCount ?> pages</strong> (<?= $sharedInstanceCount ?> total instances) across this site. Resolving it in the layout template or master component will fix all <?= $sharedPageCount ?> pages at once.
+    <?php if ($isInfra): ?>
+        <div class="alert alert-info d-flex align-items-center justify-content-between mb-3 border-info border-opacity-25 bg-info bg-opacity-10 py-2.5 px-3 rounded shadow-sm">
+            <div class="d-flex align-items-center">
+                <i class="bi bi-hdd-network text-info fs-4 me-3"></i>
+                <div>
+                    <div class="fw-bold text-info">Site-Wide Infrastructure Issue &bull; High Remediation Leverage</div>
+                    <div class="small text-muted">
+                        This issue is caused by web server configuration, HTTP headers, compression, caching, or hosting infrastructure affecting all <strong><?= $sharedPageCount ?> pages</strong>. Resolving it in your web server (<code class="text-dark">.htaccess</code>, Nginx, or hosting panel) will fix all <?= $sharedPageCount ?> pages at once without modifying page HTML.
+                    </div>
+                </div>
             </div>
+            <span class="badge bg-info text-dark fs-6 px-2.5 py-1.5 ms-3 d-none d-sm-inline-block text-nowrap">
+                <?= $sharedPageCount ?> Pages Affected
+            </span>
         </div>
-    </div>
-    <span class="badge bg-primary fs-6 px-2.5 py-1.5 ms-3 d-none d-sm-inline-block text-nowrap">
-        <?= $sharedPageCount ?> Pages Shared
-    </span>
-</div>
+    <?php elseif ($isAsset): ?>
+        <div class="alert alert-primary d-flex align-items-center justify-content-between mb-3 border-primary border-opacity-25 bg-primary bg-opacity-10 py-2.5 px-3 rounded shadow-sm">
+            <div class="d-flex align-items-center">
+                <i class="bi bi-diagram-3 text-primary fs-4 me-3"></i>
+                <div>
+                    <div class="fw-bold text-primary">Global Asset / Build Pipeline Issue &bull; High Remediation Leverage</div>
+                    <div class="small text-muted">
+                        This finding originates in shared CSS/JS bundles, fonts, or network asset chains loaded across <strong><?= $sharedPageCount ?> pages</strong> (<?= $sharedInstanceCount ?> occurrences). Resolving this in your build pipeline, bundler, or asset preloading will resolve the issue across all <?= $sharedPageCount ?> pages.
+                    </div>
+                </div>
+            </div>
+            <span class="badge bg-primary fs-6 px-2.5 py-1.5 ms-3 d-none d-sm-inline-block text-nowrap">
+                <?= $sharedPageCount ?> Pages Shared
+            </span>
+        </div>
+    <?php else: ?>
+        <div class="alert alert-primary d-flex align-items-center justify-content-between mb-3 border-primary border-opacity-25 bg-primary bg-opacity-10 py-2.5 px-3 rounded shadow-sm">
+            <div class="d-flex align-items-center">
+                <i class="bi bi-grid-1x2-fill text-primary fs-4 me-3"></i>
+                <div>
+                    <div class="fw-bold text-primary">Template Element &bull; High Remediation Leverage</div>
+                    <div class="small text-muted">
+                        This exact element / DOM path appears on <strong><?= $sharedPageCount ?> pages</strong> (<?= $sharedInstanceCount ?> total instances) across this site. Resolving it in the layout template or master component will fix all <?= $sharedPageCount ?> pages at once.
+                    </div>
+                </div>
+            </div>
+            <span class="badge bg-primary fs-6 px-2.5 py-1.5 ms-3 d-none d-sm-inline-block text-nowrap">
+                <?= $sharedPageCount ?> Pages Shared
+            </span>
+        </div>
+    <?php endif; ?>
 <?php endif; ?>
 
 <!-- 1. Primary Issue Column -->
@@ -830,19 +871,276 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 <?php endif; ?>
 <?php endif; ?>
 
-<!-- Lighthouse Highlight (Score/Value only) -->
-<?php if (($issue['source_type'] ?? '') === 'lighthouse'): ?>
-    <?php if ($lhDisplayValue): ?>
-    <div class="card mb-3 border-start border-4 border-primary shadow-sm">
-        <div class="card-body p-3 text-center">
-            <h4 class="text-uppercase text-muted fw-bold small mb-2">Lighthouse Observation</h4>
-            <div class="display-5 fw-bold text-primary"><?= htmlspecialchars($lhDisplayValue) ?></div>
+<!-- 2.5 Lighthouse Diagnostic Visualizers (Primary Content) -->
+<?php 
+$lhDetails = null;
+if (($issue['source_type'] ?? '') === 'lighthouse' || $isLh) {
+    $lhDetails = json_decode($metaJson ?? '{}', true);
+}
+?>
+
+<?php if (!empty($lhDisplayValue)): ?>
+<div class="card mb-3 border-start border-4 border-primary shadow-sm">
+    <div class="card-body p-3 text-center">
+        <h4 class="text-uppercase text-muted fw-bold small mb-2">Lighthouse Observation</h4>
+        <div class="display-5 fw-bold text-primary"><?= htmlspecialchars($lhDisplayValue) ?></div>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- Critical Request Chains Waterfall Tree -->
+<?php if ($code === 'critical-request-chains' || (isset($lhDetails['type']) && $lhDetails['type'] === 'criticalrequestchain') || !empty($lhDetails['chains'])): 
+    $chains = $lhDetails['chains'] ?? [];
+    $longestChain = $lhDetails['longestChain'] ?? null;
+?>
+<div class="card mb-3 border-start border-4 border-primary shadow-sm">
+    <div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h4 class="text-primary fw-bold small text-uppercase mb-0">
+                <i class="bi bi-diagram-3 me-1"></i> Critical Request Waterfall Tree
+            </h4>
+            <?php if ($longestChain): ?>
+                <div class="d-flex gap-2 flex-wrap">
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                        <i class="bi bi-clock me-1"></i> Max Duration: <?= round($longestChain['duration'] ?? 0) ?> ms
+                    </span>
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                        <i class="bi bi-link-45deg me-1"></i> Chain Length: <?= (int)($longestChain['length'] ?? 0) ?>
+                    </span>
+                    <span class="badge bg-light text-dark border">
+                        <i class="bi bi-hdd me-1"></i> Transfer: <?= round(($longestChain['transferSize'] ?? 0) / 1024, 1) ?> KiB
+                    </span>
+                </div>
+            <?php endif; ?>
+        </div>
+        <p class="small text-muted mb-3">
+            Critical request chains show resources that are loaded with a high priority and block initial page rendering. Reducing chain depth, preloading assets (<code class="text-dark">&lt;link rel="preload"&gt;</code>), or deferring non-critical styles/scripts directly accelerates Largest Contentful Paint (LCP).
+        </p>
+
+        <!-- Recursive Tree View -->
+        <div class="bg-light p-3 rounded border font-monospace small">
+            <?php
+            $renderChainNode = function($nodes, $depth = 0) use (&$renderChainNode) {
+                if (!is_array($nodes)) return;
+                foreach ($nodes as $nodeKey => $nodeData) {
+                    $req = $nodeData['request'] ?? [];
+                    $nodeUrl = $req['url'] ?? $nodeKey;
+                    $duration = round(($req['endTime'] ?? 0) - ($req['startTime'] ?? 0), 2) * 1000;
+                    $transferSize = round(($req['transferSize'] ?? 0) / 1024, 1);
+                    $children = $nodeData['children'] ?? [];
+                    $hasChildren = !empty($children);
+                    $indentPx = $depth * 24;
+                    ?>
+                    <div class="py-1.5 border-bottom border-light-subtle d-flex align-items-center justify-content-between flex-wrap gap-2" style="margin-left: <?= $indentPx ?>px;">
+                        <div class="d-flex align-items-center text-truncate" style="max-width: 65%;">
+                            <span class="text-muted me-2"><?= $depth > 0 ? '└──' : '●' ?></span>
+                            <i class="bi bi-file-earmark-code text-primary me-1.5"></i>
+                            <a href="<?= htmlspecialchars($nodeUrl) ?>" target="_blank" class="text-decoration-none text-dark fw-semibold text-truncate" title="<?= htmlspecialchars($nodeUrl) ?>">
+                                <?= htmlspecialchars(basename(parse_url($nodeUrl, PHP_URL_PATH) ?: $nodeUrl)) ?>
+                            </a>
+                            <span class="text-muted small ms-2 d-none d-md-inline text-truncate" style="max-width: 200px;">(<?= htmlspecialchars(parse_url($nodeUrl, PHP_URL_HOST) ?: '') ?>)</span>
+                        </div>
+                        <div class="d-flex gap-2 align-items-center">
+                            <?php if ($duration > 0): ?>
+                                <span class="badge bg-white text-dark border"><?= round($duration) ?> ms</span>
+                            <?php endif; ?>
+                            <?php if ($transferSize > 0): ?>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle"><?= $transferSize ?> KiB</span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <?php
+                    if ($hasChildren) {
+                        $renderChainNode($children, $depth + 1);
+                    }
+                }
+            };
+            if (!empty($chains)) {
+                $renderChainNode($chains, 0);
+            } else {
+                echo '<div class="text-muted fst-italic">No chained critical requests or chains structure parsed.</div>';
+            }
+            ?>
         </div>
     </div>
-    <?php endif; ?>
+</div>
+<?php endif; ?>
+
+<!-- Lighthouse Table / Opportunity Diagnostic Breakdown -->
+<?php if (!empty($lhDetails) && isset($lhDetails['headings']) && !empty($lhDetails['items']) && $code !== 'critical-request-chains'): 
+    $formatLhValue = function($val, $key = '') {
+        if (is_null($val) || $val === '') return '<span class="text-muted">—</span>';
+        if (is_array($val)) {
+            if (isset($val['type']) && $val['type'] === 'url') {
+                $urlStr = (string)$val['value'];
+                $file = basename(parse_url($urlStr, PHP_URL_PATH) ?: $urlStr);
+                return '<a href="' . htmlspecialchars($urlStr) . '" target="_blank" class="text-decoration-none font-monospace small" title="' . htmlspecialchars($urlStr) . '"><i class="bi bi-link-45deg me-1"></i>' . htmlspecialchars($file ?: $urlStr) . '</a>';
+            } elseif (isset($val['text'])) {
+                return htmlspecialchars($val['text']);
+            } elseif (isset($val['url'])) {
+                $urlStr = (string)$val['url'];
+                $file = basename(parse_url($urlStr, PHP_URL_PATH) ?: $urlStr);
+                return '<a href="' . htmlspecialchars($urlStr) . '" target="_blank" class="text-decoration-none font-monospace small" title="' . htmlspecialchars($urlStr) . '">' . htmlspecialchars($file ?: $urlStr) . '</a>';
+            }
+            return '<span class="small font-monospace">' . htmlspecialchars(json_encode($val)) . '</span>';
+        }
+        if (is_numeric($val)) {
+            $kLower = strtolower($key);
+            if (str_contains($kLower, 'byte') || str_contains($kLower, 'size')) {
+                if ($val >= 1048576) return '<span class="badge bg-light text-dark border font-monospace">' . round($val / 1048576, 2) . ' MB</span>';
+                if ($val >= 1024) return '<span class="badge bg-light text-dark border font-monospace">' . round($val / 1024, 1) . ' KiB</span>';
+                return '<span class="badge bg-light text-dark border font-monospace">' . $val . ' B</span>';
+            }
+            if (str_contains($kLower, 'ms') || str_contains($kLower, 'time') || str_contains($kLower, 'duration') || str_contains($kLower, 'blocking')) {
+                if ($val >= 1000) return '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle font-monospace">' . round($val / 1000, 2) . ' s</span>';
+                return '<span class="badge bg-light text-dark border font-monospace">' . round($val) . ' ms</span>';
+            }
+            if (str_contains($kLower, 'lifetime') || str_contains($kLower, 'cache')) {
+                $seconds = round($val / 1000);
+                if ($seconds <= 0) return '<span class="badge bg-danger-subtle text-danger border border-danger-subtle">None</span>';
+                if ($seconds >= 86400 * 30) return '<span class="badge bg-success-subtle text-success border border-success-subtle">' . round($seconds / 86400) . ' days</span>';
+                if ($seconds >= 3600) return '<span class="badge bg-info-subtle text-info border border-info-subtle">' . round($seconds / 3600, 1) . ' hrs</span>';
+                return '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">' . round($seconds / 60) . ' mins</span>';
+            }
+            if (str_contains($kLower, 'percent')) {
+                return '<span class="badge bg-info-subtle text-info border border-info-subtle font-monospace">' . round($val, 1) . '%</span>';
+            }
+        }
+        if (is_string($val) && filter_var($val, FILTER_VALIDATE_URL)) {
+            $file = basename(parse_url($val, PHP_URL_PATH) ?: $val);
+            return '<a href="' . htmlspecialchars($val) . '" target="_blank" class="text-decoration-none font-monospace small" title="' . htmlspecialchars($val) . '"><i class="bi bi-link-45deg me-1"></i>' . htmlspecialchars($file ?: $val) . '</a>';
+        }
+        return htmlspecialchars((string)$val);
+    };
+?>
+<div class="card mb-3 border-start border-4 border-info shadow-sm">
+    <div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+            <h4 class="text-info fw-bold small text-uppercase mb-0">
+                <i class="bi bi-table me-1"></i> Audit Resource Inventory & Diagnostics
+            </h4>
+            <?php if (!empty($lhDetails['overallSavingsBytes'])): ?>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                    <i class="bi bi-download me-1"></i> Potential Savings: <?= round($lhDetails['overallSavingsBytes'] / 1024, 1) ?> KiB
+                </span>
+            <?php elseif (!empty($lhDetails['overallSavingsMs'])): ?>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                    <i class="bi bi-stopwatch me-1"></i> Est. Savings: <?= round($lhDetails['overallSavingsMs']) ?> ms
+                </span>
+            <?php endif; ?>
+        </div>
+        <div class="table-responsive bg-white border rounded">
+            <table class="table table-sm table-hover table-bordered small mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <?php foreach ($lhDetails['headings'] as $h): ?>
+                            <th class="py-2 px-2.5"><?= htmlspecialchars($h['text'] ?? $h['label'] ?? $h['key'] ?? '') ?></th>
+                        <?php endforeach; ?>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($lhDetails['items'] as $item): ?>
+                        <tr>
+                            <?php foreach ($lhDetails['headings'] as $h): 
+                                $key = $h['key'];
+                                $val = $item[$key] ?? '';
+                            ?>
+                                <td class="py-2 px-2.5"><?= $formatLhValue($val, $key) ?></td>
+                            <?php endforeach; ?>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<!-- Server & Infrastructure Configuration Helper (When Applicable) -->
+<?php if ($isInfra): ?>
+<div class="card mb-3 border-start border-4 border-secondary shadow-sm">
+    <div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h4 class="text-secondary fw-bold small text-uppercase mb-0">
+                <i class="bi bi-terminal me-1"></i> Server & Infrastructure Configuration Helper
+            </h4>
+            <span class="badge bg-light text-dark border">Plesk / VPS / Web Server</span>
+        </div>
+        <p class="small text-muted mb-3">
+            Since this is an infrastructure/server configuration issue, apply this fix directly to your web server configuration or hosting panel rather than editing HTML files.
+        </p>
+
+        <ul class="nav nav-tabs nav-tabs-sm small mb-2" id="infraTabs-<?= $uniqueId ?>" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active py-1 px-2.5" id="apache-tab-<?= $uniqueId ?>" data-bs-toggle="tab" data-bs-target="#apache-pane-<?= $uniqueId ?>" type="button" role="tab">Apache (.htaccess)</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link py-1 px-2.5" id="nginx-tab-<?= $uniqueId ?>" data-bs-toggle="tab" data-bs-target="#nginx-pane-<?= $uniqueId ?>" type="button" role="tab">Nginx / Plesk</button>
+            </li>
+        </ul>
+        <div class="tab-content small" id="infraTabContent-<?= $uniqueId ?>">
+            <div class="tab-pane fade show active" id="apache-pane-<?= $uniqueId ?>" role="tabpanel">
+                <?php if ($code === 'uses-text-compression'): ?>
+                    <pre class="bg-dark text-white p-2.5 rounded font-monospace small mb-0"><code class="language-apache">&lt;IfModule mod_deflate.c&gt;
+  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css
+  AddOutputFilterByType DEFLATE application/javascript application/x-javascript application/json
+  AddOutputFilterByType DEFLATE image/svg+xml
+&lt;/IfModule&gt;</code></pre>
+                <?php elseif ($code === 'uses-long-cache-ttl'): ?>
+                    <pre class="bg-dark text-white p-2.5 rounded font-monospace small mb-0"><code class="language-apache">&lt;IfModule mod_expires.c&gt;
+  ExpiresActive On
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+&lt;/IfModule&gt;</code></pre>
+                <?php elseif ($code === 'server-response-time'): ?>
+                    <div class="bg-light p-2.5 rounded border">
+                        <strong class="d-block mb-1 text-dark">Backend TTFB Optimization Checklist:</strong>
+                        <ul class="mb-0 ps-3 text-muted">
+                            <li>Enable PHP OPcache in Plesk PHP Settings (<code class="text-dark">opcache.enable = 1</code>).</li>
+                            <li>Enable Nginx FastCGI Caching or Redis Object Cache for dynamic endpoints.</li>
+                            <li>Ensure database queries are indexed and MySQL query execution time is optimized.</li>
+                        </ul>
+                    </div>
+                <?php else: ?>
+                    <div class="bg-light p-2.5 rounded border text-muted">
+                        Configure HTTP/2 and TLS 1.3 protocol support in Plesk &gt; Apache & Nginx Settings.
+                    </div>
+                <?php endif; ?>
+            </div>
+            <div class="tab-pane fade" id="nginx-pane-<?= $uniqueId ?>" role="tabpanel">
+                <?php if ($code === 'uses-text-compression'): ?>
+                    <pre class="bg-dark text-white p-2.5 rounded font-monospace small mb-0"><code class="language-nginx">gzip on;
+gzip_comp_level 5;
+gzip_min_length 256;
+gzip_proxied any;
+gzip_vary on;
+gzip_types text/plain text/css application/json application/javascript application/x-javascript image/svg+xml;</code></pre>
+                <?php elseif ($code === 'uses-long-cache-ttl'): ?>
+                    <pre class="bg-dark text-white p-2.5 rounded font-monospace small mb-0"><code class="language-nginx">location ~* \.(css|js|webp|png|jpg|jpeg|gif|woff2|svg)$ {
+    expires 365d;
+    add_header Cache-Control "public, no-transform";
+}</code></pre>
+                <?php else: ?>
+                    <div class="bg-light p-2.5 rounded border text-muted">
+                        In Plesk VPS: Go to Domains &gt; Hosting Settings &gt; SSL/TLS Support & HTTP/2 Support, and verify Nginx reverse proxy directives.
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>
 <?php endif; ?>
 
 <!-- 3. Technical Context (Toggleable) -->
+<?php 
+$hasSelector = !empty($issue['selector']);
+$hasTechnicalContext = $hasSelector || $isHtmlSnippet || !empty($metaJson) || ($code === 'heading-order');
+?>
+
+<?php if ($hasTechnicalContext): ?>
 <div class="d-grid mb-3">
     <button class="btn btn-outline-secondary btn-sm text-uppercase fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#tech-details-<?= $uniqueId ?>">
         <i class="bi bi-gear-fill me-1"></i> Technical Context
@@ -852,7 +1150,7 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
 <div class="collapse" id="tech-details-<?= $uniqueId ?>">
     <div class="card card-body bg-light border-0 p-3 mb-3">
         
-        <!-- Heading Hierarchy Map (Moved to Technical) -->
+        <!-- Heading Hierarchy Map -->
         <?php if ($code === 'heading-order'): 
             $hierarchy = \App\HeadingMap::getHierarchy($url, $htmlSnippet);
             if ($hierarchy):
@@ -875,46 +1173,7 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
         </div>
         <?php endif; endif; ?>
 
-        <!-- Lighthouse Detailed Data (Moved to Technical) -->
-        <?php if (($issue['source_type'] ?? '') === 'lighthouse'): 
-            $lhDetails = json_decode($metaJson ?? '{}', true);
-        ?>
-            <?php if (!empty($lhDetails) && isset($lhDetails['type']) && $lhDetails['type'] === 'table'): ?>
-            <div class="mb-3">
-                <label class="text-muted small fw-bold text-uppercase d-block mb-1">Lighthouse Audit Details</label>
-                <div class="table-responsive bg-white border rounded">
-                    <table class="table table-sm table-bordered small mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <?php foreach ($lhDetails['headings'] as $h): ?>
-                                    <th><?= htmlspecialchars($h['text'] ?? $h['label'] ?? $h['key'] ?? '') ?></th>
-                                <?php endforeach; ?>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($lhDetails['items'] as $item): ?>
-                                <tr>
-                                    <?php foreach ($lhDetails['headings'] as $h): 
-                                        $key = $h['key'];
-                                        $val = $item[$key] ?? '';
-                                        if (is_array($val)) {
-                                            if (isset($val['type']) && $val['type'] === 'url') $val = '<div class="text-truncate" style="max-width: 200px;">' . htmlspecialchars($val['value']) . '</div>';
-                                            elseif (isset($val['text'])) $val = htmlspecialchars($val['text']);
-                                            else $val = '...';
-                                        } else $val = htmlspecialchars($val);
-                                    ?>
-                                        <td class="align-middle"><?= $val ?></td>
-                                    <?php endforeach; ?>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <?php endif; ?>
-        <?php endif; ?>
-
-        <!-- Source Code (If applicable) -->
+        <!-- Source Code Snippet -->
         <?php if ($isHtmlSnippet): ?>
             <div class="mb-3">
                 <label class="text-muted small fw-bold text-uppercase d-block mb-1">Source Snippet</label>
@@ -922,20 +1181,22 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
             </div>
         <?php endif; ?>
 
-        <!-- Selector -->
+        <!-- Selector (Only shown when selector exists) -->
+        <?php if ($hasSelector): ?>
         <div class="mb-3">
             <label class="text-muted small fw-bold text-uppercase d-block mb-1">Selector</label>
             <code class="d-block p-2 bg-white border rounded text-dark overflow-auto"><?= htmlspecialchars($issue['selector']) ?></code>
         </div>
+        <?php endif; ?>
 
         <!-- Raw Metadata -->
         <?php 
             $technicalDetails = [];
-            if($metaJson) {
+            if ($metaJson) {
                 $decoded = json_decode($metaJson, true);
                 if (is_array($decoded)) {
-                    foreach($decoded as $key => $val) {
-                        if (in_array($key, ['x', 'y', 'width', 'height', 'activeRect', 'occludingRect', 'type', 'headings', 'items'])) continue;
+                    foreach ($decoded as $key => $val) {
+                        if (in_array($key, ['x', 'y', 'width', 'height', 'activeRect', 'occludingRect', 'type', 'headings', 'items', 'chains', 'longestChain'])) continue;
                         if (is_array($val)) $val = json_encode($val);
                         $technicalDetails[$key] = $val;
                     }
@@ -947,7 +1208,7 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
                 <label class="text-muted small fw-bold text-uppercase d-block mb-1">Stored Metadata</label>
                 <div class="table-responsive bg-white border rounded p-2">
                     <table class="table table-sm table-borderless mb-0 small">
-                        <?php foreach($technicalDetails as $k => $v): ?>
+                        <?php foreach ($technicalDetails as $k => $v): ?>
                             <tr>
                                 <td class="text-muted" style="width: 120px;"><?= htmlspecialchars(ucfirst(str_replace('_', ' ', $k))) ?>:</td>
                                 <td class="fw-bold"><?= htmlspecialchars($v) ?></td>
@@ -958,15 +1219,19 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
             </div>
         <?php endif; ?>
 
+        <!-- View Source (Only when selector or htmlSnippet exists) -->
+        <?php if ($hasSelector || $isHtmlSnippet): ?>
         <div class="d-grid">
             <button class="btn btn-dark btn-sm text-uppercase fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#inspect-<?= $uniqueId ?>" 
                     onclick="loadSource('<?= $uniqueId ?>', '<?= urlencode($url) ?>', '<?= $issue['line_number'] ?? 0 ?>', '<?= urlencode($htmlSnippet) ?>')">
                 <i class="bi bi-code-slash me-1"></i> View Source
             </button>
         </div>
+        <?php endif; ?>
     </div>
 </div>
 
+<?php if ($hasSelector || $isHtmlSnippet): ?>
 <div class="collapse" id="inspect-<?= $uniqueId ?>">
     <div class="card card-body p-0 border-0 mb-3 shadow-sm overflow-hidden">
         <div class="bg-dark text-white px-3 py-2 d-flex justify-content-between align-items-center">
@@ -981,3 +1246,5 @@ if ($spacingPath && $desktopPath && ($code === 'text-spacing' || str_contains($i
         </div>
     </div>
 </div>
+<?php endif; ?>
+<?php endif; ?>

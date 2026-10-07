@@ -280,18 +280,18 @@ Visitor Enters Site
    - Go to [Google Tag Manager](https://tagmanager.google.com/) and create a Web container.
    - Note your Container ID: `GTM-XXXXXXX`.
 2. **Create the Consent Event Trigger in GTM**:
-   - Click **Triggers** $\rightarrow$ **New** $\rightarrow$ Name: `Event - Cookie Consent Granted`.
+   - Click **Triggers**  &rarr;  **New**  &rarr;  Name: `Event - Cookie Consent Granted`.
    - Trigger Type: **Custom Event**.
    - Event Name: `cookie_consent_update`.
    - Save the trigger.
 3. **Configure the GA4 Google Tag in GTM**:
-   - Click **Tags** $\rightarrow$ **New** $\rightarrow$ Name: `GA4 - Measurement Configuration`.
+   - Click **Tags**  &rarr;  **New**  &rarr;  Name: `GA4 - Measurement Configuration`.
    - Tag Configuration: **Google Tag**.
    - Tag ID: Your GA4 Measurement ID (`G-XXXXXXXXXX`).
    - Triggering: Attach `Initialization - All Pages` (or your custom `Event - Cookie Consent Granted` trigger).
    - Under **Consent Settings**, verify Consent Mode v2 is active (`analytics_storage`).
 4. **Publish Container**:
-   - Click **Submit** $\rightarrow$ **Publish**.
+   - Click **Submit**  &rarr;  **Publish**.
 
 ### Environment Configuration (`.env`)
 
