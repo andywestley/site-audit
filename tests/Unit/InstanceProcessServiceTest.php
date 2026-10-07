@@ -106,4 +106,16 @@ class InstanceProcessServiceTest extends TestCase {
         $this->assertSame(10, $workers[0]['batch_limit']);
         $this->assertSame(30, $workers[0]['batch_progress_percent']);
     }
+
+    public function testFallbackBatchLimitFromSettings() {
+        $this->pdo->exec("INSERT INTO settings (key, value) VALUES ('worker_limit', '25')");
+        $this->pdo->exec("INSERT INTO workers (pid, role, last_heartbeat, jobs_processed, batch_limit) VALUES (54321, 'scanner', datetime('now'), 5, 0)");
+
+        $workers = $this->service->getInstanceWorkers('scanner');
+        $this->assertCount(1, $workers);
+        $this->assertSame(5, $workers[0]['jobs_processed']);
+        $this->assertSame(25, $workers[0]['batch_limit']);
+        $this->assertSame(20, $workers[0]['batch_progress_percent']);
+    }
 }
+

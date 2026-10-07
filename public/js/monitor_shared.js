@@ -243,11 +243,13 @@ function updateCommonStats(data) {
     if (workerSubTextEl) {
         if (activeWorkers.length > 0) {
             const firstW = activeWorkers[0];
-            if (firstW.batch_limit > 0) {
-                const pct = firstW.batch_progress_percent ?? Math.min(100, Math.round(((firstW.jobs_processed || 0) / firstW.batch_limit) * 100));
-                workerSubTextEl.innerHTML = `<span class="text-info fw-bold">Batch: ${firstW.jobs_processed || 0}/${firstW.batch_limit}</span> (${pct}%)`;
-            } else if (firstW.jobs_processed > 0) {
-                workerSubTextEl.innerHTML = `<span class="text-info fw-bold">${firstW.jobs_processed} pages</span> scanned`;
+            const batchLimit = parseInt(firstW.batch_limit || 0);
+            const jobsProcessed = parseInt(firstW.jobs_processed || 0);
+            if (batchLimit > 0) {
+                const pct = firstW.batch_progress_percent ?? Math.min(100, Math.round((jobsProcessed / batchLimit) * 100));
+                workerSubTextEl.innerHTML = `<span class="text-info fw-bold">Batch: ${jobsProcessed}/${batchLimit}</span> (${pct}%)`;
+            } else if (typeof firstW.jobs_processed !== 'undefined') {
+                workerSubTextEl.innerHTML = `<span class="text-info fw-bold">${jobsProcessed} pages</span> scanned`;
             } else {
                 workerSubTextEl.innerText = 'Concurrency';
             }
@@ -333,7 +335,7 @@ function updateCommonStats(data) {
                             <div class="progress-bar bg-info" role="progressbar" style="width: ${pct}%" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"></div>
                         </div>
                     `;
-                } else if (jobsProcessed > 0) {
+                } else {
                     batchBadge = `<span class="badge bg-primary bg-opacity-75 text-white" style="font-size: 0.65em;" title="Pages scanned in current batch run"><i class="bi bi-collection-play me-1"></i>Batch: ${jobsProcessed} pages</span>`;
                 }
 

@@ -43,10 +43,54 @@ class InstanceProcessService {
         return !empty(trim($out ?? ''));
     }
 
+    private static $schemaChecked = false;
+
+    /**
+     * Self-healing schema migration to ensure worker tracking columns exist.
+     */
+    public function ensureWorkerSchema(): void {
+        if (self::$schemaChecked) return;
+        self::$schemaChecked = true;
+        try {
+            $driver = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+            if ($driver === 'sqlite') {
+                $cols = $this->pdo->query("PRAGMA table_info(workers)")->fetchAll(PDO::FETCH_COLUMN, 1);
+                if (!in_array('jobs_processed', $cols)) {
+                    $this->pdo->exec("ALTER TABLE workers ADD COLUMN jobs_processed INTEGER DEFAULT 0");
+                }
+                if (!in_array('batch_limit', $cols)) {
+                    $this->pdo->exec("ALTER TABLE workers ADD COLUMN batch_limit INTEGER DEFAULT 0");
+                }
+            } else if ($driver === 'mysql') {
+                $stmt = $this->pdo->query("SHOW COLUMNS FROM workers LIKE 'jobs_processed'");
+                if (!$stmt || $stmt->rowCount() === 0) {
+                    $this->pdo->exec("ALTER TABLE workers ADD COLUMN jobs_processed INT DEFAULT 0");
+                }
+                $stmt = $this->pdo->query("SHOW COLUMNS FROM workers LIKE 'batch_limit'");
+                if (!$stmt || $stmt->rowCount() === 0) {
+                    $this->pdo->exec("ALTER TABLE workers ADD COLUMN batch_limit INT DEFAULT 0");
+                }
+            }
+        } catch (\Throwable $e) {
+            // Silently ignore if table does not exist yet or permissions are restricted
+        }
+    }
+
     /**
      * Get active workers for this specific application instance.
      */
     public function getInstanceWorkers(?string $role = null): array {
+        $this->ensureWorkerSchema();
+
+        $defaultBatchLimit = 10;
+        try {
+            $stmtLimit = $this->pdo->query("SELECT value FROM settings WHERE `key` = 'worker_limit'");
+            if ($stmtLimit) {
+                $val = (int)$stmtLimit->fetchColumn();
+                if ($val > 0) $defaultBatchLimit = $val;
+            }
+        } catch (\Throwable $e) {}
+
         $isMysql = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
         $hbExpr = $isMysql ? "DATE_SUB(NOW(), INTERVAL 35 SECOND)" : "datetime('now', '-35 seconds')";
         
@@ -69,6 +113,9 @@ class InstanceProcessService {
             $w['memory_mb'] = 0;
             $w['jobs_processed'] = (int)($w['jobs_processed'] ?? 0);
             $w['batch_limit'] = (int)($w['batch_limit'] ?? 0);
+            if ($w['batch_limit'] <= 0 && $defaultBatchLimit > 0) {
+                $w['batch_limit'] = $defaultBatchLimit;
+            }
             $w['batch_progress_percent'] = ($w['batch_limit'] > 0) 
                 ? min(100, (int)round(($w['jobs_processed'] / $w['batch_limit']) * 100)) 
                 : 0;

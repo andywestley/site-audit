@@ -36,6 +36,19 @@ class Database {
             // better-sqlite3 handles busy timeouts natively
             this.db = new DatabaseDriver(DB_PATH, { timeout: 10000 });
             this.db.pragma('journal_mode = WAL');
+
+            // Auto-check and add missing columns to workers table
+            try {
+                const cols = this.db.prepare("PRAGMA table_info(workers)").all();
+                const colNames = new Set(cols.map(c => c.name));
+                if (!colNames.has('jobs_processed')) {
+                    this.db.prepare("ALTER TABLE workers ADD COLUMN jobs_processed INTEGER DEFAULT 0").run();
+                }
+                if (!colNames.has('batch_limit')) {
+                    this.db.prepare("ALTER TABLE workers ADD COLUMN batch_limit INTEGER DEFAULT 0").run();
+                }
+            } catch (schemaErr) {}
+
             logger.info("Connected to database (WAL, Timeout=10s) via better-sqlite3.");
         } catch (err) {
             logger.error("DB Error:", { error: err.message });
@@ -735,7 +748,7 @@ class Database {
         }
     }
 
-    async claimWorkerSlot(hostname, maxSlots, role = 'scanner') {
+    async claimWorkerSlot(hostname, maxSlots, role = 'scanner', batchLimit = 0) {
         const tx = this.db.transaction(() => {
             const sql = `SELECT id, pid, last_heartbeat FROM workers WHERE hostname = ? AND role = ?`;
             const rows = this.db.prepare(sql).all(hostname, role);
@@ -778,8 +791,8 @@ class Database {
             const pid = process.pid;
             const NOW = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
-            const insertSql = `INSERT OR REPLACE INTO workers (id, hostname, pid, last_heartbeat, started_at, role) VALUES (?, ?, ?, ?, ?, ?)`;
-            this.db.prepare(insertSql).run(workerId, hostname, pid, NOW, NOW, role);
+            const insertSql = `INSERT OR REPLACE INTO workers (id, hostname, pid, last_heartbeat, started_at, role, jobs_processed, batch_limit) VALUES (?, ?, ?, ?, ?, ?, 0, ?)`;
+            this.db.prepare(insertSql).run(workerId, hostname, pid, NOW, NOW, role, batchLimit);
             
             return { workerId, slot, pid, role };
         });

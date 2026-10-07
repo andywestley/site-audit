@@ -98,7 +98,8 @@ async function run() {
 
         // Check Concurrency Limit & Assign Slot (Atomic)
         const maxWorkers = parseInt(await db.getSetting('max_scanner_workers', 3));
-        const claimRes = await db.claimWorkerSlot(hostname, maxWorkers, 'scanner');
+        workerLimit = parseInt(await db.getSetting('worker_limit', 5));
+        const claimRes = await db.claimWorkerSlot(hostname, maxWorkers, 'scanner', workerLimit);
 
         if (!claimRes) {
             logger.info(`No available worker slots or limit reached (${maxWorkers}). Exiting.`);
@@ -115,11 +116,11 @@ async function run() {
 
         // Multi-worker checks are handled by claimWorkerSlot atomically.
         // We pulse a legacy global heartbeat for monitoring tools that expect it.
-        db.updateHeartbeat();
+        await db.updateHeartbeat(jobsProcessed, workerLimit);
 
         // 2. Heartbeat (Startup) & Cleanup
         await db.clearDeadWorkers(); // New: Clear PIDs that aren't on this host or are dead
-        db.updateHeartbeat();
+        await db.updateHeartbeat(jobsProcessed, workerLimit);
 
         // 2.1 Background Heartbeat & Ghost Detection
         hbInterval = setInterval(async () => {

@@ -35,6 +35,15 @@ class DatabaseMysql {
             });
             // Test connection
             await this.pool.query('SELECT 1');
+
+            // Auto-check and add missing columns to workers table
+            try {
+                const [cols] = await this.pool.query("SHOW COLUMNS FROM workers LIKE 'jobs_processed'");
+                if (!cols || cols.length === 0) {
+                    await this.pool.query("ALTER TABLE workers ADD COLUMN jobs_processed INT DEFAULT 0, ADD COLUMN batch_limit INT DEFAULT 0");
+                }
+            } catch (schemaErr) {}
+
             logger.info("Connected to MySQL database via mysql2 pool.");
         } catch (err) {
             logger.error("DB Error:", { error: err.message });
@@ -756,7 +765,7 @@ class DatabaseMysql {
         }
     }
 
-    async claimWorkerSlot(hostname, maxSlots, role = 'scanner') {
+    async claimWorkerSlot(hostname, maxSlots, role = 'scanner', batchLimit = 0) {
         const conn = await this.pool.getConnection();
         try {
             await conn.beginTransaction();
@@ -802,9 +811,9 @@ class DatabaseMysql {
             const workerId = `${hostname}-${role}-slot-${slot}`;
             const pid = process.pid;
 
-            const insertSql = `INSERT INTO workers (id, hostname, pid, last_heartbeat, started_at, role) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?) 
-                               ON DUPLICATE KEY UPDATE last_heartbeat = CURRENT_TIMESTAMP, pid = VALUES(pid)`;
-            await conn.execute(insertSql, [workerId, hostname, pid, role]);
+            const insertSql = `INSERT INTO workers (id, hostname, pid, last_heartbeat, started_at, role, jobs_processed, batch_limit) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?, 0, ?) 
+                               ON DUPLICATE KEY UPDATE last_heartbeat = CURRENT_TIMESTAMP, pid = VALUES(pid), batch_limit = VALUES(batch_limit)`;
+            await conn.execute(insertSql, [workerId, hostname, pid, role, batchLimit]);
             
             await conn.commit();
             
