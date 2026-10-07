@@ -576,9 +576,8 @@ try {
         }
 
     } elseif ($job['job_type'] === 'statement') {
-        $staticIssues = $repo->getIssuesWithLocations($siteId);
-        $wcagCriteria = $repo->getWcagDefinitions();
-        $data = ['site_name' => $site['name'], 'site_url' => $site['base_url'], 'date' => date('j F Y'), 'issues' => $staticIssues, 'wcag_appendix' => []];
+        $builder = new \App\StatementDataBuilder($db);
+        $data = $builder->build($siteId);
         $tpl = ($job['format'] === 'md') ? 'statement.md' : 'statement.html';
         $content = $renderer->render($tpl, $data);
     }

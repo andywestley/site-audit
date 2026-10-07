@@ -6,142 +6,235 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Accessibility Statement - {{site_name}}</title>
     <style>
-        /* 
-           PROFESSIONAL WHITEPAPER THEME 
-           Designed for high-fidelity printing and native Word compatibility.
-        */
-
         :root {
-            --font-body: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-            --font-heading: Georgia, 'Times New Roman', serif;
-            --color-text: #222;
-            --color-muted: #666;
-            --color-accent: #000;
-            /* Strict Black */
-            --border-light: #e0e0e0;
+            --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --font-heading: Georgia, "Times New Roman", serif;
+            --color-text: #1d2125;
+            --color-muted: #596773;
+            --color-accent: #0f172a;
+            --color-border: #d0d7de;
+            --color-bg-subtle: #f6f8fa;
+            --color-fail: #b91c1c;
+            --color-fail-bg: #fef2f2;
+            --color-pass: #15803d;
+            --color-warning: #b45309;
         }
 
         body {
             font-family: var(--font-body);
             font-size: 11pt;
-            line-height: 1.6;
+            line-height: 1.65;
             color: var(--color-text);
-            max-width: 50rem;
-            /* ~800px */
-            margin: 4rem auto;
+            max-width: 52rem;
+            margin: 3.5rem auto;
             padding: 0 2rem;
             background: #fff;
         }
 
-        /* Typography */
-        h1,
-        h2,
-        h3,
-        h4 {
+        h1, h2, h3, h4 {
             font-family: var(--font-heading);
             color: var(--color-accent);
             line-height: 1.3;
         }
 
         h1 {
-            font-size: 2.5rem;
+            font-size: 2.3rem;
             font-weight: normal;
-            /* Classic serif elegance */
             margin-bottom: 0.5rem;
-            border-bottom: 4px solid var(--color-accent);
-            padding-bottom: 1rem;
+            border-bottom: 3px solid var(--color-accent);
+            padding-bottom: 0.75rem;
         }
 
         h2 {
-            font-size: 1.5rem;
+            font-size: 1.45rem;
             font-weight: normal;
-            margin-top: 3rem;
-            margin-bottom: 1.5rem;
-            border-bottom: 1px solid var(--border-light);
-            padding-bottom: 0.5rem;
+            margin-top: 2.75rem;
+            margin-bottom: 1.25rem;
+            border-bottom: 1px solid var(--color-border);
+            padding-bottom: 0.4rem;
         }
 
         h3 {
-            font-size: 1.2rem;
-            font-weight: bold;
-            margin-top: 2rem;
-            margin-bottom: 1rem;
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-top: 1.75rem;
+            margin-bottom: 0.75rem;
         }
 
         h4 {
             font-size: 1rem;
-            font-weight: bold;
-            margin-top: 1.5rem;
+            font-weight: 600;
+            margin-top: 1.25rem;
+            margin-bottom: 0.5rem;
             color: var(--color-muted);
         }
 
         p {
-            margin-bottom: 1.2em;
-            text-align: justify;
-            /* Proper document justification */
+            margin-bottom: 1.15em;
         }
 
         a {
-            color: var(--color-text);
+            color: #0969da;
             text-decoration: underline;
-            text-decoration-thickness: 1px;
             text-underline-offset: 3px;
         }
 
-        /* Executive Summary / Stats Box */
-        .summary-box {
-            border: 1px solid var(--color-accent);
-            padding: 1.5rem;
+        /* Summary Stat Cards */
+        .stat-banner {
+            display: flex;
+            gap: 1rem;
+            background: var(--color-bg-subtle);
+            border: 1px solid var(--color-border);
+            border-left: 5px solid var(--color-accent);
+            border-radius: 6px;
+            padding: 1.25rem 1.5rem;
             margin: 2rem 0;
-            background: #fafafa;
         }
 
-        /* Clean "Financial" Tables */
-        table.data-table,
-        .appendix-table {
+        .stat-col {
+            flex: 1;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--color-muted);
+            margin-bottom: 0.35rem;
+        }
+
+        .stat-value {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--color-accent);
+            text-transform: capitalize;
+        }
+
+        .stat-sub {
+            font-size: 0.8rem;
+            color: var(--color-muted);
+            margin-top: 0.25rem;
+        }
+
+        /* Table of Contents */
+        .toc-box {
+            background: var(--color-bg-subtle);
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+            padding: 1.25rem 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .toc-title {
+            font-family: var(--font-heading);
+            font-size: 1.1rem;
+            margin-top: 0;
+            margin-bottom: 0.75rem;
+        }
+
+        .toc-list {
+            list-style: none;
+            padding-left: 0;
+            margin-bottom: 0;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.35rem 1.5rem;
+        }
+
+        /* Card blocks for issues and exceptions */
+        .item-card {
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+            padding: 1.1rem 1.3rem;
+            margin-bottom: 1.15rem;
+            background: #fff;
+        }
+
+        .item-card.fail-card {
+            border-left: 4px solid var(--color-fail);
+            background: #fffcfc;
+        }
+
+        .item-card.exception-card {
+            border-left: 4px solid var(--color-warning);
+            background: #fffdfa;
+        }
+
+        .item-badge {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.2rem 0.55rem;
+            border-radius: 4px;
+            background: var(--color-bg-subtle);
+            color: var(--color-muted);
+            margin-right: 0.5rem;
+            margin-bottom: 0.35rem;
+        }
+
+        .item-badge.badge-fail {
+            background: var(--color-fail-bg);
+            color: var(--color-fail);
+        }
+
+        .item-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-top: 0.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .item-detail {
+            font-size: 0.92rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .url-pills {
+            font-size: 0.82rem;
+            color: var(--color-muted);
+            margin-top: 0.5rem;
+        }
+
+        .url-pills code {
+            background: #f1f3f5;
+            padding: 0.15rem 0.4rem;
+            border-radius: 3px;
+            font-size: 0.85em;
+        }
+
+        /* Appendix Table */
+        table.appendix-table {
             width: 100%;
             border-collapse: collapse;
             margin: 2rem 0;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
         }
 
-        table.data-table th,
-        .appendix-table th {
+        table.appendix-table th {
             text-align: left;
             border-bottom: 2px solid var(--color-accent);
-            padding: 0.75rem 0;
-            font-family: var(--font-body);
+            padding: 0.65rem 0.5rem;
             font-size: 0.75rem;
             text-transform: uppercase;
             letter-spacing: 0.05em;
             color: var(--color-muted);
         }
 
-        table.data-table td,
-        .appendix-table td {
-            border-bottom: 1px solid var(--border-light);
-            padding: 1rem 0;
+        table.appendix-table td {
+            border-bottom: 1px solid var(--color-border);
+            padding: 0.75rem 0.5rem;
             vertical-align: top;
         }
 
-        /* Lists */
-        ul {
-            padding-left: 1.2rem;
-        }
-
-        li {
-            margin-bottom: 0.5rem;
-        }
-
-        /* Status Text Utilities */
         .status-fail {
-            color: #b00;
-            font-weight: bold;
+            color: var(--color-fail);
+            font-weight: 700;
         }
 
         .status-pass {
-            color: var(--color-muted);
-            font-style: italic;
+            color: var(--color-pass);
+            font-weight: 600;
         }
 
         .print-only {
@@ -149,26 +242,27 @@
         }
 
         @media print {
-            .print-only {
-                display: block;
-                margin-top: 4rem;
-                text-align: center;
-                font-size: 0.8rem;
-                color: #999;
-            }
-
             body {
                 max-width: 100%;
                 padding: 0;
                 margin: 0;
+                font-size: 10pt;
             }
 
             .no-print {
                 display: none;
             }
 
-            a {
-                text-decoration: none;
+            .print-only {
+                display: block;
+                margin-top: 3rem;
+                text-align: center;
+                font-size: 0.75rem;
+                color: #888;
+            }
+
+            .page-break {
+                page-break-before: always;
             }
         }
     </style>
@@ -177,126 +271,225 @@
 <body>
 
     <header>
-        <h1>Accessibility Statement</h1>
-        <div
-            style="font-family: var(--font-body); font-size: 1.1rem; color: var(--color-muted); margin-bottom: 0.5rem;">
-            For <strong>{{site_name}}</strong>
-        </div>
-        <div style="font-family: var(--font-body); font-size: 0.9rem; font-style: italic;">
-            Url: {{site_url}}
-        </div>
+        <h1>Accessibility Statement for {{site_name}}</h1>
+        <p style="font-size: 1.05rem; color: var(--color-muted); margin-bottom: 0.25rem;">
+            This accessibility statement applies to <a href="{{site_url}}">{{site_url}}</a>.
+        </p>
     </header>
 
-    <!-- Executive Summary Box -->
-    {{static_overview}}
+    <!-- Executive Status Callout -->
+    <div class="stat-banner">
+        <div class="stat-col">
+            <div class="stat-label">Compliance Status</div>
+            <div class="stat-value">{{compliance_status}}</div>
+            <div class="stat-sub">Against {{standard_name}}</div>
+        </div>
+        <div class="stat-col">
+            <div class="stat-label">Active Non-Compliances</div>
+            <div class="stat-value">{{non_compliance_count}}</div>
+            <div class="stat-sub">Across {{total_pages_scanned}} scanned pages</div>
+        </div>
+        <div class="stat-col">
+            <div class="stat-label">Document Review</div>
+            <div class="stat-value">{{date_reviewed}}</div>
+            <div class="stat-sub">Last tested: {{date_tested}}</div>
+        </div>
+    </div>
+
+    <!-- Table of Contents (Navigable) -->
+    <nav class="toc-box no-print" aria-label="Table of contents">
+        <div class="toc-title">Contents</div>
+        <ul class="toc-list">
+            <li><a href="#commitment">Commitment to Accessibility</a></li>
+            <li><a href="#compliance">Compliance Status</a></li>
+            <li><a href="#non-accessible">Non-Accessible Content</a></li>
+            <li><a href="#feedback">Feedback & Contact Information</a></li>
+            <li><a href="#enforcement">Enforcement Procedure</a></li>
+            <li><a href="#technical-info">Technical Information</a></li>
+            <li><a href="#preparation">Preparation of this Statement</a></li>
+            <li><a href="#appendix">Appendix: WCAG Evaluation Checklist</a></li>
+        </ul>
+    </nav>
 
     <main>
-        <!-- Table of Contents -->
-        <div class="toc no-print"
-            style="background: #f4f4f4; padding: 1.5rem; margin-bottom: 2rem; border-left: 5px solid var(--color-accent);">
-            <h2 style="margin-top:0; font-size: 1.3rem; border-bottom: none; margin-bottom: 1rem; padding-bottom: 0;">
-                Table of Contents</h2>
-            <ul style="list-style: none; padding-left: 0; margin-bottom: 0;">
-                <li><a href="#commitment" style="text-decoration: none;">Commitment to Accessibility</a></li>
-                <li><a href="#compliance" style="text-decoration: none;">Compliance Status</a></li>
-                <li><a href="#static-analysis" style="text-decoration: none;">Issues arising from static analysis</a>
-                </li>
-                <li><a href="#journey-analysis" style="text-decoration: none;">Issues arising from interactivity and
-                        user journey analysis</a></li>
-                <li><a href="#heuristic-analysis" style="text-decoration: none;">Issues arising from heuristic
-                        analysis</a></li>
-                <li><a href="#feedback" style="text-decoration: none;">Feedback and contact information</a></li>
-                <li><a href="#enforcement" style="text-decoration: none;">Enforcement procedure</a></li>
-                <li><a href="#preparation" style="text-decoration: none;">Preparation of this statement</a></li>
-                <li><a href="#appendix" style="text-decoration: none;">Appendix</a></li>
-            </ul>
-        </div>
-
-        <!-- Intro Text -->
+        <!-- 1. Commitment -->
         <h2 id="commitment">Commitment to Accessibility</h2>
-        <p>{{org_name}} is committed to making its website accessible, in accordance with the Public Sector
-            Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018. We believe that the web
-            should be accessible to everyone, regardless of ability or technology.</p>
-
-        <h2 id="compliance">Compliance Status</h2>
-        <p>This website is <strong>{{compliance_status}}</strong> with the Web Content Accessibility Guidelines version
-            2.2 AA standard.</p>
-
-        <!-- Standard WCAG Text -->
-        <p>We want as many people as possible to be able to use this website. For example, that means you should be able
-            to:</p>
+        <p>
+            {{org_name}} is committed to making its website accessible, in accordance with the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018 and the European Accessibility Act (Directive 2019/882).
+        </p>
+        <p>We want as many people as possible to be able to use this website. For example, that means you should be able to:</p>
         <ul>
-            <li>change colours, contrast levels and fonts</li>
-            <li>zoom in up to 300% without the text spilling off the screen</li>
-            <li>navigate most of the website using just a keyboard</li>
-            <li>navigate most of the website using speech recognition software</li>
-            <li>listen to most of the website using a screen reader</li>
+            <li>Change colours, contrast levels, and fonts using browser or assistive extensions</li>
+            <li>Zoom in up to 300% without the text spilling off the screen</li>
+            <li>Navigate most of the website using just a keyboard</li>
+            <li>Navigate most of the website using speech recognition software</li>
+            <li>Listen to most of the website using a screen reader (including the most recent versions of JAWS, NVDA, and VoiceOver)</li>
         </ul>
+        <p>
+            <a href="https://mcmw.abilitynet.org.uk/">AbilityNet</a> has advice on making your device easier to use if you have a disability.
+        </p>
 
-        <h2 id="static-analysis">Issues arising from static analysis</h2>
-        <p>This section details specific compliance failures found via automated testing.</p>
-        {{static_stats}}
-        {{static_details}}
+        <!-- 2. Compliance Status -->
+        <h2 id="compliance">Compliance Status</h2>
+        <p>
+            This website is <strong>{{compliance_status}}</strong> with the {{standard_name}} standard{{#if has_non_compliance}}, due to the non-compliances and exemptions listed below{{/if}}.
+        </p>
 
-        {{#if has_journeys}}
-        <h2 id="journey-analysis">Issues arising from interactivity and user journey analysis</h2>
-        <p>In addition to automated scanning, we have conducted manual verifications of key user journeys to ensure
-            critical functionality is accessible.</p>
+        <!-- 3. Non-Accessible Content -->
+        <h2 id="non-accessible">Non-Accessible Content</h2>
+        <p>The content listed below is non-accessible for the following reasons.</p>
 
-        {{journey_overview}}
-
-        {{journey_details}}
+        <!-- (a) Non-compliance with regulations -->
+        <h3 id="non-compliance-section">(a) Non-Compliance with the Accessibility Regulations</h3>
+        {{#if has_non_compliance}}
+        <p>The following issues do not comply with the accessibility regulations. We are actively working to remediate these barriers and plan to resolve them by <strong>{{fix_date}}</strong>.</p>
+        
+        {{#foreach non_compliance_items}}
+        <div class="item-card fail-card">
+            <div>
+                <span class="item-badge badge-fail">{{criterion}}</span>
+                <span class="item-badge">Code: {{code}}</span>
+                <span class="item-badge">{{total_instances}} instance(s) across {{page_count}} page(s)</span>
+            </div>
+            <div class="item-title">{{title}}</div>
+            <div class="item-detail"><strong>User Impact:</strong> {{user_impact}}</div>
+            <div class="item-detail"><strong>Remediation:</strong> {{remediation}}</div>
+            {{#if sample_urls}}
+            <div class="url-pills">
+                <strong>Example affected locations:</strong>
+                {{#foreach sample_urls}}
+                <code>{{display_path}}</code> 
+                {{/foreach}}
+            </div>
+            {{/if}}
+        </div>
+        {{/foreach}}
         {{/if}}
 
-        <h2 id="heuristic-analysis">Issues arising from heuristic and interaction analysis</h2>
-        <p>Observable heuristics measure interaction stability and follow-through. Our automated engines test for issues
-            like keyboard traps, disappearing focus indicators, and visual anomalies during common interactions.</p>
+        {{^has_non_compliance}}
+        <p>No active non-compliance issues were identified during the automated and manual testing of the evaluated sample.</p>
+        {{/if}}
 
-        {{heuristic_overview}}
+        <!-- (b) Disproportionate Burden -->
+        <h3 id="disproportionate-burden-section">(b) Disproportionate Burden</h3>
+        {{#if has_disproportionate_burden}}
+        <p>We have assessed the cost and effort of fixing the following items and determined that doing so would currently impose a disproportionate burden under regulation 7 of the accessibility regulations:</p>
+        
+        {{#foreach disproportionate_burden_items}}
+        <div class="item-card exception-card">
+            <div>
+                <span class="item-badge">Exemption: Disproportionate Burden</span>
+                <span class="item-badge">Scope: {{scope}}</span>
+                <span class="item-badge">Location: {{display_url}}</span>
+            </div>
+            <div class="item-title">{{title}} ({{code}})</div>
+            <div class="item-detail"><strong>Justification:</strong> {{justification}}</div>
+        </div>
+        {{/foreach}}
+        {{/if}}
 
-        {{heuristic_details}}
+        {{^has_disproportionate_burden}}
+        <p>We do not currently claim disproportionate burden for any content on this website.</p>
+        {{/if}}
 
-        <h2 id="feedback">Feedback and contact information</h2>
-        <p>If you need information on this website in a different format like accessible PDF, large print, easy read,
-            audio recording or braille:</p>
+        <!-- (c) Out of Scope -->
+        <h3 id="out-of-scope-section">(c) Content Not Within the Scope of the Accessibility Regulations</h3>
+        {{#if has_out_of_scope}}
+            {{#if has_third_party}}
+            <h4>Third-Party Systems and External Integrations</h4>
+            <p>Some of our services integrate third-party components or platforms that are neither funded nor developed by us and are not under our direct control:</p>
+            {{#foreach third_party_items}}
+            <div class="item-card exception-card">
+                <div>
+                    <span class="item-badge">Third-Party Service</span>
+                    <span class="item-badge">Scope: {{scope}}</span>
+                </div>
+                <div class="item-title">{{title}} ({{code}})</div>
+                <div class="item-detail"><strong>Details:</strong> {{justification}}</div>
+            </div>
+            {{/foreach}}
+            {{/if}}
+
+            {{#if has_user_generated}}
+            <h4>User-Generated and Archive Content</h4>
+            <p>The following items consist of historical archives or user-contributed content exempt under the regulations:</p>
+            {{#foreach user_generated_items}}
+            <div class="item-card exception-card">
+                <div>
+                    <span class="item-badge">User-Generated Content</span>
+                    <span class="item-badge">Scope: {{scope}}</span>
+                </div>
+                <div class="item-title">{{title}} ({{code}})</div>
+                <div class="item-detail"><strong>Details:</strong> {{justification}}</div>
+            </div>
+            {{/foreach}}
+            {{/if}}
+        {{/if}}
+
+        {{^has_out_of_scope}}
+        <p>All scanned features and content on this website fall within the scope of the accessibility regulations.</p>
+        {{/if}}
+
+        <!-- 4. Feedback & Contact -->
+        <h2 id="feedback">Feedback and Contact Information</h2>
+        <p>
+            If you need information on this website in a different format (such as accessible PDF, large print, easy read, audio recording, or braille), or wish to report an accessibility barrier:
+        </p>
         <ul>
-            <li>email {{contact_email}}</li>
-            <li>call {{contact_phone}}</li>
+            <li><strong>Email:</strong> <a href="mailto:{{contact_email}}">{{contact_email}}</a></li>
+            {{#if has_phone}}
+            <li><strong>Phone:</strong> {{contact_phone}}</li>
+            {{/if}}
         </ul>
-        <p>We'll consider your request and get back to you in {{response_days}} days.</p>
+        <p>
+            We will consider your request and get back to you within <strong>{{response_days}} days</strong>.
+        </p>
 
-        <h2 id="reporting">Reporting accessibility problems</h2>
-        <p>We're always looking to improve the accessibility of this website. If you find any problems not listed on
-            this page or think we're not meeting accessibility requirements, contact: {{feedback_details}}.</p>
+        <!-- 5. Enforcement Procedure -->
+        <h2 id="enforcement">Enforcement Procedure</h2>
+        <p>
+            The Equality and Human Rights Commission (EHRC) is responsible for enforcing the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018 (the 'accessibility regulations').
+        </p>
+        <p>
+            If you are not happy with how we respond to your complaint, you can <a href="https://www.equalityadvisoryservice.com/">contact the Equality Advisory and Support Service (EASS)</a>. If you are in Northern Ireland, you can contact the <a href="https://www.equalityni.org/">Equality Commission for Northern Ireland (ECNI)</a>.
+        </p>
 
-        <h2 id="enforcement">Enforcement procedure</h2>
-        <p>The Equality and Human Rights Commission (EHRC) is responsible for enforcing the Public Sector Bodies
-            (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018 (the 'accessibility regulations').
-            If you're not happy with how we respond to your complaint, <a
-                href="https://www.equalityadvisoryservice.com/">contact the Equality Advisory and Support Service
-                (EASS)</a>.</p>
+        <!-- 6. Technical Information -->
+        <h2 id="technical-info">Technical Information About This Website's Accessibility</h2>
+        <p>
+            {{org_name}} is committed to making its website accessible, in accordance with the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018 and the European Accessibility Act.
+        </p>
 
+        <!-- 7. Preparation of this Statement -->
+        <h2 id="preparation">Preparation of this Accessibility Statement</h2>
+        <p>
+            This statement was prepared on <strong>{{date_prepared}}</strong>. It was last reviewed on <strong>{{date_reviewed}}</strong>.
+        </p>
+        <p>
+            This website was last tested on <strong>{{date_tested}}</strong>. The evaluation was carried out using the Site Audit comprehensive automated testing suite across {{total_pages_scanned}} representative pages, incorporating:
+        </p>
+        <ul>
+            <li>Static WCAG 2.2 Level A and AA rule engines</li>
+            <li>Simulated user journey flows and interaction state tracking</li>
+            <li>Dynamic interaction heuristics (focus management, keyboard traps, and sensory indicators)</li>
+            <li>Cognitive accessibility (COGA) and neurodivergent readability lenses</li>
+        </ul>
 
-        <p style="margin-top: 3rem;">We plan to fix these issues by {{fix_date}}.</p>
-
-        <h2 id="preparation">Preparation of this accessibility statement</h2>
-        <p>This statement was prepared on {{date_prepared}}. It was last reviewed on {{date_reviewed}}.</p>
-        <p>This website was last tested on {{date_tested}}. The test was carried out by {{org_name}} using the
-            Site Audit tool.</p>
-
-        <!-- Appendix Section -->
-        <h2 id="appendix" style="page-break-before: always;">Appendix: WCAG 2.2 Compliance Checklist</h2>
-        <p>The following table lists the complete set of WCAG 2.2 Level A and AA criteria and their status for this
-            website based on the automated analysis.</p>
+        <!-- 8. Appendix: WCAG Checklist -->
+        {{#if has_appendix}}
+        <h2 id="appendix" class="page-break">Appendix: WCAG 2.2 Compliance Evaluation Checklist</h2>
+        <p>
+            The following table summarizes the evaluation status for all WCAG 2.2 Level A and AA success criteria tested across this website.
+        </p>
 
         <table class="appendix-table">
             <thead>
                 <tr>
-                    <th style="width: 10%">ID</th>
-                    <th style="width: 30%">Criterion</th>
-                    <th style="width: 10%">Level</th>
-                    <th style="width: 10%">Status</th>
-                    <th style="width: 40%">Notes / Issues Found</th>
+                    <th style="width: 12%">Criterion</th>
+                    <th style="width: 32%">Success Criterion</th>
+                    <th style="width: 8%; text-align: center;">Level</th>
+                    <th style="width: 10%; text-align: center;">Status</th>
+                    <th style="width: 38%">Evaluation Findings</th>
                 </tr>
             </thead>
             <tbody>
@@ -304,26 +497,22 @@
                 <tr>
                     <td><strong>{{id}}</strong></td>
                     <td>
-                        <strong>{{name}}</strong><br>
-                        <span style="font-size: 0.85em; color: #666;">{{desc}}</span>
+                        <strong>{{name}}</strong>
+                        <div style="font-size: 0.8em; color: var(--color-muted); margin-top: 2px;">{{desc}}</div>
                     </td>
                     <td style="text-align: center;">{{level}}</td>
-                    <td class="{{status_class}}">{{status}}</td>
-                    <td>{{issue_count}}</td>
+                    <td style="text-align: center;" class="{{status_class}}">{{status}}</td>
+                    <td>{{notes}}</td>
                 </tr>
                 {{/foreach}}
             </tbody>
         </table>
+        {{/if}}
     </main>
 
     <footer class="print-only">
-        Generated by Site Audit on {{date_prepared}}.
+        Accessibility Statement generated for {{site_name}} ({{site_url}}) on {{date_prepared}}.
     </footer>
 
-    <script>
-        // Optional: Auto-print dialog when opened directly? 
-        // window.print();
-    </script>
 </body>
-
 </html>
