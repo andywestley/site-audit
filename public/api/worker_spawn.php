@@ -27,7 +27,8 @@ try {
     // 1. Check current limits
     $settingsKey = ($role === 'exporter') ? 'max_exporter_workers' : 'max_scanner_workers';
     $maxWorkers = (int)($reportRepo->getGlobalSetting($settingsKey) ?: ($role === 'exporter' ? 1 : 3));
-    $activeWorkers = count($repo->getActiveWorkers($role));
+    $instanceService = new \App\InstanceProcessService($pdo);
+    $activeWorkers = count($instanceService->getInstanceWorkers($role));
 
     if ($activeWorkers >= $maxWorkers) {
         throw new Exception("Maximum $role worker limit reached ($maxWorkers). Cannot spawn more.");

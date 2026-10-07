@@ -241,21 +241,7 @@ function updateCommonStats(data) {
 
     const workerSubTextEl = document.getElementById('workerSubText');
     if (workerSubTextEl) {
-        if (activeWorkers.length > 0) {
-            const firstW = activeWorkers[0];
-            const batchLimit = parseInt(firstW.batch_limit || 0);
-            const jobsProcessed = parseInt(firstW.jobs_processed || 0);
-            if (batchLimit > 0) {
-                const pct = firstW.batch_progress_percent ?? Math.min(100, Math.round((jobsProcessed / batchLimit) * 100));
-                workerSubTextEl.innerHTML = `<span class="text-info fw-bold">Batch: ${jobsProcessed}/${batchLimit}</span> (${pct}%)`;
-            } else if (typeof firstW.jobs_processed !== 'undefined') {
-                workerSubTextEl.innerHTML = `<span class="text-info fw-bold">${jobsProcessed} pages</span> scanned`;
-            } else {
-                workerSubTextEl.innerText = 'Concurrency';
-            }
-        } else {
-            workerSubTextEl.innerText = 'Concurrency';
-        }
+        workerSubTextEl.innerText = 'Worker Concurrency';
     }
 
     const btnScale = document.getElementById('btnScaleWorker');
