@@ -47,16 +47,31 @@
             <div class="card text-white bg-dark shadow-sm h-100 border-secondary">
                 <div class="card-body p-3">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="text-uppercase small fw-bold text-warning">Cron Schedule</span>
-                        <i class="bi bi-clock-history fs-4 text-warning"></i>
+                        <span class="text-uppercase small fw-bold text-warning">Dispatch Schedule</span>
+                        <div class="dropdown">
+                            <button class="btn btn-link text-warning p-0 text-decoration-none" data-bs-toggle="dropdown" title="Configure schedule interval or set to manual">
+                                <i class="bi bi-clock-history fs-5"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end shadow">
+                                <li><h6 class="dropdown-header">Cron Schedule Mode</h6></li>
+                                <li><a class="dropdown-item" href="javascript:void(0)" onclick="setCronInterval(0)"><i class="bi bi-hand-index me-2"></i>Manual (No cron)</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="javascript:void(0)" onclick="setCronInterval(1)"><i class="bi bi-alarm me-2"></i>Every 1 minute</a></li>
+                                <li><a class="dropdown-item" href="javascript:void(0)" onclick="setCronInterval(5)"><i class="bi bi-alarm me-2"></i>Every 5 minutes</a></li>
+                                <li><a class="dropdown-item" href="javascript:void(0)" onclick="setCronInterval(10)"><i class="bi bi-alarm me-2"></i>Every 10 minutes</a></li>
+                                <li><a class="dropdown-item" href="javascript:void(0)" onclick="setCronInterval(15)"><i class="bi bi-alarm me-2"></i>Every 15 minutes</a></li>
+                                <li><a class="dropdown-item" href="javascript:void(0)" onclick="setCronInterval(30)"><i class="bi bi-alarm me-2"></i>Every 30 minutes</a></li>
+                                <li><a class="dropdown-item" href="javascript:void(0)" onclick="setCronInterval(60)"><i class="bi bi-alarm me-2"></i>Every 1 hour</a></li>
+                            </ul>
+                        </div>
                     </div>
                     <div class="d-flex align-items-baseline gap-2 mb-1">
-                        <h2 class="display-6 fw-bold mb-0 text-warning" id="cronCountdownDisplay">--:--</h2>
-                        <span class="text-white-50 small" id="cronIntervalLabel">next pulse</span>
+                        <h2 class="display-6 fw-bold mb-0 text-warning" id="cronCountdownDisplay">Manual</h2>
+                        <span class="text-white-50 small" id="cronIntervalLabel">On Demand</span>
                     </div>
                     <div class="d-flex align-items-center justify-content-between mt-2">
                         <span class="small text-white-50" id="cronLastRunLabel">Last: -</span>
-                        <button class="btn btn-xs btn-outline-warning py-0 px-2 rounded-pill" onclick="spawnWorker(updateStats)" title="Bypass timer and start scanning worker immediately" style="font-size: 0.75rem;">
+                        <button class="btn btn-xs btn-outline-warning py-0 px-2 rounded-pill" onclick="spawnWorker(updateStats)" title="Start a worker batch immediately" style="font-size: 0.75rem;">
                             <i class="bi bi-play-fill me-1"></i>Run Now
                         </button>
                     </div>

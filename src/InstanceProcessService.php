@@ -177,27 +177,25 @@ class InstanceProcessService {
             ? round($dbSizeBytes / 1048576, 2) . ' MB' 
             : round($dbSizeBytes / 1024, 1) . ' KB';
 
-        // Worker last run
-        $stmt = $this->pdo->query("SELECT value FROM settings WHERE `key` = 'worker_last_run'");
-        $lastRun = $stmt ? (int)$stmt->fetchColumn() : 0;
-
-        // Cron interval (defaults to 5 minutes if not explicitly set)
+        // Cron interval (0 = manual / no cron, >0 = interval in minutes)
         $stmtInterval = $this->pdo->query("SELECT value FROM settings WHERE `key` = 'cron_interval_minutes'");
-        $cronIntervalMinutes = $stmtInterval ? (int)$stmtInterval->fetchColumn() : 5;
-        if ($cronIntervalMinutes <= 0) $cronIntervalMinutes = 5;
+        $cronIntervalMinutes = $stmtInterval ? (int)$stmtInterval->fetchColumn() : 0;
+        if ($cronIntervalMinutes < 0) $cronIntervalMinutes = 0;
 
         // Next expected cron pulse calculation
-        $now = time();
-        $cronIntervalSeconds = $cronIntervalMinutes * 60;
-        $secondsSinceLastRun = $lastRun > 0 ? ($now - $lastRun) : 0;
-        
-        $secondsToNextCron = 0;
-        if ($lastRun > 0 && $secondsSinceLastRun < $cronIntervalSeconds) {
-            $secondsToNextCron = $cronIntervalSeconds - $secondsSinceLastRun;
-        } else {
-            // If already overdue or right on boundary, align with minute clock
-            $secondsIntoCurrentWindow = $now % $cronIntervalSeconds;
-            $secondsToNextCron = max(0, $cronIntervalSeconds - $secondsIntoCurrentWindow);
+        $secondsToNextCron = null;
+        if ($cronIntervalMinutes > 0) {
+            $now = time();
+            $cronIntervalSeconds = $cronIntervalMinutes * 60;
+            $secondsSinceLastRun = $lastRun > 0 ? ($now - $lastRun) : 0;
+            
+            if ($lastRun > 0 && $secondsSinceLastRun < $cronIntervalSeconds) {
+                $secondsToNextCron = $cronIntervalSeconds - $secondsSinceLastRun;
+            } else {
+                // If already overdue or right on boundary, align with minute clock
+                $secondsIntoCurrentWindow = $now % $cronIntervalSeconds;
+                $secondsToNextCron = max(0, $cronIntervalSeconds - $secondsIntoCurrentWindow);
+            }
         }
 
         return [

@@ -131,6 +131,31 @@ function spawnWorker(callback) {
         .catch(err => { if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger'); });
 }
 
+function setCronInterval(minutes) {
+    const formData = new FormData();
+    formData.append('interval', minutes);
+
+    fetch('/api/system_cron_interval.php', {
+        method: 'POST',
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            if (typeof window.showToast !== 'undefined') {
+                const msg = minutes > 0 ? `Schedule set to every ${minutes}m.` : 'Schedule set to Manual (No cron).';
+                window.showToast(msg, 'success');
+            }
+            if (typeof updateStats === 'function') updateStats();
+        } else {
+            if (typeof window.showToast !== 'undefined') window.showToast('Error: ' + data.error, 'danger');
+        }
+    })
+    .catch(err => {
+        if (typeof window.showToast !== 'undefined') window.showToast('Failed: ' + err, 'danger');
+    });
+}
+
 function renderThroughputChart(labels, jobCounts, errorCounts) {
     const canvas = document.getElementById('throughputChart');
     if (!canvas) return;
@@ -258,25 +283,32 @@ function updateCommonStats(data) {
     }
 
     // 3. Cron Countdown & Pulse
-    if (typeof data.seconds_to_next_cron !== 'undefined') {
+    const countdownEl = document.getElementById('cronCountdownDisplay');
+    const intervalEl = document.getElementById('cronIntervalLabel');
+    const lastRunEl = document.getElementById('cronLastRunLabel');
+
+    const cronMinutes = parseInt(data.cron_interval_minutes || 0);
+
+    if (cronMinutes > 0 && typeof data.seconds_to_next_cron !== 'undefined' && data.seconds_to_next_cron !== null) {
         cronCountdownSeconds = parseInt(data.seconds_to_next_cron);
-        const countdownEl = document.getElementById('cronCountdownDisplay');
         if (countdownEl) countdownEl.innerText = formatCountdown(cronCountdownSeconds);
-        
-        const intervalEl = document.getElementById('cronIntervalLabel');
-        if (intervalEl && data.cron_interval_minutes) {
-            intervalEl.innerText = `every ${data.cron_interval_minutes}m`;
-        }
-
-        const lastRunEl = document.getElementById('cronLastRunLabel');
-        if (lastRunEl) {
-            const lastRunTs = data.worker_last_run ? parseInt(data.worker_last_run) : 0;
-            lastRunEl.innerText = 'Last: ' + formatStatusTime(lastRunTs);
-        }
-
+        if (intervalEl) intervalEl.innerText = `every ${cronMinutes}m`;
         if (!cronCountdownInterval) {
             startCronCountdownTimer();
         }
+    } else {
+        cronCountdownSeconds = null;
+        if (cronCountdownInterval) {
+            clearInterval(cronCountdownInterval);
+            cronCountdownInterval = null;
+        }
+        if (countdownEl) countdownEl.innerText = 'Manual';
+        if (intervalEl) intervalEl.innerText = 'On Demand';
+    }
+
+    if (lastRunEl) {
+        const lastRunTs = data.worker_last_run ? parseInt(data.worker_last_run) : 0;
+        lastRunEl.innerText = 'Last: ' + formatStatusTime(lastRunTs);
     }
 
     // 4. Instance Footprint (RAM, DB, Chrome)
