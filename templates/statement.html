@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accessibility Statement - {{site_name}}</title>
+    <style>
+        :root {
+            --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --color-text: #0b0c0c;
+            --color-muted: #505a5f;
+            --color-border: #b1b4b6;
+            --color-border-light: #d8dada;
+            --color-link: #1d70b8;
+            --color-link-visited: #4c2c92;
+            --color-fail: #d4351c;
+            --color-pass: #00703c;
+            --color-bg-light: #f8f8f8;
+        }
+
+        body {
+            font-family: var(--font-body);
+            font-size: 11pt;
+            line-height: 1.6;
+            color: var(--color-text);
+            max-width: 52rem;
+            margin: 2.5rem auto;
+            padding: 0 1.5rem;
+            background: #fff;
+        }
+
+        h1, h2, h3, h4 {
+            color: var(--color-text);
+            font-weight: 700;
+            line-height: 1.25;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin-top: 0;
+            margin-bottom: 1.25rem;
+        }
+
+        h2 {
+            font-size: 1.45rem;
+            margin-top: 2.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        h3 {
+            font-size: 1.15rem;
+            margin-top: 1.75rem;
+            margin-bottom: 0.5rem;
+        }
+
+        h4 {
+            font-size: 1rem;
+            margin-top: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        p {
+            margin-top: 0;
+            margin-bottom: 1rem;
+        }
+
+        ul, ol {
+            margin-top: 0;
+            margin-bottom: 1.25rem;
+            padding-left: 1.5rem;
+        }
+
+        li {
+            margin-bottom: 0.35rem;
+        }
+
+        a {
+            color: var(--color-link);
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        a:visited {
+            color: var(--color-link-visited);
+        }
+
+        /* Summary Header Box */
+        table.summary-box {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid var(--color-border);
+            margin: 1.5rem 0 1rem 0;
+            font-size: 0.95rem;
+        }
+
+        table.summary-box td {
+            border: 1px solid var(--color-border);
+            padding: 0.6rem 0.85rem;
+            vertical-align: top;
+        }
+
+        .summary-label {
+            font-size: 0.8rem;
+            color: var(--color-muted);
+            margin-bottom: 0.2rem;
+        }
+
+        .summary-val {
+            font-size: 1.35rem;
+            font-weight: 700;
+        }
+
+        .citation-note {
+            font-size: 0.85rem;
+            color: var(--color-muted);
+            margin-bottom: 2rem;
+            line-height: 1.4;
+        }
+
+        /* Table of Contents */
+        .toc-box {
+            margin: 2rem 0;
+            background: var(--color-bg-light);
+            border: 1px solid var(--color-border-light);
+            padding: 1.25rem 1.5rem;
+            border-radius: 4px;
+        }
+
+        .toc-title {
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .toc-list {
+            list-style: none;
+            padding-left: 0;
+            margin-bottom: 0;
+        }
+
+        .toc-list li {
+            padding: 0.3rem 0;
+            border-bottom: 1px dotted var(--color-border-light);
+        }
+
+        .toc-list li:last-child {
+            border-bottom: none;
+        }
+
+        /* Standard Content & Scoring Tables */
+        table.govuk-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.25rem 0 2rem 0;
+            font-size: 0.9rem;
+        }
+
+        table.govuk-table th {
+            text-align: left;
+            border: 1px solid var(--color-border);
+            background: #f8f8f8;
+            padding: 0.6rem 0.65rem;
+            font-weight: 700;
+        }
+
+        table.govuk-table td {
+            border: 1px solid var(--color-border);
+            padding: 0.6rem 0.65rem;
+            vertical-align: top;
+        }
+
+        .status-pass {
+            color: var(--color-pass);
+            font-weight: 700;
+        }
+
+        .status-fail {
+            color: var(--color-fail);
+            font-weight: 700;
+        }
+
+        .status-manual {
+            color: var(--color-text-muted);
+            font-style: italic;
+            font-weight: 500;
+        }
+
+        .status-exempt {
+            color: #0284c7;
+            font-weight: 600;
+        }
+
+        .callout-box {
+            background: var(--color-bg-light);
+            border-left: 4px solid var(--color-link);
+            padding: 0.85rem 1.25rem;
+            margin: 1.25rem 0;
+            font-size: 0.92rem;
+        }
+
+        @media print {
+            body {
+                max-width: 100%;
+                margin: 0;
+                padding: 0;
+                font-size: 10pt;
+            }
+
+            .no-print {
+                display: none;
+            }
+
+            .page-break {
+                page-break-before: always;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>Accessibility statement for {{site_name}}</h1>
+        <p>
+            This is an accessibility statement from <strong>{{org_name}}</strong>. This statement covers the following site(s):
+        </p>
+
+        <table class="summary-box" aria-label="Statement Overview">
+            <tr>
+                <td style="width: 50%;">
+                    <div class="summary-label">Site name</div>
+                    <div style="font-weight: 600;">{{site_name}}</div>
+                </td>
+                <td style="width: 50%;">
+                    <div class="summary-label">Most recent automated testing score</div>
+                    <div class="summary-val">{{accessibility_score}}%</div>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <div class="summary-label">Site URL</div>
+                    <div><a href="{{site_url}}">{{site_url}}</a></div>
+                </td>
+                <td>
+                    <div class="summary-label">Last reviewed date</div>
+                    <div style="font-weight: 600;">{{date_reviewed}}</div>
+                </td>
+            </tr>
+        </table>
+
+        <div class="citation-note">
+            <em>This statement and its format align with the <a href="https://www.gov.uk/government/publications/sample-accessibility-statement/sample-accessibility-statement-for-a-fictional-public-sector-website">GOV.UK Model Accessibility Statement</a> and W3C Accessibility Statement standard under the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018.</em>
+        </div>
+    </header>
+
+    <!-- Table of Contents -->
+    <nav class="toc-box no-print" aria-label="Table of contents">
+        <div class="toc-title">Table of contents</div>
+        <ul class="toc-list">
+            <li><a href="#measures">1. Measures to support accessibility</a></li>
+            <li><a href="#technical-specs">2. Technical specifications</a></li>
+            <li><a href="#compatibility">3. Compatibility with browsers and assistive technology</a></li>
+            <li><a href="#conformance">4. Conformance status</a></li>
+            <li><a href="#assessment">5. Assessment approach</a></li>
+            <li><a href="#limitations">6. Limitations and alternatives (Non-accessible content)</a></li>
+            <li><a href="#approval">7. Formal approval of this accessibility statement</a></li>
+            <li><a href="#feedback">8. Feedback and formal complaints</a></li>
+            <li><a href="#enforcement">9. Enforcement procedure</a></li>
+            <li><a href="#preparation">10. Preparation of this accessibility statement</a></li>
+            {{#if has_appendix}}
+            <li><a href="#appendix-1">Appendix 1 – Detailed breakdown of compliance score</a></li>
+            {{/if}}
+            <li><a href="#appendix-2">Appendix 2 – Accessibility score methodology &amp; engine breakdown</a></li>
+        </ul>
+    </nav>
+
+    <main>
+        <!-- 1. Measures to support accessibility -->
+        <h2 id="measures">1. Measures to support accessibility</h2>
+        <p>
+            {{org_name}} wants as many people as possible to be able to use its websites. In this site you should be able to:
+        </p>
+        <ul>
+            <li>Change colours, contrast levels and fonts using browser or assistive extensions</li>
+            <li>Zoom in up to 300% without the text spilling off the screen</li>
+            <li>Navigate most of the website using just a keyboard</li>
+            <li>Navigate most of the website using speech recognition software</li>
+            <li>Listen to most of the website using a screen reader (including the most recent versions of JAWS, NVDA and VoiceOver)</li>
+        </ul>
+        <p>
+            We also aim to make text as easy as possible to understand, although some of our content is necessarily of a technical or specialized nature.
+        </p>
+        <p>{{org_name}} aims to ensure accessibility of its websites by:</p>
+        <ul>
+            <li>Including accessibility in our internal development and procurement policies</li>
+            <li>Integrating automated and manual accessibility testing into continuous release cycles</li>
+            <li>Having clear accessibility goals and accountabilities across our digital teams</li>
+            <li>Continuously monitoring our web estates for accessibility conformance</li>
+        </ul>
+        <p>
+            <a href="https://mcmw.abilitynet.org.uk/">AbilityNet</a> provides advice on making your device easier to use if you have a disability.
+        </p>
+
+        <!-- 2. Technical specifications -->
+        <h2 id="technical-specs">2. Technical specifications</h2>
+        <p>
+            Accessibility of {{site_name}} relies on the following technologies to work with the web browser, and any assistive technologies or plugins, installed on your computer:
+        </p>
+        <ul>
+            {{#foreach tech_spec_items}}
+            <li>{{name}}</li>
+            {{/foreach}}
+        </ul>
+        <p>These technologies are relied upon for conformance with our stated accessibility standards.</p>
+
+        <!-- 3. Compatibility -->
+        <h2 id="compatibility">3. Compatibility with browsers and assistive technology</h2>
+        <p>Our sites are designed to be compatible with the following technologies:</p>
+        <ul>
+            <li>Current and recent versions of Chrome, Edge, Firefox, and Safari browsers on Windows, macOS, Android, and iOS operating systems.</li>
+            <li>Commonly used screen readers (including NVDA, JAWS, VoiceOver, and TalkBack).</li>
+        </ul>
+
+        <!-- 4. Conformance status -->
+        <h2 id="conformance">4. Conformance status</h2>
+        <p>
+            This website is designed to comply with the technical standard for websites and mobile apps, <strong>EN 301 549 v3.2.1</strong> and the Public Sector Bodies Accessibility Regulations 2018. This closely follows level “AA” of the Web Content Accessibility Guidelines (WCAG) version 2.2.
+        </p>
+        <p>
+            This website is <strong>{{compliance_status}}</strong> with the {{standard_name}} standard. See ‘Limitations and alternatives’ for more details.
+        </p>
+
+        <!-- 5. Assessment approach -->
+        <h2 id="assessment">5. Assessment approach</h2>
+        <p>{{org_name}} assesses the accessibility of this site using the following approaches:</p>
+        <ul>
+            {{#foreach assessment_approaches}}
+            <li><strong>{{name}}:</strong> {{description}}</li>
+            {{/foreach}}
+        </ul>
+
+        <!-- 6. Limitations and alternatives -->
+        <h2 id="limitations">6. Limitations and alternatives</h2>
+        <p>
+            Despite our ongoing efforts to ensure accessibility of our sites, there are some limitations. Below is a description of known issues, and potential solutions. This list is unlikely to be exhaustive; please contact us if you observe an accessibility issue not described here.
+        </p>
+
+        <!-- (a) Non-Compliance -->
+        <h3 id="non-compliance-section">(a) Non-Compliance with the Accessibility Regulations</h3>
+        {{#if has_non_compliance}}
+        <p>
+            The following issues do not comply with the accessibility regulations. We are actively working to remediate these barriers and plan to resolve them by <strong>{{fix_date}}</strong>.
+        </p>
+
+        <table class="govuk-table">
+            <thead>
+                <tr>
+                    <th style="width: 30%;">Issue / Barrier</th>
+                    <th style="width: 10%;">Severity</th>
+                    <th style="width: 20%;">Success criteria</th>
+                    <th style="width: 8%; text-align: right;">Instances</th>
+                    <th style="width: 12%; text-align: right;">Pages affected</th>
+                    <th style="width: 20%;">Abilities affected</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#foreach non_compliance_items}}
+                <tr>
+                    <td><strong>{{title}}</strong></td>
+                    <td>{{conformance}}</td>
+                    <td>{{success_criteria}}</td>
+                    <td style="text-align: right;">{{total_instances}}</td>
+                    <td style="text-align: right;">{{page_count}}</td>
+                    <td>{{abilities_affected}}</td>
+                </tr>
+                {{/foreach}}
+            </tbody>
+        </table>
+        {{/if}}
+
+        {{^has_non_compliance}}
+        <p>No active non-compliance issues were identified during automated and manual testing of the evaluated sample.</p>
+        {{/if}}
+
+        <!-- (b) Disproportionate Burden -->
+        <h3 id="disproportionate-burden-section">(b) Disproportionate Burden</h3>
+        <p>
+            Under Regulation 7 of the Public Sector Bodies Accessibility Regulations 2018 (PSBAR), organisations may claim an exemption if fully fixing certain accessibility barriers would place a disproportionate financial or operational burden on the organisation. This requires a formal assessment evaluating the benefit to disabled users against the resources required to remediate the barrier.
+        </p>
+        {{#if has_disproportionate_burden}}
+        <table class="govuk-table">
+            <thead>
+                <tr>
+                    <th style="width: 28%;">Issue / Barrier</th>
+                    <th style="width: 10%;">Severity</th>
+                    <th style="width: 18%;">Success criteria</th>
+                    <th style="width: 16%;">Scope / Location</th>
+                    <th style="width: 28%;">Justification</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#foreach disproportionate_burden_items}}
+                <tr>
+                    <td><strong>{{title}}</strong> ({{code}})</td>
+                    <td>{{conformance}}</td>
+                    <td>{{success_criteria}}</td>
+                    <td>{{scope_formatted}}</td>
+                    <td>{{justification}}</td>
+                </tr>
+                {{/foreach}}
+            </tbody>
+        </table>
+        {{/if}}
+
+        {{^has_disproportionate_burden}}
+        <p>We do not currently claim disproportionate burden for any content on this website.</p>
+        {{/if}}
+
+        <!-- (c) Content Out of Scope -->
+        <h3 id="out-of-scope-section">(c) Content Not Within the Scope of the Accessibility Regulations</h3>
+        <p>
+            The accessibility regulations do not apply to certain types of content and legacy systems under Regulation 4, including:
+        </p>
+        <ul>
+            <li>Pre-recorded time-based media (video/audio) published before 23 September 2020.</li>
+            <li>Office file formats (PDFs, spreadsheets, word documents) published before 23 September 2018, unless required for active administrative processes.</li>
+            <li>Live video and audio streams.</li>
+            <li>Online maps and mapping services (provided essential navigational info is provided in an accessible format).</li>
+            <li>Third-party content, widgets, or integrations neither funded nor developed by {{org_name}}, and not under its direct control.</li>
+            <li>Heritage collections and archived materials.</li>
+        </ul>
+
+        {{#if has_third_party}}
+        <h4>Third-Party Systems and External Integrations</h4>
+        <p>Some of our services integrate third-party components or platforms that are not under our direct control:</p>
+        <table class="govuk-table">
+            <thead>
+                <tr>
+                    <th style="width: 28%;">Third-Party Service / Barrier</th>
+                    <th style="width: 10%;">Severity</th>
+                    <th style="width: 18%;">Success criteria</th>
+                    <th style="width: 16%;">Scope / Location</th>
+                    <th style="width: 28%;">Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#foreach third_party_items}}
+                <tr>
+                    <td>{{#if vendor}}<strong>{{vendor}}</strong> &ndash; {{/if}}<strong>{{title}}</strong> ({{code}})</td>
+                    <td>{{conformance}}</td>
+                    <td>{{success_criteria}}</td>
+                    <td>{{scope_formatted}}</td>
+                    <td>{{justification}}</td>
+                </tr>
+                {{/foreach}}
+            </tbody>
+        </table>
+        {{/if}}
+
+        {{#if has_user_generated}}
+        <h4>User-Generated and Archive Content</h4>
+        <p>The following items consist of historical archives or user-contributed content exempt under the regulations:</p>
+        <table class="govuk-table">
+            <thead>
+                <tr>
+                    <th style="width: 28%;">Archived / User Content</th>
+                    <th style="width: 10%;">Severity</th>
+                    <th style="width: 18%;">Success criteria</th>
+                    <th style="width: 16%;">Scope / Location</th>
+                    <th style="width: 28%;">Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#foreach user_generated_items}}
+                <tr>
+                    <td><strong>{{title}}</strong> ({{code}})</td>
+                    <td>{{conformance}}</td>
+                    <td>{{success_criteria}}</td>
+                    <td>{{scope_formatted}}</td>
+                    <td>{{justification}}</td>
+                </tr>
+                {{/foreach}}
+            </tbody>
+        </table>
+        {{/if}}
+
+        {{^has_out_of_scope}}
+        <p>All evaluated content and components on this website fall within the scope of the accessibility regulations.</p>
+        {{/if}}
+
+        <!-- 7. Formal approval -->
+        <h2 id="approval">7. Formal approval of this accessibility statement</h2>
+        {{#if has_approval}}
+        <p>This Accessibility Statement is approved by:</p>
+        <p style="margin-bottom: 0.25rem;">{{{approver_title_html}}}</p>
+        <p style="margin-top: 0;">{{approver_org}}</p>
+        {{/if}}
+        {{^has_approval}}
+        <p><em>Formal organizational sign-off has not been specified in site configuration.</em></p>
+        {{/if}}
+
+        <!-- 8. Feedback & formal complaints -->
+        <h2 id="feedback">8. Feedback and formal complaints</h2>
+        <p>
+            We’re working continuously to improve the accessibility of our sites. If you find any problems not listed on this page, need information in a different format (such as accessible PDF, large print, easy read, audio recording, or braille), or think we’re not meeting accessibility requirements, please let us know:
+        </p>
+        {{#if has_contact_details}}
+        <ul>
+            {{#if has_contact_name}}
+            <li><strong>Contact:</strong> {{contact_name}}</li>
+            {{/if}}
+            {{#if has_email}}
+            <li><strong>Email:</strong> <a href="mailto:{{contact_email}}">{{contact_email}}</a></li>
+            {{/if}}
+            {{#if has_phone}}
+            <li><strong>Phone:</strong> {{contact_phone}}</li>
+            {{/if}}
+            {{#if has_address}}
+            <li><strong>Postal Address:</strong> {{contact_address}}</li>
+            {{/if}}
+            {{#if has_social}}
+            <li><strong>Social / Online:</strong> {{contact_social}}</li>
+            {{/if}}
+        </ul>
+        {{/if}}
+        {{^has_contact_details}}
+        <p>
+            Please contact our customer support team or site administrator via our website contact page if you experience any accessibility barriers or require information in an alternative format.
+        </p>
+        {{/if}}
+        <p>We will consider your request and get back to you within <strong>{{response_days}} days</strong>.</p>
+
+        <!-- 9. Enforcement procedure -->
+        <h2 id="enforcement">9. Enforcement procedure</h2>
+        <p>
+            The Equality and Human Rights Commission (EHRC) is responsible for enforcing the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018 (the 'accessibility regulations').
+        </p>
+        <p>
+            If you are not happy with how we respond to your complaint, you can <a href="https://www.equalityadvisoryservice.com/">contact the Equality Advisory and Support Service (EASS)</a>. If you are in Northern Ireland, you can contact the <a href="https://www.equalityni.org/">Equality Commission for Northern Ireland (ECNI)</a>.
+        </p>
+
+        <!-- 10. Preparation of statement -->
+        <h2 id="preparation">10. Preparation of this accessibility statement</h2>
+        <p>
+            This statement was prepared on <strong>{{date_prepared}}</strong>, last reviewed on <strong>{{date_reviewed}}</strong>, and last updated on <strong>{{date_updated}}</strong>.
+        </p>
+        <p>
+            This website was last tested on <strong>{{date_tested}}</strong> across {{total_pages_scanned}} representative scanned pages using the Site Audit comprehensive automated and heuristic audit suite.
+        </p>
+
+        <!-- Appendix 1: Detailed breakdown of compliance score -->
+        {{#if has_appendix}}
+        <h2 id="appendix-1" class="page-break">Appendix 1 – Detailed breakdown of compliance score</h2>
+        <div class="callout-box">
+            <strong>How individual issue scores work:</strong> Each evaluated accessibility check is scored based on its page pass rate across all {{total_pages_scanned}} scanned pages: <code>((total_pages - pages_with_failures) / total_pages) * 100</code>. An issue score of <strong>100/100</strong> indicates that zero violations for that specific check were found on any scanned page. A score below 100 reflects the proportion of scanned pages where that check failed.
+        </div>
+
+        <table class="govuk-table">
+            <thead>
+                <tr>
+                    <th style="width: 8%;">Level</th>
+                    <th style="width: 18%;">Evaluation method</th>
+                    <th style="width: 28%;">Issue / Criterion name</th>
+                    <th style="width: 20%;">Success criteria</th>
+                    <th style="width: 14%;">Abilities affected</th>
+                    <th style="width: 12%; text-align: right;">Score / Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#foreach appendix_score_rows}}
+                <tr>
+                    <td>{{conformance}}</td>
+                    <td><small style="color: var(--color-text-muted);">{{evaluation_method}}</small></td>
+                    <td><strong>{{name}}</strong></td>
+                    <td>{{success_criteria}}</td>
+                    <td>{{abilities_affected}}</td>
+                    <td style="text-align: right;" class="{{status_class}}">{{score}}</td>
+                </tr>
+                {{/foreach}}
+            </tbody>
+        </table>
+        {{/if}}
+
+        <!-- Appendix 2: Accessibility score methodology & engine breakdown -->
+        <h2 id="appendix-2" class="page-break">Appendix 2 – Accessibility score methodology &amp; engine breakdown</h2>
+        <p>
+            The overall <strong>Accessibility Score ({{accessibility_score}}%)</strong> is calculated by combining active accessibility testing engines using a multi-layered density and severity weighting model.
+        </p>
+
+        <table class="govuk-table">
+            <thead>
+                <tr>
+                    <th style="width: 28%;">Engine</th>
+                    <th style="width: 12%;">Weight</th>
+                    <th style="width: 14%;">Score</th>
+                    <th style="width: 16%;">Status</th>
+                    <th style="width: 30%;">Scope / Focus</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#foreach engine_breakdown_items}}
+                <tr>
+                    <td><strong>{{name}}</strong></td>
+                    <td>{{weight}}</td>
+                    <td><strong>{{score}}</strong></td>
+                    <td>{{status}}</td>
+                    <td>{{description}}</td>
+                </tr>
+                {{/foreach}}
+            </tbody>
+        </table>
+
+        <div class="callout-box">
+            <strong>Individual Engine Scoring Algorithm (Smart Density Model):</strong>
+            <p style="margin-top: 0.5rem; margin-bottom: 0.5rem;">
+                <code>EngineScore = (Smart Density &times; 0.6) + (Criteria Breadth &times; 0.2) + (Excellence &times; 0.2)</code>
+            </p>
+            <ul style="margin-bottom: 0;">
+                <li><strong>Smart Density (60%):</strong> Penalties are weighted by barrier severity (Level A, AA, AAA). To avoid disproportionately penalising repetitive template-level elements, <strong>80%</strong> of the density penalty derives from unique violation types and <strong>20%</strong> from total repeat instances.</li>
+                <li><strong>Criteria Breadth (20%):</strong> Evaluates the spread and diversity of distinct WCAG criteria passed.</li>
+                <li><strong>Excellence (20%):</strong> Adherence to Level AAA standards and cognitive best practices.</li>
+                <li><strong>Tiered Safety Valves:</strong> If critical user journeys fail (Score &lt; 40), overall score is capped at 60. If critical heuristics fail (Score &lt; 50), overall score is capped at 75.</li>
+            </ul>
+        </div>
+    </main>
+
+    <footer class="print-only">
+        Accessibility Statement for {{site_name}} ({{site_url}}) — Generated on {{date_updated}}.
+    </footer>
+
+</body>
+</html>

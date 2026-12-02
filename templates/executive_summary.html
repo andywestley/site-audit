@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accessibility Executive Summary - {{site_name}}</title>
+    <style>
+        :root {
+            --primary: #0d6efd;
+            --success: #198754;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --dark: #212529;
+            --light: #f8f9fa;
+            --text-muted: #6c757d;
+            --border-color: #dee2e6;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: var(--dark);
+            background-color: #fff;
+            line-height: 1.5;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px;
+        }
+
+        header {
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 20px;
+            margin-bottom: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .header-left h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .header-left p {
+            margin: 5px 0 0;
+            color: var(--text-muted);
+        }
+
+        .header-right {
+            text-align: right;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .score-card {
+            background: var(--light);
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 40px;
+            border: 1px solid var(--border-color);
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: #fff;
+            border: 8px solid var(--danger);
+            /* Default to danger, inline style will override */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            font-weight: 800;
+            margin: 0 auto 20px;
+            color: var(--dark);
+        }
+
+        .score-label {
+            font-size: 18px;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .score-status {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .score-status.good {
+            color: var(--success);
+        }
+
+        .score-status.fair {
+            color: var(--warning);
+        }
+
+        .score-status.poor {
+            color: var(--danger);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-box {
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .stat-box h3 {
+            margin: 0 0 10px;
+            font-size: 32px;
+            font-weight: 700;
+        }
+
+        .stat-box p {
+            margin: 0;
+            font-size: 14px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        h2 {
+            border-left: 5px solid var(--primary);
+            padding-left: 15px;
+            margin: 40px 0 20px;
+            color: var(--dark);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        th,
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            text-align: left;
+        }
+
+        th {
+            background-color: var(--light);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 4px;
+            text-transform: uppercase;
+            color: #fff;
+            background: var(--text-muted);
+        }
+
+        .badge.A {
+            background: var(--danger);
+        }
+
+        .badge.AA {
+            background: var(--warning);
+            color: #000;
+        }
+
+        .badge.AAA {
+            background: var(--primary);
+        }
+
+        footer {
+            margin-top: 60px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 20px;
+            font-size: 12px;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        @media print {
+            body {
+                max-width: 100%;
+                padding: 0;
+                margin: 2cm;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .score-card,
+            .stat-box,
+            th {
+                background-color: #f8f9fa !important;
+            }
+
+            .no-print {
+                display: none;
+            }
+
+            a {
+                text-decoration: none;
+                color: #000;
+            }
+
+            /* Force page breaks if needed */
+            h2 {
+                page-break-after: avoid;
+            }
+
+            tr {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="header-left">
+            <h1>Executive Summary</h1>
+            <p>Accessibility Compliance Report</p>
+        </div>
+        <div class="header-right">
+            <strong>{{site_name}}</strong><br>
+            {{site_url}}<br>
+            Generated: {{date}}
+        </div>
+    </header>
+
+    <div class="score-card">
+        <div class="score-label">Overall Accessibility Score</div>
+        <div class="score-circle" style="border-color: {{score_color}}">
+            {{score}}
+        </div>
+        <div class="score-status" style="color: {{score_color}}">{{score_grade}}</div>
+        <p style="margin-top: 10px; color: #666; font-size: 14px;">Based on automated scanning of {{total_pages}} pages.
+        </p>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-box">
+            <h3>{{total_issues}}</h3>
+            <p>Total Issues</p>
+        </div>
+        <div class="stat-box">
+            <h3>{{critical_issues}}</h3>
+            <p>Level A (Critical)</p>
+        </div>
+        <div class="stat-box">
+            <h3>{{serious_issues}}</h3>
+            <p>Level AA (Serious)</p>
+        </div>
+    </div>
+
+    <h2>Top Priority Issues</h2>
+    <p>The following issues appear most frequently or affect the most pages. Fixing these will have the biggest impact
+        on your score.</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Issue</th>
+                <th>WCAG Level</th>
+                <th>Pages Affected</th>
+                <th>Total Occurrences</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#foreach top_issues}}
+            <tr>
+                <td>
+                    <strong>{{message}}</strong><br>
+                    <span style="color: #666; font-size: 12px;">{{code}}</span>
+                </td>
+                <td><span class="badge {{level_class}}">{{level}}</span></td>
+                <td>{{page_count}}</td>
+                <td>{{total_count}}</td>
+            </tr>
+            {{/foreach}}
+            {{#if no_issues}}
+            <tr>
+                <td colspan="4" style="text-align: center; padding: 20px; color: var(--success);">
+                    No significant priority issues found. Great job!
+                </td>
+            </tr>
+            {{/if}}
+        </tbody>
+    </table>
+
+    {{#if values_enabled}}
+    <h2>Brand Values Analysis</h2>
+    <p>Measurement of content resonance with your core brand values.</p>
+    
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 30px;">
+        {{#foreach brand_values}}
+        <div style="border: 1px solid var(--border-color); padding: 15px; border-radius: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+                <strong style="font-size: 16px;">{{name}}</strong>
+                <span style="font-size: 18px; font-weight: 700; color: var(--primary);">{{score}}%</span>
+            </div>
+            <div style="height: 6px; background: #eee; border-radius: 3px; margin-bottom: 10px; overflow: hidden;">
+                <div style="height: 100%; width: {{score}}%; background: var(--primary);"></div>
+            </div>
+            <p style="margin: 0; font-size: 12px; color: var(--text-muted);">
+                <i style="color: var(--primary);">{{occurrences}} occurrences tracked</i>
+            </p>
+            {{#if notes}}
+            <p style="margin: 8px 0 0; font-size: 12px; line-height: 1.4; border-left: 2px solid var(--border-color); padding-left: 8px;">
+                {{notes}}
+            </p>
+            {{/if}}
+        </div>
+        {{/foreach}}
+    </div>
+    {{/if}}
+
+    <h2>Distribution by Difficulty</h2>
+    <p>Breakdown of issues by estimated remediation complexity.</p>
+
+    <div class="stats-grid">
+        <div class="stat-box">
+            <h3>{{count_minor}}</h3>
+            <p>Minor / Best Practice</p>
+        </div>
+        <div class="stat-box">
+            <h3>{{count_moderate}}</h3>
+            <p>Moderate Difficulty</p>
+        </div>
+        <div class="stat-box">
+            <h3>{{count_complex}}</h3>
+            <p>Complex (Dev Required)</p>
+        </div>
+    </div>
+
+    <footer>
+        Report generated by Site Audit. <br>
+        This report is a snapshot of automated testing results and should be complemented by manual auditing.
+    </footer>
+
+    <script>
+        // window.print();
+    </script>
+</body>
+
+</html>

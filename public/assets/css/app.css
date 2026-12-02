@@ -1,0 +1,262 @@
+.blink { animation: blinker 1.5s linear infinite; }
+@keyframes blinker { 50% { opacity: 0.5; } }
+
+/* WCAG 2.2 / COGA Reduced Motion Fallback */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Ensure footer sticks to bottom if content is short */
+body { display: flex; flex-direction: column; min-height: 100vh; }
+main { flex: 1; }
+
+/* Table Sorting */
+th[data-type] { position: relative; padding-right: 20px; }
+th[data-type]:hover { color: #0d6efd; background-color: #f8f9fa; }
+th[data-type]::after {
+    content: '↕'; /* Default Sort Icon */
+    position: absolute;
+    right: 5px;
+    opacity: 0.3;
+    font-size: 0.8em;
+}
+th[aria-sort="ascending"]::after { content: '▲'; opacity: 1; color: #0d6efd; }
+th[aria-sort="descending"]::after { content: '▼'; opacity: 1; color: #0d6efd; }
+
+/* Tooltip Text Alignment */
+.tooltip-inner { text-align: left !important; }
+
+/* Custom Colors */
+.bg-purple { background-color: #6f42c1 !important; }
+.bg-indigo { background-color: #6610f2 !important; }
+.bg-teal   { background-color: #20c997 !important; }
+.bg-orange { background-color: #fd7e14 !important; }
+.bg-pink   { background-color: #9d1756 !important; }
+.text-purple { color: #6f42c1 !important; }
+.text-indigo { color: #6610f2 !important; }
+.text-teal   { color: #20c997 !important; }
+.text-orange { color: #a63e00 !important; }
+.text-pink   { color: #b8206b !important; }
+.border-purple { border-color: #6f42c1 !important; }
+.border-indigo { border-color: #6610f2 !important; }
+.border-teal   { border-color: #20c997 !important; }
+.border-orange { border-color: #fd7e14 !important; }
+.border-pink   { border-color: #9d1756 !important; }
+
+/* Global Utilities */
+.hover-lift {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.hover-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
+}
+
+/* WCAG 2.2 AA Color & Contrast Enhancements */
+.text-warning {
+    color: #855a00 !important; /* Dark amber with >4.5:1 contrast on white */
+}
+.badge.bg-warning {
+    color: #212529 !important; /* Dark text on warning pill for >4.5:1 contrast */
+}
+.badge.bg-info {
+    color: #000000 !important; /* Dark text on cyan badge for >4.5:1 contrast */
+}
+.text-muted {
+    color: #555e66 !important; /* Meets 4.5:1 ratio against #ffffff and #f8f9fa */
+}
+.breadcrumb-item a {
+    color: #0a58ca !important;
+    text-decoration: underline !important;
+}
+.breadcrumb-item a:hover,
+.breadcrumb-item a:focus {
+    color: #084298 !important;
+}
+.bg-dark .breadcrumb-item a,
+.bg-dark .breadcrumb-item.active {
+    color: rgba(255, 255, 255, 0.95) !important;
+}
+
+/* WCAG 2.4.7 Focus Visible */
+:focus-visible {
+    outline: 2px solid #0d6efd !important;
+    outline-offset: 2px !important;
+}
+input:focus, select:focus, textarea:focus, button:focus {
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+/* Accessible Nav Tabs & Secondary Controls */
+.nav-tabs .nav-link {
+    color: #444c54 !important;
+}
+.nav-tabs .nav-link:hover {
+    color: #0a58ca !important;
+}
+.nav-tabs .nav-link.active {
+    color: #1a1e21 !important;
+}
+.text-secondary {
+    color: #495057 !important;
+}
+.btn-outline-secondary {
+    color: #3b4248;
+    border-color: #6c757d;
+}
+.btn-outline-primary {
+    color: #0a58ca !important;
+    border-color: #0a58ca !important;
+}
+.btn-outline-primary:hover,
+.btn-outline-primary:active,
+.btn-outline-primary:focus {
+    background-color: #0a58ca !important;
+    border-color: #0a58ca !important;
+    color: #ffffff !important;
+}
+.btn-outline-success {
+    color: #146c43 !important;
+    border-color: #146c43 !important;
+}
+.btn-outline-success:hover,
+.btn-outline-success:active,
+.btn-outline-success:focus {
+    background-color: #146c43 !important;
+    border-color: #146c43 !important;
+    color: #ffffff !important;
+}
+.btn-outline-danger {
+    color: #b02a37 !important;
+    border-color: #b02a37 !important;
+}
+.btn-outline-danger:hover,
+.btn-outline-danger:active,
+.btn-outline-danger:focus {
+    background-color: #b02a37 !important;
+    border-color: #b02a37 !important;
+    color: #ffffff !important;
+}
+.nav-pills .nav-link:not(.active) {
+    color: #0a58ca !important;
+}
+.nav-pills .nav-link:not(.active):hover {
+    color: #084298 !important;
+}
+.badge.bg-teal,
+.badge.bg-teal.text-white {
+    background-color: #20c997 !important;
+    color: #111111 !important;
+}
+
+/* WCAG 2.2 AA High Contrast Text & Badges */
+.text-primary {
+    color: #0a58ca !important; /* >5.5:1 on white */
+}
+.text-success {
+    color: #146c43 !important; /* >5.8:1 on white */
+}
+.text-info {
+    color: #055160 !important; /* >5.5:1 on white */
+}
+.text-dark {
+    color: #1a1e21 !important;
+}
+a {
+    color: #0a58ca;
+}
+a:hover {
+    color: #084298;
+}
+
+/* Subdued / Subtle Badges Contrast Boost */
+.badge.bg-primary.bg-opacity-10,
+.badge.bg-primary-subtle {
+    background-color: #cfe2ff !important;
+    color: #084298 !important;
+    border-color: #b6d4fe !important;
+}
+.badge.bg-success-subtle,
+.badge.bg-success.bg-opacity-10 {
+    background-color: #d1e7dd !important;
+    color: #0f5132 !important;
+    border-color: #badbcc !important;
+}
+.badge.bg-info-subtle,
+.badge.bg-info.bg-opacity-10 {
+    background-color: #cff4fc !important;
+    color: #055160 !important;
+    border-color: #b6effb !important;
+}
+.badge.bg-warning-subtle,
+.badge.bg-warning.bg-opacity-10 {
+    background-color: #fff3cd !important;
+    color: #664d03 !important;
+    border-color: #ffecb5 !important;
+}
+.badge.bg-danger-subtle,
+.badge.bg-danger.bg-opacity-10 {
+    background-color: #f8d7da !important;
+    color: #842029 !important;
+    border-color: #f5c2c7 !important;
+}
+.badge.bg-secondary {
+    background-color: #505860 !important;
+    color: #ffffff !important;
+}
+
+/* Card Header Target Badges & Contrast */
+.card.bg-warning .badge.bg-white,
+.card.bg-info .badge.bg-white,
+.card.bg-orange .badge.bg-white {
+    background-color: rgba(0, 0, 0, 0.15) !important;
+    color: #1a1e21 !important;
+    border: 1px solid rgba(0, 0, 0, 0.25) !important;
+}
+.card.bg-purple .badge.bg-white,
+.card.bg-danger .badge.bg-white,
+.card.bg-teal .badge.bg-white,
+.card.bg-dark .badge.bg-white,
+.card.bg-secondary .badge.bg-white,
+.card.bg-indigo .badge.bg-white {
+    background-color: rgba(0, 0, 0, 0.3) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+}
+
+/* Queue Monitor Batch Highlighting */
+.table-batch-item > td:first-child {
+    border-left: 3px solid #0d6efd;
+}
+
+/* Submenu / Dropend support within dropdowns */
+.dropdown-submenu {
+    position: relative;
+}
+.dropdown-submenu > .dropdown-menu {
+    top: 0;
+    left: 100%;
+    margin-top: -1px;
+    margin-left: 0.125rem;
+    display: none;
+}
+.dropdown-submenu:hover > .dropdown-menu,
+.dropdown-submenu:focus-within > .dropdown-menu {
+    display: block;
+}
+@media (max-width: 768px) {
+    .dropdown-submenu > .dropdown-menu {
+        position: static !important;
+        float: none;
+        margin-left: 1rem;
+        box-shadow: none !important;
+        border-left: 2px solid #dee2e6 !important;
+    }
+}
+
+

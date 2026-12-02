@@ -1,0 +1,202 @@
+{
+    "Metadata & Social Quality": {
+        "og-missing-title": {
+            "label": "Missing OG Title",
+            "desc": "Open Graph title tag is missing or empty.",
+            "help": "Add `<meta property=\"og:title\" content=\"Your Page Title\">` to your document `<head>`. Ensure it accurately describes the page content.",
+            "wcag": "best-practice"
+        },
+        "og-missing-description": {
+            "label": "Missing OG Description",
+            "desc": "Open Graph description tag is missing or empty.",
+            "help": "Add `<meta property=\"og:description\" content=\"A compelling summary of the page.\">` to your `<head>`. This text often appears below the title when shared on social media.",
+            "wcag": "best-practice"
+        },
+        "og-missing-image": {
+            "label": "Missing OG Image",
+            "desc": "Open Graph image tag is missing.",
+            "help": "Add `<meta property=\"og:image\" content=\"https://example.com/image.jpg\">` to provide a thumbnail image when your link is shared.",
+            "wcag": "best-practice"
+        },
+        "og-missing-url": {
+            "label": "Missing OG URL",
+            "desc": "Open Graph URL tag is missing or non-canonical.",
+            "help": "Specify the canonical URL for your page with `<meta property=\"og:url\" content=\"https://example.com/page\">` to consolidate social sharing metrics.",
+            "wcag": "best-practice"
+        },
+        "og-missing-type": {
+            "label": "Missing OG Type",
+            "desc": "Open Graph type tag is missing.",
+            "help": "Add `<meta property=\"og:type\" content=\"website\">` (or 'article', 'video', etc.) to define the type of content your page represents.",
+            "wcag": "best-practice"
+        },
+        "og-missing-locale": {
+            "label": "Missing OG Locale",
+            "desc": "Open Graph locale tag is missing.",
+            "help": "Define the language and territory of your content using `<meta property=\"og:locale\" content=\"en_US\">`.",
+            "wcag": "best-practice"
+        },
+        "og-missing-sitename": {
+            "label": "Missing OG Site Name",
+            "desc": "Open Graph site name tag is missing.",
+            "help": "Add `<meta property=\"og:site_name\" content=\"Your Site Name\">` to provide context about which site the content belongs to.",
+            "wcag": "best-practice"
+        },
+        "og-missing-alt": {
+            "label": "Missing OG Image Alt",
+            "desc": "Open Graph image alt text is missing.",
+            "help": "Add `<meta property=\"og:image:alt\" content=\"Description of image\">` to make your social previews accessible to screen reader users.",
+            "wcag": "best-practice"
+        },
+        "og-relative-url": {
+            "label": "Relative OG URL",
+            "desc": "Open Graph URL or Image is relative instead of absolute.",
+            "help": "Use absolute URLs (starting with `https://`) for all Open Graph tags to ensure they work across all social platforms.",
+            "wcag": "best-practice"
+        },
+        "og-canonical-mismatch": {
+            "label": "OG/Canonical Mismatch",
+            "desc": "Open Graph URL does not match the page's canonical URL.",
+            "help": "Ensure `og:url` matches `<link rel=\"canonical\">` to prevent fragmented social sharing metrics.",
+            "wcag": "best-practice"
+        },
+        "og-title-length": {
+            "label": "OG Title Too Long",
+            "desc": "Open Graph title exceeds recommended 90 character limit.",
+            "help": "Shorten your `og:title` to under 90 characters to ensure it doesn't get truncated or cut off on mobile devices and social feeds.",
+            "wcag": "best-practice"
+        },
+        "og-desc-length": {
+            "label": "OG Description Too Long",
+            "desc": "Open Graph description exceeds recommended 200 character limit.",
+            "help": "Condense your `og:description` to under 200 characters to keep the most important context visible before social platforms truncate it.",
+            "wcag": "best-practice"
+        },
+        "meta-title-length": {
+            "label": "Page Title Too Long",
+            "desc": "Standard HTML title tag exceeds recommended 60 character limit.",
+            "help": "Shorten your page `<title>` to under 60 characters to prevent truncation in search engine result pages (SERPs).",
+            "wcag": "best-practice"
+        },
+        "meta-desc-length": {
+            "label": "Meta Description Too Long",
+            "desc": "Standard meta description tag exceeds recommended 160 character limit.",
+            "help": "Shorten your `<meta name=\"description\">` to under 160 characters to ensure the full snippet is visible in search results.",
+            "wcag": "best-practice"
+        },
+        "og-fallback-reliance": {
+            "label": "HTML Fallback Reliance",
+            "desc": "Page relies on generic HTML fallbacks instead of dedicated Open Graph tags.",
+            "help": "Social crawlers are falling back to your standard `<title>` and `<meta name=\"description\">`. It is highly recommended to explicitly define `og:title` and `og:description` for optimal sharing cards.",
+            "wcag": "best-practice"
+        },
+        "og-insecure-media": {
+            "label": "Insecure OG Media",
+            "desc": "Insecure (HTTP) URL used for Open Graph image or canonical URL.",
+            "help": "Change the `http://` URLs in your metadata tags to `https://` to ensure security and prevent broken images on secure social platforms.",
+            "wcag": "security"
+        },
+        "tw-missing-card": {
+            "label": "Missing Twitter Card",
+            "desc": "Twitter card type is not specified.",
+            "help": "Add `<meta name=\"twitter:card\" content=\"summary_large_image\">` (or 'summary') so Twitter knows how to format your link preview.",
+            "wcag": "best-practice"
+        },
+        "tw-missing-site": {
+            "label": "Missing Twitter Site",
+            "desc": "Twitter site handle/attribution is missing.",
+            "help": "Attribute the card to your site's Twitter account using `<meta name=\"twitter:site\" content=\"@YourHandle\">`.",
+            "wcag": "best-practice"
+        },
+        "tw-missing-title": {
+            "label": "Missing Twitter Title",
+            "desc": "Twitter title tag is missing or empty.",
+            "help": "While Twitter falls back to Open Graph, it's best to explicitly add `<meta name=\"twitter:title\" content=\"Your Title\">` for maximum compatibility.",
+            "wcag": "best-practice"
+        },
+        "tw-missing-description": {
+            "label": "Missing Twitter Description",
+            "desc": "Twitter description tag is missing or empty.",
+            "help": "Add `<meta name=\"twitter:description\" content=\"Your summary\">` to control the text snippet shown on Twitter.",
+            "wcag": "best-practice"
+        },
+        "tw-missing-image": {
+            "label": "Missing Twitter Image",
+            "desc": "Twitter image tag is missing.",
+            "help": "Add `<meta name=\"twitter:image\" content=\"https://example.com/image.jpg\">` to ensure an image is displayed alongside your tweet.",
+            "wcag": "best-practice"
+        },
+        "tw-relative-url": {
+            "label": "Relative Twitter URL",
+            "desc": "Twitter image URL is relative instead of absolute.",
+            "help": "Twitter requires absolute URLs for card images. Update `twitter:image` to a full URL.",
+            "wcag": "best-practice"
+        },
+        "tw-invalid-card": {
+            "label": "Invalid Twitter Card",
+            "desc": "Twitter Card type is invalid or misspelled.",
+            "help": "Use a valid Twitter Card type: `summary`, `summary_large_image`, `app`, or `player`.",
+            "wcag": "best-practice"
+        },
+        "tw-title-length": {
+            "label": "Twitter Title Too Long",
+            "desc": "Twitter title exceeds recommended 70 character limit.",
+            "help": "Shorten your `twitter:title` to under 70 characters for optimal display on Twitter cards.",
+            "wcag": "best-practice"
+        },
+        "tw-desc-length": {
+            "label": "Twitter Description Too Long",
+            "desc": "Twitter description exceeds recommended 200 character limit.",
+            "help": "Shorten your `twitter:description` to under 200 characters for optimal display on Twitter cards.",
+            "wcag": "best-practice"
+        },
+        "metadata-pii-leak": {
+            "label": "Metadata PII Leak",
+            "desc": "Detected potential personal information (email/phone) in public metadata tags.",
+            "help": "Remove sensitive personal emails or phone numbers from your `<title>`, description, or Open Graph tags. Metadata is publicly scraped and indexed.",
+            "wcag": "best-practice,privacy"
+        },
+        "seo-missing-structured-data": {
+            "label": "Missing Structured Data",
+            "desc": "No Structured Data (JSON-LD or Schema.org) detected on page.",
+            "help": "Implement JSON-LD script blocks or HTML microdata (Schema.org) to help search engines understand your content entities and qualify for rich snippets.",
+            "wcag": "seo"
+        },
+        "seo-robots-noindex": {
+            "label": "Robots NoIndex/NoFollow",
+            "desc": "Page is restricted from search engines via robots meta tag.",
+            "help": "Ensure `noindex` or `nofollow` in your robots tag is intentional, as it prevents this page from appearing in search results.",
+            "wcag": "seo"
+        },
+        "seo-missing-theme-color": {
+            "label": "Missing Theme Color",
+            "desc": "No theme-color meta tag detected.",
+            "help": "Add `<meta name=\"theme-color\" content=\"#HEXCODE\">` to brand the browser UI on mobile devices.",
+            "wcag": "best-practice"
+        },
+        "seo-missing-favicon": {
+            "label": "Missing Favicon",
+            "desc": "No favicon link tag detected.",
+            "help": "Add a `<link rel=\"icon\" ...>` tag to provide a recognizable icon for browser tabs and bookmarks.",
+            "wcag": "best-practice"
+        },
+        "seo-missing-touch-icon": {
+            "label": "Missing Apple Touch Icon",
+            "desc": "No apple-touch-icon detected.",
+            "help": "Add `<link rel=\"apple-touch-icon\" ...>` for a high-quality icon when users add your site to their mobile home screen.",
+            "wcag": "best-practice"
+        },
+        "seo-missing-manifest": {
+            "label": "Missing Manifest",
+            "desc": "No Web App Manifest link tag detected.",
+            "help": "Add `<link rel=\"manifest\" href=\"/manifest.json\">` to support modern PWA features and better mobile integration.",
+            "wcag": "best-practice"
+        },
+        "seo-lang-mismatch": {
+            "label": "Metadata Language Mismatch",
+            "desc": "Open Graph locale does not align with the HTML lang attribute.",
+            "help": "Ensure `og:locale` (e.g., en_US) matches the primary language defined in `<html lang=\"...\">`.",
+            "wcag": "best-practice"
+        }
+    }
+}

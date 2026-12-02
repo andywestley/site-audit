@@ -1,0 +1,122 @@
+{
+    "title": "Ghost Modal",
+    "steps": [
+        {
+            "type": "setViewport",
+            "width": 1333,
+            "height": 598,
+            "deviceScaleFactor": 1,
+            "isMobile": false,
+            "hasTouch": false,
+            "isLandscape": false
+        },
+        {
+            "type": "navigate",
+            "url": "https://inaccessible.andrewwestley.co.uk/journeys/ghost_modal.php",
+            "assertedEvents": [
+                {
+                    "type": "navigation",
+                    "url": "https://inaccessible.andrewwestley.co.uk/journeys/ghost_modal.php",
+                    "title": "The \"Ghost\" Modal - Accessibility Journey"
+                }
+            ]
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "body"
+                ],
+                [
+                    "xpath//html/body"
+                ],
+                [
+                    "pierce/body"
+                ]
+            ],
+            "offsetY": 282,
+            "offsetX": 46
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "aria/Open Terms & Conditions"
+                ],
+                [
+                    "#openModal"
+                ],
+                [
+                    "xpath///*[@id=\"openModal\"]"
+                ],
+                [
+                    "pierce/#openModal"
+                ],
+                [
+                    "text/Open Terms &"
+                ]
+            ],
+            "offsetY": 18,
+            "offsetX": 79.5
+        },
+        {
+            "type": "keyDown",
+            "target": "main",
+            "key": "Tab"
+        },
+        {
+            "type": "keyUp",
+            "key": "Tab",
+            "target": "main"
+        },
+        {
+            "type": "change",
+            "value": "Here's some text in the field that should be blocked my the modal pop-up",
+            "selectors": [
+                [
+                    "aria/Background Input (Should be blocked)"
+                ],
+                [
+                    "#bgInput"
+                ],
+                [
+                    "xpath///*[@id=\"bgInput\"]"
+                ],
+                [
+                    "pierce/#bgInput"
+                ]
+            ],
+            "target": "main"
+        },
+        {
+            "type": "click",
+            "target": "main",
+            "selectors": [
+                [
+                    "aria/I Agree"
+                ],
+                [
+                    "#fakeModal button.btn-primary"
+                ],
+                [
+                    "xpath///*[@id=\"fakeModal\"]/div/button[1]"
+                ],
+                [
+                    "pierce/#fakeModal button.btn-primary"
+                ],
+                [
+                    "text/I Agree"
+                ]
+            ],
+            "offsetY": 10.015625,
+            "offsetX": 28.890625
+        },
+        {
+            "type": "keyDown",
+            "target": "main",
+            "key": "Alt"
+        }
+    ]
+}

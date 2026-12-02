@@ -1,0 +1,3078 @@
+{
+    "static": {
+        "accesskeys": {
+            "description": "Ensure every accesskey attribute value is unique",
+            "impact": "Duplicate accesskeys cause unpredictable behavior when users trigger them. Depending on the browser, it might activate the first element, the last element, or toggle between them, disorienting keyboard-only and screen reader users.",
+            "remediation": "Review the HTML source and ensure every accesskey attribute on the page has a strictly unique value.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "area-alt": {
+            "description": "Ensure <area> elements of image maps have alternative text",
+            "impact": "Image maps without alt text on active <area> elements are completely invisible to screen readers, preventing visually impaired users from understanding or navigating the linked destinations.",
+            "remediation": "Add a descriptive alt attribute to every <area> element within a <map> that describes the destination or purpose of the specific link.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Non-text Content",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/non-text-content.html"
+                }
+            ]
+        },
+        "aria-allowed-attr": {
+            "description": "Ensure an element's role supports its ARIA attributes",
+            "impact": "Using ARIA attributes that aren't supported by an element's specific role causes screen readers to ignore the attribute entirely or announce confusing, contradictory information.",
+            "remediation": "Remove the unsupported ARIA attribute or change the element's role to one that supports the attribute according to the WAI-ARIA specification.",
+            "references": [
+                {
+                    "title": "WAI-ARIA: Supported States and Properties",
+                    "url": "https://www.w3.org/TR/wai-aria-1.1/#states_and_properties"
+                }
+            ]
+        },
+        "aria-allowed-role": {
+            "description": "Ensure role attribute has an appropriate value for the element",
+            "impact": "Assigning an invalid or inappropriate ARIA role to an HTML element strips away its native semantics and can break its built-in functionality for assistive technologies.",
+            "remediation": "Remove the role attribute entirely if native HTML suffices, or change it to a valid role that is permitted for that specific HTML element.",
+            "references": [
+                {
+                    "title": "ARIA in HTML",
+                    "url": "https://www.w3.org/TR/html-aria/"
+                }
+            ]
+        },
+        "aria-braille-equivalent": {
+            "description": "Ensure aria-braillelabel and aria-brailleroledescription have a non-braille equivalent",
+            "impact": "Braille-specific ARIA attributes are only useful to refreshable braille displays. If they lack a standard equivalent, users relying on standard screen reader audio will miss critical context.",
+            "remediation": "Whenever using aria-braillelabel or aria-brailleroledescription, ensure you also provide the standard aria-label or aria-roledescription attributes.",
+            "references": [
+                {
+                    "title": "WAI-ARIA: Braille Properties",
+                    "url": "https://www.w3.org/TR/wai-aria-1.3/#braille_properties"
+                }
+            ]
+        },
+        "aria-command-name": {
+            "description": "Ensure every ARIA button, link and menuitem has an accessible name",
+            "impact": "Interactive commands without accessible names are announced simply as 'button' or 'link', leaving assistive technology users with no idea what the control actually does.",
+            "remediation": "Provide an accessible name by adding text inside the element, or by using the aria-label or aria-labelledby attributes.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                }
+            ]
+        },
+        "aria-conditional-attr": {
+            "description": "Ensure ARIA attributes are used as described in the specification of the element's role",
+            "impact": "Some ARIA attributes are only valid under specific conditions (e.g., when a checkbox is in a mixed state). Misusing them confuses assistive technology parsing algorithms.",
+            "remediation": "Verify the WAI-ARIA specification for the element's role and ensure conditional attributes are only applied dynamically when their specific requirements are met.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                }
+            ]
+        },
+        "aria-deprecated-role": {
+            "description": "Ensure elements do not use deprecated roles",
+            "impact": "Deprecated roles may no longer be supported by modern browsers and screen readers, leading to silent failures or misunderstood semantics.",
+            "remediation": "Replace deprecated ARIA roles with their modern equivalents, or better yet, use native HTML5 elements.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Document Lifecycle",
+                    "url": "https://www.w3.org/TR/wai-aria-1.1/#deprecated"
+                }
+            ]
+        },
+        "aria-dialog-name": {
+            "description": "Ensure every ARIA dialog and alertdialog node has an accessible name",
+            "impact": "When a dialog opens without a name, screen reader users might not understand the purpose of the popup or what action is required of them.",
+            "remediation": "Provide an accessible name using aria-labelledby pointing to the dialog's visible title element, or use aria-label.",
+            "references": [
+                {
+                    "title": "MDN: Dialog Role",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/dialog_role"
+                }
+            ]
+        },
+        "aria-hidden-body": {
+            "description": "Ensure aria-hidden=\"true\" is not present on the document body.",
+            "impact": "Applying aria-hidden=\"true\" to the document body hides the entire page from the accessibility tree, rendering the website completely inaccessible to screen reader users.",
+            "remediation": "Remove aria-hidden=\"true\" from the <body> element.",
+            "references": [
+                {
+                    "title": "MDN: aria-hidden",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-hidden"
+                }
+            ]
+        },
+        "aria-hidden-focus": {
+            "description": "Ensure aria-hidden elements are not focusable nor contain focusable elements",
+            "impact": "If an element is visually hidden from screen readers but remains focusable by keyboard, screen reader users will focus on 'ghost' elements without any auditory feedback.",
+            "remediation": "Remove aria-hidden=\"true\" from focusable elements, or remove the interactive elements from the tab order entirely by adding tabindex=\"-1\".",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Focus Order",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/focus-order.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/aria_bad.php"
+                }
+            ]
+        },
+        "aria-input-field-name": {
+            "description": "Ensure every ARIA input field has an accessible name",
+            "impact": "Input fields without accessible names prevent visually impaired users from knowing what specific information they are supposed to enter into the form.",
+            "remediation": "Provide an accessible name using a standard HTML <label>, or the aria-label or aria-labelledby attributes.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Labels or Instructions",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/labels-or-instructions.html"
+                }
+            ]
+        },
+        "aria-meter-name": {
+            "description": "Ensure every ARIA meter node has an accessible name",
+            "impact": "Without a name, a meter conveys a value but no context. Screen reader users won't know what metric is being measured.",
+            "remediation": "Add an accessible name using aria-label or aria-labelledby to describe what the meter represents.",
+            "references": [
+                {
+                    "title": "MDN: Meter Role",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/meter_role"
+                }
+            ]
+        },
+        "aria-progressbar-name": {
+            "description": "Ensure every ARIA progressbar node has an accessible name",
+            "impact": "Progress bars without names leave screen reader users completely unaware of what process is currently loading or progressing.",
+            "remediation": "Add an accessible name to the progressbar using aria-label or aria-labelledby indicating the process.",
+            "references": [
+                {
+                    "title": "MDN: Progressbar Role",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/progressbar_role"
+                }
+            ]
+        },
+        "aria-prohibited-attr": {
+            "description": "Ensure ARIA attributes are not prohibited for an element's role",
+            "impact": "Using prohibited ARIA attributes on certain roles directly contradicts the WAI-ARIA specification, causing assistive technologies to misinterpret the element.",
+            "remediation": "Remove the prohibited ARIA attribute from the element. Consult the ARIA specification.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Roles Specification",
+                    "url": "https://www.w3.org/TR/wai-aria-1.1/#roles"
+                }
+            ]
+        },
+        "aria-required-attr": {
+            "description": "Ensure elements with ARIA roles have all required ARIA attributes",
+            "impact": "Certain ARIA roles require specific attributes to function. Without them, the component is fundamentally broken for screen readers.",
+            "remediation": "Add the missing required ARIA attributes as specified by the WAI-ARIA design pattern for that specific role.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Authoring Practices",
+                    "url": "https://www.w3.org/WAI/ARIA/apg/"
+                }
+            ]
+        },
+        "aria-required-children": {
+            "description": "Ensure elements with an ARIA role that require child roles contain them",
+            "impact": "Roles like list or menu expect specific child roles. Missing these breaks the structural hierarchy and native navigation commands for screen reader users.",
+            "remediation": "Ensure that elements with parent roles contain the mandatory child roles directly within their DOM structure.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "aria-required-parent": {
+            "description": "Ensure elements with an ARIA role that require parent roles are contained by them",
+            "impact": "Roles like listitem or menuitem are meaningless without their parent container. Screen readers will announce them out of context.",
+            "remediation": "Wrap the orphaned child elements in an element assigned the appropriate, required parent ARIA role.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "aria-roledescription": {
+            "description": "Ensure aria-roledescription is only used on elements with an implicit or explicit role",
+            "impact": "Using aria-roledescription on elements without a valid ARIA role overrides native semantics unpredictably.",
+            "remediation": "Only apply aria-roledescription to elements that have a valid implicit or explicit ARIA role.",
+            "references": [
+                {
+                    "title": "MDN: aria-roledescription",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-roledescription"
+                }
+            ]
+        },
+        "aria-roles": {
+            "description": "Ensure all elements with a role attribute use a valid value",
+            "impact": "Misspelled or non-existent ARIA roles are ignored by browsers, leaving custom interactive components without any semantic meaning for assistive technologies.",
+            "remediation": "Correct typos in the role attribute and ensure the value matches a valid role defined in the official WAI-ARIA specification.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Role Definitions",
+                    "url": "https://www.w3.org/TR/wai-aria-1.1/#roles_categorization"
+                }
+            ]
+        },
+        "aria-text": {
+            "description": "Ensure role=\"text\" is used on elements with no focusable descendants",
+            "impact": "Applying role=\"text\" to elements that contain focusable descendants removes those descendants from the accessibility tree, making them unreachable.",
+            "remediation": "Remove role=\"text\", or ensure it is only applied to elements that strictly contain static text with zero interactive children.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                }
+            ]
+        },
+        "aria-toggle-field-name": {
+            "description": "Ensure every ARIA toggle field has an accessible name",
+            "impact": "Toggle fields without accessible names prevent users from knowing what specific setting they are turning on or off.",
+            "remediation": "Provide an accessible name using a standard HTML <label>, aria-label, or aria-labelledby.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                }
+            ]
+        },
+        "aria-tooltip-name": {
+            "description": "Ensure every ARIA tooltip node has an accessible name",
+            "impact": "Tooltips without accessible names provide supplemental information visually while completely hiding that same information from screen reader users.",
+            "remediation": "Ensure tooltip elements have a descriptive accessible name via aria-label or aria-labelledby.",
+            "references": [
+                {
+                    "title": "MDN: Tooltip Role",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/tooltip_role"
+                }
+            ]
+        },
+        "aria-treeitem-name": {
+            "description": "Ensure every ARIA treeitem node has an accessible name",
+            "impact": "Treeitems without names make complex hierarchical data structures impossible to navigate.",
+            "remediation": "Provide an accessible name for every treeitem node using aria-label, aria-labelledby, or direct inner text content.",
+            "references": [
+                {
+                    "title": "MDN: Treeitem Role",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/treeitem_role"
+                }
+            ]
+        },
+        "aria-valid-attr-value": {
+            "description": "Ensure all ARIA attributes have valid values",
+            "impact": "ARIA attributes with invalid values fail to compile in the accessibility tree, resulting in broken states and missing information.",
+            "remediation": "Correct the attribute value to match the expected format (e.g., true/false, ID reference) as defined in the ARIA specification.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Supported States and Properties",
+                    "url": "https://www.w3.org/TR/wai-aria-1.1/#states_and_properties"
+                }
+            ]
+        },
+        "aria-valid-attr": {
+            "description": "Ensure attributes that begin with aria- are valid ARIA attributes",
+            "impact": "Misspelled ARIA attributes are ignored by browsers, unintentionally stripping intended accessibility features.",
+            "remediation": "Check for typos and replace invalid ARIA attributes with correctly spelled, valid attributes.",
+            "references": [
+                {
+                    "title": "WAI-ARIA State and Property Definitions",
+                    "url": "https://www.w3.org/TR/wai-aria-1.1/#state_prop_def"
+                }
+            ]
+        },
+        "audio-caption": {
+            "description": "Ensure <audio> elements have captions",
+            "impact": "Audio-only content without captions entirely excludes users who are Deaf or hard of hearing from accessing the spoken information.",
+            "remediation": "Provide a transcript or a synchronized captions track using the <track> element for all <audio> elements.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Audio-only and Video-only",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/audio-only-and-video-only-prerecorded.html"
+                }
+            ]
+        },
+        "autocomplete-valid": {
+            "description": "Ensure the autocomplete attribute is correct and suitable for the form field",
+            "impact": "Invalid autocomplete attributes prevent browsers and password managers from correctly filling out forms, increasing cognitive load.",
+            "remediation": "Use valid HTML5 autocomplete attribute values that correctly match the input field's purpose.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Identify Input Purpose",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/identify-input-purpose.html"
+                }
+            ]
+        },
+        "avoid-inline-spacing": {
+            "description": "Ensure that text spacing set through style attributes can be adjusted with custom stylesheets",
+            "impact": "Hardcoding inline text spacing prevents users with dyslexia or low vision from overriding the styles with custom browser extensions.",
+            "remediation": "Avoid using inline style attributes for text spacing. Apply these formatting rules via external CSS classes instead.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Text Spacing",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/text-spacing.html"
+                }
+            ]
+        },
+        "blink": {
+            "description": "Ensure <blink> elements are not used",
+            "impact": "Blinking content can trigger seizures in users with photosensitive epilepsy and is severely distracting for users with cognitive disorders.",
+            "remediation": "Remove the deprecated <blink> element entirely. Do not use CSS or JS to recreate flashing effects.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Pause, Stop, Hide",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/pause-stop-hide.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/flashing.php"
+                }
+            ]
+        },
+        "button-name": {
+            "description": "Ensure buttons have discernible text",
+            "impact": "Buttons without discernible text are announced simply as 'button', leaving screen reader users guessing what action it performs.",
+            "remediation": "Add visible inner text to the button, or provide an accessible name using the aria-label or aria-labelledby attributes.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/interactive.php"
+                }
+            ]
+        },
+        "bypass": {
+            "description": "Ensure each page has at least one mechanism for a user to bypass navigation and jump straight to the content",
+            "impact": "Without a bypass mechanism, keyboard-only users must tab through every single navigation link on every single page before reaching the main content.",
+            "remediation": "Implement a visually hidden 'Skip to Content' link at the top of the DOM, or utilize proper HTML5 landmarks.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Bypass Blocks",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/bypass-blocks.html"
+                }
+            ]
+        },
+        "color-contrast-enhanced": {
+            "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AAA enhanced contrast ratio thresholds",
+            "impact": "Low contrast text is difficult to read for users with low vision, color blindness, or older users.",
+            "remediation": "Increase contrast to meet the WCAG AAA threshold of at least 7:1 for normal text and 4.5:1 for large text.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Contrast (Enhanced)",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/contrast-enhanced.html"
+                }
+            ]
+        },
+        "color-contrast": {
+            "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+            "impact": "Low contrast text creates a significant barrier for users with visual impairments, reducing reading comprehension.",
+            "remediation": "Adjust colors to meet the WCAG AA minimum threshold of 4.5:1 for normal text and 3:1 for large text.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Contrast (Minimum)",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/typography.php"
+                }
+            ]
+        },
+        "apca-contrast": {
+            "description": "Ensure text meets WCAG 3.0 APCA perceptual contrast thresholds for its font size and weight",
+            "impact": "Small or thin text that technically passes WCAG 2.x luminance ratios can still be hard to read for users with low vision or presbyopia.",
+            "remediation": "Increase font size (e.g. 14px+ or 18px+), use a heavier font weight (700+), or increase color contrast between foreground and background until the APCA Lc target is met.",
+            "references": [
+                {
+                    "title": "W3C WCAG 3.0 Working Draft",
+                    "url": "https://www.w3.org/TR/wcag-3.0/"
+                }
+            ]
+        },
+        "css-orientation-lock": {
+            "description": "Ensure content is not locked to any specific display orientation",
+            "impact": "Locking the screen orientation prevents users with mounted devices from viewing the content in the physical orientation their device is fixed in.",
+            "remediation": "Remove CSS media queries or JavaScript that restrict the application to a single display orientation.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Orientation",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/orientation.html"
+                }
+            ]
+        },
+        "definition-list": {
+            "description": "Ensure <dl> elements are structured correctly",
+            "impact": "Improperly structured definition lists break the semantic relationship between terms and definitions.",
+            "remediation": "Ensure <dl> elements only contain properly ordered <dt> and <dd> groups.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "dlitem": {
+            "description": "Ensure <dt> and <dd> elements are contained by a <dl>",
+            "impact": "Orphaned <dt> or <dd> elements lack context, preventing screen readers from understanding the key-value relationship.",
+            "remediation": "Wrap orphaned <dt> and <dd> elements in a parent <dl> element.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "document-title": {
+            "description": "Ensure each HTML document contains a non-empty <title> element",
+            "impact": "Without a <title>, screen reader users cannot easily identify the page's topic without reading the document.",
+            "remediation": "Add a descriptive, non-empty <title> element inside the <head>.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Page Titled",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/page-titled.html"
+                }
+            ]
+        },
+        "duplicate-id-active": {
+            "description": "Ensure every id attribute value of active elements is unique",
+            "impact": "Duplicate IDs on active elements confuse form controls and ARIA relationships, leading to assistive technologies focusing the wrong element.",
+            "remediation": "Ensure every id attribute on interactive elements is strictly unique.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Parsing",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/parsing.html"
+                }
+            ]
+        },
+        "duplicate-id-aria": {
+            "description": "Ensure every id attribute value used in ARIA and in labels is unique",
+            "impact": "Duplicate IDs referenced by ARIA attributes cause screen readers to read the first matching ID and ignore the intended element.",
+            "remediation": "Ensure every id used in an ARIA relationship or <label> is unique.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                }
+            ]
+        },
+        "duplicate-id": {
+            "description": "Ensure every id attribute value is unique",
+            "impact": "Duplicate IDs violate HTML specifications and cause unpredictable behavior in JavaScript interactions and CSS.",
+            "remediation": "Ensure every id is unique across the document.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Parsing",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/parsing.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/forms_basic.php"
+                }
+            ]
+        },
+        "empty-heading": {
+            "description": "Ensure headings have discernible text",
+            "impact": "Empty headings create dead stops in the document outline, suggesting missing content to screen reader users.",
+            "remediation": "Add descriptive text to the heading element or remove it entirely.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "empty-table-header": {
+            "description": "Ensure table headers have discernible text",
+            "impact": "Table headers without text prevent screen readers from associating data with a meaningful category.",
+            "remediation": "Provide descriptive text inside all <th> elements.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "focus-order-semantics": {
+            "description": "Ensure elements in the focus order have a role appropriate for interactive content",
+            "impact": "Non-interactive elements placed in the tab sequence frustrate keyboard users who expect to interact with focused elements.",
+            "remediation": "Remove tabindex from non-interactive elements, or assign them an appropriate interactive ARIA role.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Focus Order",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/focus-order.html"
+                }
+            ]
+        },
+        "form-field-multiple-labels": {
+            "description": "Ensure form field does not have multiple label elements",
+            "impact": "Multiple labels cause screen readers to read repetitive instructions, confusing the user.",
+            "remediation": "Ensure each form field is associated with exactly one primary <label>.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Labels or Instructions",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/labels-or-instructions.html"
+                }
+            ]
+        },
+        "frame-focusable-content": {
+            "description": "Ensure <frame> and <iframe> elements with focusable content do not have tabindex=-1",
+            "impact": "Applying tabindex=\"-1\" to an iframe traps keyboard users, preventing them from accessing the embedded content.",
+            "remediation": "Remove tabindex=\"-1\" from the <iframe> element.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Keyboard",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/keyboard.html"
+                }
+            ]
+        },
+        "frame-tested": {
+            "description": "Ensure <iframe> and <frame> elements contain the axe-core script",
+            "impact": "If iframes are not tested, significant accessibility violations within third-party content will go undetected.",
+            "remediation": "Ensure the testing tool has access to the iframe content.",
+            "references": []
+        },
+        "frame-title-unique": {
+            "description": "Ensure <iframe> and <frame> elements contain a unique title attribute",
+            "impact": "Duplicate iframe titles make it impossible for screen reader users to distinguish between multiple embedded contexts.",
+            "remediation": "Provide a unique, descriptive title attribute for every <iframe>.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                }
+            ]
+        },
+        "frame-title": {
+            "description": "Ensure <iframe> and <frame> elements have an accessible name",
+            "impact": "Iframes without a title are announced vaguely, so users cannot determine if they want to enter the frame.",
+            "remediation": "Add a descriptive title attribute to the <iframe>.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/iframes.php"
+                }
+            ]
+        },
+        "heading-order": {
+            "description": "Ensure the order of headings is semantically correct",
+            "impact": "Skipping heading levels breaks the logical outline of the page, confusing screen reader users.",
+            "remediation": "Ensure heading levels only increase by one level at a time.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/structure.php"
+                }
+            ]
+        },
+        "hidden-content": {
+            "description": "Inform users about hidden content.",
+            "impact": "Content that is visibly hidden but still in the DOM might be read by screen readers out of context.",
+            "remediation": "Ensure off-screen content is intentionally hidden from screen readers using aria-hidden=\"true\".",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "html-has-lang": {
+            "description": "Ensure every HTML document has a lang attribute",
+            "impact": "Without a declared language, screen readers default to the system language, causing severe pronunciation errors.",
+            "remediation": "Add the lang attribute to the <html> element.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Language of Page",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/language-of-page.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/language.php"
+                }
+            ]
+        },
+        "html-lang-valid": {
+            "description": "Ensure the lang attribute of the <html> element has a valid value",
+            "impact": "Invalid language codes cause text-to-speech output to fail or distort.",
+            "remediation": "Ensure the lang attribute uses a valid BCP 47 language tag.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Language of Page",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/language-of-page.html"
+                }
+            ]
+        },
+        "html-xml-lang-mismatch": {
+            "description": "Ensure that HTML elements with both valid lang and xml:lang attributes agree",
+            "impact": "Conflicting language declarations confuse assistive technologies.",
+            "remediation": "Ensure both lang and xml:lang attributes match exactly.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Language of Page",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/language-of-page.html"
+                }
+            ]
+        },
+        "identical-links-same-purpose": {
+            "description": "Ensure that links with the same accessible name serve a similar purpose",
+            "impact": "Links with identical text going to different destinations force screen reader users to guess where they lead.",
+            "remediation": "Make link text descriptive and unique, or use aria-label.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Link Purpose (Link Only)",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/link-purpose-link-only.html"
+                }
+            ]
+        },
+        "image-alt": {
+            "description": "Ensure <img> elements have alternative text or a role of none",
+            "impact": "Images without alt text are inaccessible to screen reader users.",
+            "remediation": "Add descriptive alt text, or use alt=\"\" for decorative images.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Non-text Content",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/non-text-content.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/images.php"
+                },
+                {
+                    "title": "Gemini Test",
+                    "url": "https://google.com"
+                }
+            ]
+        },
+        "image-redundant-alt": {
+            "description": "Ensure image alternative is not repeated as text",
+            "impact": "Redundant alt text causes screen readers to read the same sentence twice in a row.",
+            "remediation": "Remove redundant alt text or update it to provide unique context.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Non-text Content",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/non-text-content.html"
+                }
+            ]
+        },
+        "input-button-name": {
+            "description": "Ensure input buttons have discernible text",
+            "impact": "Input elements acting as buttons without a value are announced simply as 'submit'.",
+            "remediation": "Ensure input buttons have a descriptive value attribute.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                }
+            ]
+        },
+        "input-image-alt": {
+            "description": "Ensure <input type=\"image\"> elements have alternative text",
+            "impact": "Image buttons without alt text behave like unlabeled icons.",
+            "remediation": "Add a descriptive alt attribute to the image button.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Non-text Content",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/non-text-content.html"
+                }
+            ]
+        },
+        "label-content-name-mismatch": {
+            "description": "Ensure elements labelled through their content have their visible text as part of their accessible name",
+            "impact": "If the accessible name differs from the visible text, voice dictation users cannot activate the element by speaking its name.",
+            "remediation": "Ensure ARIA labels include the element's visible text.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Label in Name",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/label-in-name.html"
+                }
+            ]
+        },
+        "label-title-only": {
+            "description": "Ensure every form element has a visible label",
+            "impact": "Relying on hidden or title labels excludes sighted users with cognitive impairments.",
+            "remediation": "Provide a permanently visible <label> element for all form inputs.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Labels or Instructions",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/labels-or-instructions.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/forms_basic.php"
+                }
+            ]
+        },
+        "label": {
+            "description": "Ensure every form element has a label",
+            "impact": "Form inputs without a label force screen reader users to guess what data is required.",
+            "remediation": "Associate a <label> element with every form field.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/forms_basic.php"
+                }
+            ]
+        },
+        "landmark-banner-is-top-level": {
+            "description": "Ensure the banner landmark is at top level",
+            "impact": "Placing a banner inside another landmark breaks the primary page structure.",
+            "remediation": "Ensure <header> is a direct child of the <body>.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Authoring Practices: Landmarks",
+                    "url": "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/"
+                }
+            ]
+        },
+        "landmark-complementary-is-top-level": {
+            "description": "Ensure the complementary landmark is at top level",
+            "impact": "Nesting an aside obscures secondary content structure.",
+            "remediation": "Ensure <aside> is a top-level landmark.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Authoring Practices: Landmarks",
+                    "url": "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/"
+                }
+            ]
+        },
+        "landmark-contentinfo-is-top-level": {
+            "description": "Ensure the contentinfo landmark is at top level",
+            "impact": "Placing a footer inside another landmark breaks the page skeleton.",
+            "remediation": "Ensure <footer> is a direct child of the <body>.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Authoring Practices: Landmarks",
+                    "url": "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/"
+                }
+            ]
+        },
+        "landmark-main-is-top-level": {
+            "description": "Ensure the main landmark is at top level",
+            "impact": "Nesting the main landmark obscures the core content for users relying on landmark navigation.",
+            "remediation": "Ensure <main> is a top-level landmark.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Authoring Practices: Landmarks",
+                    "url": "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/"
+                }
+            ]
+        },
+        "landmark-no-duplicate-banner": {
+            "description": "Ensure the document has at most one banner landmark",
+            "impact": "Multiple banners confuse users about which is the true page header.",
+            "remediation": "Ensure there is only one top-level <header> per page.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Authoring Practices: Landmarks",
+                    "url": "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/"
+                }
+            ]
+        },
+        "landmark-no-duplicate-contentinfo": {
+            "description": "Ensure the document has at most one contentinfo landmark",
+            "impact": "Multiple footers confuse users about where the document ends.",
+            "remediation": "Ensure there is only one top-level <footer> per page.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Authoring Practices: Landmarks",
+                    "url": "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/"
+                }
+            ]
+        },
+        "landmark-no-duplicate-main": {
+            "description": "Ensure the document has at most one main landmark",
+            "impact": "Multiple main landmarks make it impossible to determine the primary content.",
+            "remediation": "Ensure the document contains exactly one <main> element.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Authoring Practices: Landmarks",
+                    "url": "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/"
+                }
+            ]
+        },
+        "landmark-one-main": {
+            "description": "Ensure the document has a main landmark",
+            "impact": "Without a main landmark, users lack a reliable way to jump to the primary content.",
+            "remediation": "Wrap the primary content in a <main> element.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Bypass Blocks",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/bypass-blocks.html"
+                }
+            ]
+        },
+        "landmark-unique": {
+            "description": "Ensure landmarks are unique",
+            "impact": "Multiple identical landmarks force users to guess their context.",
+            "remediation": "Provide unique names using aria-label for repeated landmarks.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Authoring Practices: Landmarks",
+                    "url": "https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/"
+                }
+            ]
+        },
+        "link-in-text-block": {
+            "description": "Ensure links are distinguished from surrounding text without relying on color",
+            "impact": "Links distinguished only by color are invisible to colorblind users.",
+            "remediation": "Ensure links have a secondary visual indicator, such as an underline.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Use of Color",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/use-of-color.html"
+                }
+            ]
+        },
+        "link-name": {
+            "description": "Ensure links have discernible text",
+            "impact": "Links without discernible text leave users totally unaware of the destination.",
+            "remediation": "Add descriptive text inside the <a> tag.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Link Purpose (In Context)",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/link-purpose-in-context.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/links.php"
+                }
+            ]
+        },
+        "list": {
+            "description": "Ensure that lists are structured correctly",
+            "impact": "Invalid list structure prevents screen readers from counting items and navigating correctly.",
+            "remediation": "Ensure <ul> and <ol> elements contain only <li> elements as direct children.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "listitem": {
+            "description": "Ensure <li> elements are used semantically",
+            "impact": "Orphaned <li> elements are announced out of context.",
+            "remediation": "Ensure all <li> elements are wrapped in a <ul> or <ol>.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "marquee": {
+            "description": "Ensure <marquee> elements are not used",
+            "impact": "Scrolling text is highly distracting and difficult to read.",
+            "remediation": "Remove <marquee> elements and use standard CSS animations with pause controls.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Pause, Stop, Hide",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/pause-stop-hide.html"
+                }
+            ]
+        },
+        "meta-refresh-no-exceptions": {
+            "description": "Ensure <meta http-equiv=\"refresh\"> is not used",
+            "impact": "Delayed refresh forcefully resets user progress.",
+            "remediation": "Remove <meta http-equiv=\"refresh\">.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Timing Adjustable",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/timing-adjustable.html"
+                }
+            ]
+        },
+        "meta-refresh": {
+            "description": "Ensure <meta http-equiv=\"refresh\"> is not used for delayed refresh",
+            "impact": "Automatic page refreshes interrupt assistive technologies.",
+            "remediation": "Use server-side redirects instead.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Timing Adjustable",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/timing-adjustable.html"
+                }
+            ]
+        },
+        "meta-viewport-large": {
+            "description": "Ensure <meta name=\"viewport\"> can scale a significant amount",
+            "impact": "Restricting maximum scale prevents low-vision users from enlarging text.",
+            "remediation": "Ensure <meta name=\"viewport\"> allows zooming (maximum-scale=5).",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Resize text",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/resize-text.html"
+                }
+            ]
+        },
+        "meta-viewport": {
+            "description": "Ensure <meta name=\"viewport\"> does not disable scaling",
+            "impact": "Disabling user scaling blocks low-vision users completely.",
+            "remediation": "Remove user-scalable=\"no\" from the viewport tag.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Resize text",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/resize-text.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/zoom_responsive.php"
+                }
+            ]
+        },
+        "nested-interactive": {
+            "description": "Ensure interactive controls are not nested",
+            "impact": "Nesting buttons inside links breaks the accessibility tree.",
+            "remediation": "Never place interactive elements inside other interactive elements.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                }
+            ]
+        },
+        "no-autoplay-audio": {
+            "description": "Ensure <video> or <audio> do not autoplay",
+            "impact": "Audio playing automatically interferes with screen reader speech.",
+            "remediation": "Remove the autoplay attribute.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Audio Control",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/audio-control.html"
+                }
+            ]
+        },
+        "object-alt": {
+            "description": "Ensure <object> elements have alternative text",
+            "impact": "Embedded objects without alt text act as black boxes to screen readers.",
+            "remediation": "Provide descriptive text inside the <object> element.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Non-text Content",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/non-text-content.html"
+                }
+            ]
+        },
+        "p-as-heading": {
+            "description": "Ensure bold text is not used to style <p> elements as a heading",
+            "impact": "Styling text to look like a heading breaks the document outline for screen readers.",
+            "remediation": "Use semantic heading elements (<h1>-<h6>).",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/structure.php"
+                }
+            ]
+        },
+        "page-has-heading-one": {
+            "description": "Ensure that the page contains a level-one heading",
+            "impact": "A missing <h1> leaves users without a clear title for the main content.",
+            "remediation": "Ensure every page has exactly one <h1> element.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "presentation-role-conflict": {
+            "description": "Ensure presentational elements do not have focusable attributes",
+            "impact": "Presentational elements with focus create confusing ghost focus for screen readers.",
+            "remediation": "Remove global ARIA states or tabindex from presentational elements.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Conflict Resolution",
+                    "url": "https://www.w3.org/TR/wai-aria-1.1/#conflict_resolution_presentation"
+                }
+            ]
+        },
+        "region": {
+            "description": "Ensure all page content is contained by landmarks",
+            "impact": "Content outside landmarks is difficult for screen reader users to find.",
+            "remediation": "Wrap all visible content within appropriate semantic landmarks.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "role-img-alt": {
+            "description": "Ensure [role=\"img\"] elements have alternative text",
+            "impact": "Images explicitly cast with roles but without alt text act like broken images.",
+            "remediation": "Provide an accessible name using aria-label.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Non-text Content",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/non-text-content.html"
+                }
+            ]
+        },
+        "scope-attr-valid": {
+            "description": "Ensure the scope attribute is used correctly on tables",
+            "impact": "Invalid scope attributes incorrectly associate data cells with headers.",
+            "remediation": "Use valid values: row, col, rowgroup, or colgroup.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "scrollable-region-focusable": {
+            "description": "Ensure scrollable regions are accessible by keyboard",
+            "impact": "Scrollable regions without keyboard access trap content inside.",
+            "remediation": "Add tabindex=\"0\" to scrollable container elements.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Keyboard",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/keyboard.html"
+                }
+            ]
+        },
+        "select-name": {
+            "description": "Ensure select element has an accessible name",
+            "impact": "Dropdowns without an accessible name force screen reader users to blindly select options.",
+            "remediation": "Associate the <select> with a visible <label>.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                }
+            ]
+        },
+        "server-side-image-map": {
+            "description": "Ensure that server-side image maps are not used",
+            "impact": "Server-side image maps are inaccessible via keyboard.",
+            "remediation": "Replace with client-side image maps or functional buttons.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Keyboard",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/keyboard.html"
+                }
+            ]
+        },
+        "skip-link": {
+            "description": "Ensure all skip links have a focusable target",
+            "impact": "Skip links pointing to non-existent IDs fail to move focus.",
+            "remediation": "Ensure the skip link target exists and is focusable.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Bypass Blocks",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/bypass-blocks.html"
+                }
+            ]
+        },
+        "summary-name": {
+            "description": "Ensure summary elements have discernible text",
+            "impact": "A <summary> without text makes accordions inaccessible.",
+            "remediation": "Ensure the <summary> contains descriptive text.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                }
+            ]
+        },
+        "svg-img-alt": {
+            "description": "Ensure <svg> elements have accessible text",
+            "impact": "Meaningful SVGs without alternative text are invisible to screen readers.",
+            "remediation": "Add a <title> directly inside the <svg> and reference it with aria-labelledby.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Non-text Content",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/non-text-content.html"
+                }
+            ]
+        },
+        "tabindex": {
+            "description": "Ensure tabindex values are not greater than 0",
+            "impact": "Positive tabindex values force an unnatural and confusing tab sequence.",
+            "remediation": "Remove any tabindex values greater than 0.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Focus Order",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/focus-order.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/focus_order.php"
+                }
+            ]
+        },
+        "table-duplicate-name": {
+            "description": "Ensure <caption> does not duplicate summary attribute",
+            "impact": "Duplicated text causes screen readers to redundantly read the title twice.",
+            "remediation": "Ensure summary provides unique context, or remove it entirely.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "table-fake-caption": {
+            "description": "Ensure tables with a caption use the <caption> element",
+            "impact": "Using standard cells for visual titles fails to associate the title structurally.",
+            "remediation": "Use the semantic <caption> element as the first child of the table.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/tables.php"
+                }
+            ]
+        },
+        "target-size": {
+            "description": "Ensure touch targets have sufficient size and space",
+            "impact": "Small touch targets cause users to accidentally click the wrong element.",
+            "remediation": "Ensure interactive targets are at least 24x24 CSS pixels.",
+            "references": [
+                {
+                    "title": "WCAG 2.2 - Target Size (Minimum)",
+                    "url": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html"
+                }
+            ]
+        },
+        "td-has-header": {
+            "description": "Ensure non-empty data cells have headers",
+            "impact": "Data cells without headers leave screen reader users lost in data grids.",
+            "remediation": "Ensure every data cell is associated with a <th> element.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/tables.php"
+                }
+            ]
+        },
+        "td-headers-attr": {
+            "description": "Ensure headers attribute refers only to other <th> elements",
+            "impact": "Broken headers attributes fail to announce correct table structures.",
+            "remediation": "Ensure headers attributes reference valid IDs.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "th-has-data-cells": {
+            "description": "Ensure <th> elements describe data cells",
+            "impact": "Table headers that don't relate to cells create confusing empty categories.",
+            "remediation": "Ensure every <th> aligns with at least one data cell.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/tables.php"
+                }
+            ]
+        },
+        "valid-lang": {
+            "description": "Ensure lang attributes have valid values",
+            "impact": "Invalid lang attribute values break text-to-speech engines.",
+            "remediation": "Use standardized BCP 47 language codes.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Language of Parts",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/language-of-parts.html"
+                }
+            ]
+        },
+        "video-caption": {
+            "description": "Ensure <video> elements have captions",
+            "impact": "Videos without captions exclude Deaf users from accessing the content.",
+            "remediation": "Provide a synchronized closed-caption <track>.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Captions (Prerecorded)",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/captions-prerecorded.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/media.php"
+                }
+            ]
+        }
+    },
+    "heuristic": {
+        "focus-order-visual": {
+            "description": "Checks for significant upward jumps in focus movement.",
+            "impact": "Visual focus jumping around unpredictably disorients keyboard and screen reader users.",
+            "remediation": "Ensure the DOM order matches the visual layout. Avoid using CSS to alter the visual sequence.",
+            "references": [
+                {
+                    "title": "MDN: Control Focus",
+                    "url": "https://web.dev/articles/control-focus"
+                }
+            ]
+        },
+        "focus-order-tabindex": {
+            "description": "Checks for illogical or risky positive tabindex usage.",
+            "impact": "Positive tabindex values override natural page order, breaking intuitive navigation.",
+            "remediation": "Remove tabindex values greater than 0.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Focus Order",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/focus-order.html"
+                }
+            ]
+        },
+        "focus-occlusion": {
+            "description": "Detects when the focused element is hidden behind sticky/fixed overlays.",
+            "impact": "When focus is hidden, keyboard users cannot see where they are on the page.",
+            "remediation": "Use CSS scroll-padding-top to ensure focused elements scroll clear of fixed overlays.",
+            "references": [
+                {
+                    "title": "MDN: scroll-padding",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/scroll-padding"
+                }
+            ]
+        },
+        "focus-invisible": {
+            "description": "Detects interactive elements that lack a visible focus indicator.",
+            "impact": "Without visible focus, sighted keyboard users cannot track their location.",
+            "remediation": "Ensure all interactive elements have a clear :focus-visible CSS style.",
+            "references": [
+                {
+                    "title": "WCAG 2.2 - Focus Appearance",
+                    "url": "https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html"
+                }
+            ]
+        },
+        "focus-reset": {
+            "description": "Detects when focus is lost to the document body during interactions.",
+            "impact": "Dropping focus to the body forces keyboard users to restart navigation from the top.",
+            "remediation": "Programmatically move focus to the next logical element before removing the active element.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Focus Management",
+                    "url": "https://www.w3.org/TR/wai-aria-practices-1.1/#kbd_focus_management"
+                }
+            ]
+        },
+        "keyboard-trap": {
+            "description": "Detects when a keyboard user cannot escape a specific set of elements.",
+            "impact": "Users get stuck within a component and cannot navigate away.",
+            "remediation": "Ensure standard navigation allows escape, or provide clear on-screen instructions.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - No Keyboard Trap",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/no-keyboard-trap.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/keyboard_traps.php"
+                }
+            ]
+        },
+        "aria-integrity": {
+            "description": "Compares expected ARIA states with actual visual updates.",
+            "impact": "When ARIA states don't match visuals, screen reader users receive false information.",
+            "remediation": "Synchronize ARIA attribute updates with corresponding visual CSS state changes.",
+            "references": [
+                {
+                    "title": "WAI-ARIA State and Properties",
+                    "url": "https://www.w3.org/TR/wai-aria-1.1/#states_and_properties"
+                }
+            ]
+        },
+        "validation-focus-fail": {
+            "description": "Submission failed but focus did not move to the error.",
+            "impact": "Users won't know a submission failed if focus remains on the submit button.",
+            "remediation": "Immediately move programmatic focus to an error summary or the first invalid field.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Error Identification",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/error-identification.html"
+                }
+            ]
+        },
+        "validation-association-fail": {
+            "description": "Focus moved correctly but target lacks ARIA error relationships.",
+            "impact": "Screen readers won't announce why a field is invalid when focused.",
+            "remediation": "Connect the field to its error message using the aria-errormessage attribute.",
+            "references": [
+                {
+                    "title": "MDN: aria-errormessage",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-errormessage"
+                }
+            ]
+        },
+        "silent-update": {
+            "description": "Detects content changes that occur without ARIA live region announcements.",
+            "impact": "Dynamic content changes are invisible to screen reader users.",
+            "remediation": "Wrap dynamic content in an aria-live region.",
+            "references": [
+                {
+                    "title": "MDN: ARIA Live Regions",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/ARIA_Live_Regions"
+                }
+            ]
+        },
+        "state-mismatch-ghost": {
+            "description": "ARIA state changed but no content was updated.",
+            "impact": "Screen readers announce a change, but expected content doesn't load.",
+            "remediation": "Tie ARIA state updates securely to the successful rendering of new DOM content.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Authoring Practices",
+                    "url": "https://www.w3.org/WAI/ARIA/apg/"
+                }
+            ]
+        },
+        "state-mismatch-broken": {
+            "description": "ARIA control was clicked but triggered no state or visual change.",
+            "impact": "Users click a button that advertises as a control, but nothing happens.",
+            "remediation": "Check for JS errors, or remove ARIA control attributes from non-functional elements.",
+            "references": [
+                {
+                    "title": "WAI-ARIA Authoring Practices",
+                    "url": "https://www.w3.org/WAI/ARIA/apg/"
+                }
+            ]
+        },
+        "vanishing-content": {
+            "description": "Detects alerts or content that disappears before a user can read it.",
+            "impact": "Auto-dismissing alerts are frequently missed by slow readers.",
+            "remediation": "Provide a mechanism to pause, stop, or extend the time limit of notifications.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Timing Adjustable",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/timing-adjustable.html"
+                }
+            ]
+        },
+        "layout-shift": {
+            "description": "Detects unexpected layout shifts (CLS).",
+            "impact": "Unexpected layout shifts cause users to lose their place or click the wrong button.",
+            "remediation": "Reserve space for dynamic content using explicit width and height attributes.",
+            "references": [
+                {
+                    "title": "Web.dev: Cumulative Layout Shift",
+                    "url": "https://web.dev/articles/cls"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/heuristics/layout_shift.php"
+                }
+            ]
+        },
+        "ghost-modal": {
+            "description": "Detects visual overlays that lack standard modal semantics.",
+            "impact": "Visual modals act like standard text; users won't realize a dialog opened.",
+            "remediation": "Use role=\"dialog\" or the native <dialog> element.",
+            "references": [
+                {
+                    "title": "MDN: Dialog Role",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/dialog_role"
+                }
+            ]
+        },
+        "color-dependency": {
+            "description": "Detects elements that rely purely on color to convey info.",
+            "impact": "Users with color vision deficiencies miss information conveyed only by color.",
+            "remediation": "Supplement color with secondary visual indicators, like icons or patterns.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Use of Color",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/use-of-color.html"
+                }
+            ]
+        },
+        "visual-only-captcha": {
+            "description": "Detects CAPTCHA patterns without non-visual alternatives.",
+            "impact": "Image CAPTCHAs block visually impaired users.",
+            "remediation": "Implement accessible alternatives like audio CAPTCHAs or invisible honeypots.",
+            "references": [
+                {
+                    "title": "W3C: Inaccessibility of CAPTCHA",
+                    "url": "https://www.w3.org/TR/turingtest/"
+                }
+            ]
+        },
+        "motion-unstoppable": {
+            "description": "Detects moving content that lacks a pause mechanism.",
+            "impact": "Continuous motion distracts users with ADHD and triggers vestibular disorders.",
+            "remediation": "Provide an accessible control to pause, and respect prefers-reduced-motion.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Pause, Stop, Hide",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/pause-stop-hide.html"
+                }
+            ]
+        },
+        "motion-actuation": {
+            "description": "Detects device shake/tilt requirements lacking accessible alternatives.",
+            "impact": "Users with motor impairments cannot shake the device.",
+            "remediation": "Ensure motion-triggered functionality can also be operated by standard components.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Motion Actuation",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/motion-actuation.html"
+                },
+                {
+                    "title": "Compliance Failure Example",
+                    "url": "https://inaccessible.andrewwestley.co.uk/heuristics/shake_fail.php"
+                }
+            ]
+        },
+        "meta-refresh": {
+            "description": "Detects meta-tag refreshes.",
+            "impact": "Unexpected refreshes interrupt screen readers and disorient users.",
+            "remediation": "Avoid <meta http-equiv=\"refresh\">.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Timing Adjustable",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/timing-adjustable.html"
+                }
+            ]
+        },
+        "session-timeout": {
+            "description": "Detects vanishing sessions.",
+            "impact": "Silent timeouts prevent slow readers from completing tasks.",
+            "remediation": "Provide users an accessible warning 20 seconds before timeout.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Timing Adjustable",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/timing-adjustable.html"
+                }
+            ]
+        },
+        "validation-good": {
+            "description": "Focus correctly managed during error handling.",
+            "impact": "Proper focus management guides users smoothly to correct errors.",
+            "remediation": "No remediation required.",
+            "references": []
+        },
+        "autoplay-media": {
+            "description": "Uncontrollable autoplay media detected",
+            "impact": "Automatic video or audio playback creates sensory distraction and can interfere with screen readers or concentration.",
+            "remediation": "Ensure media does not play automatically or provide an immediate, accessible pause/mute button.",
+            "references": [
+                {
+                    "title": "WCAG 1.4.2 - Audio Control",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/audio-control.html"
+                },
+                {
+                    "title": "WCAG 2.2.2 - Pause, Stop, Hide",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/pause-stop-hide.html"
+                }
+            ]
+        },
+        "memory-burden": {
+            "description": "Interface requires high short-term working memory recall",
+            "impact": "Requiring users to recall information across steps or within complex menus causes confusion and task abandonment.",
+            "remediation": "Keep related instructions visible, simplify navigation structures, and persist user-entered data across steps.",
+            "references": [
+                {
+                    "title": "W3C COGA - Reduce Memory Load",
+                    "url": "https://www.w3.org/TR/coga-usable/#reduce-memory-load"
+                }
+            ]
+        },
+        "missing-reduced-motion": {
+            "description": "CSS animations/transitions detected without a prefers-reduced-motion fallback",
+            "impact": "Continuous or large-scale motion can trigger vestibular disorders, motion sickness, and severe distraction.",
+            "remediation": "Add `@media (prefers-reduced-motion: reduce)` rules to disable or simplify animations for users requesting reduced motion.",
+            "references": [
+                {
+                    "title": "WCAG 2.3.3 - Animation from Interactions",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions.html"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "og-missing-title": {
+            "description": "Open Graph title tag is missing.",
+            "impact": "Reduces click-through rates on social platforms, as shared links lack a clickable title.",
+            "remediation": "Add <meta property=\"og:title\" content=\"Your Title\"> to your <head>.",
+            "references": [
+                {
+                    "title": "Open Graph Protocol",
+                    "url": "https://ogp.me/"
+                }
+            ]
+        },
+        "og-missing-description": {
+            "description": "Open Graph description tag is missing.",
+            "impact": "Social shares display generic text, failing to provide context and reducing engagement.",
+            "remediation": "Add <meta property=\"og:description\" content=\"Summary\"> to your <head>.",
+            "references": [
+                {
+                    "title": "Open Graph Protocol",
+                    "url": "https://ogp.me/"
+                }
+            ]
+        },
+        "og-missing-image": {
+            "description": "Open Graph image tag is missing.",
+            "impact": "Shares appear as plain text links, drastically lowering visual appeal.",
+            "remediation": "Add <meta property=\"og:image\" content=\"URL\"> for high-quality thumbnails.",
+            "references": [
+                {
+                    "title": "Open Graph Protocol",
+                    "url": "https://ogp.me/"
+                }
+            ]
+        },
+        "og-missing-url": {
+            "description": "Open Graph URL tag is missing.",
+            "impact": "Social platforms split engagement metrics across multiple URL variations.",
+            "remediation": "Specify the canonical URL with <meta property=\"og:url\" content=\"URL\">.",
+            "references": [
+                {
+                    "title": "Open Graph Protocol",
+                    "url": "https://ogp.me/"
+                }
+            ]
+        },
+        "og-missing-type": {
+            "description": "Open Graph type tag is missing.",
+            "impact": "Platforms won't know how to categorize the card.",
+            "remediation": "Add <meta property=\"og:type\" content=\"website\">.",
+            "references": [
+                {
+                    "title": "Open Graph Protocol",
+                    "url": "https://ogp.me/"
+                }
+            ]
+        },
+        "og-missing-locale": {
+            "description": "Open Graph locale tag is missing.",
+            "impact": "Platforms may struggle to serve content to the correct localized audience.",
+            "remediation": "Define language with <meta property=\"og:locale\" content=\"en_US\">.",
+            "references": [
+                {
+                    "title": "Open Graph Protocol",
+                    "url": "https://ogp.me/"
+                }
+            ]
+        },
+        "og-title-length": {
+            "description": "Open Graph title exceeds 90 characters.",
+            "impact": "Title gets truncated on mobile feeds, obscuring information.",
+            "remediation": "Shorten og:title to under 90 characters.",
+            "references": [
+                {
+                    "title": "Open Graph Protocol",
+                    "url": "https://ogp.me/"
+                }
+            ]
+        },
+        "og-desc-length": {
+            "description": "Open Graph description exceeds 200 characters.",
+            "impact": "Description gets cut off, hiding the primary context.",
+            "remediation": "Condense og:description to under 200 characters.",
+            "references": [
+                {
+                    "title": "Open Graph Protocol",
+                    "url": "https://ogp.me/"
+                }
+            ]
+        },
+        "og-fallback-reliance": {
+            "description": "Page relies on HTML fallbacks for OG tags.",
+            "impact": "Reduces control over social sharing formats versus SEO formats.",
+            "remediation": "Explicitly define og:title and og:description.",
+            "references": [
+                {
+                    "title": "Open Graph Protocol",
+                    "url": "https://ogp.me/"
+                }
+            ]
+        },
+        "og-insecure-media": {
+            "description": "Insecure (HTTP) URL used for Open Graph.",
+            "impact": "Browsers block insecure images, resulting in broken links on secure feeds.",
+            "remediation": "Change http:// URLs to secure https:// URLs.",
+            "references": [
+                {
+                    "title": "Open Graph Protocol",
+                    "url": "https://ogp.me/"
+                }
+            ]
+        },
+        "tw-missing-card": {
+            "description": "Twitter card type is missing.",
+            "impact": "Twitter defaults to less engaging text layouts.",
+            "remediation": "Add <meta name=\"twitter:card\" content=\"summary_large_image\">.",
+            "references": [
+                {
+                    "title": "Twitter Cards Docs",
+                    "url": "https://developer.twitter.com/en/docs/twitter-for-websites/cards/overview/abouts-cards"
+                }
+            ]
+        },
+        "tw-missing-site": {
+            "description": "Twitter site handle is missing.",
+            "impact": "Missed opportunity for brand visibility via Twitter attribution.",
+            "remediation": "Add <meta name=\"twitter:site\" content=\"@Handle\">.",
+            "references": [
+                {
+                    "title": "Twitter Cards Docs",
+                    "url": "https://developer.twitter.com/en/docs/twitter-for-websites/cards/overview/abouts-cards"
+                }
+            ]
+        },
+        "tw-missing-title": {
+            "description": "Twitter title is missing.",
+            "impact": "Reduces ability to tailor headlines for Twitter's audience.",
+            "remediation": "Add <meta name=\"twitter:title\" content=\"Title\">.",
+            "references": [
+                {
+                    "title": "Twitter Cards Docs",
+                    "url": "https://developer.twitter.com/en/docs/twitter-for-websites/cards/overview/abouts-cards"
+                }
+            ]
+        },
+        "tw-missing-description": {
+            "description": "Twitter description is missing.",
+            "impact": "Reduces control over the snippet shown on Twitter.",
+            "remediation": "Add <meta name=\"twitter:description\" content=\"Summary\">.",
+            "references": [
+                {
+                    "title": "Twitter Cards Docs",
+                    "url": "https://developer.twitter.com/en/docs/twitter-for-websites/cards/overview/abouts-cards"
+                }
+            ]
+        },
+        "tw-missing-image": {
+            "description": "Twitter image is missing.",
+            "impact": "Visual tweets outperform text, missing images lowers engagement.",
+            "remediation": "Add <meta name=\"twitter:image\" content=\"URL\">.",
+            "references": [
+                {
+                    "title": "Twitter Cards Docs",
+                    "url": "https://developer.twitter.com/en/docs/twitter-for-websites/cards/overview/abouts-cards"
+                }
+            ]
+        },
+        "metadata-pii-leak": {
+            "description": "Potential PII in public metadata tags.",
+            "impact": "Exposes individuals to spam or privacy violations via scraping.",
+            "remediation": "Remove sensitive personal emails or phone numbers from metadata.",
+            "references": []
+        },
+        "seo-missing-structured-data": {
+            "description": "No Structured Data detected.",
+            "impact": "Page will not qualify for highly visible rich search results.",
+            "remediation": "Implement JSON-LD script blocks.",
+            "references": [
+                {
+                    "title": "Google Search: Structured Data",
+                    "url": "https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data"
+                }
+            ]
+        },
+        "og-missing-sitename": {
+            "description": "Ensure og:site_name is present in metadata",
+            "impact": "Without a site name, social platforms may display just the URL or an inconsistent brand name, reducing brand recognition when content is shared.",
+            "remediation": "Add <meta property=\"og:site_name\" content=\"Your Brand Name\"> to the <head> section.",
+            "references": [
+                {
+                    "title": "Open Graph Protocol",
+                    "url": "https://ogp.me/#optional"
+                }
+            ]
+        },
+        "og-missing-alt": {
+            "description": "Provide alt text for Open Graph images",
+            "impact": "Users who are blind or low vision won't know what is in the thumbnail image of a social post, missing out on important context and engagement.",
+            "remediation": "Add `<meta property=\"og:image:alt\" content=\"A descriptive summary of the image content\">` linked to your og:image.",
+            "references": [
+                {
+                    "title": "Open Graph - Image Alt",
+                    "url": "https://ogp.me/#structured"
+                }
+            ]
+        },
+        "og-relative-url": {
+            "description": "Use absolute URLs for Open Graph tags",
+            "impact": "Relative URLs often fail to load correctly on social media crawlers (Facebook, LinkedIn, etc.), resulting in broken images or generic previews.",
+            "remediation": "Update all og:image and og:url tags to use full absolute URLs starting with https://.",
+            "references": []
+        },
+        "tw-relative-url": {
+            "description": "Use absolute URLs for Twitter Card images",
+            "impact": "Twitter requires absolute URLs for card images. Relative paths will result in the image being ignored, leaving the card with text only.",
+            "remediation": "Update the twitter:image tag to use a full absolute URL.",
+            "references": [
+                {
+                    "title": "Twitter Cards - Troubleshooting",
+                    "url": "https://developer.x.com/en/docs/twitter-for-websites/cards/guides/troubleshooting-cards"
+                }
+            ]
+        },
+        "og-canonical-mismatch": {
+            "description": "Align og:url with the canonical link",
+            "impact": "Mismatches can split social sharing counts and engagement metrics between different versions of the same URL, and confuse search engine crawlers.",
+            "remediation": "Ensure that the value of <meta property=\"og:url\"> exactly matches the href of <link rel=\"canonical\">.",
+            "references": []
+        },
+        "tw-invalid-card": {
+            "description": "Use a valid Twitter Card type",
+            "impact": "Invalid card types cause the preview to fall back to a generic summary or fail entirely, missing the opportunity for a high-impact visual card.",
+            "remediation": "Change the content of twitter:card to one of the approved types: summary, summary_large_image, app, or player.",
+            "references": [
+                {
+                    "title": "Twitter Cards - Card Types",
+                    "url": "https://developer.x.com/en/docs/twitter-for-websites/cards/overview/abouts-cards"
+                }
+            ]
+        },
+        "seo-robots-noindex": {
+            "description": "Review robots meta tag restrictions",
+            "impact": "The 'noindex' or 'nofollow' directives prevent search engines from indexing the page or following its links, which is critical if the page is intended to be public.",
+            "remediation": "Check the <meta name=\"robots\"> tag. If the page should be public, change 'noindex' to 'index' or remove the tag.",
+            "references": []
+        },
+        "seo-missing-theme-color": {
+            "description": "Add theme-color for mobile branding",
+            "impact": "The absence of a theme color misses an opportunity for a polished, app-like experience in mobile browsers where the UI adopts your brand color.",
+            "remediation": "Add <meta name=\"theme-color\" content=\"#your-hex-code\"> to your document <head>.",
+            "references": []
+        },
+        "seo-missing-favicon": {
+            "description": "Ensure a favicon is defined",
+            "impact": "Tabs without favicons are harder for users to identify when multiple windows are open, and bookmarks look generic and unbranded.",
+            "remediation": "Add <link rel=\"icon\" href=\"/favicon.ico\" type=\"image/x-icon\"> to the <head>.",
+            "references": []
+        },
+        "seo-missing-touch-icon": {
+            "description": "Add apple-touch-icon for mobile shortcuts",
+            "impact": "When users save your site to their home screen, a missing touch icon results in a generic screenshot of the page instead of a clean, high-resolution app icon.",
+            "remediation": "Add <link rel=\"apple-touch-icon\" href=\"/path/to/icon.png\"> (180x180 suggested) to the <head>.",
+            "references": []
+        },
+        "seo-missing-manifest": {
+            "description": "Link to a Web App Manifest",
+            "impact": "Missing a manifest prevents your site from being recognized as a Progressive Web App (PWA) and limits its mobile integration capabilities.",
+            "remediation": "Create a manifest.json file and link it using <link rel=\"manifest\" href=\"/manifest.json\">.",
+            "references": [
+                {
+                    "title": "Web App Manifests",
+                    "url": "https://developer.mozilla.org/en-US/docs/Web/Manifest"
+                }
+            ]
+        },
+        "seo-lang-mismatch": {
+            "description": "Align metadata locale with HTML language",
+            "impact": "Inconsistencies between the declared HTML language and social metadata locale can confuse crawlers about the primary audience for the content.",
+            "remediation": "Ensure the language code in <meta property=\"og:locale\"> (e.g., 'en') matches the <html lang=\"en\"> attribute.",
+            "references": []
+        }
+    },
+    "content": {
+        "reading-level-high": {
+            "description": "Content exceeds lower secondary education reading level.",
+            "impact": "Complex text excludes users with cognitive disabilities or low literacy.",
+            "remediation": "Simplify sentences and vocabulary to target a lower reading grade.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Reading Level",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/reading-level.html"
+                }
+            ]
+        },
+        "language-mismatch": {
+            "description": "Declared HTML language does not match the detected primary text language.",
+            "impact": "Screen readers will use the wrong pronunciation, making text incomprehensible.",
+            "remediation": "Update the <html lang='...'> attribute to match the actual language.",
+            "references": [
+                {
+                    "title": "WCAG 2.1 - Language of Page",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/language-of-page.html"
+                }
+            ]
+        },
+        "coga-readability": {
+            "description": "Complex sentence structure detected.",
+            "impact": "Reduces comprehension for users with cognitive impairments.",
+            "remediation": "Split long sentences into shorter, more direct ones.",
+            "references": [
+                {
+                    "title": "WAI: Cognitive Accessibility",
+                    "url": "https://www.w3.org/WAI/cognitive/"
+                }
+            ]
+        },
+        "coga-equality": {
+            "description": "Non-inclusive or insensitive language detected.",
+            "impact": "May alienate or exclude certain groups of users.",
+            "remediation": "Use professional, inclusive terminology.",
+            "references": [
+                {
+                    "title": "WAI: Cognitive Accessibility",
+                    "url": "https://www.w3.org/WAI/cognitive/"
+                }
+            ]
+        },
+        "coga-simplify": {
+            "description": "Complex vocabulary detected.",
+            "impact": "Hard to parse for users with low literacy or cognitive disabilities.",
+            "remediation": "Use simpler word alternatives.",
+            "references": [
+                {
+                    "title": "WAI: Cognitive Accessibility",
+                    "url": "https://www.w3.org/WAI/cognitive/"
+                }
+            ]
+        },
+        "coga-passive": {
+            "description": "Passive voice detected.",
+            "impact": "Less direct and harder to understand.",
+            "remediation": "Rephrase sentences using the active voice.",
+            "references": [
+                {
+                    "title": "WAI: Cognitive Accessibility",
+                    "url": "https://www.w3.org/WAI/cognitive/"
+                }
+            ]
+        },
+        "coga-profane": {
+            "description": "Potentially inappropriate language detected.",
+            "impact": "Unprofessional and exclusionary.",
+            "remediation": "Remove or replace profane terms.",
+            "references": []
+        },
+        "coga-overuse": {
+            "description": "Same word used excessively.",
+            "impact": "Distracting and repetitive, increasing cognitive load.",
+            "remediation": "Use synonyms to improve conversational flow.",
+            "references": [
+                {
+                    "title": "WAI: Cognitive Accessibility",
+                    "url": "https://www.w3.org/WAI/cognitive/"
+                }
+            ]
+        },
+        "coga-intensify": {
+            "description": "Weak, mitigating, or filler wording detected.",
+            "impact": "Reduces clarity and makes the text sound less confident or harder to definitively understand for users with cognitive impairments.",
+            "remediation": "Remove filler words and replace vague statements with clear, objective terms.",
+            "references": [
+                {
+                    "title": "WAI: Cognitive Accessibility",
+                    "url": "https://www.w3.org/WAI/cognitive/"
+                }
+            ]
+        },
+        "coga-cliches": {
+            "description": "Cliché idiom or phrase detected.",
+            "impact": "Idioms and clichés are subjective and culturally bound, making them difficult to understand for non-native speakers or individuals with cognitive/learning disabilities.",
+            "remediation": "Replace the cliché with a direct, literal explanation of the meaning.",
+            "references": [
+                {
+                    "title": "WAI: Cognitive Accessibility",
+                    "url": "https://www.w3.org/WAI/cognitive/"
+                }
+            ]
+        }
+    },
+    "insights": {
+        "first-contentful-paint": {
+            "title": "First Contentful Paint",
+            "description": "First Contentful Paint marks the time at which the first text or image is painted.",
+            "impact": "FCP measures how long it takes to render the first piece of DOM content. A slow FCP frustrates users and increases bounce rates.",
+            "remediation": "Optimize server response times, eliminate render-blocking resources, and minify CSS.",
+            "references": [
+                {
+                    "title": "web.dev: First Contentful Paint",
+                    "url": "https://web.dev/articles/fcp"
+                }
+            ]
+        },
+        "largest-contentful-paint": {
+            "title": "Largest Contentful Paint",
+            "description": "Largest Contentful Paint marks the time at which the largest text or image is painted.",
+            "impact": "LCP measures when the largest text or image is painted. Poor LCP means users perceive the site as slow to load.",
+            "remediation": "Preload LCP images, optimize server response, and defer non-critical CSS/JS.",
+            "references": [
+                {
+                    "title": "web.dev: Largest Contentful Paint",
+                    "url": "https://web.dev/articles/lcp"
+                }
+            ]
+        },
+        "cumulative-layout-shift": {
+            "title": "Cumulative Layout Shift",
+            "description": "Cumulative Layout Shift measures the movement of visible elements within the viewport.",
+            "impact": "Unexpected layout shifts cause users to lose their place or click the wrong button.",
+            "remediation": "Include width and height attributes on images, and reserve space for dynamically loaded content.",
+            "references": [
+                {
+                    "title": "web.dev: Cumulative Layout Shift",
+                    "url": "https://web.dev/articles/cls"
+                }
+            ]
+        },
+        "total-blocking-time": {
+            "title": "Total Blocking Time",
+            "description": "Sum of all time periods between FCP and Time to Interactive when task length exceeded 50ms.",
+            "impact": "High TBT means the main thread is blocked, making the page feel unresponsive or laggy to clicks.",
+            "remediation": "Break up long Main Thread tasks, defer unused JS, and reduce JavaScript execution time.",
+            "references": [
+                {
+                    "title": "web.dev: Total Blocking Time",
+                    "url": "https://web.dev/articles/tbt"
+                }
+            ]
+        },
+        "speed-index": {
+            "title": "Speed Index",
+            "description": "Speed Index shows how quickly the contents of a page are visibly populated.",
+            "impact": "Speed Index shows how quickly the page is visibly populated. High values mean users stare at blank screens longer.",
+            "remediation": "Minimize main-thread work, reduce JS payloads, and ensure text remains visible during webfont load.",
+            "references": [
+                {
+                    "title": "web.dev: Speed Index",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/speed-index/"
+                }
+            ]
+        },
+        "interactive": {
+            "title": "Time to Interactive",
+            "description": "Time to interactive is the amount of time it takes for the page to become fully interactive.",
+            "impact": "A slow Time to Interactive means the page looks ready but buttons don't work yet.",
+            "remediation": "Remove unused JavaScript, minify JS, and defer offscreen images.",
+            "references": [
+                {
+                    "title": "web.dev: Time to Interactive",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/interactive/"
+                }
+            ]
+        },
+        "max-potential-fid": {
+            "title": "Max Potential First Input Delay",
+            "description": "The maximum potential First Input Delay that your users could experience.",
+            "impact": "High FID makes the site feel sluggish when users try to interact with inputs or buttons.",
+            "remediation": "Use web workers, reduce JS execution, and break up long tasks.",
+            "references": [
+                {
+                    "title": "web.dev: First Input Delay",
+                    "url": "https://web.dev/articles/fid"
+                }
+            ]
+        },
+        "render-blocking-resources": {
+            "title": "Eliminate render-blocking resources",
+            "description": "Resources are blocking the first paint of your page. Consider delivering critical JS/CSS inline and deferring non-critical styles and scripts.",
+            "impact": "Render-blocking scripts/styles delay the first paint, leaving users waiting on a blank screen.",
+            "remediation": "Inline critical CSS, defer non-critical JS/CSS, and remove unused code.",
+            "references": [
+                {
+                    "title": "web.dev: Render-blocking Resources",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/render-blocking-resources/"
+                }
+            ]
+        },
+        "uses-responsive-images": {
+            "title": "Properly size images",
+            "description": "Serve images that are appropriately-sized to save cellular data and improve load time.",
+            "impact": "Serving desktop-sized images to mobile devices wastes bandwidth and significantly slows load times.",
+            "remediation": "Use `srcset` and `sizes` attributes on `<img>` tags.",
+            "references": [
+                {
+                    "title": "web.dev: Responsive Images",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/uses-responsive-images/"
+                }
+            ]
+        },
+        "offscreen-images": {
+            "title": "Defer offscreen images",
+            "description": "Consider lazy-loading offscreen and hidden images after all critical resources have finished loading.",
+            "impact": "Loading images that are off-screen wastes data and slows visible content loading.",
+            "remediation": "Lazy-load offscreen and hidden images using loading=\"lazy\".",
+            "references": [
+                {
+                    "title": "web.dev: Offscreen Images",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/offscreen-images/"
+                }
+            ]
+        },
+        "unminified-css": {
+            "title": "Minify CSS",
+            "description": "Minifying CSS files can reduce network payload sizes.",
+            "impact": "Unminified CSS files have larger sizes due to whitespace, slowing network transfers.",
+            "remediation": "Use a minification tool (like cssnano) during your build process.",
+            "references": [
+                {
+                    "title": "web.dev: Minify CSS",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/unminified-css/"
+                }
+            ]
+        },
+        "unminified-javascript": {
+            "title": "Minify JavaScript",
+            "description": "Minifying JavaScript files can reduce payload sizes and script parse time.",
+            "impact": "Unminified JS files take longer to download and parse.",
+            "remediation": "Use a bundler or minification tool (like Terser).",
+            "references": [
+                {
+                    "title": "web.dev: Minify JS",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/unminified-javascript/"
+                }
+            ]
+        },
+        "unused-css-rules": {
+            "title": "Reduce unused CSS",
+            "description": "Reduce unused rules from stylesheets to reduce unnecessary bytes consumed by network activity.",
+            "impact": "Shipping unused CSS bloats the payload and delays rendering.",
+            "remediation": "Implement tree-shaking or tools like PurgeCSS to remove dead code.",
+            "references": [
+                {
+                    "title": "web.dev: Unused CSS",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/unused-css-rules/"
+                }
+            ]
+        },
+        "unused-javascript": {
+            "title": "Reduce unused JavaScript",
+            "description": "Reduce unused JavaScript and defer loading scripts until they are required to decrease bytes consumed by network activity.",
+            "impact": "Shipping unused JS wastes network data and CPU parsing time.",
+            "remediation": "Implement code splitting and remove unused modules.",
+            "references": [
+                {
+                    "title": "web.dev: Unused JS",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/unused-javascript/"
+                }
+            ]
+        },
+        "uses-optimized-images": {
+            "title": "Efficiently encode images",
+            "description": "Optimized images load faster and consume less cellular data.",
+            "impact": "Unoptimized images drastically inflate page size and load times.",
+            "remediation": "Compress images using tools like ImageOptim.",
+            "references": [
+                {
+                    "title": "web.dev: Optimize Images",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/uses-optimized-images/"
+                }
+            ]
+        },
+        "uses-webp-images": {
+            "title": "Serve images in next-gen formats",
+            "description": "Image formats like WebP and AVIF often provide better compression than PNG or JPEG.",
+            "impact": "Older image formats compress poorly compared to modern formats.",
+            "remediation": "Serve images in modern formats like WebP or AVIF.",
+            "references": [
+                {
+                    "title": "web.dev: Modern Image Formats",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/uses-webp-images/"
+                }
+            ]
+        },
+        "uses-text-compression": {
+            "title": "Enable text compression",
+            "description": "Text-based resources should be served with compression (gzip, deflate or brotli) to minimize total network bytes.",
+            "impact": "Uncompressed text resources waste network bandwidth.",
+            "remediation": "Enable Gzip or Brotli compression on your web server.",
+            "references": [
+                {
+                    "title": "web.dev: Text Compression",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/uses-text-compression/"
+                }
+            ]
+        },
+        "uses-long-cache-ttl": {
+            "title": "Serve static assets with an efficient cache policy",
+            "description": "A long cache lifetime can speed up repeat visits to your page.",
+            "impact": "Short cache lifetimes force returning users to re-download unchanged assets.",
+            "remediation": "Configure server cache lifetimes (e.g., 1 year) for static assets.",
+            "references": [
+                {
+                    "title": "web.dev: Cache Policy",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/uses-long-cache-ttl/"
+                }
+            ]
+        },
+        "efficient-animated-content": {
+            "title": "Use video formats for animated content",
+            "description": "Large GIFs are inefficient for delivering animated content. Consider using MPEG4/WebM videos.",
+            "impact": "Large GIF animations consume huge amounts of bandwidth and CPU.",
+            "remediation": "Replace GIFs with <video> elements using MP4 or WebM formats.",
+            "references": [
+                {
+                    "title": "web.dev: Efficient Animations",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/efficient-animated-content/"
+                }
+            ]
+        },
+        "duplicated-javascript": {
+            "title": "Remove duplicate modules in JavaScript bundles",
+            "description": "Remove large, duplicate JavaScript modules from bundles to reduce unnecessary bytes consumed.",
+            "impact": "Loading identical JS modules wastes bytes and parsing time.",
+            "remediation": "Deduplicate dependencies in your package manager or bundler.",
+            "references": [
+                {
+                    "title": "web.dev: Duplicated JS",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/duplicated-javascript/"
+                }
+            ]
+        },
+        "legacy-javascript": {
+            "title": "Avoid serving legacy JavaScript to modern browsers",
+            "description": "Polyfills and transforms enable legacy browsers to use new JS features, but are unnecessary for modern browsers.",
+            "impact": "Serving polyfills to modern browsers slows them down unnecessarily.",
+            "remediation": "Use type=\"module\" scripts or configure module/nomodule patterns.",
+            "references": [
+                {
+                    "title": "web.dev: Legacy JS",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/legacy-javascript/"
+                }
+            ]
+        },
+        "dom-size": {
+            "title": "Avoid an excessive DOM size",
+            "description": "A large DOM will increase memory usage, cause longer style calculations, and produce costly layout reflows.",
+            "impact": "A massive DOM tree uses excessive memory and slows down layout rendering.",
+            "remediation": "Avoid deep nesting, and paginate or lazy-load large lists.",
+            "references": [
+                {
+                    "title": "web.dev: DOM Size",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/dom-size/"
+                }
+            ]
+        },
+        "critical-request-chains": {
+            "title": "Avoid chaining critical requests",
+            "description": "The Critical Request Chains show what resources are loaded with a high priority.",
+            "impact": "Long chains of dependent network requests delay page rendering.",
+            "remediation": "Preload critical resources and flatten dependency chains.",
+            "references": [
+                {
+                    "title": "web.dev: Request Chains",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/critical-request-chains/"
+                }
+            ]
+        },
+        "user-timings": {
+            "title": "User Timing marks and measures",
+            "description": "Consider instrumenting your app with the User Timing API to measure your app's real-world performance.",
+            "impact": "Tracks custom performance bottlenecks in the app lifecycle.",
+            "remediation": "Review User Timing API marks in the performance panel.",
+            "references": [
+                {
+                    "title": "web.dev: User Timings",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/user-timings/"
+                }
+            ]
+        },
+        "bootup-time": {
+            "title": "Reduce JavaScript execution time",
+            "description": "Consider reducing the time spent parsing, compiling, and executing JS. Smaller JS payloads help.",
+            "impact": "Excessive JS evaluation time blocks the main thread and delays interactivity.",
+            "remediation": "Profile the app and optimize or defer expensive JS execution.",
+            "references": [
+                {
+                    "title": "web.dev: Bootup Time",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/bootup-time/"
+                }
+            ]
+        },
+        "mainthread-work-breakdown": {
+            "title": "Minimize main-thread work",
+            "description": "Consider reducing the time spent parsing, compiling and executing JS. Delivering smaller JS payloads helps.",
+            "impact": "Heavy main thread usage blocks user interactions and makes pages feel unresponsive.",
+            "remediation": "Move work to Web Workers and optimize rendering.",
+            "references": [
+                {
+                    "title": "web.dev: Main Thread Work",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/mainthread-work-breakdown/"
+                }
+            ]
+        },
+        "font-display": {
+            "title": "Ensure text remains visible during webfont load",
+            "description": "Leverage font-display CSS feature to ensure text is user-visible while webfonts are loading.",
+            "impact": "Invisible text while fonts load causes Flash of Invisible Text (FOIT), disrupting reading.",
+            "remediation": "Use font-display: swap in your @font-face declarations.",
+            "references": [
+                {
+                    "title": "web.dev: Font Display",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/font-display/"
+                }
+            ]
+        },
+        "network-requests": {
+            "title": "Network Requests",
+            "description": "Lists the network requests that were made during page load.",
+            "impact": "Excessive requests slow down the loading pipeline.",
+            "remediation": "Reduce total request count and use HTTP/2 or HTTP/3.",
+            "references": [
+                {
+                    "title": "web.dev: Network Requests",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/network-requests/"
+                }
+            ]
+        },
+        "network-rtt": {
+            "title": "Network Round Trip Times",
+            "description": "Network round-trip times (RTT) have a large impact on performance.",
+            "impact": "High Round Trip Time significantly delays all requests.",
+            "remediation": "Use a Content Delivery Network (CDN) to serve assets closer to users.",
+            "references": [
+                {
+                    "title": "web.dev: Network RTT",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/network-rtt/"
+                }
+            ]
+        },
+        "network-server-latency": {
+            "title": "Server Backend Latencies",
+            "description": "Server latencies can impact web performance. High server latency suggests an overloaded server.",
+            "impact": "Slow backend servers cause long Time to First Byte (TTFB).",
+            "remediation": "Optimize database queries and server infrastructure.",
+            "references": [
+                {
+                    "title": "web.dev: Server Latency",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/network-server-latency/"
+                }
+            ]
+        },
+        "main-thread-tasks": {
+            "title": "Tasks",
+            "description": "Lists the tasks that were executed on the main thread.",
+            "impact": "Long tasks (over 50ms) cause jank and input lag.",
+            "remediation": "Break up long tasks using setTimeout or Web Workers.",
+            "references": [
+                {
+                    "title": "web.dev: Main Thread Tasks",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/main-thread-tasks/"
+                }
+            ]
+        },
+        "diagnostics": {
+            "title": "Diagnostics",
+            "description": "Collection of useful performance metrics and diagnostics.",
+            "impact": "Diagnostic audits highlight specific areas to investigate for speed.",
+            "remediation": "Review specific diagnostic findings in the Lighthouse report.",
+            "references": [
+                {
+                    "title": "web.dev: Lighthouse Diagnostics",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/"
+                }
+            ]
+        },
+        "metrics": {
+            "title": "Metrics",
+            "description": "Core metrics collected by Lighthouse.",
+            "impact": "Core Web Vitals dictate overall perceived performance.",
+            "remediation": "Optimize LCP, FID, and CLS.",
+            "references": [
+                {
+                    "title": "web.dev: Metrics",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/"
+                }
+            ]
+        },
+        "pwa-cross-origin": {
+            "title": "Page has cross-origin service worker",
+            "description": "Service workers must be registered on the same origin as the page.",
+            "impact": "Cross-origin service workers introduce security and caching issues.",
+            "remediation": "Ensure the service worker is hosted on the same origin.",
+            "references": [
+                {
+                    "title": "web.dev: Service Worker Origins",
+                    "url": "https://developer.chrome.com/docs/lighthouse/pwa/"
+                }
+            ]
+        },
+        "redirects": {
+            "title": "Avoid multiple page redirects",
+            "description": "Redirects introduce additional delays before the page can be loaded.",
+            "impact": "Unnecessary redirects add latency before the page even begins to load.",
+            "remediation": "Point links directly to the final URL destination.",
+            "references": [
+                {
+                    "title": "web.dev: Redirects",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/redirects/"
+                }
+            ]
+        },
+        "viewport": {
+            "title": "Has a <meta name=\"viewport\"> tag with width or initial-scale",
+            "description": "A <meta name=\"viewport\"> tag not only optimizes your app for mobile screen sizes, but also prevents a 300 millisecond delay to user input.",
+            "impact": "Without a viewport meta tag, mobile browsers render pages at desktop width, making them unreadable.",
+            "remediation": "Add <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">.",
+            "references": [
+                {
+                    "title": "web.dev: Viewport",
+                    "url": "https://developer.chrome.com/docs/lighthouse/best-practices/viewport/"
+                }
+            ]
+        },
+        "meta-description": {
+            "title": "Document does not have a meta description",
+            "description": "Meta descriptions may be included in search results to concisely summarize page content.",
+            "impact": "Missing meta descriptions reduce click-through rates from search results.",
+            "remediation": "Add a descriptive <meta name=\"description\" content=\"...\">.",
+            "references": [
+                {
+                    "title": "web.dev: Meta Description",
+                    "url": "https://developer.chrome.com/docs/lighthouse/seo/meta-description/"
+                }
+            ]
+        },
+        "http-status-code": {
+            "title": "Page has successful HTTP status code",
+            "description": "Pages with unsuccessful HTTP status codes may not be indexed properly.",
+            "impact": "Pages returning 4xx or 5xx errors cannot be indexed by search engines.",
+            "remediation": "Fix broken links and ensure the server returns a 200 OK.",
+            "references": [
+                {
+                    "title": "web.dev: HTTP Status Code",
+                    "url": "https://developer.chrome.com/docs/lighthouse/seo/http-status-code/"
+                }
+            ]
+        },
+        "link-text": {
+            "title": "Links do not have descriptive text",
+            "description": "Descriptive link text helps search engines understand your content.",
+            "impact": "Vague link text like 'click here' hurts SEO and accessibility.",
+            "remediation": "Use descriptive text that indicates the link's destination.",
+            "references": [
+                {
+                    "title": "web.dev: Link Text",
+                    "url": "https://developer.chrome.com/docs/lighthouse/seo/link-text/"
+                }
+            ]
+        },
+        "is-crawlable": {
+            "title": "Page isn't blocked from indexing",
+            "description": "Search engines are unable to include your pages in search results if they don't have permission to crawl them.",
+            "impact": "Pages blocked by noindex tags will not appear in search results.",
+            "remediation": "Remove noindex directives if the page should be indexed.",
+            "references": [
+                {
+                    "title": "web.dev: Crawlable",
+                    "url": "https://developer.chrome.com/docs/lighthouse/seo/is-crawlable/"
+                }
+            ]
+        },
+        "robots-txt": {
+            "title": "robots.txt is valid",
+            "description": "If your robots.txt file is malformed, crawlers may not be able to understand how you want your website to be crawled or indexed.",
+            "impact": "An invalid robots.txt file accidentally blocks search engine crawlers.",
+            "remediation": "Ensure robots.txt follows the standard format.",
+            "references": [
+                {
+                    "title": "web.dev: robots.txt",
+                    "url": "https://developer.chrome.com/docs/lighthouse/seo/robots-txt/"
+                }
+            ]
+        },
+        "tap-targets": {
+            "title": "Tap targets are not sized appropriately",
+            "description": "Interactive elements like buttons and links should be large enough (48x48px), and have enough space around them, to be easy to tap without overlapping other elements.",
+            "impact": "Small tap targets frustrate mobile users trying to interact with the site.",
+            "remediation": "Ensure interactive elements are at least 48x48 dp with adequate spacing.",
+            "references": [
+                {
+                    "title": "web.dev: Tap Targets",
+                    "url": "https://developer.chrome.com/docs/lighthouse/seo/tap-targets/"
+                }
+            ]
+        },
+        "hreflang": {
+            "title": "Document has a valid hreflang",
+            "description": "hreflang links tell search engines what version of a page they should display in search results for a given language or region.",
+            "impact": "Incorrect hreflang tags cause search engines to serve the wrong language version.",
+            "remediation": "Ensure hreflang tags use valid language codes and valid URLs.",
+            "references": [
+                {
+                    "title": "web.dev: Hreflang",
+                    "url": "https://developer.chrome.com/docs/lighthouse/seo/hreflang/"
+                }
+            ]
+        },
+        "canonical": {
+            "title": "Document has a valid rel=canonical",
+            "description": "Canonical links suggest which URL should be shown in search results.",
+            "impact": "Missing canonical tags dilute SEO ranking power across duplicate URLs.",
+            "remediation": "Provide a valid, absolute <link rel=\"canonical\" href=\"...\">.",
+            "references": [
+                {
+                    "title": "web.dev: Canonical",
+                    "url": "https://developer.chrome.com/docs/lighthouse/seo/canonical/"
+                }
+            ]
+        },
+        "font-size": {
+            "title": "Document doesn't use legible font sizes",
+            "description": "Font sizes less than 12px are too small to be legible and require mobile visitors to 'pinch to zoom' in order to read.",
+            "impact": "Text smaller than 12px is illegible on mobile devices.",
+            "remediation": "Use a base font size of at least 16px.",
+            "references": [
+                {
+                    "title": "web.dev: Font Size",
+                    "url": "https://developer.chrome.com/docs/lighthouse/seo/font-size/"
+                }
+            ]
+        },
+        "plugins": {
+            "title": "Document avoids plugins",
+            "description": "Search engines cannot index plugin content, and many devices restrict plugins or don't support them.",
+            "impact": "Browser plugins like Flash are unsupported and will not render.",
+            "remediation": "Use native HTML5 technologies instead of plugins.",
+            "references": [
+                {
+                    "title": "web.dev: Plugins",
+                    "url": "https://developer.chrome.com/docs/lighthouse/seo/plugins/"
+                }
+            ]
+        },
+        "structured-data": {
+            "title": "Structured data is valid",
+            "description": "Run the Rich Results Test and the Schema Markup Validator to find problems with structured data.",
+            "impact": "Invalid structured data prevents the page from qualifying for rich search results.",
+            "remediation": "Validate JSON-LD using Google's Rich Results Test tool.",
+            "references": [
+                {
+                    "title": "web.dev: Structured Data",
+                    "url": "https://developer.chrome.com/docs/lighthouse/seo/structured-data/"
+                }
+            ]
+        },
+        "target-size": {
+            "description": "Ensure interactive elements have a minimum target size or sufficient spacing",
+            "impact": "Small touch targets are difficult to activate, especially for users with motor impairments or those using mobile devices.",
+            "remediation": "Increase the target size to at least 24x24 CSS pixels, or ensure there is sufficient spacing between small targets.",
+            "references": [
+                {
+                    "title": "WCAG 2.2 - Target Size (Minimum)",
+                    "url": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html"
+                }
+            ]
+        },
+        "focus-not-obscured": {
+            "description": "Ensure the focused element is not entirely hidden by other content",
+            "impact": "If a focused element is hidden by a sticky header or overlay, keyboard users won't know where their focus is.",
+            "remediation": "Adjust z-index or scroll padding to ensure that focused elements remain at least partially visible.",
+            "references": [
+                {
+                    "title": "WCAG 2.2 - Focus Not Obscured (Minimum)",
+                    "url": "https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html"
+                }
+            ]
+        },
+        "accessible-authentication": {
+            "description": "Ensure authentication doesn't rely on cognitive function tests",
+            "impact": "Requiring users to solve puzzles or remember complex patterns creates a barrier for users with cognitive disabilities.",
+            "remediation": "Provide an alternative that does not require a cognitive function test, such as email login links or supporting password managers.",
+            "references": [
+                {
+                    "title": "WCAG 2.2 - Accessible Authentication (Minimum)",
+                    "url": "https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html"
+                }
+            ]
+        },
+        "render-blocking-insight": {
+            "title": "Render blocking requests",
+            "description": "Critical CSS and JavaScript requests are preventing the browser from rendering the page immediately.",
+            "impact": "Render blocking requests directly delay First Contentful Paint and Largest Contentful Paint.",
+            "remediation": "Inline critical CSS, add async or defer attributes to non-essential scripts, and preload critical fonts.",
+            "references": [
+                {
+                    "title": "web.dev: Render-blocking Resources",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/render-blocking-resources/"
+                }
+            ]
+        },
+        "cache-insight": {
+            "title": "Use efficient cache lifetimes",
+            "description": "Configure HTTP cache headers to store static resources locally in user browsers.",
+            "impact": "Inefficient caching causes returning users to re-download scripts, styles, and images on every visit.",
+            "remediation": "Set Cache-Control headers with max-age=31536000 and immutable for versioned static assets.",
+            "references": [
+                {
+                    "title": "web.dev: Cache Policy",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/uses-long-cache-ttl/"
+                }
+            ]
+        },
+        "legacy-javascript-insight": {
+            "title": "Legacy JavaScript",
+            "description": "Legacy polyfills and syntax transformations are being shipped to modern browsers that do not require them.",
+            "impact": "Increases JavaScript bundle size and blocks the main thread during execution.",
+            "remediation": "Update build targets to target modern browsers (ES2020+) and omit unnecessary core-js polyfills.",
+            "references": [
+                {
+                    "title": "web.dev: Legacy JS",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/legacy-javascript/"
+                }
+            ]
+        },
+        "font-display-insight": {
+            "title": "Font display",
+            "description": "Webfonts without a font-display strategy cause visible text to disappear while font files download.",
+            "impact": "Users see blank space instead of text, causing layout shifts and perceived sluggishness.",
+            "remediation": "Add font-display: swap to CSS @font-face definitions or font loading link tags.",
+            "references": [
+                {
+                    "title": "web.dev: Font Display",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/font-display/"
+                }
+            ]
+        },
+        "viewport-insight": {
+            "title": "Optimize viewport for mobile",
+            "description": "Configure the viewport meta tag properly for responsive mobile viewing.",
+            "impact": "Missing or unconfigured viewport makes content tiny and difficult to navigate on mobile devices.",
+            "remediation": "Include <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"> in the HTML head.",
+            "references": [
+                {
+                    "title": "web.dev: Viewport",
+                    "url": "https://developer.chrome.com/docs/lighthouse/best-practices/viewport/"
+                }
+            ]
+        },
+        "crawlable-anchors": {
+            "title": "Links are not crawlable",
+            "description": "Links without valid href attributes cannot be discovered or followed by search engines.",
+            "impact": "Crawlers cannot discover subpages or product catalogs, hurting overall SEO coverage.",
+            "remediation": "Use standard <a> elements with valid destination URLs in the href attribute.",
+            "references": [
+                {
+                    "title": "web.dev: Crawlable",
+                    "url": "https://developer.chrome.com/docs/lighthouse/seo/is-crawlable/"
+                }
+            ]
+        },
+        "image-delivery-insight": {
+            "title": "Improve image delivery",
+            "description": "Images are being delivered with oversized dimensions or inefficient encoding.",
+            "impact": "Heavy images significantly inflate page weight and delay Largest Contentful Paint.",
+            "remediation": "Compress images, serve modern WebP/AVIF formats, and use responsive srcset sizing.",
+            "references": [
+                {
+                    "title": "web.dev: Optimize Images",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/uses-optimized-images/"
+                }
+            ]
+        },
+        "unsized-images": {
+            "title": "Image elements do not have explicit width and height",
+            "description": "Set an explicit width and height on image elements to reduce layout shifts and improve CLS.",
+            "impact": "Images without dimensions cause content to jump as they download and render.",
+            "remediation": "Always include width and height attributes on <img> tags or reserve space with CSS aspect-ratio.",
+            "references": [
+                {
+                    "title": "web.dev: Optimize Cumulative Layout Shift",
+                    "url": "https://web.dev/articles/optimize-cls#images_without_dimensions"
+                }
+            ]
+        },
+        "network-dependency-tree-insight": {
+            "title": "Network dependency tree",
+            "description": "Critical resource requests depend on preceding network requests, forming long sequential chains.",
+            "impact": "Blocks the browser from fetching critical resources early, delaying rendering.",
+            "remediation": "Preload critical assets, flatten dependency graphs, and avoid @import inside CSS.",
+            "references": [
+                {
+                    "title": "web.dev: Request Chains",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/critical-request-chains/"
+                }
+            ]
+        },
+        "forced-reflow-insight": {
+            "title": "Forced reflow",
+            "description": "JavaScript modifies DOM layout properties and immediately queries layout geometry, forcing synchronous reflows.",
+            "impact": "Causes stutter, jank, and high Total Blocking Time during user interactions and animations.",
+            "remediation": "Batch DOM reads and writes together. Avoid reading geometry (offsetWidth, scrollTop) immediately after mutating styles.",
+            "references": [
+                {
+                    "title": "web.dev: Avoid Large Layouts and Layout Thrashing",
+                    "url": "https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing"
+                }
+            ]
+        },
+        "lcp-discovery-insight": {
+            "title": "LCP request discovery",
+            "description": "The Largest Contentful Paint resource was not discoverable early in the initial HTML response.",
+            "impact": "Delays when the browser begins downloading the main hero image or banner, driving up LCP.",
+            "remediation": "Add <link rel=\"preload\" as=\"image\" href=\"...\" fetchpriority=\"high\"> for the main above-the-fold hero image.",
+            "references": [
+                {
+                    "title": "web.dev: Optimize LCP",
+                    "url": "https://web.dev/articles/optimize-lcp"
+                }
+            ]
+        },
+        "layout-shifts": {
+            "title": "Avoid large layout shifts",
+            "description": "Elements shifted position dynamically while the page was loading, causing visual instability.",
+            "impact": "Causes users to misclick links or buttons and hurts Cumulative Layout Shift score.",
+            "remediation": "Reserve container dimensions for dynamically injected widgets, ads, and embeds.",
+            "references": [
+                {
+                    "title": "web.dev: Cumulative Layout Shift",
+                    "url": "https://web.dev/articles/cls"
+                }
+            ]
+        },
+        "cls-culprits-insight": {
+            "title": "Layout shift culprits",
+            "description": "Specific DOM elements that contributed the largest shift scores during page layout.",
+            "impact": "Directly responsible for failing Core Web Vitals CLS thresholds.",
+            "remediation": "Set explicit aspect ratios or minimum heights on shifting elements and their parents.",
+            "references": [
+                {
+                    "title": "web.dev: Debug layout shifts",
+                    "url": "https://web.dev/articles/debug-layout-shifts"
+                }
+            ]
+        },
+        "bf-cache": {
+            "title": "Page prevented back/forward cache restoration",
+            "description": "Features or event listeners on the page prevented the browser from restoring it instantly from the back/forward cache.",
+            "impact": "Users experience full page reloads when using the browser back and forward buttons.",
+            "remediation": "Avoid unload event listeners (use pagehide instead), and close open IndexedDB/WebSocket connections.",
+            "references": [
+                {
+                    "title": "web.dev: Back/forward cache",
+                    "url": "https://web.dev/articles/bfcache"
+                }
+            ]
+        },
+        "document-latency-insight": {
+            "title": "Document request latency",
+            "description": "The initial HTML document request experienced significant network latency.",
+            "impact": "Pushes back all subsequent resource requests, inflating TTFB and FCP.",
+            "remediation": "Use a CDN with edge caching and ensure HTTP keep-alive is enabled on your origin server.",
+            "references": [
+                {
+                    "title": "web.dev: Time to First Byte",
+                    "url": "https://web.dev/articles/ttfb"
+                }
+            ]
+        },
+        "errors-in-console": {
+            "title": "Browser errors were logged to the console",
+            "description": "Uncaught exceptions or network errors were emitted to the browser console during page execution.",
+            "impact": "Breaks front-end functionality and signals unhandled edge cases to users.",
+            "remediation": "Investigate and resolve JavaScript errors reported in the console.",
+            "references": [
+                {
+                    "title": "web.dev: Console errors",
+                    "url": "https://developer.chrome.com/docs/lighthouse/best-practices/errors-in-console/"
+                }
+            ]
+        },
+        "image-size-responsive": {
+            "title": "Serves images with low resolution",
+            "description": "Image natural dimensions are significantly smaller than their displayed display dimensions, appearing blurry on high-DPI screens.",
+            "impact": "Degrades visual presentation and perceived brand quality.",
+            "remediation": "Provide 2x resolution image assets for high-density displays.",
+            "references": [
+                {
+                    "title": "web.dev: Responsive images",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/uses-responsive-images/"
+                }
+            ]
+        },
+        "inspector-issues": {
+            "title": "Issues were logged in the Chrome DevTools Issues panel",
+            "description": "Security, cookie, or deprecation notices were flagged by the browser engine.",
+            "impact": "Can lead to blocked third-party resources, cookie rejection, or broken integrations in upcoming browser releases.",
+            "remediation": "Review the DevTools Issues panel to resolve SameSite cookie warnings and deprecated API calls.",
+            "references": [
+                {
+                    "title": "web.dev: Chrome DevTools Issues",
+                    "url": "https://developer.chrome.com/docs/devtools/issues/"
+                }
+            ]
+        },
+        "third-party-cookies": {
+            "title": "Uses third-party cookies",
+            "description": "The page relies on third-party cookies that are restricted or phased out by modern browsers.",
+            "impact": "Embedded widgets, tracking pixels, or cross-domain auth may fail for users with cookie protection.",
+            "remediation": "Migrate to Partitioned cookies (CHIPS), Storage Access API, or first-party alternatives.",
+            "references": [
+                {
+                    "title": "Privacy Sandbox: Third-party cookies",
+                    "url": "https://developers.google.com/privacy-sandbox/3pcd"
+                }
+            ]
+        },
+        "deprecations": {
+            "title": "Uses deprecated APIs",
+            "description": "The page calls browser APIs that have been deprecated and will be removed in future versions.",
+            "impact": "Scripts will throw runtime errors when browsers remove the deprecated capabilities.",
+            "remediation": "Replace deprecated APIs with modern web standards.",
+            "references": [
+                {
+                    "title": "web.dev: Deprecations",
+                    "url": "https://developer.chrome.com/docs/lighthouse/best-practices/deprecations/"
+                }
+            ]
+        },
+        "server-response-time": {
+            "title": "Reduce initial server response time",
+            "description": "The server took too long to answer the initial HTML request.",
+            "impact": "A slow TTFB delays every subsequent asset download and hurts both UX and SEO rankings.",
+            "remediation": "Enable page/object caching, optimize database queries, and upgrade server hosting capacity.",
+            "references": [
+                {
+                    "title": "web.dev: Server response time",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/server-response-time/"
+                }
+            ]
+        },
+        "total-byte-weight": {
+            "title": "Avoid enormous network payloads",
+            "description": "Large network payloads cost users real money and are strongly correlated with long load times.",
+            "impact": "Consumes mobile data quotas and overwhelms device memory.",
+            "remediation": "Aim to keep total page payload under 1,600 KiB by compressing assets and lazy loading offscreen resources.",
+            "references": [
+                {
+                    "title": "web.dev: Total Byte Weight",
+                    "url": "https://developer.chrome.com/docs/lighthouse/performance/total-byte-weight/"
+                }
+            ]
+        },
+        "modern-http-insight": {
+            "title": "Modern HTTP",
+            "description": "Resources are being served over older HTTP protocols without multiplexing.",
+            "impact": "Causes head-of-line blocking and connection overhead for multi-resource pages.",
+            "remediation": "Enable HTTP/2 or HTTP/3 on your web server or CDN.",
+            "references": [
+                {
+                    "title": "web.dev: HTTP/2",
+                    "url": "https://web.dev/articles/performance-http2"
+                }
+            ]
+        }
+    },
+    "journey": {
+        "memory-burden": {
+            "description": "Previously entered form data is not visible on the current step.",
+            "impact": "Users with cognitive or memory impairments may struggle to recall what they entered.",
+            "remediation": "Always provide a summary of previous inputs or keep relevant data visible throughout the process.",
+            "references": [
+                {
+                    "title": "WCAG 2.2 - Accessible Authentication / Memory",
+                    "url": "https://www.w3.org/WAI/WCAG22/Understanding/accessible-authentication-minimum.html"
+                }
+            ]
+        }
+    },
+    "coga": {
+        "COGA_HEURISTIC_AMBIGUOUS_LINK": {
+            "description": "Ambiguous link text used multiple times pointing to different destinations",
+            "impact": "Users with cognitive disabilities, executive function challenges, or screen reader users navigating link lists cannot determine where generic or repetitive links lead without extra context.",
+            "remediation": "Ensure each link has distinct, descriptive text describing its destination, or add disambiguating `aria-label` or `aria-describedby` attributes.",
+            "references": [
+                {
+                    "title": "W3C COGA - Making Content Usable: Use Clear Links",
+                    "url": "https://www.w3.org/TR/coga-usable/#clear-links"
+                },
+                {
+                    "title": "WCAG 2.4.4 - Link Purpose (In Context)",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/link-purpose-in-context.html"
+                }
+            ]
+        },
+        "COGA_G1_SEMANTICS": {
+            "description": "Interactive element missing semantic role",
+            "impact": "Clickable elements built using generic `<div>` or `<span>` tags without `role=\"button\"` or `role=\"link\"` fail to communicate their interactive affordance to assistive technologies and cognitive aids.",
+            "remediation": "Use native HTML `<button>` or `<a>` elements, or add explicit `role=\"button\"` / `role=\"link\"` along with keyboard event handlers.",
+            "references": [
+                {
+                    "title": "W3C COGA - Clear Controls",
+                    "url": "https://www.w3.org/TR/coga-usable/#clear-controls"
+                },
+                {
+                    "title": "WCAG 4.1.2 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                }
+            ]
+        },
+        "COGA_G1_FOCUS": {
+            "description": "Interactive element missing keyboard focus capability (tabindex)",
+            "impact": "Users navigating via keyboard or switch devices cannot tab to or operate this interactive control.",
+            "remediation": "Add `tabindex=\"0\"` to the custom interactive element or replace it with a native interactive element like `<button>`.",
+            "references": [
+                {
+                    "title": "WCAG 2.1.1 - Keyboard",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/keyboard.html"
+                }
+            ]
+        },
+        "COGA_G1_EMPTY_LINK": {
+            "description": "Anchor tag acting as a button without an href attribute",
+            "impact": "Anchor tags without `href` cannot be focused by default and cause confusion for assistive devices expecting a navigation hyperlink.",
+            "remediation": "Replace `<a onclick=\"...\">` with a standard `<button type=\"button\">` element.",
+            "references": [
+                {
+                    "title": "WCAG 4.1.2 - Name, Role, Value",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/name-role-value.html"
+                }
+            ]
+        },
+        "COGA_G1_ICON_LABEL": {
+            "description": "Interactive icon-only element missing accessible text name",
+            "impact": "Users who cannot interpret abstract icons rely on text labels or voice-over descriptions to understand what the action does.",
+            "remediation": "Add visible accompanying text or provide an `aria-label` or `<title>` attribute (e.g. `aria-label=\"Search\"`, `aria-label=\"Shopping Cart\"`).",
+            "references": [
+                {
+                    "title": "W3C COGA - Clear Controls",
+                    "url": "https://www.w3.org/TR/coga-usable/#clear-controls"
+                },
+                {
+                    "title": "WCAG 1.1.1 - Non-text Content",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/non-text-content.html"
+                }
+            ]
+        },
+        "COGA_G2_HEADING_SKIP": {
+            "description": "Heading hierarchy skips levels (e.g. <h1> followed directly by <h3>)",
+            "impact": "Disjointed heading structures break document continuity and make it harder for users with cognitive or memory limitations to build a mental model of the page outline.",
+            "remediation": "Ensure headings increment sequentially by one level at a time (`<h1>` -> `<h2>` -> `<h3>`).",
+            "references": [
+                {
+                    "title": "WCAG 1.3.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                },
+                {
+                    "title": "WCAG 2.4.6 - Headings and Labels",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/headings-and-labels.html"
+                }
+            ]
+        },
+        "COGA_G2_MULTIPLE_H1": {
+            "description": "Multiple <h1> top-level headings detected on page",
+            "impact": "Multiple top-level headings dilute page focus and make it ambiguous which heading represents the primary subject of the page.",
+            "remediation": "Use a single primary `<h1>` for the main page title and demote secondary section headings to `<h2>`.",
+            "references": [
+                {
+                    "title": "WCAG 1.3.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "COGA_G2_NO_NAV": {
+            "description": "No <nav> landmark found on the page",
+            "impact": "Users navigating by landmarks cannot quickly locate or skip to the main site navigation.",
+            "remediation": "Wrap site navigation menus inside semantic `<nav>` landmark elements.",
+            "references": [
+                {
+                    "title": "WCAG 1.3.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                },
+                {
+                    "title": "WCAG 2.4.1 - Bypass Blocks",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/bypass-blocks.html"
+                }
+            ]
+        },
+        "COGA_HEURISTIC_EXCESSIVE_NAV": {
+            "description": "Excessive navigation landmarks on page",
+            "impact": "Too many navigation landmarks clutter the landmark list, increasing cognitive friction and indecision.",
+            "remediation": "Consolidate navigation regions into primary and footer areas, using `aria-label` to clearly distinguish them.",
+            "references": [
+                {
+                    "title": "W3C COGA - Clear Structure and Layout",
+                    "url": "https://www.w3.org/TR/coga-usable/#clear-structure"
+                }
+            ]
+        },
+        "COGA_HEURISTIC_OVERLOADED_MENU": {
+            "description": "Navigation menu contains more than 9 top-level links without grouping",
+            "impact": "Presenting too many choices at once overloads short-term working memory (Miller's Law / 7±2 rule) and makes choice selection fatiguing.",
+            "remediation": "Group menu items into logical categories, submenus, or dropdown sections with clear headers.",
+            "references": [
+                {
+                    "title": "W3C COGA - Limit Choices",
+                    "url": "https://www.w3.org/TR/coga-usable/#limit-choices"
+                }
+            ]
+        },
+        "COGA_HEURISTIC_MENU_DEPTH": {
+            "description": "Navigation menu has deep nesting hierarchy",
+            "impact": "Deeply nested menus require substantial memory retention and fine motor control to navigate without losing position.",
+            "remediation": "Flatten navigation hierarchy so all pages can be reached within 2 to 3 menu levels.",
+            "references": [
+                {
+                    "title": "W3C COGA - Simplify Site Structure",
+                    "url": "https://www.w3.org/TR/coga-usable/#simplify-structure"
+                }
+            ]
+        },
+        "COGA_G3_WALL_OF_TEXT": {
+            "description": "Paragraph exceeds 150 words without visual breaks",
+            "impact": "Dense walls of unbroken text cause cognitive fatigue, reduced reading speed, and lower comprehension for users with ADHD and dyslexia.",
+            "remediation": "Break long paragraphs into shorter 2-3 sentence chunks, add subheadings, or organize points into bulleted lists.",
+            "references": [
+                {
+                    "title": "W3C COGA - Chunk Content",
+                    "url": "https://www.w3.org/TR/coga-usable/#chunk-content"
+                }
+            ]
+        },
+        "COGA_G4_STRICT_PATTERN": {
+            "description": "Form input has strict format constraints without helper text or examples",
+            "impact": "Users are forced to guess input formatting requirements (e.g. phone numbers or postal codes), causing avoidable validation errors.",
+            "remediation": "Provide visible helper text or placeholder examples demonstrating the expected format (e.g. \"e.g. 07123 456789\").",
+            "references": [
+                {
+                    "title": "WCAG 3.3.2 - Labels or Instructions",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/labels-or-instructions.html"
+                },
+                {
+                    "title": "W3C COGA - Help Users Avoid and Correct Errors",
+                    "url": "https://www.w3.org/TR/coga-usable/#help-users-avoid-errors"
+                }
+            ]
+        },
+        "COGA_G4_MISSING_ERROR_DESC": {
+            "description": "Invalid input missing aria-describedby link to error message",
+            "impact": "Users alerted to an invalid field receive no programmatic connection to the instructions explaining how to correct it.",
+            "remediation": "Link the input to its corresponding error message element via `aria-describedby=\"[error-element-id]\"`.",
+            "references": [
+                {
+                    "title": "WCAG 3.3.1 - Error Identification",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/error-identification.html"
+                },
+                {
+                    "title": "WCAG 3.3.3 - Error Suggestion",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/error-suggestion.html"
+                }
+            ]
+        },
+        "COGA_G4_INVALID_ERROR_DESC": {
+            "description": "Input's aria-describedby references a missing DOM ID",
+            "impact": "Broken accessibility references leave assistive technologies without the necessary error explanation.",
+            "remediation": "Ensure the ID in `aria-describedby` matches an existing element containing the error description.",
+            "references": [
+                {
+                    "title": "WCAG 1.3.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        },
+        "COGA_G5_AUTOPLAY": {
+            "description": "Media element has autoplay enabled",
+            "impact": "Unexpected audio or motion causes sensory overload, distracts users, and can interfere with speech synthesis software.",
+            "remediation": "Remove the `autoplay` attribute or ensure media is muted by default with clear user controls to start playback.",
+            "references": [
+                {
+                    "title": "WCAG 1.4.2 - Audio Control",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/audio-control.html"
+                },
+                {
+                    "title": "WCAG 2.2.2 - Pause, Stop, Hide",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/pause-stop-hide.html"
+                }
+            ]
+        },
+        "COGA_G6_PASTE_BLOCKED": {
+            "description": "Pasting is disabled on this input field",
+            "impact": "Blocking paste prevents users from utilizing password managers, accessibility clipboards, or copy-paste assistance tools, increasing typing errors.",
+            "remediation": "Remove clipboard restrictions (`onpaste=\"return false;\"`) to allow paste functionality.",
+            "references": [
+                {
+                    "title": "W3C COGA - Support Copy and Paste",
+                    "url": "https://www.w3.org/TR/coga-usable/#support-copy-paste"
+                }
+            ]
+        },
+        "COGA_G6_MISSING_AUTOCOMPLETE": {
+            "description": "Personal data field is missing the autocomplete attribute",
+            "impact": "Forces manual typing and memory recall of personal details (name, email, address) instead of browser autofill.",
+            "remediation": "Add standard HTML5 `autocomplete` attributes (e.g. `autocomplete=\"email\"`, `autocomplete=\"name\"`, `autocomplete=\"street-address\"`).",
+            "references": [
+                {
+                    "title": "WCAG 1.3.5 - Identify Input Purpose",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/identify-input-purpose.html"
+                }
+            ]
+        },
+        "COGA_G7_NO_SUPPORT": {
+            "description": "Page contains forms but lacks accessible help or support links",
+            "impact": "Users encountering friction or confusion have no straightforward way to get assistance or reach customer support.",
+            "remediation": "Provide visible support links, FAQs, or contact assistance throughout multi-step forms and transactional pages.",
+            "references": [
+                {
+                    "title": "W3C COGA - Provide Human Help and Support",
+                    "url": "https://www.w3.org/TR/coga-usable/#provide-human-help"
+                }
+            ]
+        },
+        "COGA_G8_NO_SCALE": {
+            "description": "Viewport meta tag disables zoom (user-scalable=no)",
+            "impact": "Prevents users with visual, motor, or cognitive impairments from magnifying text and interface elements for easier reading.",
+            "remediation": "Remove `user-scalable=no` from the viewport meta tag to enable responsive zooming.",
+            "references": [
+                {
+                    "title": "WCAG 1.4.4 - Resize Text",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/resize-text.html"
+                }
+            ]
+        },
+        "COGA_G8_MAX_SCALE": {
+            "description": "Viewport restricts zooming to less than 2x (maximum-scale < 2.0)",
+            "impact": "Restricts content magnification for users who need larger typography to comfortably read.",
+            "remediation": "Set `maximum-scale=5.0` or remove the `maximum-scale` attribute entirely.",
+            "references": [
+                {
+                    "title": "WCAG 1.4.4 - Resize Text",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/resize-text.html"
+                }
+            ]
+        },
+        "COGA_HEURISTIC_COMPLEX_FORM": {
+            "description": "Form has more than 7 inputs without fieldset grouping",
+            "impact": "Large, unsegmented forms increase cognitive load and task fatigue, leading to higher abandonment rates.",
+            "remediation": "Group related fields into logical sections using `<fieldset>` and descriptive `<legend>` elements.",
+            "references": [
+                {
+                    "title": "W3C COGA - Chunk Forms",
+                    "url": "https://www.w3.org/TR/coga-usable/#chunk-forms"
+                },
+                {
+                    "title": "WCAG 1.3.1 - Info and Relationships",
+                    "url": "https://www.w3.org/WAI/WCAG21/Understanding/info-and-relationships.html"
+                }
+            ]
+        }
+    }
+}

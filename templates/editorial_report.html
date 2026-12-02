@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Content & Editorial Remediation Report - {{site_name}}</title>
+    <style>
+        /* ==========================================================================
+           EDITORIAL REPORT - DOCUMENT-CENTRIC TYPOGRAPHY & LAYOUT
+           Clean, flowing, publication-grade document design.
+           Optimized for reading, printing, and clean import into Word / Docs / Notion.
+           ========================================================================== */
+
+        :root {
+            --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --font-mono: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            --color-text: #1f2937;
+            --color-heading: #111827;
+            --color-muted: #4b5563;
+            --color-light-muted: #6b7280;
+            --color-link: #1d4ed8;
+            --color-link-hover: #1e40af;
+            --color-rule: #e5e7eb;
+            --color-rule-dark: #111827;
+            --color-quote-bg: #f9fafb;
+            --color-quote-border: #94a3b8;
+            --color-action-lead: #0f766e;
+            --color-action-bg: #f0fdfa;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-body);
+            font-size: 11pt;
+            line-height: 1.65;
+            color: var(--color-text);
+            background-color: #ffffff;
+            margin: 0;
+            padding: 3rem 2rem;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .document-container {
+            max-width: 840px;
+            margin: 0 auto;
+        }
+
+        /* --------------------------------------------------------------------------
+           DOCUMENT MASTHEAD & METADATA
+           -------------------------------------------------------------------------- */
+        .document-header {
+            border-bottom: 2px solid var(--color-rule-dark);
+            padding-bottom: 1.75rem;
+            margin-bottom: 2.5rem;
+        }
+
+        .document-title {
+            font-size: 2.25rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            line-height: 1.2;
+            color: var(--color-heading);
+            margin: 0 0 0.5rem 0;
+        }
+
+        .document-subtitle {
+            font-size: 1.15rem;
+            font-weight: 400;
+            color: var(--color-muted);
+            margin: 0 0 1.5rem 0;
+            line-height: 1.4;
+        }
+
+        .meta-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 9.5pt;
+            margin-top: 1rem;
+        }
+
+        .meta-table td {
+            padding: 0.35rem 0.75rem 0.35rem 0;
+            vertical-align: top;
+            border-bottom: 1px solid var(--color-rule);
+        }
+
+        .meta-table td.meta-label {
+            width: 140px;
+            font-weight: 700;
+            color: var(--color-heading);
+            text-transform: uppercase;
+            font-size: 8pt;
+            letter-spacing: 0.05em;
+        }
+
+        .meta-table td.meta-value {
+            color: var(--color-text);
+        }
+
+        .meta-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* --------------------------------------------------------------------------
+           TYPOGRAPHY & SECTION HEADINGS
+           -------------------------------------------------------------------------- */
+        h1, h2, h3, h4, h5, h6 {
+            color: var(--color-heading);
+            font-weight: 700;
+            letter-spacing: -0.015em;
+        }
+
+        h2.section-heading {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-top: 3.25rem;
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1.5px solid var(--color-rule-dark);
+        }
+
+        h3.subsection-heading {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-top: 2rem;
+            margin-bottom: 0.75rem;
+            color: var(--color-heading);
+        }
+
+        h4.category-heading {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-top: 1.75rem;
+            margin-bottom: 0.75rem;
+            color: var(--color-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            font-size: 9pt;
+            border-bottom: 1px dashed var(--color-rule);
+            padding-bottom: 0.25rem;
+        }
+
+        p {
+            margin-top: 0;
+            margin-bottom: 1.15rem;
+        }
+
+        a {
+            color: var(--color-link);
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 2px;
+        }
+
+        a:hover {
+            color: var(--color-link-hover);
+            text-decoration-thickness: 2px;
+        }
+
+        code {
+            font-family: var(--font-mono);
+            font-size: 8.5pt;
+            background-color: #f3f4f6;
+            padding: 0.15rem 0.35rem;
+            border-radius: 3px;
+            color: #b91c1c;
+        }
+
+        /* --------------------------------------------------------------------------
+           TABLE OF CONTENTS (TOC)
+           -------------------------------------------------------------------------- */
+        .toc-section {
+            background-color: #fafbfc;
+            border-top: 1px solid var(--color-rule);
+            border-bottom: 1px solid var(--color-rule);
+            padding: 1.5rem 1.75rem;
+            margin: 2rem 0 2.5rem 0;
+        }
+
+        .toc-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin: 0 0 0.85rem 0;
+            color: var(--color-heading);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 9pt;
+        }
+
+        .toc-list {
+            list-style: none;
+            padding-left: 0;
+            margin: 0;
+        }
+
+        .toc-list > li {
+            margin-bottom: 0.45rem;
+            font-size: 10pt;
+        }
+
+        .toc-list > li > a {
+            font-weight: 600;
+            color: var(--color-heading);
+            text-decoration: none;
+        }
+
+        .toc-list > li > a:hover {
+            text-decoration: underline;
+            color: var(--color-link);
+        }
+
+        .toc-sublist {
+            list-style: none;
+            padding-left: 1.5rem;
+            margin-top: 0.35rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .toc-sublist li {
+            margin-bottom: 0.3rem;
+            font-size: 9.5pt;
+        }
+
+        .toc-sublist li a {
+            color: var(--color-text);
+            text-decoration: none;
+        }
+
+        .toc-sublist li a:hover {
+            text-decoration: underline;
+            color: var(--color-link);
+        }
+
+        .toc-count {
+            color: var(--color-light-muted);
+            font-size: 8.5pt;
+            margin-left: 0.35rem;
+        }
+
+        /* --------------------------------------------------------------------------
+           EXECUTIVE METRICS TABLE
+           -------------------------------------------------------------------------- */
+        .metrics-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.25rem 0 2rem 0;
+            font-size: 10pt;
+        }
+
+        .metrics-table th,
+        .metrics-table td {
+            padding: 0.65rem 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--color-rule);
+        }
+
+        .metrics-table th {
+            border-top: 2px solid var(--color-rule-dark);
+            border-bottom: 1.5px solid var(--color-rule-dark);
+            font-weight: 700;
+            color: var(--color-heading);
+            font-size: 8.5pt;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metrics-table tr:last-child td {
+            border-bottom: 2px solid var(--color-rule-dark);
+        }
+
+        .metrics-table td.numeric {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+        }
+
+        .metrics-table th.numeric {
+            text-align: right;
+        }
+
+        /* Definition List for Pillars */
+        .pillars-list {
+            margin: 1.25rem 0 2rem 0;
+            padding-left: 0;
+        }
+
+        .pillars-list dt {
+            font-weight: 700;
+            color: var(--color-heading);
+            margin-top: 1rem;
+            font-size: 10.5pt;
+        }
+
+        .pillars-list dd {
+            margin-left: 0;
+            margin-bottom: 0.75rem;
+            color: var(--color-muted);
+            font-size: 10pt;
+        }
+
+        /* --------------------------------------------------------------------------
+           CROSS-REFERENCE & BACK-TO-TOP LINKS
+           -------------------------------------------------------------------------- */
+        .back-link {
+            font-size: 8.5pt;
+            font-weight: 500;
+            color: var(--color-light-muted);
+            text-decoration: none;
+            float: right;
+            margin-top: 0.35rem;
+        }
+
+        .back-link:hover {
+            color: var(--color-link);
+            text-decoration: underline;
+        }
+
+        .cross-ref {
+            font-size: 9pt;
+            font-weight: 600;
+            margin-left: 0.5rem;
+            text-decoration: none;
+            color: var(--color-link);
+        }
+
+        .cross-ref:hover {
+            text-decoration: underline;
+        }
+
+        /* --------------------------------------------------------------------------
+           PRIORITY QUICK WINS (DOCUMENT FLOW)
+           -------------------------------------------------------------------------- */
+        .quick-win-entry {
+            margin-bottom: 1.75rem;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--color-rule);
+        }
+
+        .quick-win-entry:last-child {
+            border-bottom: none;
+        }
+
+        .quick-win-heading {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin: 0 0 0.25rem 0;
+            color: var(--color-heading);
+        }
+
+        .quick-win-meta {
+            font-size: 9pt;
+            color: var(--color-light-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        /* --------------------------------------------------------------------------
+           PAGE-BY-PAGE WORKSHEETS
+           -------------------------------------------------------------------------- */
+        .page-worksheet {
+            margin-top: 2.75rem;
+            padding-top: 1.5rem;
+            border-top: 2px solid var(--color-rule-dark);
+        }
+
+        .worksheet-header {
+            margin-bottom: 0.5rem;
+        }
+
+        .page-headline {
+            font-size: 1.35rem;
+            font-weight: 700;
+            margin: 0 0 0.35rem 0;
+            color: var(--color-heading);
+            display: inline-block;
+        }
+
+        .page-url-line {
+            font-size: 9.5pt;
+            color: var(--color-muted);
+            margin-bottom: 0.25rem;
+            word-break: break-all;
+        }
+
+        .page-summary-line {
+            font-size: 9pt;
+            font-weight: 600;
+            color: var(--color-heading);
+            margin-bottom: 1.25rem;
+        }
+
+        /* Issue Items */
+        .issue-entry {
+            margin-bottom: 1.75rem;
+            padding-bottom: 1.25rem;
+            border-bottom: 1px solid var(--color-rule);
+        }
+
+        .issue-entry:last-child {
+            border-bottom: none;
+            margin-bottom: 0.5rem;
+            padding-bottom: 0;
+        }
+
+        .issue-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin: 0 0 0.4rem 0;
+            color: var(--color-heading);
+            line-height: 1.35;
+        }
+
+        .checkbox-symbol {
+            font-size: 1.2rem;
+            color: #9ca3af;
+            font-weight: 400;
+            margin-right: 0.35rem;
+            user-select: none;
+        }
+
+        .issue-code-tag {
+            font-size: 8pt;
+            font-family: var(--font-mono);
+            font-weight: 500;
+            color: var(--color-light-muted);
+            margin-left: 0.4rem;
+        }
+
+        .location-line {
+            font-size: 9pt;
+            color: var(--color-muted);
+            margin-bottom: 0.6rem;
+        }
+
+        .context-label {
+            font-size: 8pt;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--color-light-muted);
+            margin-bottom: 0.25rem;
+        }
+
+        blockquote.context-quote {
+            margin: 0.35rem 0 0.75rem 0;
+            padding: 0.65rem 1rem;
+            background-color: var(--color-quote-bg);
+            border-left: 3px solid var(--color-quote-border);
+            font-style: italic;
+            color: #374151;
+            font-size: 10pt;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+
+        .editorial-action {
+            margin: 0.5rem 0 0.5rem 0;
+            font-size: 10pt;
+            line-height: 1.55;
+            color: #111827;
+        }
+
+        .editorial-action strong {
+            color: var(--color-action-lead);
+        }
+
+        /* --------------------------------------------------------------------------
+           DOCUMENT FOOTER / COLOPHON
+           -------------------------------------------------------------------------- */
+        .document-footer {
+            margin-top: 4rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--color-rule);
+            font-size: 8.5pt;
+            color: var(--color-light-muted);
+            text-align: center;
+        }
+
+        /* --------------------------------------------------------------------------
+           PRINT MEDIA STYLES
+           -------------------------------------------------------------------------- */
+        @media print {
+            body {
+                padding: 0;
+                font-size: 10pt;
+                color: #000000;
+            }
+            .document-container {
+                max-width: 100%;
+            }
+            .back-link {
+                display: none !important;
+            }
+            .page-worksheet {
+                page-break-before: always;
+                border-top: none;
+                padding-top: 0;
+            }
+            .issue-entry {
+                page-break-inside: avoid;
+            }
+            blockquote.context-quote {
+                background-color: transparent;
+                border-left-color: #666666;
+            }
+            a {
+                color: #000000;
+                text-decoration: none;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="document-container">
+
+    <!-- DOCUMENT HEADER / MASTHEAD -->
+    <header class="document-header">
+        <h1 class="document-title">Content & Editorial Remediation Report</h1>
+        <div class="document-subtitle">Actionable Copywriting, Readability, and Content Accessibility Backlog</div>
+
+        <table class="meta-table" aria-label="Document Metadata">
+            <tbody>
+                <tr>
+                    <td class="meta-label">Target Site</td>
+                    <td class="meta-value"><strong>{{site_name}}</strong> ({{site_url}})</td>
+                </tr>
+                <tr>
+                    <td class="meta-label">Organization</td>
+                    <td class="meta-value">{{org_name}}</td>
+                </tr>
+                <tr>
+                    <td class="meta-label">Audit Date</td>
+                    <td class="meta-value">{{generated_date}}</td>
+                </tr>
+                <tr>
+                    <td class="meta-label">Total Findings</td>
+                    <td class="meta-value"><strong>{{total_editorial_issues}}</strong> editorial issues across <strong>{{affected_pages_count}}</strong> page(s)</td>
+                </tr>
+            </tbody>
+        </table>
+    </header>
+
+    <!-- TABLE OF CONTENTS -->
+    <nav id="table-of-contents" class="toc-section" aria-label="Table of Contents">
+        <div class="toc-title">Table of Contents</div>
+        <ul class="toc-list">
+            <li><a href="#executive-summary">1. Executive Summary &amp; Editorial Metrics</a></li>
+            {{#if quick_wins}}
+            <li><a href="#priority-quick-wins">2. Priority Quick Wins</a></li>
+            {{/if}}
+            <li>
+                <a href="#editorial-worksheets">3. Page-by-Page Editorial Worksheets</a>
+                <ul class="toc-sublist">
+                    {{#foreach pages}}
+                    <li>
+                        <a href="#page-{{page_index}}">3.{{page_index}} {{title}}</a>
+                        <span class="toc-count">({{issue_count}} copy update{{#if issue_count}}s{{/if}})</span>
+                    </li>
+                    {{/foreach}}
+                </ul>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- 1. EXECUTIVE SUMMARY & EDITORIAL METRICS -->
+    <section id="executive-summary">
+        <h2 class="section-heading">1. Executive Summary &amp; Editorial Metrics</h2>
+        <p>
+            This report isolates all issues across the site audit scan that require <strong>editorial copy, content restructuring, or text rewriting</strong>. 
+            Unlike technical developer backlogs focusing on HTML/CSS frameworks and ARIA attributes, these findings can be resolved directly inside your content management system (CMS) by writers, editors, and marketing teams.
+        </p>
+
+        <table class="metrics-table" aria-label="Editorial Findings Summary">
+            <thead>
+                <tr>
+                    <th>Summary Metric</th>
+                    <th class="numeric">Count</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Total Editorial Issues Identified</td>
+                    <td class="numeric">{{total_editorial_issues}}</td>
+                </tr>
+                <tr>
+                    <td>Pages Requiring Copy or Metadata Edits</td>
+                    <td class="numeric">{{affected_pages_count}}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3 class="subsection-heading">Editorial Pillars Covered</h3>
+        <dl class="pillars-list">
+            <dt>1. Page Titles &amp; Metadata</dt>
+            <dd>Search engine snippets, page &lt;title&gt; tags, and social cards requiring clear, concise, and compelling descriptions.</dd>
+
+            <dt>2. Links &amp; Calls to Action</dt>
+            <dd>Vague link phrasing (e.g., "click here", "read more") and unlabelled interactive icons needing descriptive destination text.</dd>
+
+            <dt>3. Images &amp; Media Descriptions</dt>
+            <dd>Images lacking alternative text (alt text), redundant filenames used as descriptions, and video frame titles.</dd>
+
+            <dt>4. Readability &amp; Plain English</dt>
+            <dd>High reading age, passive voice, complex sentence syntax, and jargon that should be simplified to plain English.</dd>
+
+            <dt>5. Content Structure &amp; Clarity</dt>
+            <dd>Dense walls of text exceeding 150 words, skipped heading hierarchies, and instructions relying solely on visual characteristics.</dd>
+        </dl>
+    </section>
+
+    <!-- 2. PRIORITY QUICK WINS (Optional Section) -->
+    {{#if quick_wins}}
+    <section id="priority-quick-wins">
+        <a href="#table-of-contents" class="back-link">&uarr; Back to Contents</a>
+        <h2 class="section-heading">2. Priority Quick Wins</h2>
+        <p>
+            The following high-impact items can typically be rewritten in seconds directly inside the CMS, delivering immediate accessibility and SEO improvements:
+        </p>
+
+        {{#foreach quick_wins}}
+        <article class="quick-win-entry">
+            <h4 class="quick-win-heading">
+                {{page_title}}
+                {{#if page_index}}
+                <a href="#page-{{page_index}}" class="cross-ref">View in Section 3.{{page_index}} &rarr;</a>
+                {{/if}}
+            </h4>
+            <div class="quick-win-meta">
+                <strong>Category:</strong> {{category_label}} &bull; 
+                <strong>Rule:</strong> {{title}} (<code>{{code}}</code>)
+            </div>
+
+            <div class="context-label">Current Copy:</div>
+            <blockquote class="context-quote">{{current_text}}</blockquote>
+
+            <p class="editorial-action">
+                <strong>Editorial Action:</strong> {{guidance}}
+            </p>
+        </article>
+        {{/foreach}}
+    </section>
+    {{/if}}
+
+    <!-- 3. PAGE-BY-PAGE EDITORIAL WORKSHEETS -->
+    <section id="editorial-worksheets">
+        <h2 class="section-heading">3. Page-by-Page Editorial Worksheets</h2>
+        <p>
+            Review each page below, identify the flagged copy snippets, and update the text in your CMS using the provided editorial recommendations. Use the checkbox next to each finding to track your editorial workflow.
+        </p>
+
+        {{#foreach pages}}
+        <article class="page-worksheet" id="page-{{page_index}}">
+            <div class="worksheet-header">
+                <a href="#table-of-contents" class="back-link">&uarr; Back to Contents</a>
+                <h3 class="page-headline">3.{{page_index}} {{title}}</h3>
+            </div>
+            <div class="page-url-line">
+                <strong>URL:</strong> <a href="{{url}}" target="_blank" rel="noopener noreferrer">{{url}}</a>
+            </div>
+            <div class="page-summary-line">
+                Total copy updates needed: {{issue_count}}
+            </div>
+
+            {{#foreach categories}}
+            <section class="category-block">
+                <h4 class="category-heading">{{label}} ({{count}})</h4>
+
+                {{#foreach items}}
+                <div class="issue-entry">
+                    <h5 class="issue-title">
+                        <span class="checkbox-symbol">&#x25A2;</span>
+                        {{title}}
+                        <span class="issue-code-tag">({{code}})</span>
+                    </h5>
+
+                    {{#if selector}}
+                    <div class="location-line">
+                        <strong>CMS Location / Selector:</strong> <code>{{selector}}</code>
+                    </div>
+                    {{/if}}
+
+                    <div class="context-label">Current Copy / Context:</div>
+                    <blockquote class="context-quote">{{current_text}}</blockquote>
+
+                    <p class="editorial-action">
+                        <strong>Editorial Action:</strong> {{guidance}}
+                    </p>
+                </div>
+                {{/foreach}}
+            </section>
+            {{/foreach}}
+        </article>
+        {{/foreach}}
+    </section>
+
+    <!-- DOCUMENT FOOTER / COLOPHON -->
+    <footer class="document-footer">
+        Content &amp; Editorial Remediation Report &bull; Generated by <strong>Site Audit</strong> for <strong>{{site_name}}</strong> on {{generated_date}} &bull; Confidential
+    </footer>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<?php
+/**
+ * Issues Dashboard.
+ *
+ * Controller for the site-wide issues list. Supports filtering, 
+ * sorting, and pagination of discovered violations.
+ * 
+ * @package Site Audit\UI\Site
+ * @author  Site Audit
+ */
+require_once __DIR__ . '/../boot.php';
+
+$view = 'issues';
+$sort = $_GET['sort'] ?? 'total_count';
+$dir = $_GET['dir'] ?? 'DESC';
+$siteIssues = $repo->getAllViolations($site_id, $wcagFilter, $sort, $dir, $customTagFilter);
+$issueTagBreakdown = $tagRepo->getSiteIssueTagBreakdown((int)$site_id);
+$allStats = $repo->getSiteViolations($site_id, null);
+
+// Dashboard data (Static/General)
+$currentStats = $staticStats;
+
+// Fix: Calculate Dashboard stats from ALL issues (Static + Journey + Heuristic)
+// Previously this only used $staticSnapshot which ignored Journey/Heuristic issues.
+$dashUnique = count($siteIssues);
+$dashInstances = array_sum(array_column($siteIssues, 'total_count'));
+
+$countValue = $staticSnapshot['total_pages'] ?? 0;
+// ... rest of file 
+$countValue = $staticSnapshot['total_pages'] ?? 0;
+$countLabel = "Static Pages";
+$historyData = $repo->getSiteHistory($site_id);
+
+// Chart Data
+$chartLabels = [];
+$dataTotal = []; $dataSiteWide = []; $dataA = []; $dataAA = []; $dataAAA = [];
+$dataBP = []; $data508 = []; $dataReview = []; $dataScore = []; $dataUnique = []; $dataPages = [];
+foreach ($historyData as $h) {
+    if (!$h['recorded_at']) continue;
+    $chartLabels[] = date('M d', strtotime($h['recorded_at']));
+    $dataTotal[] = (int)$h['total_issues'];
+    $dataPages[] = $h['total_pages'] ?? 0;
+    $dataSiteWide[] = $h['site_wide_issues'] ?? 0;
+    $histStats = $repo->calculateScore($h);
+    $dataScore[] = $histStats['score'];
+    $c = $histStats['counts'];
+    $dataA[] = $c['A']; $dataAA[] = $c['AA']; $dataAAA[] = $c['AAA'];
+    $dataBP[] = $c['BP']; $data508[] = $c['508']; $dataReview[] = $c['Review'];
+    $bd = json_decode($h['issue_breakdown'] ?? '{}', true);
+    $dataUnique[] = is_array($bd) ? count($bd) : 0;
+}
+$chartPageLabel = 'Total Pages';
+if (!empty($historyData)) {
+    $chartDatasets = [
+        ['label' => 'Accessibility Score', 'data' => $dataScore, 'borderColor' => '#20c997', 'backgroundColor' => 'rgba(32, 201, 151, 0.1)', 'tension' => 0.4, 'yAxisID' => 'y1', 'borderWidth' => 3, 'pointRadius' => 0, 'pointHoverRadius' => 6],
+        ['label' => $chartPageLabel, 'data' => $dataPages, 'borderColor' => '#212529', 'backgroundColor' => '#212529', 'borderWidth' => 2, 'tension' => 0.1, 'yAxisID' => 'y1', 'pointStyle' => 'circle'],
+        ['label' => 'Total Issues', 'data' => $dataTotal, 'borderColor' => '#dc3545', 'backgroundColor' => 'rgba(33, 37, 41, 0.05)', 'tension' => 0.4, 'yAxisID' => 'y', 'fill' => true],
+        ['label' => 'WCAG A', 'data' => $dataA, 'borderColor' => '#dc3545', 'tension' => 0.4, 'yAxisID' => 'y'],
+        ['label' => 'WCAG AA', 'data' => $dataAA, 'borderColor' => '#ffc107', 'tension' => 0.4, 'yAxisID' => 'y'],
+        ['label' => 'Unique Issues', 'data' => $dataUnique, 'borderColor' => '#fd7e14', 'borderDash' => [5, 5], 'tension' => 0.1, 'yAxisID' => 'y1', 'pointStyle' => 'rectRot']
+    ];
+}
+
+$breadcrumbs[] = ['label' => 'Issues'];
+
+require_once __DIR__ . '/../../includes/header.php';
+?>
+<?php 
+$view = 'issues';
+require __DIR__ . '/../../views/section_header.php'; 
+?>
+
+<?php require __DIR__ . '/../../includes/site_header.php'; ?>
+
+<div class="card shadow-sm mb-4">
+    <?php require __DIR__ . '/../../views/site_issues.php'; ?>
+</div>
+<?php require __DIR__ . '/../shared_scripts.php'; ?>
+<?php require_once __DIR__ . '/../../includes/footer.php'; ?>

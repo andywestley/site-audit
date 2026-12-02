@@ -1,0 +1,55 @@
+# Ignore system files
+.DS_Store
+Thumbs.db
+
+# Ignore env file as it contains sensitive information
+.env
+
+
+# Do NOT ignore vendor/ as per user request to include dependencies
+vendor/
+
+# Ignore Database
+db/database.sqlite
+db/database.sqlite-journal
+db/database.sqlite-shm
+db/database.sqlite-wal
+db/sessions/
+
+# Ignore Logs
+logs/*.log
+
+# Dependencies
+node_modules/
+public/data/screenshots/*
+debug_console_*.txt
+brought-back-database.sqlite
+Real memory usage-data-2026-02-12 07_56_42.csv
+Real memory usage-data-2026-02-12 08_24_38.csv
+
+# Local Debug Scripts
+local_scripts/
+post-refactor-debug_data.json
+pre-refactor-debug_data.json
+db/database - Copy.sqlite
+
+# database back-ups
+db/backups/*
+
+# Runtime / Local artifacts
+public/exports/*
+data/lighthouse/*
+worker/public/data/screenshots/*
+build/
+tools/
+*.csv
+debug_console_*.txt
+post-refactor-debug_data.json
+pre-refactor-debug_data.json
+tmp*
+data/profiles/
+worker/data/profiles/
+.phpunit.result.cache
+playwright-report/
+test-results/
+scratch/

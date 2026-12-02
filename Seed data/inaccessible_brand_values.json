@@ -1,0 +1,88 @@
+{
+  "Educational Discovery": {
+    "notes": "Learning through simulation and observation of real-world accessibility failures. Focuses on the site's role as a teaching tool.",
+    "keywords": [
+      "learning",
+      "testbed",
+      "simulation",
+      "education",
+      "observation",
+      "demonstration",
+      "workshop",
+      "discovery",
+      "mentorship",
+      "guidance",
+      "observe",
+      "identify"
+    ]
+  },
+  "Technical Rigor": {
+    "notes": "Strict adherence to industry benchmarks, compliance matrices, and technical standards.",
+    "keywords": [
+      "WCAG",
+      "compliance",
+      "standards",
+      "requirements",
+      "matrix",
+      "validation",
+      "audit",
+      "checklist",
+      "benchmark",
+      "heuristics",
+      "axe-core",
+      "section 508",
+      "criteria"
+    ]
+  },
+  "Transparent Honesty": {
+    "notes": "The integrity of being 'purposefully broken' and transparent about errors to provide utility.",
+    "keywords": [
+      "intentional",
+      "broken",
+      "violations",
+      "errors",
+      "transparent",
+      "purposeful",
+      "authentic",
+      "open",
+      "deliberate",
+      "calculated",
+      "fail",
+      "intentional failure"
+    ]
+  },
+  "Practical Utility": {
+    "notes": "Acting as a functional tool (sandbox/test harness) for developers and automated analyzers.",
+    "keywords": [
+      "test harness",
+      "testing",
+      "automated",
+      "analyzers",
+      "scenarios",
+      "sandbox",
+      "laboratory",
+      "utility",
+      "tool",
+      "workflow",
+      "debug",
+      "simulated environment"
+    ]
+  },
+  "Inclusive Intent": {
+    "notes": "The underlying commitment to removing barriers and achieving equity for all users.",
+    "keywords": [
+      "accessibility",
+      "inclusion",
+      "barriers",
+      "equitable",
+      "parity",
+      "universal",
+      "empathy",
+      "journey",
+      "experience",
+      "diversity",
+      "disability",
+      "assistive technology"
+    ]
+  }
+}

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Website Audit: {{site_name}}</title>
+    <style>
+        /* 
+           PROFESSIONAL WHITEPAPER THEME 
+           Optimized for printing and high-fidelity Word conversion.
+        */
+
+        :root {
+            --primary: #000;
+            --secondary: #666;
+            --success: #222;
+            --danger: #900;
+            --warning: #444;
+            --info: #333;
+            --dark: #000;
+            --light: #fff;
+            --accent-blue: #004a99;
+            --border-light: #e0e0e0;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-size: 11pt;
+            line-height: 1.6;
+            color: #222;
+            margin: 0;
+            padding: 0;
+            background: #fff;
+        }
+
+        .page-header {
+            background: #fff;
+            padding: 3rem 10% 1rem 10%;
+            border-bottom: 4px solid #000;
+        }
+
+        .content {
+            padding: 2rem 10%;
+        }
+
+        h1, h2, h3, h4 {
+            font-family: Georgia, 'Times New Roman', serif;
+            color: #000;
+            font-weight: normal;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        h1 { font-size: 2.8rem; margin: 0; line-height: 1.1; }
+        h2 { font-size: 1.8rem; margin-top: 3.5rem; border-bottom: 1px solid var(--border-light); padding-bottom: 0.5rem; }
+        h3 { font-size: 1.4rem; font-weight: bold; color: var(--accent-blue); margin-top: 2.5rem; }
+
+        .text-muted { color: #666; }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            font-size: 8pt;
+            font-weight: bold;
+            border: 1px solid #000;
+            text-transform: uppercase;
+            border-radius: 0;
+        }
+
+        .bg-danger { color: #b00; border-color: #b00; }
+        .bg-warning { color: #666; border-color: #666; }
+        .bg-info { color: #004a99; border-color: #004a99; }
+
+        .outlook-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        /* CAP Table - Financial Style */
+        .cap-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1.5rem;
+            table-layout: auto;
+        }
+
+        .cap-table th {
+            text-align: left;
+            border-bottom: 2px solid #000;
+            padding: 8px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: #666;
+        }
+
+        .cap-table td {
+            padding: 12px 8px;
+            border-bottom: 1px solid var(--border-light);
+            vertical-align: top;
+        }
+
+        .cap-index {
+            font-weight: bold;
+            color: var(--accent-blue);
+            width: 30px;
+        }
+
+        /* Sections & Issues */
+        .section-block {
+            margin-bottom: 4rem;
+        }
+
+        .issue-block {
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            border: 1px solid var(--border-light);
+            background: #fff;
+        }
+
+        .issue-header {
+            margin-bottom: 0.5rem;
+            border-bottom: 1px solid #f0f0f0;
+            padding-bottom: 0.5rem;
+        }
+
+        .issue-title {
+            font-weight: bold;
+            font-size: 1.1rem;
+            font-family: var(--font-body);
+        }
+
+        .issue-help {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #f8faff;
+            border-left: 3px solid var(--accent-blue);
+            font-size: 0.95rem;
+            color: #333;
+        }
+
+        @media print {
+            body { font-size: 10pt; }
+            .content { padding: 1rem 0; }
+            .issue-block { page-break-inside: avoid; }
+            h2 { page-break-after: avoid; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="page-header">
+        <div style="float: right; text-align: right;">
+            <div style="font-weight: 700; color: var(--primary); font-size: 1.2rem;">Site Audit SixCore Report</div>
+            <div class="text-muted">ID: {{site_id}} | Generated: {{date}}</div>
+        </div>
+        <h1>Website Audit Report</h1>
+        <div class="text-muted" style="font-size: 1.2rem; margin-top: 0.5rem;">{{site_name}} &mdash; {{site_url}}</div>
+    </div>
+
+    <div class="content">
+        <!-- Report Specifications -->
+        <div style="margin-bottom: 3rem; padding: 1.5rem; background: #f9f9f9; border-left: 4px solid #000;">
+            <h4 style="margin-top: 0; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.1em; color: #666;">Report Specifications</h4>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; font-size: 0.9rem;">
+                <div><strong>Target Audience:</strong> {{audience_label}}</div>
+                <div><strong>Report Orientation:</strong> {{orientation_label}}</div>
+                <div><strong>Analysis Engines:</strong> {{active_engines}} of 6 active</div>
+                <div><strong>Compliance Target:</strong> {{audit_target}}</div>
+            </div>
+        </div>
+
+        <!-- Table of Contents -->
+        <div class="section-block" style="margin-bottom: 4rem;">
+            <h2 id="toc">Table of Contents</h2>
+            <ul style="list-style: none; padding-left: 0; font-size: 1.1rem; line-height: 2;">
+                <li><a href="#summary" style="color: inherit; text-decoration: none;">1. Executive Summary & Outlook</a></li>
+                <li><a href="#cap" style="color: inherit; text-decoration: none;">2. Consolidated Action Plan (CAP)</a></li>
+                <li><a href="#details" style="color: inherit; text-decoration: none;">3. Detailed Analysis Breakdown</a>
+                    <ul style="list-style: none; padding-left: 1.5rem; font-size: 0.95rem;">
+                        {{#foreach sections}}
+                        <li><a href="#section-{{@index}}" style="color: #666; text-decoration: none;">&bull; {{section_title}}</a></li>
+                        {{/foreach}}
+                    </ul>
+                </li>
+            </ul>
+        </div>
+
+        <h2 id="summary">1. Executive Summary & Outlook</h2>
+        <p>This report provides a comprehensive accessibility and performance evaluation of <strong>{{site_name}}</strong>. Based on our current scan data, the site health is classified as <strong>{{compliance_status}} Compliant</strong> against the <strong>{{audit_target}}</strong> standard.</p>
+        
+        <div style="margin: 2rem 0; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 1.5rem 0; display: flex; justify-content: space-around; text-align: center;">
+            <div style="flex: 1;">
+                <div style="font-size: 2.2rem; font-family: Georgia, serif; color: var(--accent-blue);">{{health_score}}%</div>
+                <div class="outlook-label">Health Score</div>
+            </div>
+            <div style="flex: 1; border-left: 1px solid #eee;">
+                <div style="font-size: 2.2rem; font-family: Georgia, serif;">{{total_issues}}</div>
+                <div class="outlook-label">Total Issues</div>
+            </div>
+            <div style="flex: 1; border-left: 1px solid #eee;">
+                <div style="font-size: 2.2rem; font-family: Georgia, serif;">{{pages_scanned}}</div>
+                <div class="outlook-label">Pages Scanned</div>
+            </div>
+        </div>
+
+        <!-- CAP -->
+        <h2 id="cap" style="margin-top: 4rem;">2. Consolidated Action Plan (CAP)</h2>
+        <p class="text-muted">Remediation efforts should prioritize the following high-impact requirements. The CAP scores indicate a weighted priority based on issue severity and site-wide frequency.</p>
+        
+        <table class="cap-table">
+            <thead>
+                <tr>
+                    <th class="cap-index">#</th>
+                    <th>Remediation Requirement</th>
+                    <th>Engine</th>
+                    <th style="text-align: right;">Affected</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#foreach cap}}
+                <tr>
+                    <td class="cap-index">{{index}}</td>
+                    <td>
+                        <div style="font-weight: bold; margin-bottom: 4px; word-wrap: break-word;">{{message}}</div>
+                        <span style="font-size: 0.8rem; color: #777;">Reference: {{code}}</span>
+                    </td>
+                    <td><span style="text-transform: capitalize;">{{engine_id}}</span></td>
+                    <td style="text-align: right; white-space: nowrap;">{{page_count}} Pages</td>
+                </tr>
+                {{/foreach}}
+            </tbody>
+        </table>
+
+        <h2 id="details" style="margin-top: 5rem;">3. Detailed Analysis Breakdown</h2>
+        <p class="text-muted">A technical breakdown of all discovered issues, categorized by <strong>{{orientation_label}}</strong> and filtered for a <strong>{{audience_label}}</strong> perspective.</p>
+
+        {{#foreach sections}}
+        <div class="section-block">
+            <h3 id="section-{{@index}}">{{section_title}}</h3>
+            {{#foreach issues}}
+            <div class="issue-block" style="border: none; border-bottom: 1px solid #eee; padding: 1.5rem 0;">
+                <div class="issue-header" style="border: none; margin-bottom: 1rem;">
+                    <span class="badge {{#if is_error}}bg-danger{{/if}}{{^is_error}}bg-warning{{/if}}">
+                        {{type}}
+                    </span>
+                    <span class="issue-title" style="margin-left: 10px; font-size: 1.2rem; vertical-align: middle;">{{message}}</span>
+                </div>
+                
+                <div style="font-size: 0.85rem; color: #555; margin-bottom: 1.5rem;">
+                    <strong>ID:</strong> {{code}} | <strong>CRITERIA:</strong> {{wcag}} | <strong>INSTANCES:</strong> {{total_count}}
+                </div>
+
+                {{#if has_remediation}}
+                <div class="remediation-block" style="margin-bottom: 1.5rem;">
+                    <div style="margin-bottom: 0.8rem;">
+                        <strong style="text-transform: uppercase; font-size: 0.75rem; color: #888;">Why it matters</strong><br>
+                        <div style="margin-top: 4px;">{{rem_impact}}</div>
+                    </div>
+                    <div>
+                        <strong style="text-transform: uppercase; font-size: 0.75rem; color: #888;">How to fix</strong><br>
+                        <div style="margin-top: 4px; border-left: 2px solid #004a99; padding-left: 1rem; font-style: italic;">
+                            {{rem_fix}}
+                        </div>
+                    </div>
+                </div>
+                {{/if}}
+
+                {{#if page_list_html}}
+                <div style="margin-top: 1rem; font-size: 0.9rem;">
+                    <strong>Affected Sample URLs:</strong><br>
+                    <div style="margin-top: 8px; color: #666; font-family: 'Courier New', Courier, monospace; word-break: break-all; line-height: 1.4; font-size: 0.85rem;">
+                        {{{page_list_html}}}
+                    </div>
+                </div>
+                {{/if}}
+            </div>
+            {{/foreach}}
+        </div>
+        {{/foreach}}
+
+        <div style="margin-top: 5rem; text-align: center; border-top: 1px solid var(--border-light); padding-top: 3rem; color: #999; font-size: 0.8rem; font-style: italic;">
+            End of Audit Report. Generated by Site Audit SixCore Analysis Engine. &copy; {{date}}
+        </div>
+    </div>
+</body>
+
+</html>

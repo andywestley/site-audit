@@ -1,0 +1,128 @@
+name: Deploy Site Audit
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deployment-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-prod:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install SSH Private Key
+        uses: shimataro/ssh-key-action@v2
+        with:
+          key: ${{ secrets.VPS_SSH_KEY }}
+          known_hosts: 'placeholder-filled-by-action'
+          if_key_exists: replace
+
+      - name: Add Known Hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy Files via Rsync over SSH
+        env:
+          TARGET_DIR: ${{ secrets.VPS_PROD_DIR || secrets.VPS_TARGET_DIR }}
+        run: |
+          if [ -z "$TARGET_DIR" ]; then
+            echo "❌ Error: VPS_PROD_DIR / VPS_TARGET_DIR secret is not set."
+            exit 1
+          fi
+          echo "🚀 Deploying to Production: $TARGET_DIR"
+          rsync -azvr --delete \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.env' \
+            --exclude='.env.example' \
+            --exclude='db/*.sqlite*' \
+            --exclude='db/backups/' \
+            --exclude='logs/' \
+            --exclude='public/data/' \
+            --exclude='node_modules/' \
+            --exclude='vendor/' \
+            --exclude='temp_report_page/' \
+            --exclude='test-results/' \
+            --exclude='playwright-report/' \
+            --exclude='.phpunit.result.cache' \
+            -e "ssh -p ${{ secrets.VPS_PORT || '22' }}" \
+            ./ ${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}:$TARGET_DIR/
+
+      - name: Run Production Deployment Script
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || '22' }}
+          script: |
+            set -e
+            TARGET_DIR="${{ secrets.VPS_PROD_DIR || secrets.VPS_TARGET_DIR }}"
+            cd "$TARGET_DIR"
+            chmod +x scripts/deploy.sh
+            ./scripts/deploy.sh
+
+  deploy-demo:
+    name: Deploy to Demo Subdomain
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install SSH Private Key
+        uses: shimataro/ssh-key-action@v2
+        with:
+          key: ${{ secrets.VPS_SSH_KEY }}
+          known_hosts: 'placeholder-filled-by-action'
+          if_key_exists: replace
+
+      - name: Add Known Hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy Files via Rsync over SSH
+        env:
+          TARGET_DIR: ${{ secrets.VPS_DEMO_DIR }}
+        run: |
+          echo "🚀 Deploying to Demo Subdomain: $TARGET_DIR"
+          rsync -azvr --delete \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.env' \
+            --exclude='.env.example' \
+            --exclude='db/*.sqlite*' \
+            --exclude='db/backups/' \
+            --exclude='logs/' \
+            --exclude='public/data/' \
+            --exclude='node_modules/' \
+            --exclude='vendor/' \
+            --exclude='temp_report_page/' \
+            --exclude='test-results/' \
+            --exclude='playwright-report/' \
+            --exclude='.phpunit.result.cache' \
+            -e "ssh -p ${{ secrets.VPS_PORT || '22' }}" \
+            ./ ${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}:$TARGET_DIR/
+
+      - name: Run Demo Deployment Script
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USERNAME }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || '22' }}
+          script: |
+            set -e
+            TARGET_DIR="${{ secrets.VPS_DEMO_DIR }}"
+            cd "$TARGET_DIR"
+            chmod +x scripts/deploy.sh
+            ./scripts/deploy.sh

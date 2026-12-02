@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Engine-by-Engine Audit: {{site_name}}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Outfit:wght@500;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #212529;
+            --accent: #0d6efd;
+            --secondary: #6c757d;
+            --light: #f8f9fa;
+            --border: #dee2e6;
+            --text-main: #343a40;
+            --text-muted: #6c757d;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            color: var(--text-main);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            background-color: #fff;
+        }
+
+        .report-header {
+            background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+            color: #fff;
+            padding: 4rem 10%;
+            text-align: left;
+        }
+
+        .report-header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 3rem;
+            margin: 0;
+            font-weight: 800;
+        }
+
+        .content {
+            padding: 3rem 10%;
+        }
+
+        h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.2rem;
+            margin-top: 5rem;
+            margin-bottom: 2rem;
+            color: var(--primary);
+            border-bottom: 3px solid var(--accent);
+            padding-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .engine-block {
+            margin-bottom: 6rem;
+        }
+
+        .issue-card {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 3rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+
+        .issue-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem;
+        }
+
+        .issue-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin: 0;
+            color: var(--primary);
+        }
+
+        .issue-code {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-family: monospace;
+            background: var(--light);
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .remediation-box {
+            background-color: #f0f7ff;
+            border-left: 5px solid var(--accent);
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .remediation-title {
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .stats-table, .top-pages-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .stats-table th, .top-pages-table th {
+            text-align: left;
+            padding: 10px;
+            background: var(--light);
+            border-bottom: 2px solid var(--border);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .stats-table td, .top-pages-table td {
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .count-badge {
+            background: var(--primary);
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.8rem;
+        }
+
+        .footer {
+            margin-top: 5rem;
+            padding: 3rem;
+            text-align: center;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        @media print {
+            .issue-card { page-break-inside: avoid; border: 1px solid #ccc; box-shadow: none; }
+            h2 { page-break-after: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="report-header">
+        <h1>Engine Analysis Report</h1>
+        <div style="font-size: 1.2rem; opacity: 0.8;">{{site_name}} &bull; {{date}}</div>
+    </div>
+
+    <div class="content">
+        {{#foreach engines}}
+        <div class="engine-block">
+            <h2>{{engine_name}}</h2>
+            
+            {{#foreach issues}}
+            <div class="issue-card">
+                <div class="issue-header">
+                    <h3 class="issue-title">{{ei_label}}</h3>
+                    <span class="issue-code" style="color: var(--accent); font-weight: 800;">{{ei_category}}</span>
+                </div>
+
+                <div style="margin-bottom: 1.5rem; font-size: 1rem; color: var(--text-main);">
+                    {{ei_description}}
+                </div>
+
+                <div class="remediation-box">
+                    <span class="remediation-title">Suggested Remediation</span>
+                    <div>{{ei_solution}}</div>
+                </div>
+
+                <div style="margin-top: 2rem;">
+                    <h4 style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 1rem; border-bottom: 1px solid var(--border);">Affected Pages (Sorted by Frequency)</h4>
+                    <table class="top-pages-table">
+                        <thead>
+                            <tr>
+                                <th>Page Path</th>
+                                <th style="width: 100px; text-align: center;">Instances</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{#foreach ei_pages}}
+                            <tr>
+                                <td style="word-break: break-all; font-family: monospace; font-size: 0.85rem;">{{eip_path}}</td>
+                                <td style="text-align: center;"><span class="count-badge">{{eip_count}}</span></td>
+                            </tr>
+                            {{/foreach}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {{/foreach}}
+        </div>
+        {{/foreach}}
+    </div>
+
+    <div class="footer">
+        Generated by Site Audit SixCore Analysis Engine &bull; {{date}}
+    </div>
+
+</body>
+</html>
