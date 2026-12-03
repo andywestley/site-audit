@@ -981,7 +981,39 @@ $isServerPostedTab = isset($_POST['active_tab']) ? '1' : '0';
                             <fieldset class="border-0 p-0 m-0">
                                 <legend class="visually-hidden">Accessibility Statement & Governance</legend>
                                 <h2 class="mb-2 h5 text-secondary">Accessibility Statement &amp; Governance</h2>
-                                <p class="text-muted small mb-4">Configure formal document sign-off, contact &amp; complaints channels, and testing methodology published in your statutory Accessibility Statement.</p>
+                                <p class="text-muted small mb-4">Configure formal document sign-off, contact &amp; complaints channels, and testing methodology published in your Accessibility Statement.</p>
+
+                                <!-- Card 0: Statement Format & Audience -->
+                                <?php
+                                $statementOrgType = (string)($site['statement_org_type'] ?? 'public_sector');
+                                $includeAppendix = !isset($site['statement_include_appendix']) || !empty($site['statement_include_appendix']);
+                                $showRuleCodes = !empty($site['statement_show_rule_codes']);
+                                ?>
+                                <div class="card mb-4 border-0 shadow-sm bg-light">
+                                    <div class="card-body p-3">
+                                        <h3 class="h6 fw-bold text-dark mb-3"><i class="bi bi-sliders text-primary me-2"></i>Statement Format &amp; Audience</h3>
+                                        <div class="row g-3 align-items-center">
+                                            <div class="col-md-5">
+                                                <label for="statement_org_type" class="form-label fw-bold small">Organisation Type &amp; Legal Framing</label>
+                                                <select class="form-select form-select-sm" id="statement_org_type" name="statement_org_type">
+                                                    <option value="public_sector" <?= $statementOrgType === 'public_sector' ? 'selected' : '' ?>>UK Public Sector (PSBAR 2018 / GOV.UK Model)</option>
+                                                    <option value="private" <?= $statementOrgType === 'private' ? 'selected' : '' ?>>Private / Commercial Website (WCAG 2.2 / Equality Act)</option>
+                                                </select>
+                                                <div class="form-text text-muted">Private mode removes public-sector PSBAR/EHRC boilerplate and uses plain-English limitations.</div>
+                                            </div>
+                                            <div class="col-md-7">
+                                                <div class="form-check form-switch mb-2">
+                                                    <input class="form-check-input" type="checkbox" id="statement_include_appendix" name="statement_include_appendix" value="1" <?= $includeAppendix ? 'checked' : '' ?>>
+                                                    <label class="form-check-label fw-bold small" for="statement_include_appendix">Include Technical Appendices (Score Breakdown &amp; Methodology)</label>
+                                                </div>
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox" id="statement_show_rule_codes" name="statement_show_rule_codes" value="1" <?= $showRuleCodes ? 'checked' : '' ?>>
+                                                    <label class="form-check-label fw-bold small" for="statement_show_rule_codes">Show Raw Internal Rule Codes (e.g. COGA_HEURISTIC_*)</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
 
                                 <!-- Card 1: Formal Document Approval -->
                                 <div class="card mb-4 border-0 shadow-sm bg-light">
