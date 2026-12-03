@@ -250,7 +250,12 @@
         </table>
 
         <div class="citation-note">
+            {{#if is_public_sector}}
             <em>This statement and its format align with the <a href="https://www.gov.uk/government/publications/sample-accessibility-statement/sample-accessibility-statement-for-a-fictional-public-sector-website">GOV.UK Model Accessibility Statement</a> and W3C Accessibility Statement standard under the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018.</em>
+            {{/if}}
+            {{#if is_private_sector}}
+            <em>This accessibility statement follows the <a href="https://www.w3.org/WAI/planning/statements/">W3C WAI Accessibility Statement</a> guidance and measures conformance against {{standard_name}}.</em>
+            {{/if}}
         </div>
     </header>
 
@@ -266,16 +271,22 @@
             <li><a href="#limitations">6. Limitations and alternatives (Non-accessible content)</a></li>
             <li><a href="#approval">7. Formal approval of this accessibility statement</a></li>
             <li><a href="#feedback">8. Feedback and formal complaints</a></li>
-            <li><a href="#enforcement">9. Enforcement procedure</a></li>
+            <li><a href="#enforcement">{{#if is_public_sector}}9. Enforcement procedure{{/if}}{{#if is_private_sector}}9. Escalation and further support{{/if}}</a></li>
             <li><a href="#preparation">10. Preparation of this accessibility statement</a></li>
             {{#if has_appendix}}
             <li><a href="#appendix-1">Appendix 1 – Detailed breakdown of compliance score</a></li>
             {{/if}}
+            {{#if include_appendix}}
             <li><a href="#appendix-2">Appendix 2 – Accessibility score methodology &amp; engine breakdown</a></li>
+            {{/if}}
         </ul>
     </nav>
 
     <main>
+        <div class="callout-box">
+            <strong>At a glance:</strong> {{at_a_glance_summary}}
+        </div>
+
         <!-- 1. Measures to support accessibility -->
         <h2 id="measures">1. Measures to support accessibility</h2>
         <p>
@@ -324,9 +335,16 @@
 
         <!-- 4. Conformance status -->
         <h2 id="conformance">4. Conformance status</h2>
+        {{#if is_public_sector}}
         <p>
             This website is designed to comply with the technical standard for websites and mobile apps, <strong>EN 301 549 v3.2.1</strong> and the Public Sector Bodies Accessibility Regulations 2018. This closely follows level “AA” of the Web Content Accessibility Guidelines (WCAG) version 2.2.
         </p>
+        {{/if}}
+        {{#if is_private_sector}}
+        <p>
+            This website aims to conform with <strong>{{standard_name}}</strong> in line with our commitment to digital inclusion and applicable equality standards.
+        </p>
+        {{/if}}
         <p>
             This website is <strong>{{compliance_status}}</strong> with the {{standard_name}} standard. See ‘Limitations and alternatives’ for more details.
         </p>
@@ -383,11 +401,18 @@
         <p>No active non-compliance issues were identified during automated and manual testing of the evaluated sample.</p>
         {{/if}}
 
-        <!-- (b) Disproportionate Burden -->
-        <h3 id="disproportionate-burden-section">(b) Disproportionate Burden</h3>
+        <!-- (b) Disproportionate Burden / Known Limitations -->
+        <h3 id="disproportionate-burden-section">{{#if is_public_sector}}(b) Disproportionate Burden{{/if}}{{#if is_private_sector}}(b) Known Limitations and Planned Improvements{{/if}}</h3>
+        {{#if is_public_sector}}
         <p>
             Under Regulation 7 of the Public Sector Bodies Accessibility Regulations 2018 (PSBAR), organisations may claim an exemption if fully fixing certain accessibility barriers would place a disproportionate financial or operational burden on the organisation. This requires a formal assessment evaluating the benefit to disabled users against the resources required to remediate the barrier.
         </p>
+        {{/if}}
+        {{#if is_private_sector}}
+        <p>
+            We are aware of the following limitations and are reviewing practical improvements alongside our ongoing site updates:
+        </p>
+        {{/if}}
         {{#if has_disproportionate_burden}}
         <table class="govuk-table">
             <thead>
@@ -402,7 +427,7 @@
             <tbody>
                 {{#foreach disproportionate_burden_items}}
                 <tr>
-                    <td><strong>{{title}}</strong> ({{code}})</td>
+                    <td><strong>{{title}}</strong>{{#if show_rule_codes}} ({{code}}){{/if}}</td>
                     <td>{{conformance}}</td>
                     <td>{{success_criteria}}</td>
                     <td>{{scope_formatted}}</td>
@@ -447,7 +472,7 @@
             <tbody>
                 {{#foreach third_party_items}}
                 <tr>
-                    <td>{{#if vendor}}<strong>{{vendor}}</strong> &ndash; {{/if}}<strong>{{title}}</strong> ({{code}})</td>
+                    <td>{{#if vendor}}<strong>{{vendor}}</strong> &ndash; {{/if}}<strong>{{title}}</strong>{{#if show_rule_codes}} ({{code}}){{/if}}</td>
                     <td>{{conformance}}</td>
                     <td>{{success_criteria}}</td>
                     <td>{{scope_formatted}}</td>
@@ -474,7 +499,7 @@
             <tbody>
                 {{#foreach user_generated_items}}
                 <tr>
-                    <td><strong>{{title}}</strong> ({{code}})</td>
+                    <td><strong>{{title}}</strong>{{#if show_rule_codes}} ({{code}}){{/if}}</td>
                     <td>{{conformance}}</td>
                     <td>{{success_criteria}}</td>
                     <td>{{scope_formatted}}</td>
@@ -532,13 +557,20 @@
         <p>We will consider your request and get back to you within <strong>{{response_days}} days</strong>.</p>
 
         <!-- 9. Enforcement procedure -->
-        <h2 id="enforcement">9. Enforcement procedure</h2>
+        <h2 id="enforcement">{{#if is_public_sector}}9. Enforcement procedure{{/if}}{{#if is_private_sector}}9. Escalation and further support{{/if}}</h2>
+        {{#if is_public_sector}}
         <p>
             The Equality and Human Rights Commission (EHRC) is responsible for enforcing the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018 (the 'accessibility regulations').
         </p>
         <p>
             If you are not happy with how we respond to your complaint, you can <a href="https://www.equalityadvisoryservice.com/">contact the Equality Advisory and Support Service (EASS)</a>. If you are in Northern Ireland, you can contact the <a href="https://www.equalityni.org/">Equality Commission for Northern Ireland (ECNI)</a>.
         </p>
+        {{/if}}
+        {{#if is_private_sector}}
+        <p>
+            If you are not satisfied with how we respond to your accessibility feedback, please reply to us so we can escalate your request. You can also seek independent advice from the <a href="https://www.equalityadvisoryservice.com/">Equality Advisory and Support Service (EASS)</a>.
+        </p>
+        {{/if}}
 
         <!-- 10. Preparation of statement -->
         <h2 id="preparation">10. Preparation of this accessibility statement</h2>
@@ -583,6 +615,7 @@
         {{/if}}
 
         <!-- Appendix 2: Accessibility score methodology & engine breakdown -->
+        {{#if include_appendix}}
         <h2 id="appendix-2" class="page-break">Appendix 2 – Accessibility score methodology &amp; engine breakdown</h2>
         <p>
             The overall <strong>Accessibility Score ({{accessibility_score}}%)</strong> is calculated by combining active accessibility testing engines using a multi-layered density and severity weighting model.
@@ -623,6 +656,7 @@
                 <li><strong>Tiered Safety Valves:</strong> If critical user journeys fail (Score &lt; 40), overall score is capped at 60. If critical heuristics fail (Score &lt; 50), overall score is capped at 75.</li>
             </ul>
         </div>
+        {{/if}}
     </main>
 
     <footer class="print-only">

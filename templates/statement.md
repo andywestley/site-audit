@@ -9,7 +9,9 @@ This is an accessibility statement from **{{org_name}}**. This statement covers 
 | **Site URL** | {{site_url}} |
 | **Last reviewed date** | {{date_reviewed}} |
 
-*This statement and its format were created using the W3C Accessibility Statement Generator Tool and align with the [GOV.UK Model Accessibility Statement](https://www.gov.uk/government/publications/sample-accessibility-statement/sample-accessibility-statement-for-a-fictional-public-sector-website) standard under the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018.*
+{{#if is_public_sector}}*This statement and its format were created using the W3C Accessibility Statement Generator Tool and align with the [GOV.UK Model Accessibility Statement](https://www.gov.uk/government/publications/sample-accessibility-statement/sample-accessibility-statement-for-a-fictional-public-sector-website) standard under the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018.*{{/if}}{{#if is_private_sector}}*This accessibility statement follows the [W3C WAI Accessibility Statement](https://www.w3.org/WAI/planning/statements/) guidance and measures conformance against {{standard_name}}.*{{/if}}
+
+> **At a glance:** {{at_a_glance_summary}}
 
 ---
 
@@ -23,10 +25,10 @@ This is an accessibility statement from **{{org_name}}**. This statement covers 
 * [6. Limitations and alternatives](#6-limitations-and-alternatives)
 * [7. Formal approval of this accessibility statement](#7-formal-approval-of-this-accessibility-statement)
 * [8. Feedback and formal complaints](#8-feedback-and-formal-complaints)
-* [9. Enforcement procedure](#9-enforcement-procedure)
+* [{{#if is_public_sector}}9. Enforcement procedure{{/if}}{{#if is_private_sector}}9. Escalation and further support{{/if}}](#9-enforcement-procedure)
 * [10. Preparation of this accessibility statement](#10-preparation-of-this-accessibility-statement)
 {{#if has_appendix}}* [Appendix 1 – Detailed breakdown of compliance score](#appendix-1--detailed-breakdown-of-compliance-score){{/if}}
-* [Appendix 2 – Accessibility score methodology & engine breakdown](#appendix-2--accessibility-score-methodology--engine-breakdown)
+{{#if include_appendix}}* [Appendix 2 – Accessibility score methodology & engine breakdown](#appendix-2--accessibility-score-methodology--engine-breakdown){{/if}}
 
 ---
 
@@ -73,7 +75,7 @@ Our sites are designed to be compatible with:
 
 ## 4. Conformance status
 
-This website is designed to comply with the technical standard for websites and mobile apps, **EN 301 549 v3.2.1** and the Public Sector Bodies Accessibility Regulations 2018. This closely follows level “AA” of the Web Content Accessibility Guidelines (WCAG) version 2.2.
+{{#if is_public_sector}}This website is designed to comply with the technical standard for websites and mobile apps, **EN 301 549 v3.2.1** and the Public Sector Bodies Accessibility Regulations 2018. This closely follows level “AA” of the Web Content Accessibility Guidelines (WCAG) version 2.2.{{/if}}{{#if is_private_sector}}This website aims to conform with **{{standard_name}}** in line with our commitment to digital inclusion and applicable equality standards.{{/if}}
 
 This website is **{{compliance_status}}** with the {{standard_name}} standard. See ‘Limitations and alternatives’ for more details.
 
@@ -107,14 +109,14 @@ The following issues do not comply with the accessibility regulations. We are ac
 No active non-compliance issues were identified during automated and manual testing of the evaluated sample.
 {{/if}}
 
-### (b) Disproportionate Burden
+### {{#if is_public_sector}}(b) Disproportionate Burden{{/if}}{{#if is_private_sector}}(b) Known Limitations and Planned Improvements{{/if}}
 
-Under Regulation 7 of the Public Sector Bodies Accessibility Regulations 2018 (PSBAR), organisations may claim an exemption if fully fixing certain accessibility barriers would place a disproportionate financial or operational burden on the organisation. This requires a formal assessment evaluating the benefit to disabled users against the resources required to remediate the barrier.
+{{#if is_public_sector}}Under Regulation 7 of the Public Sector Bodies Accessibility Regulations 2018 (PSBAR), organisations may claim an exemption if fully fixing certain accessibility barriers would place a disproportionate financial or operational burden on the organisation. This requires a formal assessment evaluating the benefit to disabled users against the resources required to remediate the barrier.{{/if}}{{#if is_private_sector}}We are aware of the following limitations and are reviewing practical improvements alongside our ongoing site updates:{{/if}}
 
 {{#if has_disproportionate_burden}}
 | Issue / Barrier | Severity | Success criteria | Scope / Location | Justification |
 | :--- | :--- | :--- | :--- | :--- |
-{{#foreach disproportionate_burden_items}}| **{{title}}** ({{code}}) | {{conformance}} | {{success_criteria}} | {{scope_formatted}} | {{justification}} |
+{{#foreach disproportionate_burden_items}}| **{{title}}**{{#if show_rule_codes}} ({{code}}){{/if}} | {{conformance}} | {{success_criteria}} | {{scope_formatted}} | {{justification}} |
 {{/foreach}}
 {{/if}}
 
@@ -139,7 +141,7 @@ Some of our services integrate third-party components or platforms that are not 
 
 | Third-Party Service / Barrier | Severity | Success criteria | Scope / Location | Details |
 | :--- | :--- | :--- | :--- | :--- |
-{{#foreach third_party_items}}| {{#if vendor}}**{{vendor}}** – {{/if}}**{{title}}** ({{code}}) | {{conformance}} | {{success_criteria}} | {{scope_formatted}} | {{justification}} |
+{{#foreach third_party_items}}| {{#if vendor}}**{{vendor}}** – {{/if}}**{{title}}**{{#if show_rule_codes}} ({{code}}){{/if}} | {{conformance}} | {{success_criteria}} | {{scope_formatted}} | {{justification}} |
 {{/foreach}}
 {{/if}}
 
@@ -150,7 +152,7 @@ The following items consist of historical archives or user-contributed content e
 
 | Archived / User Content | Severity | Success criteria | Scope / Location | Details |
 | :--- | :--- | :--- | :--- | :--- |
-{{#foreach user_generated_items}}| **{{title}}** ({{code}}) | {{conformance}} | {{success_criteria}} | {{scope_formatted}} | {{justification}} |
+{{#foreach user_generated_items}}| **{{title}}**{{#if show_rule_codes}} ({{code}}){{/if}} | {{conformance}} | {{success_criteria}} | {{scope_formatted}} | {{justification}} |
 {{/foreach}}
 {{/if}}
 
@@ -194,11 +196,11 @@ We will consider your request and get back to you within **{{response_days}} day
 
 ---
 
-## 9. Enforcement procedure
+## {{#if is_public_sector}}9. Enforcement procedure{{/if}}{{#if is_private_sector}}9. Escalation and further support{{/if}}
 
-The Equality and Human Rights Commission (EHRC) is responsible for enforcing the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018 (the 'accessibility regulations').
+{{#if is_public_sector}}The Equality and Human Rights Commission (EHRC) is responsible for enforcing the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018 (the 'accessibility regulations').
 
-If you are not happy with how we respond to your complaint, you can [contact the Equality Advisory and Support Service (EASS)](https://www.equalityadvisoryservice.com/). If you are in Northern Ireland, you can contact the [Equality Commission for Northern Ireland (ECNI)](https://www.equalityni.org/).
+If you are not happy with how we respond to your complaint, you can [contact the Equality Advisory and Support Service (EASS)](https://www.equalityadvisoryservice.com/). If you are in Northern Ireland, you can contact the [Equality Commission for Northern Ireland (ECNI)](https://www.equalityni.org/).{{/if}}{{#if is_private_sector}}If you are not satisfied with how we respond to your accessibility feedback, please reply to us so we can escalate your request. You can also seek independent advice from the [Equality Advisory and Support Service (EASS)](https://www.equalityadvisoryservice.com/).{{/if}}
 
 ---
 
@@ -221,6 +223,7 @@ This website was last tested on **{{date_tested}}** across {{total_pages_scanned
 {{/foreach}}
 {{/if}}
 
+{{#if include_appendix}}
 ---
 
 ## Appendix 2 – Accessibility score methodology & engine breakdown
@@ -240,3 +243,4 @@ The overall **Accessibility Score ({{accessibility_score}}%)** is calculated by 
 * **Criteria Breadth (20%):** Evaluates the spread and diversity of distinct WCAG criteria passed.
 * **Excellence (20%):** Adherence to Level AAA standards and cognitive best practices.
 * **Tiered Safety Valves:** If critical user journeys fail (Score < 40), overall score is capped at 60. If critical heuristics fail (Score < 50), overall score is capped at 75.
+{{/if}}

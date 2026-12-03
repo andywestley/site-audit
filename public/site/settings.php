@@ -83,6 +83,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $wcag3_assertions = json_encode($assertionsPayload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
         // External Statement Publishing & Shopify Admin API Sync
+        $statement_org_type = in_array(($_POST['statement_org_type'] ?? 'public_sector'), ['public_sector', 'private'], true)
+            ? $_POST['statement_org_type']
+            : 'public_sector';
+        $statement_include_appendix = isset($_POST['statement_include_appendix']) ? 1 : 0;
+        $statement_show_rule_codes = isset($_POST['statement_show_rule_codes']) ? 1 : 0;
         $statement_embed_enabled = isset($_POST['statement_embed_enabled']) ? 1 : 0;
         $statement_embed_token = trim((string)($site['statement_embed_token'] ?? ''));
         if ($statement_embed_enabled && $statement_embed_token === '') {
@@ -224,6 +229,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'wcag3_assertions' => $wcag3_assertions,
             'statement_embed_enabled' => $statement_embed_enabled,
             'statement_embed_token' => $statement_embed_token,
+            'statement_org_type' => $statement_org_type,
+            'statement_include_appendix' => $statement_include_appendix,
+            'statement_show_rule_codes' => $statement_show_rule_codes,
             'shopify_sync_enabled' => $shopify_sync_enabled,
             'shopify_shop_domain' => $shopify_shop_domain,
             'shopify_page_id' => $shopify_page_id,

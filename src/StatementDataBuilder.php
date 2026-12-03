@@ -154,8 +154,10 @@ class StatementDataBuilder {
         $dateUpdated = date('j F Y', $nowTs);
         $testedTs = $parseFlexibleDate($site['last_scan_date'] ?? null) ?? $nowTs;
         $reviewedTs = $parseFlexibleDate($site['statement_review_date'] ?? null) ?? $testedTs;
+        // Keep review date chronologically consistent with the latest test date
+        $reviewedTs = max($reviewedTs, $testedTs);
         $createdTs = $parseFlexibleDate($site['created_at'] ?? null);
-        $preparedTs = $createdTs !== null ? min($createdTs, $reviewedTs) : $reviewedTs;
+        $preparedTs = $createdTs !== null ? min($createdTs, $testedTs, $reviewedTs) : min($testedTs, $reviewedTs);
 
         $datePrepared = date('j F Y', $preparedTs);
         $dateReviewed = date('j F Y', $reviewedTs);
@@ -632,10 +634,34 @@ class StatementDataBuilder {
             $isNotCompliant = true;
         }
 
+        $orgType = (string)($site['statement_org_type'] ?? 'public_sector');
+        $isPrivateSector = ($orgType === 'private');
+        $isPublicSector = !$isPrivateSector;
+        $includeAppendix = !isset($site['statement_include_appendix']) || !empty($site['statement_include_appendix']);
+        $showRuleCodes = !empty($site['statement_show_rule_codes']);
+        $assessManualDone = !isset($site['statement_assess_manual']) || (int)$site['statement_assess_manual'] === 1;
+
+        $summaryParts = [];
+        if ($isFullyCompliant) {
+            $summaryParts[] = "This website meets WCAG {$targetVersion} Level {$targetLevel} across {$totalPagesScanned} scanned pages.";
+        } else {
+            $summaryParts[] = "This website is {$complianceStatus} with WCAG {$targetVersion} Level {$targetLevel} across {$totalPagesScanned} scanned pages.";
+        }
+        if ($hasNonCompliance) {
+            $summaryParts[] = count($nonComplianceItems) . " area(s) are currently being improved" . (!empty($fixDate) ? " (target date: {$fixDate})" : "") . ".";
+        }
+        if ($hasThirdParty) {
+            $summaryParts[] = count($thirdPartyItems) . " limitation(s) stem from third-party plugins or embedded tools outside our direct control.";
+        }
+        if (!empty($contactEmail)) {
+            $summaryParts[] = "If you need help using the site or require an alternative format, email {$contactEmail} (we aim to reply within {$responseDays} days).";
+        }
+        $atAGlanceSummary = implode(' ', $summaryParts);
+
         // ---------------------------------------------------------------------
         // 5. Build Appendix 1: Detailed Breakdown of Compliance Score Table
         // ---------------------------------------------------------------------
-        $appendixScoreRows = $this->buildAppendixScoreTable($activeFailingCodes, $totalPagesScanned, $allRules);
+        $appendixScoreRows = $this->buildAppendixScoreTable($activeFailingCodes, $totalPagesScanned, $allRules, $assessManualDone, $isPrivateSector);
 
         return [
             // Site & Organization
@@ -647,6 +673,11 @@ class StatementDataBuilder {
             'standard_name' => "WCAG {$targetVersion} Level {$targetLevel}",
             'total_pages_scanned' => $totalPagesScanned,
             'accessibility_score' => $accessibilityScore,
+            'is_public_sector' => $isPublicSector,
+            'is_private_sector' => $isPrivateSector,
+            'include_appendix' => $includeAppendix,
+            'show_rule_codes' => $showRuleCodes,
+            'at_a_glance_summary' => $atAGlanceSummary,
 
             // Contacts, Approver & Timelines
             'contact_name' => $contactName,
@@ -712,7 +743,7 @@ class StatementDataBuilder {
             'content_exclude_selectors' => !empty($site['content_exclude_selectors']) ? (string)$site['content_exclude_selectors'] : '',
 
             // Appendix 1: Detailed Compliance Scores
-            'has_appendix' => count($appendixScoreRows) > 0,
+            'has_appendix' => $includeAppendix && count($appendixScoreRows) > 0,
             'appendix_score_rows' => $appendixScoreRows,
 
             // Appendix 2: Omni-Score Component Breakdown
@@ -1376,7 +1407,7 @@ class StatementDataBuilder {
      * Matches the standard multi-check scoring table with fractional scores,
      * evaluation engine attribution, exemptions, and manual testing labels.
      */
-    private function buildAppendixScoreTable(array $activeFailingCodes, int $totalPagesScanned, array $allRules = []): array {
+    private function buildAppendixScoreTable(array $activeFailingCodes, int $totalPagesScanned, array $allRules = [], bool $manualTestingDone = false, bool $isPrivateSector = false): array {
         // Index exemptions by code (accessibility rules only)
         $exemptions = [];
         foreach ($allRules as $rule) {
@@ -1393,7 +1424,7 @@ class StatementDataBuilder {
             if ($newStatus === 'third_party') {
                 $exemptions[$code] = 'Exempted (Third Party)' . $scopeNote;
             } elseif ($newStatus === 'disproportionate_burden') {
-                $exemptions[$code] = 'Exempted (Disproportionate Burden)' . $scopeNote;
+                $exemptions[$code] = ($isPrivateSector ? 'Known Limitation (Planned Fix)' : 'Exempted (Disproportionate Burden)') . $scopeNote;
             } elseif (in_array($newStatus, ['accepted_risk', 'wont_fix'], true)) {
                 $exemptions[$code] = 'Exempted (Accepted Risk)' . $scopeNote;
             } elseif ($newStatus === 'user_generated') {
@@ -1810,7 +1841,7 @@ class StatementDataBuilder {
             [
                 'conformance' => 'AA',
                 'method' => 'Dynamic & Sensory Heuristics',
-                'code' => 'cog.target_size',
+                'code' => 'cog.target_size, target-size, ux-touch-target, pointer-target',
                 'name' => 'Interactive click/touch targets meet minimum 24x24px dimensions',
                 'crit' => '2.5.8: Target Size (Minimum)',
                 'abilities' => 'Mobility, Cognition'
@@ -1826,7 +1857,7 @@ class StatementDataBuilder {
             [
                 'conformance' => 'AA',
                 'method' => 'Cognitive Scanner',
-                'code' => 'coga_heuristic_excessive_nav',
+                'code' => 'coga_heuristic_excessive_nav, coga_heuristic_overloaded_menu, coga-overloaded-menu',
                 'name' => 'Navigational mechanisms appear in the same relative order across pages',
                 'crit' => '3.2.3: Consistent Navigation',
                 'abilities' => 'Cognition, Vision'
@@ -1938,10 +1969,16 @@ class StatementDataBuilder {
                 }
             }
 
-            if ($isManual) {
-                $status = 'Manual';
-                $statusClass = 'status-manual';
-                $scoreFormatted = 'Will require manual testing';
+            if ($isManual && !($maxFailInfo && $maxFailInfo['instances'] > 0) && !$matchedExemption) {
+                if ($manualTestingDone) {
+                    $status = 'Evaluated';
+                    $statusClass = 'status-pass';
+                    $scoreFormatted = 'Evaluated (Manual Expert Review)';
+                } else {
+                    $status = 'Manual';
+                    $statusClass = 'status-manual';
+                    $scoreFormatted = 'Will require manual testing';
+                }
             } elseif ($maxFailInfo && $maxFailInfo['instances'] > 0) {
                 $pagesFailed = min($totalPagesScanned, $maxFailInfo['page_count']);
                 $passedPages = max(0, $totalPagesScanned - $pagesFailed);

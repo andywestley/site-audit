@@ -42,6 +42,11 @@ class StatementDataBuilderTest extends TestCase {
                 target_version TEXT DEFAULT '2.2',
                 target_level TEXT DEFAULT 'AA',
                 last_scan_date DATETIME,
+                statement_assess_manual INTEGER DEFAULT 0,
+                statement_review_date TEXT DEFAULT '',
+                statement_org_type TEXT DEFAULT 'public_sector',
+                statement_include_appendix INTEGER DEFAULT 1,
+                statement_show_rule_codes INTEGER DEFAULT 0,
                 content_ignore_ugc INTEGER DEFAULT 0,
                 content_exclude_selectors TEXT DEFAULT NULL
             );
@@ -406,7 +411,8 @@ class StatementDataBuilderTest extends TestCase {
         $this->pdo->exec("
             UPDATE sites 
             SET content_ignore_ugc = 1, 
-                 content_exclude_selectors = '.node-card, .comment-thread' 
+                 content_exclude_selectors = '.node-card, .comment-thread',
+                 statement_show_rule_codes = 1
             WHERE id = {$this->siteId}
         ");
 
@@ -626,5 +632,103 @@ class StatementDataBuilderTest extends TestCase {
         // When contact details ARE present, it renders them
         $htmlWithContact = $renderer->render('statement.html', $data);
         $this->assertStringContainsString('accessibility@sample.edu', $htmlWithContact);
+    }
+
+    public function testPrivateSectorStatementRemovesPublicSectorBoilerplateAndIncludesSummary() {
+        $this->pdo->exec("UPDATE sites SET statement_org_type = 'private' WHERE id = {$this->siteId}");
+        $data = $this->builder->build($this->siteId);
+
+        $this->assertTrue($data['is_private_sector']);
+        $this->assertFalse($data['is_public_sector']);
+        $this->assertNotEmpty($data['at_a_glance_summary']);
+
+        $renderer = new TemplateRenderer(__DIR__ . '/../../templates');
+        $html = $renderer->render('statement.html', $data);
+
+        $this->assertStringContainsString('At a glance:', $html);
+        $this->assertStringContainsString('Known Limitations and Planned Improvements', $html);
+        $this->assertStringContainsString('9. Escalation and further support', $html);
+        $this->assertStringNotContainsString('Public Sector Bodies (Websites and Mobile Applications)', $html);
+        $this->assertStringNotContainsString('Equality and Human Rights Commission (EHRC)', $html);
+        $this->assertStringNotContainsString('Under Regulation 7', $html);
+    }
+
+    public function testStatementClampsReviewDateToAtLeastTestDate() {
+        $this->pdo->exec("
+            UPDATE sites
+            SET last_scan_date = '2026-11-25 10:00:00',
+                statement_review_date = '31 October 2026'
+            WHERE id = {$this->siteId}
+        ");
+
+        $data = $this->builder->build($this->siteId);
+
+        $this->assertEquals('25 November 2026', $data['date_tested']);
+        $this->assertEquals('25 November 2026', $data['date_reviewed']);
+    }
+
+    public function testStatementHidesAppendicesAndRuleCodesWhenDisabled() {
+        $this->pdo->exec("
+            UPDATE sites
+            SET statement_include_appendix = 0,
+                statement_show_rule_codes = 0
+            WHERE id = {$this->siteId}
+        ");
+
+        $this->pdo->exec("
+            INSERT INTO remediation_rules (site_id, scope, match_hash, issue_code, new_status, justification)
+            VALUES ({$this->siteId}, 'site', 'hash-rule', 'COGA_HEURISTIC_OVERLOADED_MENU', 'disproportionate_burden', 'Navigation menu is being simplified.')
+        ");
+
+        $data = $this->builder->build($this->siteId);
+        $this->assertFalse($data['has_appendix']);
+        $this->assertFalse($data['include_appendix']);
+
+        $renderer = new TemplateRenderer(__DIR__ . '/../../templates');
+        $html = $renderer->render('statement.html', $data);
+
+        $this->assertStringNotContainsString('id="appendix-1"', $html);
+        $this->assertStringNotContainsString('id="appendix-2"', $html);
+        $this->assertStringNotContainsString('(COGA_HEURISTIC_OVERLOADED_MENU)', $html);
+    }
+
+    public function testAppendix1SyncsTargetSizeAndConsistentNavigationWithSection6AndManualStatus() {
+        $this->pdo->exec("
+            UPDATE sites
+            SET statement_assess_manual = 1
+            WHERE id = {$this->siteId}
+        ");
+
+        $this->pdo->exec("
+            INSERT INTO issues (page_id, code, type, message, wcag_criteria, source_type, status)
+            VALUES
+                (1, 'target-size', 'error', 'Target too small', '2.5.8', 'heuristic', 'active'),
+                (1, 'coga_heuristic_overloaded_menu', 'error', 'Menu overloaded', '3.2.3', 'coga', 'active');
+        ");
+
+        $data = $this->builder->build($this->siteId);
+        $rows = $data['appendix_score_rows'];
+
+        $targetSizeRow = null;
+        $navRow = null;
+        $evaluatedManualRow = null;
+
+        foreach ($rows as $row) {
+            if ($row['success_criteria'] === '2.5.8: Target Size (Minimum)') {
+                $targetSizeRow = $row;
+            }
+            if ($row['success_criteria'] === '3.2.3: Consistent Navigation') {
+                $navRow = $row;
+            }
+            if ($row['score'] === 'Evaluated (Manual Expert Review)') {
+                $evaluatedManualRow = $row;
+            }
+        }
+
+        $this->assertNotNull($targetSizeRow);
+        $this->assertEquals('Fail', $targetSizeRow['status']);
+        $this->assertNotNull($navRow);
+        $this->assertEquals('Fail', $navRow['status']);
+        $this->assertNotNull($evaluatedManualRow);
     }
 }

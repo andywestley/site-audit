@@ -25,8 +25,8 @@ Shopify Liquid templates cannot make live outbound HTTP requests. Instead, `site
    - In Shopify Admin, go to **Online Store -> Pages** and open (or create) your Accessibility Statement page.
    - Copy the numeric ID at the end of the URL (e.g., `.../admin/pages/123456789012`).
 3. **Configure & Sync in `site-audit`:**
-   - Open **Site Settings -> Statement / Governance -> External Publishing & Shopify Sync**.
-   - Enable **Shopify Admin API Push / Sync**.
+   - Open **Site Settings -> Statement / Governance -> Statement Format & Audience** and select **Private / Commercial Website** (recommended for Shopify/private stores to omit UK public-sector PSBAR/EHRC boilerplate, and optionally hide technical appendices/rule codes).
+   - Under **External Publishing & Shopify Sync**, enable **Shopify Admin API Push / Sync**.
    - Enter your **Shopify Shop Domain** (e.g. `your-store.myshopify.com`), **Shopify Page ID**, **Client ID**, and **Client Secret**.
    - Click **Sync to Shopify Now**. The status line below the fields will confirm `OK: Synced to Shopify page #... successfully.`
 
